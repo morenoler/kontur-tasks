@@ -12,6 +12,7 @@
     "env:init": "tsx scripts/env.ts",
     "db:migrate": "node --env-file=.env --import tsx packages/db/src/migrate.ts",
     "db:seed": "node --env-file=.env --import tsx scripts/seed.ts",
+    "storage:init": "node --env-file=.env --import tsx scripts/objects.ts",
     "db:local": "tsx scripts/local-db.ts",
     "admin:create": "node --env-file=.env --import tsx scripts/admin.ts",
     "dev": "node --env-file=.env --import tsx scripts/dev.ts",
@@ -35,6 +36,7 @@
     "start": "node --env-file=.env dist/apps/api/src/main.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1197.0",
     "@dnd-kit/core": "6.3.1",
     "@dnd-kit/sortable": "10.0.0",
     "@dnd-kit/utilities": "3.2.2",
@@ -61,6 +63,7 @@
     "reflect-metadata": "0.2.2",
     "remark-gfm": "4.0.1",
     "rxjs": "7.8.2",
+    "yauzl": "3.4.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -72,6 +75,7 @@
     "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "@types/yauzl": "3.4.0",
     "@vitejs/plugin-react": "5.2.0",
     "eslint": "10.17.0",
     "openapi-typescript": "7.13.0",
