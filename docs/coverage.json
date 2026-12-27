@@ -3977,12 +3977,106 @@
       "package": "T08"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/fields.test.ts",
+          "name": "B3-05 A3-03: field conversion is scoped, versioned and atomic including every issue and history entry"
+        },
+        {
+          "file": "tests/integration/fields.test.ts",
+          "name": "B3-05 B1-03 W1-03 A3-03: enforce field roles independently from screens, history, direct writes and replay"
+        },
+        {
+          "file": "tests/integration/fields.test.ts",
+          "name": "B3-05 B3-02: stable option ids, retired values, per-operation screens and transition rollback"
+        },
+        {
+          "file": "tests/integration/fields.test.ts",
+          "name": "B3-05 B3-06 W1-01: apply the most specific field context, reject equal intersections and report all required fields before allocation"
+        },
+        {
+          "file": "tests/integration/fields.test.ts",
+          "name": "B3-05: reject ambiguous, incomplete or out-of-scope definitions without orphaning active values"
+        },
+        {
+          "file": "tests/integration/fields.test.ts",
+          "name": "B3-05: switching between text, selects and users requires an explicit lossless mapping and project access"
+        },
+        {
+          "file": "tests/integration/fields.test.ts",
+          "name": "B3-05: validate and persist date, instant, user, URL and long text without coercion"
+        },
+        {
+          "file": "tests/unit/field-model.test.ts",
+          "name": "B3-05 B2-04: field editor reads the profile time zone, handles fractional offsets and rejects a daylight saving gap"
+        },
+        {
+          "file": "tests/unit/field-model.test.ts",
+          "name": "B3-05 W1-03: only modified writable fields are sent, false and zero are valid, untouched instants retain their seconds"
+        },
+        {
+          "file": "tests/unit/fields.test.ts",
+          "name": "B3-05: field conversion handles booleans, one-element lists, exact decimals and refuses precision loss"
+        },
+        {
+          "file": "tests/unit/fields.test.ts",
+          "name": "B3-05: normalized input rejects coercion, invalid instants, unsafe links, blank lists and inactive choices"
+        },
+        {
+          "file": "tests/e2e/m2-fields.spec.ts",
+          "name": "B3-05 B3-06 W1-01 W1-03: обязательные поля раскрывают быструю форму, сохраняются в карточке и при переходе"
+        },
+        {
+          "file": "tests/e2e/m2-fields.spec.ts",
+          "name": "B3-05: администратор настраивает поле, проверяет миграцию и скрывает его"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/019_custom_fields.sql",
+        "packages/contracts/src/fields.ts",
+        "packages/contracts/src/issues.ts",
+        "apps/api/src/fields.ts",
+        "packages/domain/src/field-values.ts",
+        "packages/domain/src/issue-fields.ts",
+        "packages/domain/src/field-admin.ts",
+        "packages/domain/src/field-migration.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/issue-read.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/comments.ts",
+        "apps/web/src/CustomFields.tsx",
+        "apps/web/src/FieldScope.tsx",
+        "apps/web/src/FieldSettings.tsx",
+        "apps/web/src/field-model.ts",
+        "apps/web/src/IssueCard.tsx",
+        "apps/web/src/IssueForm.tsx",
+        "apps/web/src/MoveIssue.tsx"
+      ],
+      "revision": "e800ee39ddf885e68b9e745821657cae356ff559",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:54:45.242Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:53:35.802Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:55:27.020Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:57:11.718Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B3-05",
       "kind": "requirement",
