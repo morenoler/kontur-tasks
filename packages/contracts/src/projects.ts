@@ -21,11 +21,12 @@ export const projectUser = person.extend({ role: projectRole, assignable: z.bool
 const projectName = z.string().trim().min(1).max(120)
 const projectKey = z.string().regex(/^[A-Z][A-Z0-9]{1,9}$/)
 const kind = z.enum(['SOFTWARE', 'BUSINESS'])
+export const projectTemplate = z.enum(['STANDARD', 'CLASSIC'])
 export const newProject = z.strictObject({
   key: projectKey,
   name: projectName,
   kind,
-  template: z.literal('STANDARD'),
+  template: projectTemplate,
 })
 const projectView = z.enum(projectViews)
 export const projectNavigation = z.strictObject({
@@ -64,6 +65,8 @@ export const project = access.extend({
   archived_at: dateTime.nullable(),
 })
 export const projectDetail = project.extend({
+  template: projectTemplate,
+  template_revision: z.int().positive(),
   can_restore: z.boolean().optional(),
   types: z.array(type),
   priorities: z.array(dictionary),
@@ -92,6 +95,8 @@ const sample = {
 }
 const detail = {
   ...sample,
+  template: 'STANDARD',
+  template_revision: 1,
   types: [{ id: uid, code: 'BUG', name: 'Ошибка', name_en: 'Bug', level: 0 }],
   priorities: [{ id: uid, code: 'NORMAL', name: 'Обычный', name_en: 'Normal' }],
   statuses: [{ id: uid, code: 'TODO', name: 'Открыта', name_en: 'Open', category: 'TODO' }],

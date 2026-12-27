@@ -65,7 +65,7 @@ export default function MoveIssue({ request, close }: { request: MoveRequest; cl
     })
   }
   const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); send() }
-  const immediate = auto && active && moves.length === 1 && !required && !stale && !error && !save.isError
+  const immediate = auto && active && !active.assign_current && moves.length === 1 && !required && !stale && !error && !save.isError
   useEffect(() => {
     if (!immediate || preparing || autoAttempted.current || current.isFetching || options.isFetching) return
     autoAttempted.current = true
@@ -102,6 +102,9 @@ export default function MoveIssue({ request, close }: { request: MoveRequest; cl
           </div>
           {latest.status.category === 'DONE' && active.to_status.category !== 'DONE' &&
             <p className="note">{t('resolvedCleared')}</p>}
+          {active.assign_current && <p className="note">{t('assignedOnStart')}</p>}
+          {latest.status.category === 'DONE' && active.to_status.category === 'DONE' &&
+            <p className="note">{t('resolutionKept')}</p>}
           {required && <label className="field">{t('resolution_id')}
             <select className="control" required name="resolution_id" value={resolution} data-focus
               aria-invalid={checked && !validResolution} onChange={(event) => setResolution(event.target.value)}>

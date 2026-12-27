@@ -93,7 +93,7 @@ export function movesFor(transitions: Transition[], targets?: readonly string[])
 }
 
 export function needsResolution(transition: Pick<Transition, 'fields' | 'to_status'>) {
-  return transition.to_status.category === 'DONE' || !!transition.fields.resolution_id?.required
+  return transition.fields.resolution_id?.required ?? transition.to_status.category === 'DONE'
 }
 
 export function transitionBody(transition: Transition, resolution: string, comment = '') {

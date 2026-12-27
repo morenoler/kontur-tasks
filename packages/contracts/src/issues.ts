@@ -113,6 +113,7 @@ export const transition = z.strictObject({
   name_en: z.string(),
   to_status: status,
   workflow_version_id: id,
+  assign_current: z.boolean().optional(),
   fields: z.strictObject({
     resolution_id: z.strictObject({ required: z.boolean(), options: z.array(dictionary) }).optional(),
   }),

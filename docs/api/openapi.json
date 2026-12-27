@@ -13939,6 +13939,8 @@
               "permissions": [
                 "project.view"
               ],
+              "template": "STANDARD",
+              "template_revision": 1,
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -14103,6 +14105,18 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "template": {
+                      "type": "string",
+                      "enum": [
+                        "STANDARD",
+                        "CLASSIC"
+                      ]
+                    },
+                    "template_revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
                     },
                     "can_restore": {
                       "type": "boolean"
@@ -14329,6 +14343,8 @@
                     "version",
                     "favorite",
                     "archived_at",
+                    "template",
+                    "template_revision",
                     "types",
                     "priorities",
                     "statuses",
@@ -14353,6 +14369,8 @@
                       "permissions": [
                         "project.view"
                       ],
+                      "template": "STANDARD",
+                      "template_revision": 1,
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -14740,6 +14758,8 @@
               "permissions": [
                 "project.view"
               ],
+              "template": "STANDARD",
+              "template_revision": 1,
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -14937,6 +14957,18 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "template": {
+                      "type": "string",
+                      "enum": [
+                        "STANDARD",
+                        "CLASSIC"
+                      ]
+                    },
+                    "template_revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
                     },
                     "can_restore": {
                       "type": "boolean"
@@ -15163,6 +15195,8 @@
                     "version",
                     "favorite",
                     "archived_at",
+                    "template",
+                    "template_revision",
                     "types",
                     "priorities",
                     "statuses",
@@ -15187,6 +15221,8 @@
                       "permissions": [
                         "project.view"
                       ],
+                      "template": "STANDARD",
+                      "template_revision": 1,
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -15416,6 +15452,8 @@
                 "project.view",
                 "project.configure"
               ],
+              "template": "STANDARD",
+              "template_revision": 1,
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -15612,6 +15650,18 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "template": {
+                      "type": "string",
+                      "enum": [
+                        "STANDARD",
+                        "CLASSIC"
+                      ]
+                    },
+                    "template_revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
                     },
                     "can_restore": {
                       "type": "boolean"
@@ -15838,6 +15888,8 @@
                     "version",
                     "favorite",
                     "archived_at",
+                    "template",
+                    "template_revision",
                     "types",
                     "priorities",
                     "statuses",
@@ -15863,6 +15915,8 @@
                         "project.view",
                         "project.configure"
                       ],
+                      "template": "STANDARD",
+                      "template_revision": 1,
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -16455,6 +16509,8 @@
                 "project.view",
                 "project.configure"
               ],
+              "template": "STANDARD",
+              "template_revision": 1,
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -16572,7 +16628,10 @@
                   },
                   "template": {
                     "type": "string",
-                    "const": "STANDARD"
+                    "enum": [
+                      "STANDARD",
+                      "CLASSIC"
+                    ]
                   }
                 },
                 "required": [
@@ -16688,6 +16747,18 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "template": {
+                      "type": "string",
+                      "enum": [
+                        "STANDARD",
+                        "CLASSIC"
+                      ]
+                    },
+                    "template_revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
                     },
                     "can_restore": {
                       "type": "boolean"
@@ -16914,6 +16985,8 @@
                     "version",
                     "favorite",
                     "archived_at",
+                    "template",
+                    "template_revision",
                     "types",
                     "priorities",
                     "statuses",
@@ -16939,6 +17012,8 @@
                         "project.view",
                         "project.configure"
                       ],
+                      "template": "STANDARD",
+                      "template_revision": 1,
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -17156,6 +17231,8 @@
                 "project.view",
                 "project.configure"
               ],
+              "template": "STANDARD",
+              "template_revision": 1,
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -17320,6 +17397,18 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "template": {
+                      "type": "string",
+                      "enum": [
+                        "STANDARD",
+                        "CLASSIC"
+                      ]
+                    },
+                    "template_revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
                     },
                     "can_restore": {
                       "type": "boolean"
@@ -17546,6 +17635,8 @@
                     "version",
                     "favorite",
                     "archived_at",
+                    "template",
+                    "template_revision",
                     "types",
                     "priorities",
                     "statuses",
@@ -17571,6 +17662,8 @@
                         "project.view",
                         "project.configure"
                       ],
+                      "template": "STANDARD",
+                      "template_revision": 1,
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -17745,6 +17838,8 @@
                 "project.view",
                 "project.configure"
               ],
+              "template": "STANDARD",
+              "template_revision": 1,
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -17998,6 +18093,18 @@
                         }
                       ]
                     },
+                    "template": {
+                      "type": "string",
+                      "enum": [
+                        "STANDARD",
+                        "CLASSIC"
+                      ]
+                    },
+                    "template_revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "can_restore": {
                       "type": "boolean"
                     },
@@ -18223,6 +18330,8 @@
                     "version",
                     "favorite",
                     "archived_at",
+                    "template",
+                    "template_revision",
                     "types",
                     "priorities",
                     "statuses",
@@ -18248,6 +18357,8 @@
                         "project.view",
                         "project.configure"
                       ],
+                      "template": "STANDARD",
+                      "template_revision": 1,
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -18498,6 +18609,8 @@
                 "project.view",
                 "project.configure"
               ],
+              "template": "STANDARD",
+              "template_revision": 1,
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -18756,6 +18869,18 @@
                             }
                           ]
                         },
+                        "template": {
+                          "type": "string",
+                          "enum": [
+                            "STANDARD",
+                            "CLASSIC"
+                          ]
+                        },
+                        "template_revision": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
                         "can_restore": {
                           "type": "boolean"
                         },
@@ -18981,6 +19106,8 @@
                         "version",
                         "favorite",
                         "archived_at",
+                        "template",
+                        "template_revision",
                         "types",
                         "priorities",
                         "statuses",
@@ -19061,6 +19188,8 @@
                         "project.view",
                         "project.configure"
                       ],
+                      "template": "STANDARD",
+                      "template_revision": 1,
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -26217,6 +26346,9 @@
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "assign_current": {
+                            "type": "boolean"
                           },
                           "fields": {
                             "type": "object",

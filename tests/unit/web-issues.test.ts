@@ -16,6 +16,7 @@ const bug = type('BUG')
 const subtask = type('SUBTASK', 0)
 const allTypes = [epic, story, task, bug, subtask]
 const project: ProjectDetail = {
+  template: 'STANDARD', template_revision: 1,
   id: 'one', key: 'SHOP', board_id: 'board', name: 'Магазин', favorite: false, permissions: [],
   kind: 'SOFTWARE', management_mode: 'TEAM', archived_at: null, version: 1, types: allTypes,
   statuses: [], resolutions: [], members: [], settings: {}, priorities: [type('HIGH'), type('NORMAL')],
@@ -70,6 +71,7 @@ test('B3-01 B3-02 P1-02 AC-P1-01 один статус назначения до
   assert.deepEqual(movesFor(moves), moves)
   assert.deepEqual(movesFor(moves, ['REVIEW']), [])
   assert.ok(needsResolution(close))
+  assert.ok(!needsResolution({ ...close, fields: { resolution_id: { required: false, options: [] } } }))
   assert.ok(needsResolution({ ...reopen, fields: { resolution_id: { required: true, options: [] } } }))
   assert.ok(!needsResolution(reopen))
   assert.deepEqual(transitionBody(close, 'FIXED', ' Проверено '), {

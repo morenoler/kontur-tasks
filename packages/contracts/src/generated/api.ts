@@ -6099,6 +6099,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            assign_current?: boolean;
                             code: string;
                             fields: {
                                 resolution_id?: {
@@ -8296,8 +8297,8 @@ export interface operations {
                     /** @enum {string} */
                     kind: "SOFTWARE" | "BUSINESS";
                     name: string;
-                    /** @constant */
-                    template: "STANDARD";
+                    /** @enum {string} */
+                    template: "STANDARD" | "CLASSIC";
                 };
             };
         };
@@ -8370,6 +8371,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** @enum {string} */
+                        template: "STANDARD" | "CLASSIC";
+                        template_revision: number;
                         types: {
                             code: string;
                             /** Format: uuid */
@@ -8564,6 +8568,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** @enum {string} */
+                        template: "STANDARD" | "CLASSIC";
+                        template_revision: number;
                         types: {
                             code: string;
                             /** Format: uuid */
@@ -8738,6 +8745,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** @enum {string} */
+                        template: "STANDARD" | "CLASSIC";
+                        template_revision: number;
                         types: {
                             code: string;
                             /** Format: uuid */
@@ -9064,6 +9074,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** @enum {string} */
+                        template: "STANDARD" | "CLASSIC";
+                        template_revision: number;
                         types: {
                             code: string;
                             /** Format: uuid */
@@ -9930,6 +9943,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** @enum {string} */
+                        template: "STANDARD" | "CLASSIC";
+                        template_revision: number;
                         types: {
                             code: string;
                             /** Format: uuid */
@@ -10492,6 +10508,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** @enum {string} */
+                        template: "STANDARD" | "CLASSIC";
+                        template_revision: number;
                         types: {
                             code: string;
                             /** Format: uuid */
@@ -10992,6 +11011,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** @enum {string} */
+                        template: "STANDARD" | "CLASSIC";
+                        template_revision: number;
                         types: {
                             code: string;
                             /** Format: uuid */

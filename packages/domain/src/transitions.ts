@@ -4,6 +4,7 @@ import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { Transition } from '../../contracts/src/types.js'
 import type { changeStatus } from '../../contracts/src/issues.js'
+import { actions, conditions } from '../../contracts/src/workflow-rules.js'
 import type { Context } from './context.js'
 import { invalid, Problem } from './errors.js'
 import { getIssue } from './issue-read.js'
@@ -25,6 +26,8 @@ function targets(tx: Tx) {
       'tr.name_en',
       'tr.from_status_id',
       'tr.workflow_version_id',
+      'tr.conditions',
+      'tr.actions',
       'w.state',
       'source.code as from_code',
       'source.category as from_category',
@@ -42,11 +45,26 @@ const resolutions = (tx: Tx) =>
     .select(['id', 'code', 'name', 'name_en'])
     .where('active', '=', true)
     .orderBy('position')
-function canTransition(permissions: string[], target: Transition['to_status']) {
-  return (
-    permissions.includes('issue.transition') &&
-    (target.category !== 'DONE' || permissions.includes('issue.resolve'))
-  )
+type Arc = {
+  conditions: unknown
+  actions: unknown
+  from_category: string
+  to_status: Transition['to_status']
+}
+
+function evaluate(permissions: string[], arc: Arc) {
+  if (!permissions.includes('issue.transition')) return
+  const checks = conditions.safeParse(arc.conditions)
+  const effects = actions.safeParse(arc.actions)
+  if (!checks.success || !effects.success || !checks.data.all.every((c) => permissions.includes(c.action)))
+    return
+  const enteringDone = arc.to_status.category === 'DONE' && arc.from_category !== 'DONE'
+  if (enteringDone && !permissions.includes('issue.resolve')) return
+  const assign = effects.data.items.some((a) => a.op === 'assign')
+  // The caller already passed the task security level and inherited parent
+  // visibility. The two remaining checks cover acting and receiving.
+  if (assign && (!permissions.includes('issue.assign') || !permissions.includes('issue.assignable'))) return
+  return { assign, enteringDone }
 }
 export async function listTransitions(tx: Tx, ctx: Context, id: string) {
   const { permissions } = await requireIssue(tx, ctx, id)
@@ -63,8 +81,10 @@ export async function listTransitions(tx: Tx, ctx: Context, id: string) {
       .orderBy('tr.position')
       .execute()
     const options = rows.some((r) => r.to_status.category === 'DONE') ? await resolutions(tx).execute() : []
-    for (const { id, code, name, name_en, to_status, workflow_version_id } of rows) {
-      if (!canTransition(permissions, to_status)) continue
+    for (const row of rows) {
+      const { id, code, name, name_en, to_status, workflow_version_id } = row
+      const rule = evaluate(permissions, row)
+      if (!rule) continue
       data.push({
         id,
         code,
@@ -72,7 +92,11 @@ export async function listTransitions(tx: Tx, ctx: Context, id: string) {
         name_en,
         to_status,
         workflow_version_id,
-        fields: to_status.category === 'DONE' ? { resolution_id: { required: true, options } } : {},
+        ...(rule.assign && { assign_current: true }),
+        fields:
+          to_status.category === 'DONE'
+            ? { resolution_id: { required: rule.enteringDone, options: rule.enteringDone ? options : [] } }
+            : {},
       })
     }
   }
@@ -91,32 +115,45 @@ export async function transitionIssue(
   if (!tr || tr.state !== 'PUBLISHED' || tr.workflow_version_id !== row.workflow_version_id)
     throw new Problem('WORKFLOW_CHANGED')
   if (tr.from_status_id !== row.status_id) throw new Problem('CONFLICT')
-  if (!canTransition(grant.permissions, tr.to_status)) throw new Problem('FORBIDDEN')
+  const rule = evaluate(grant.permissions, tr)
+  if (!rule) throw new Problem('FORBIDDEN')
   const done = tr.to_status.category === 'DONE'
-  const resolution_id = command.fields.resolution_id ?? null
-  if (done) {
+  const resolution_id = rule.enteringDone
+    ? (command.fields.resolution_id ?? null)
+    : done
+      ? row.resolution_id
+      : null
+  if (rule.enteringDone) {
     if (!resolution_id) invalid('fields.resolution_id', 'REQUIRED')
     const known = await resolutions(tx).where('id', '=', resolution_id).executeTakeFirst()
     if (!known) invalid('fields.resolution_id', 'UNAVAILABLE')
-  } else if (resolution_id) invalid('fields.resolution_id', 'NOT_ALLOWED')
+  } else if (command.fields.resolution_id) invalid('fields.resolution_id', 'NOT_ALLOWED')
+  const assigning = rule.assign && row.assignee_id !== ctx.user_id
   const previous = {
     status_id: row.status_id,
     resolution_id: row.resolution_id,
     resolved_at: row.resolved_at,
+    ...(assigning && { assignee_id: row.assignee_id }),
   }
   const updated = await tx
     .updateTable('issues')
     .set({
       status_id: tr.to_status.id,
       resolution_id,
-      resolved_at: done ? (row.resolved_at ?? sql<Date>`clock_timestamp()`) : null,
+      resolved_at: done ? sql<Date>`coalesce(resolved_at, clock_timestamp())` : null,
+      ...(assigning && { assignee_id: ctx.user_id }),
       updated_at: sql<Date>`clock_timestamp()`,
       version: sql<string>`version + 1`,
     })
     .where('id', '=', id)
     .returning(['id', 'version', 'status_id', 'resolved_at', 'resolution_id'])
     .executeTakeFirstOrThrow()
-  const next = { status_id: updated.status_id, resolution_id, resolved_at: updated.resolved_at }
+  const next = {
+    status_id: updated.status_id,
+    resolution_id,
+    resolved_at: updated.resolved_at,
+    ...(assigning && { assignee_id: ctx.user_id }),
+  }
   await recordIssueChange(tx, ctx, updated, 'issue.transitioned', previous, next, {
     from: tr.from_code,
     to: tr.to_status.code,

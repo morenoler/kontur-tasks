@@ -249,7 +249,7 @@ export function ProjectSettings({ project }: { project: ProjectDetail }) {
         <dt>{t('projectName')}</dt><dd>{project.name}</dd>
         <dt>{t('projectKey')}</dt><dd>{project.key}</dd>
         <dt>{t('kind')}</dt><dd>{t(project.kind)}</dd>
-        <dt>{t('workflow')}</dt><dd>{t('defaultWorkflow')}</dd>
+        <dt>{t('template')}</dt><dd>{t(project.template)} · {project.template_revision}</dd>
       </dl>
     </section>
     <ProjectTabs project={project} />

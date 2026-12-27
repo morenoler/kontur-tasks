@@ -94,10 +94,11 @@ function Summary({ project }: { project: ProjectDetail }) {
   const label = useCatalogLabel()
   return <div className="settings-view">
     <section className="project-section">
-      <header><h2>{t('workflow')}</h2><span className="badge">{t('defaultWorkflow')}</span></header>
+      <header><h2>{t('workflow')}</h2><span className="badge">{t(project.template)}</span></header>
+      {project.template === 'CLASSIC' && <p className="small muted">{t('classicHint')}</p>}
       <div className="workflow-row">
         {project.statuses.map((status, index) => <span className="workflow-step" key={status.id}>
-          {index > 0 && <ArrowRight size={15} aria-hidden />}
+          {project.template === 'STANDARD' && index > 0 && <ArrowRight size={15} aria-hidden />}
           <span className={'badge ' + (status.category === 'DONE' ? 'positive' : status.category === 'TODO' ? '' : 'blue')}>
             {label(status)}
           </span>

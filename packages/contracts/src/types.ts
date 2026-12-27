@@ -74,6 +74,8 @@ export interface Project {
   archived_at: string | null
 }
 export interface ProjectDetail extends Project {
+  template: 'STANDARD' | 'CLASSIC'
+  template_revision: number
   can_restore?: boolean
   types: IssueType[]
   priorities: DictionaryEntry[]
@@ -137,6 +139,7 @@ export interface IssueDetail extends Issue {
 }
 export interface Transition {
   id: string
+  assign_current?: boolean
   code: string
   name: string
   name_en: string

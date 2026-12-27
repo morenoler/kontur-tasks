@@ -2,7 +2,8 @@ import type {} from '../../db/src/m1-schema.js'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { z } from 'zod'
-import { projectNavigation } from '../../contracts/src/projects.js'
+import { projectNavigation, projectTemplate } from '../../contracts/src/projects.js'
+import { classic, preset } from './workflow-presets.js'
 import { projectViews, safeOrder, safeView, type ProjectNavigation } from '../../contracts/src/navigation.js'
 import type { MembershipRole, Tx } from '../../db/src/index.js'
 import type { Project, ProjectDetail, ProjectRole, ProjectUser } from '../../contracts/src/types.js'
@@ -24,9 +25,10 @@ const creation = z.strictObject({
   key: z.string().regex(/^[A-Z][A-Z0-9]{1,9}$/),
   name,
   kind: z.enum(['SOFTWARE', 'BUSINESS']),
-  template: z.literal('STANDARD'),
+  template: projectTemplate,
 })
-const modification = z.strictObject({ name: name.optional(), navigation: projectNavigation.optional() })
+const modification = z
+  .strictObject({ name: name.optional(), navigation: projectNavigation.optional() })
   .refine((input) => input.name !== undefined || input.navigation !== undefined)
 const assignment = z.strictObject({
   user_id: z.uuid().transform((value) => value.toLowerCase()),
@@ -275,7 +277,8 @@ export async function provisionProject(
     .executeTakeFirst()
   if (!actor) throw new Problem('NOT_FOUND')
   await requireOrganizationAction(tx, { ...ctx, role: actor.role }, 'project.create')
-  const catalog = await standard(tx, tenant_id, ids)
+  const stock = await standard(tx, tenant_id, ids)
+  const catalog = template === 'CLASSIC' ? { ...stock, ...(await preset(tx, tenant_id, classic)) } : stock
   const schema = await tx
     .insertInto('schemes')
     .values({ tenant_id, name: title })
@@ -485,7 +488,10 @@ export async function getProjectByKey(tx: Tx, ctx: Context, key: string) {
 }
 
 export async function getProject(tx: Tx, ctx: Context, id: string): Promise<ProjectDetail> {
-  const row = await projectRows(tx, ctx, false).where('p.id', '=', id).executeTakeFirst()
+  const row = await projectRows(tx, ctx, false)
+    .select(['p.template', 'p.template_revision'])
+    .where('p.id', '=', id)
+    .executeTakeFirst()
   if (!row) throw new Problem('NOT_FOUND')
   const typeRows = await tx
     .selectFrom('scheme_bindings as b')
@@ -518,6 +524,8 @@ export async function getProject(tx: Tx, ctx: Context, id: string): Promise<Proj
   const members = await visibleMembers(tx, ctx, id, !!row.archived_at)
   return {
     ...project,
+    template: projectTemplate.parse(row.template),
+    template_revision: row.template_revision,
     ...(row.archived_at && { can_restore: permissionsFor(row).includes('project.configure') }),
     settings: row.settings,
     types: typeRows,
@@ -560,7 +568,10 @@ export async function editProject(
   const tabs = safeOrder(current.settings.tabs, projectViews)
   const start_view = safeView(current.settings.start_view)
   if (title && title !== current.name) changes.name = { from: current.name, to: title }
-  if (navigation && (navigation.start_view !== start_view || navigation.tabs.some((tab, i) => tab !== tabs[i])))
+  if (
+    navigation &&
+    (navigation.start_view !== start_view || navigation.tabs.some((tab, i) => tab !== tabs[i]))
+  )
     changes.navigation = { from: { tabs, start_view }, to: navigation }
   if (Object.keys(changes).length) {
     const changed = await tx

@@ -95,6 +95,8 @@ export const issueText = {
   changeStatus: ['Изменить статус', 'Change status'],
   updatedStatus: ['Статус изменён', 'Status updated'],
   transition: ['Переход', 'Transition'],
+  assignedOnStart: ['Вы станете исполнителем этой задачи.', 'You will become the assignee of this issue.'],
+  resolutionKept: ['Резолюция и дата решения сохранятся.', 'The resolution and its date will be preserved.'],
   transition_id: ['Переход', 'Transition'],
   nextStatus: ['Новый статус', 'New status'],
   chooseTransition: ['Выберите переход', 'Choose a transition'],

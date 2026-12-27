@@ -67,6 +67,7 @@ function CreateProject({ close }: { close: () => void }) {
   const [name, setName] = useState('')
   const [key, setKey] = useState('')
   const [kind, setKind] = useState<Project['kind']>('SOFTWARE')
+  const [template, setTemplate] = useState<ProjectDetail['template']>('STANDARD')
   const [checked, setChecked] = useState(false)
   const save = useCommand<Project>(async (project) => {
     await refreshAccess()
@@ -87,7 +88,7 @@ function CreateProject({ close }: { close: () => void }) {
       return
     }
     save.mutate({ path: '/projects', options: {
-      method: 'POST', body: { name: name.trim(), key, kind, template: 'STANDARD' },
+      method: 'POST', body: { name: name.trim(), key, kind, template },
     } })
   }
   return <Dialog title={t('newProject')} onClose={close} busy={save.isPending}>
@@ -120,7 +121,13 @@ function CreateProject({ close }: { close: () => void }) {
           })}
         </div>
       </fieldset>
-      <p className="small muted">{t('workflow')} · {t('defaultWorkflow')}</p>
+      <label className="field">{t('template')}
+        <select className="control" value={template} onChange={event => setTemplate(event.target.value as ProjectDetail['template'])}>
+          <option value="STANDARD">{t('STANDARD')}</option>
+          <option value="CLASSIC">{t('CLASSIC')}</option>
+        </select>
+        <span className="field-hint">{t(template === 'CLASSIC' ? 'classicHint' : 'standardHint')}</span>
+      </label>
       {save.isError && !taken && <Problem reason={save.error} />}
       <div className="dialog-actions">
         <Cancel onClick={close} disabled={save.isPending} />
