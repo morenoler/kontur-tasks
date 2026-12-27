@@ -4089,12 +4089,109 @@
       "package": "T08"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-B3-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/catalogs.test.ts",
+          "name": "B3-06 B3-04: reject structural edits to live workflows, invalid category, parent levels, and removal of every resolution"
+        },
+        {
+          "file": "tests/integration/jobs.test.ts",
+          "name": "A3-07 B3-04 B2-06: queued workflow is private and cancellable, blocks archive and commits only in the switch phase"
+        },
+        {
+          "file": "tests/integration/jobs.test.ts",
+          "name": "A3-07 B3-04: 501 issues automatically stage in multiple batches and can be cancelled just before the switch"
+        },
+        {
+          "file": "tests/integration/jobs.test.ts",
+          "name": "A3-07 B3-04: failed atomic migration keeps the previous revision, unlocks editing and retries from its checkpoint"
+        },
+        {
+          "file": "tests/integration/templates.test.ts",
+          "name": "B2-01 B2-02 B3-04: only organization administrators link projects to a shared revision"
+        },
+        {
+          "file": "tests/integration/workflow-rules.test.ts",
+          "name": "B3-03 B3-04: validate arc screens, type-check action sources and restrict inputs and permissions at execution"
+        },
+        {
+          "file": "tests/integration/workflow.test.ts",
+          "name": "B3-03 B3-04 B1-05: private drafts, filtered counts and role revocation for a local company copy"
+        },
+        {
+          "file": "tests/integration/workflow.test.ts",
+          "name": "B3-03 B3-04: reject unsafe graph instructions, invalid states and paths, incomplete resolution and conflicting drafts"
+        },
+        {
+          "file": "tests/integration/workflow.test.ts",
+          "name": "B3-04 B3-06 AC-B3-02: missing status replacement, rollback on the 14th row, atomic switch of 15 cards and new revision rollback"
+        },
+        {
+          "file": "tests/integration/workflow.test.ts",
+          "name": "B3-04 B3-06: publish a shared scheme, create a local copy, attach an existing template through validation"
+        },
+        {
+          "file": "tests/integration/workflow.test.ts",
+          "name": "B3-04 B3-06: replacing an active state with a completion requires a real resolution and a reverse mapping to reopen"
+        },
+        {
+          "file": "tests/e2e/m2-workflow.spec.ts",
+          "name": "B3-04 B3-06 AC-B3-02: редактор процесса проверяет замену, переносит 15 задач и сохраняет исходную ревизию"
+        },
+        {
+          "file": "tests/e2e/m2-workflow.spec.ts",
+          "name": "B3-03 B3-04 B3-06: редактор процесса сохраняет правила и экран в локальной копии общей схемы"
+        },
+        {
+          "file": "tests/e2e/m2-workflow.spec.ts",
+          "name": "B3-04 B3-06 A3-04: редактор процесса сохраняет параллельные изменения в двух независимых черновиках"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/021_workflow_drafts.sql",
+        "packages/db/migrations/022_jobs.sql",
+        "packages/contracts/src/workflows.ts",
+        "packages/domain/src/workflow-drafts.ts",
+        "packages/domain/src/workflow-fields.ts",
+        "packages/domain/src/workflow-validation.ts",
+        "packages/domain/src/workflow-model.ts",
+        "packages/domain/src/workflow-publish.ts",
+        "packages/domain/src/job-store.ts",
+        "apps/api/src/workflows.ts",
+        "packages/domain/src/dictionaries.ts",
+        "packages/domain/src/issue-fields.ts",
+        "apps/web/src/Catalogs.tsx",
+        "apps/web/src/WorkflowEditor.tsx",
+        "apps/web/src/WorkflowStates.tsx",
+        "apps/web/src/WorkflowRules.tsx"
+      ],
+      "revision": "8648c5d88ca64ac0e66a74767e4f4b50b4863613",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:02:31.735Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:00:58.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:03:41.219Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:06:11.965Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B3-04",
       "kind": "requirement",
@@ -4209,12 +4306,101 @@
       "package": "T08"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-B3-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/catalogs.test.ts",
+          "name": "B3-06 A3-02 A3-03: all four catalogs have stable identifiers, scoped keyset paging, deactivation and usage"
+        },
+        {
+          "file": "tests/integration/catalogs.test.ts",
+          "name": "B3-06 B1-03: historical priorities remain readable, counts exclude inaccessible issues and projects"
+        },
+        {
+          "file": "tests/integration/catalogs.test.ts",
+          "name": "B3-06 B3-04: reject structural edits to live workflows, invalid category, parent levels, and removal of every resolution"
+        },
+        {
+          "file": "tests/integration/fields.test.ts",
+          "name": "B3-05 B3-06 W1-01: apply the most specific field context, reject equal intersections and report all required fields before allocation"
+        },
+        {
+          "file": "tests/integration/workflow.test.ts",
+          "name": "B3-04 B3-06 AC-B3-02: missing status replacement, rollback on the 14th row, atomic switch of 15 cards and new revision rollback"
+        },
+        {
+          "file": "tests/integration/workflow.test.ts",
+          "name": "B3-04 B3-06: publish a shared scheme, create a local copy, attach an existing template through validation"
+        },
+        {
+          "file": "tests/integration/workflow.test.ts",
+          "name": "B3-04 B3-06: replacing an active state with a completion requires a real resolution and a reverse mapping to reopen"
+        },
+        {
+          "file": "tests/e2e/m2-catalogs.spec.ts",
+          "name": "B3-06: администратор добавляет, переименовывает, скрывает и находит приоритет"
+        },
+        {
+          "file": "tests/e2e/m2-fields.spec.ts",
+          "name": "B3-05 B3-06 W1-01 W1-03: обязательные поля раскрывают быструю форму, сохраняются в карточке и при переходе"
+        },
+        {
+          "file": "tests/e2e/m2-workflow.spec.ts",
+          "name": "B3-04 B3-06 AC-B3-02: редактор процесса проверяет замену, переносит 15 задач и сохраняет исходную ревизию"
+        },
+        {
+          "file": "tests/e2e/m2-workflow.spec.ts",
+          "name": "B3-03 B3-04 B3-06: редактор процесса сохраняет правила и экран в локальной копии общей схемы"
+        },
+        {
+          "file": "tests/e2e/m2-workflow.spec.ts",
+          "name": "B3-04 B3-06 A3-04: редактор процесса сохраняет параллельные изменения в двух независимых черновиках"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/021_workflow_drafts.sql",
+        "packages/db/migrations/022_jobs.sql",
+        "packages/contracts/src/workflows.ts",
+        "packages/domain/src/workflow-drafts.ts",
+        "packages/domain/src/workflow-fields.ts",
+        "packages/domain/src/workflow-validation.ts",
+        "packages/domain/src/workflow-model.ts",
+        "packages/domain/src/workflow-publish.ts",
+        "packages/domain/src/job-store.ts",
+        "apps/api/src/workflows.ts",
+        "packages/domain/src/dictionaries.ts",
+        "packages/domain/src/issue-fields.ts",
+        "apps/web/src/Catalogs.tsx",
+        "apps/web/src/WorkflowEditor.tsx",
+        "apps/web/src/WorkflowStates.tsx",
+        "apps/web/src/WorkflowRules.tsx"
+      ],
+      "revision": "8648c5d88ca64ac0e66a74767e4f4b50b4863613",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:02:31.735Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:00:58.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:03:41.219Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:06:11.965Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B3-06",
       "kind": "requirement",
@@ -4360,12 +4546,58 @@
       "package": "T08"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/classic.test.ts",
+          "name": "B3-07 B3-02 AC-B3-02: traverse exactly the 12 CLASSIC arcs, preserving DONE timestamps and atomic Start assignment"
+        },
+        {
+          "file": "tests/integration/workflow.test.ts",
+          "name": "B3-04 B3-06 AC-B3-02: missing status replacement, rollback on the 14th row, atomic switch of 15 cards and new revision rollback"
+        },
+        {
+          "file": "tests/e2e/m2-classic.spec.ts",
+          "name": "B3-07 AC-B3-02 CLASSIC в интерфейсе назначает исполнителя, сохраняет решение при закрытии и очищает при открытии"
+        },
+        {
+          "file": "tests/e2e/m2-workflow.spec.ts",
+          "name": "B3-04 B3-06 AC-B3-02: редактор процесса проверяет замену, переносит 15 задач и сохраняет исходную ревизию"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/workflow-validation.ts",
+        "packages/domain/src/workflow-model.ts",
+        "packages/domain/src/workflow-publish.ts",
+        "packages/domain/src/workflow-presets.ts",
+        "packages/domain/src/transitions.ts",
+        "apps/web/src/WorkflowStates.tsx",
+        "apps/web/src/WorkflowEditor.tsx"
+      ],
+      "revision": "8648c5d88ca64ac0e66a74767e4f4b50b4863613",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:02:31.735Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:00:58.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:03:41.219Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:06:11.965Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-B3-02",
       "kind": "check",
