@@ -3832,12 +3832,73 @@
       "package": "T08"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/templates.test.ts",
+          "name": "B2-01 B2-02 B3-04: only organization administrators link projects to a shared revision"
+        },
+        {
+          "file": "tests/integration/templates.test.ts",
+          "name": "B2-02 B1-05: recruiting is private on quick create and protects the default security level from deactivation"
+        },
+        {
+          "file": "tests/integration/templates.test.ts",
+          "name": "B2-02 B2-01: six project templates seed independent schemes, types, workflow, board and navigation"
+        },
+        {
+          "file": "tests/integration/templates.test.ts",
+          "name": "B2-02 B3-05 W1-01: procurement validates amount, currency and approver before allocating the first key"
+        },
+        {
+          "file": "tests/e2e/m2-templates.spec.ts",
+          "name": "B2-02 B3-05 W1-01 шаблоны проектов открывают закупку с формой, суммой, валютой и согласующим"
+        },
+        {
+          "file": "tests/e2e/m2-templates.spec.ts",
+          "name": "B2-01 B2-02 B1-05 шаблоны проектов связывают подбор персонала с общей схемой и закрывают подзадачи"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/020_project_templates.sql",
+        "packages/contracts/src/templates.ts",
+        "packages/contracts/src/projects.ts",
+        "apps/api/src/projects.ts",
+        "packages/domain/src/projects.ts",
+        "packages/domain/src/project-templates.ts",
+        "packages/domain/src/workflow-presets.ts",
+        "packages/domain/src/field-admin.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/access.ts",
+        "apps/web/src/project-context.tsx",
+        "apps/web/src/IssueForm.tsx",
+        "apps/web/src/ProjectPages.tsx",
+        "apps/web/src/issue-model.ts"
+      ],
+      "revision": "34750a329a35bf3b1c3eddecf90ff5a02814ff9b",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T20:17:07.574Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T20:15:27.150Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T20:17:38.396Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T20:19:37.627Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B2-02",
       "kind": "requirement",
