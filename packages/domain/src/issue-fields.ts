@@ -30,13 +30,14 @@ export async function fieldRules(
   ctx: Context,
   scope: FieldScope,
   operation: FieldOperation,
+  useDefaults = operation === 'CREATE',
 ): Promise<FieldRule[]> {
   const { project_id, type_id, issue_id } = scope
   const result = await sql<FieldRule>`
     SELECT f.id,f.name,f.kind,s.position,s.required,
       (pm.roles && f.read_roles) AS readable,
       (pm.roles && f.write_roles AND ${operation}::text <> 'VIEW') AS writable,
-      CASE WHEN ${operation}::text='CREATE' THEN c.default_value ELSE v.value END AS value,
+      CASE WHEN ${useDefaults}::boolean THEN c.default_value ELSE v.value END AS value,
       COALESCE((
         SELECT jsonb_agg(jsonb_build_object('id',o.id,'name',o.name,'active',o.active) ORDER BY o.position,o.id)
         FROM public.field_options o WHERE o.tenant_id=f.tenant_id AND o.field_id=f.id
@@ -134,6 +135,7 @@ export async function validateCustom(
   input: Record<string, FieldValue> = {},
   errors: ApiFieldError[] = [],
   configuredRules?: FieldRule[],
+  defaults?: Record<string, FieldValue>,
 ): Promise<FieldChanges> {
   const rules = configuredRules ?? (await fieldRules(tx, ctx, scope, operation))
   const diff: FieldChanges = { before: {}, after: {}, values: [] }
@@ -148,7 +150,9 @@ export async function validateCustom(
     const field = readable ? 'custom_fields.' + id : 'custom_fields'
     const before = operation === 'CREATE' ? null : value
     const supplied = Object.hasOwn(input, id)
-    const next = supplied ? normalizedValue(kind, input[id]!, options, before) : value
+    const next = supplied
+      ? normalizedValue(kind, input[id]!, options, before)
+      : (value ?? defaults?.[id] ?? null)
     if (next === undefined) errors.push({ field, code: 'INVALID' })
     else if (required && next === null) {
       if (!readable || !writable) throw new Problem('FORBIDDEN')

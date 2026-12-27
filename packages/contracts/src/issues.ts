@@ -106,6 +106,36 @@ export const issueDetail = issue.extend({
   original_seconds: seconds,
   remaining_seconds: seconds,
 })
+export const conversionInput = z.strictObject({
+  type_id: id,
+  parent_id: id.nullable().optional(),
+  status_id: id.optional(),
+  fields: z
+    .strictObject({ custom_fields: fieldValues.optional(), assignee_id: id.nullable().optional() })
+    .optional(),
+})
+const receipt = z.string().regex(/^[a-f0-9]{64}$/)
+export const convertIssue = conversionInput.extend({ confirmation: receipt.optional() })
+const convertOptions = z.strictObject({
+  issue_version: version,
+  type_id: id,
+  workflow_version_id: id,
+  statuses: z.array(status),
+  fields: z.array(displayField),
+})
+const preview = z.strictObject({
+  issue_version: version,
+  type_id: id,
+  status_id: id,
+  parent_id: id.nullable(),
+  changes_security: z.boolean(),
+  hidden_fields: z.array(z.string()),
+  requires_confirmation: z.boolean(),
+  confirmation: receipt,
+})
+export type ConvertInput = z.infer<typeof convertIssue>
+export type ConvertOptions = z.infer<typeof convertOptions>
+export type ConvertPreview = z.infer<typeof preview>
 export const changeStatus = z.strictObject({
   transition_id: id,
   fields: z.strictObject({ resolution_id: id.optional(), custom_fields: fieldValues.optional() }),
@@ -296,6 +326,76 @@ export const issueOperations: Operation[] = [
         result: { ...detail, version: 2, description: 'Дважды после оплаты' },
       },
       errorCase(412, 'STALE_VERSION'),
+    ],
+  },
+  {
+    id: 'issue.convertOptions',
+    method: 'GET',
+    path: path + '/convert/options',
+    scope,
+    summary: 'Проверить целевой тип, статусы и поля',
+    query: z.strictObject({ type_id: id }),
+    response: convertOptions,
+    examples: [
+      {
+        query: { type_id: peer.id },
+        result: {
+          issue_version: 1,
+          type_id: peer.id,
+          workflow_version_id: uid,
+          statuses: [exampleIssue.status],
+          fields: [],
+        },
+      },
+      missing,
+    ],
+  },
+  {
+    id: 'issue.convertPreview',
+    method: 'POST',
+    scope,
+    path: path + '/convert/preview',
+    read: true,
+    request: conversionInput,
+    response: preview,
+    summary: 'Проверить последствия смены типа без записи',
+    examples: [
+      {
+        body: { type_id: peer.id },
+        result: {
+          issue_version: 1,
+          type_id: peer.id,
+          status_id: uid,
+          parent_id: null,
+          changes_security: false,
+          hidden_fields: [],
+          requires_confirmation: false,
+          confirmation: 'a'.repeat(64),
+        },
+      },
+      errorCase(422, 'VALIDATION_ERROR'),
+    ],
+  },
+  {
+    id: 'issue.convert',
+    method: 'POST',
+    path: path + '/convert',
+    scope,
+    match: true,
+    request: convertIssue,
+    response: issueDetail,
+    summary: 'Сменить тип задачи с проверкой иерархии и версии',
+    examples: [
+      {
+        body: { type_id: peer.id },
+        result: {
+          ...detail,
+          version: 2,
+          type_id: peer.id,
+          type: { ...detail.type, id: peer.id, code: 'TASK', name: 'Задача', name_en: 'Task' },
+        },
+      },
+      errorCase(409, 'CONFLICT'),
     ],
   },
   {

@@ -1,3 +1,5 @@
+import { conversionOptions, previewConversion, convert } from '../../../packages/domain/src/convert.js'
+import type { ConvertInput } from '../../../packages/contracts/src/issues.js'
 import type { z } from 'zod'
 import type { changeStatus } from '../../../packages/contracts/src/issues.js'
 import {
@@ -38,6 +40,18 @@ export function registerIssues(routes: Routes) {
     'issue.edit',
     ({ tx, actor, params, body, version }) => editIssue(tx, actor, params.id!, body as EditIssue, version),
     ({ tx, actor, params }) => requireIssue(tx, actor, params.id!, 'issue.edit'),
+  )
+  routes.tenant(
+    'issue.convert',
+    ({ tx, actor, secret, params, body, version }) =>
+      convert(tx, actor, secret, params.id!, body as ConvertInput, version),
+    ({ tx, actor, params }) => requireIssue(tx, actor, params.id!, 'issue.edit'),
+  )
+  routes.tenant('issue.convertOptions', ({ tx, actor, params, query }) =>
+    conversionOptions(tx, actor, params.id!, (query as { type_id: string }).type_id),
+  )
+  routes.tenant('issue.convertPreview', ({ tx, actor, secret, params, body }) =>
+    previewConversion(tx, actor, secret, params.id!, body as ConvertInput),
   )
   routes.tenant(
     'issue.link',

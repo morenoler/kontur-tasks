@@ -10,6 +10,7 @@ type Audience = { participants: string[]; watches: string[] }
 const events: Record<string, NotificationEvent> = {
   'issue.created': 'CREATED',
   'issue.updated': 'UPDATED',
+  'issue.converted': 'UPDATED',
   'issue.transitioned': 'TRANSITIONED',
   'issue.linked': 'LINKED',
   'issue.unlinked': 'LINKED',

@@ -284,7 +284,6 @@ const publicFields = [
   'spent_seconds',
   'components',
   'labels',
-  'labels',
   'parent_id',
   'workflow_version_id',
 ] as const
@@ -333,6 +332,7 @@ export async function getHistory(
           'issue.created',
           'issue.updated',
           'issue.worklogged',
+          'issue.converted',
           'issue.transitioned',
           'issue.workflow_changed',
         ]),

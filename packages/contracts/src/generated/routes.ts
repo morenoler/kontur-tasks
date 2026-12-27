@@ -324,6 +324,18 @@ export const routes = {
     "PATCH",
     "/api/v1/tenants/{tenant_id}/issues/{id}"
   ],
+  "issue.convertOptions": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/convert/options"
+  ],
+  "issue.convertPreview": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/convert/preview"
+  ],
+  "issue.convert": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/convert"
+  ],
   "issue.link": [
     "POST",
     "/api/v1/tenants/{tenant_id}/issues/{id}/links"
