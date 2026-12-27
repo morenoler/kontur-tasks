@@ -1,3 +1,4 @@
+import { accessOperations } from './access.js'
 import { limitOperations } from './limits.js'
 import { boardOperations } from './boards.js'
 import { searchOperations } from './search.js'
@@ -8,6 +9,7 @@ import { common, type Operation } from './base.js'
 import { identityOperations } from './identity.js'
 export * from './base.js'
 export const operations: Operation[] = [
+  ...accessOperations,
   ...limitOperations,
   ...boardOperations,
   ...searchOperations,

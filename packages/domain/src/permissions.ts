@@ -1,5 +1,6 @@
 import type {} from '../../db/src/m1-schema.js'
-import { sql } from 'kysely'
+import type {} from '../../db/src/access-schema.js'
+import { sql, type RawBuilder } from 'kysely'
 import type { ProjectRole } from '../../contracts/src/types.js'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
@@ -68,7 +69,12 @@ export function activeProjectMember(alias: string) {
   )`
 }
 
-export function projectVisible(ctx: Principal, alias = 'p', activeOnly = false) {
+export function projectVisible(
+  ctx: Principal,
+  alias = 'p',
+  activeOnly = false,
+  subject = sql`${ctx.user_id}::uuid`,
+) {
   const project = sql.id(alias)
   return sql<boolean>`(
     ${project}.tenant_id = ${ctx.tenant_id}::uuid
@@ -76,7 +82,7 @@ export function projectVisible(ctx: Principal, alias = 'p', activeOnly = false) 
     AND EXISTS (
       SELECT 1 FROM public.project_members acl_pm
       WHERE acl_pm.tenant_id = ${project}.tenant_id AND acl_pm.project_id = ${project}.id
-        AND acl_pm.user_id = ${ctx.user_id}::uuid AND ${activeProjectMember('acl_pm')}
+        AND acl_pm.user_id = ${subject} AND ${activeProjectMember('acl_pm')}
     )
   )`
 }
@@ -113,16 +119,44 @@ export function catalogVisible(
   )`
 }
 
-export function issueVisible(ctx: Principal, alias = 'i', activeOnly = true) {
+/** A level can only narrow an already verified project grant. This is also used
+ * with a recipient column so one query can check a batch of notifications. */
+export function levelVisible(level: RawBuilder<unknown>, subject: RawBuilder<unknown>) {
+  return sql<boolean>`(${level} IS NULL OR EXISTS (
+    SELECT FROM public.security_levels acl_level
+    JOIN public.security_level_members acl_lm ON acl_lm.tenant_id = acl_level.tenant_id
+      AND acl_lm.level_id = acl_level.id
+    WHERE acl_level.id = ${level} AND acl_level.active AND (
+      acl_lm.user_id = ${subject}
+      OR EXISTS (
+        SELECT FROM public.groups acl_g
+        JOIN public.group_members acl_gm ON acl_gm.tenant_id = acl_g.tenant_id AND acl_gm.group_id = acl_g.id
+        WHERE acl_g.tenant_id = acl_lm.tenant_id AND acl_g.id = acl_lm.group_id AND acl_g.active
+          AND acl_gm.user_id = ${subject}
+      )
+      OR EXISTS (
+        SELECT FROM public.project_members acl_role
+        WHERE acl_role.tenant_id = acl_level.tenant_id AND acl_role.project_id = acl_level.project_id
+          AND acl_role.user_id = ${subject} AND acl_role.role = acl_lm.role AND acl_role.state = 'ACTIVE'
+      )
+    )
+  ))`
+}
+
+export function issueVisible(
+  ctx: Principal,
+  alias = 'i',
+  activeOnly = true,
+  subject = sql`${ctx.user_id}::uuid`,
+) {
   const issue = sql.id(alias)
-  // Fail closed on security levels until their explicit membership rules ship.
   return sql<boolean>`(
     ${issue}.tenant_id = ${ctx.tenant_id}::uuid AND ${issue}.deleted_at IS NULL
-    AND ${issue}.security_level_id IS NULL
+    AND ${levelVisible(sql`${issue}.security_level_id`, subject)}
     ${activeOnly ? sql`AND ${issue}.archived_at IS NULL` : sql``}
     AND EXISTS (
       SELECT 1 FROM public.projects acl_project
-      WHERE acl_project.id = ${issue}.project_id AND ${projectVisible(ctx, 'acl_project', activeOnly)}
+      WHERE acl_project.id = ${issue}.project_id AND ${projectVisible(ctx, 'acl_project', activeOnly, subject)}
     )
     AND (
       ${issue}.parent_id IS NULL
@@ -134,7 +168,7 @@ export function issueVisible(ctx: Principal, alias = 'i', activeOnly = true) {
         SELECT 1 FROM public.issues acl_parent
         WHERE acl_parent.id = ${issue}.parent_id AND acl_parent.tenant_id = ${issue}.tenant_id
           AND acl_parent.project_id = ${issue}.project_id
-          AND acl_parent.deleted_at IS NULL AND acl_parent.security_level_id IS NULL
+          AND acl_parent.deleted_at IS NULL AND ${levelVisible(sql`acl_parent.security_level_id`, subject)}
           ${activeOnly ? sql`AND acl_parent.archived_at IS NULL` : sql``}
       )
     )
@@ -181,7 +215,13 @@ export async function requireIssue(tx: Tx, ctx: Principal, id: string, action = 
   return authorize(row, action)
 }
 
-export async function canAssign(tx: Tx, ctx: Principal, projectId: string, userId: string): Promise<boolean> {
+export async function canAssign(
+  tx: Tx,
+  ctx: Principal,
+  projectId: string,
+  userId: string,
+  levelId?: string | null,
+): Promise<boolean> {
   const row = await tx
     .selectFrom('projects as p')
     .innerJoin('project_members as target', 'target.project_id', 'p.id')
@@ -190,6 +230,7 @@ export async function canAssign(tx: Tx, ctx: Principal, projectId: string, userI
     .where('target.user_id', '=', userId)
     .where(projectVisible(ctx, 'p', true))
     .where(activeProjectMember('target'))
+    .where(levelVisible(sql`${levelId ?? null}::uuid`, sql`target.user_id`))
     .executeTakeFirst()
   return !!row && can(row.role, 'issue.assignable')
 }

@@ -23,6 +23,7 @@ const domain = (names: string[]) => names.map((name) => 'packages/domain/src/' +
 const critical = {
   B1: [
     ...domain([
+      'access',
       'bootstrap',
       'context',
       'invitations',
@@ -33,6 +34,7 @@ const critical = {
       'session',
     ]),
     'apps/api/src/identity.ts',
+    'apps/api/src/access.ts',
   ],
   B3: domain(['transitions']),
   W4: [...domain(['jql', 'search', 'filters']), 'apps/api/src/search.ts'],

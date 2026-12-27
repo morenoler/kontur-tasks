@@ -25,6 +25,7 @@ const contents = z.strictObject({
   priority_id: id,
   reporter_id: id,
   assignee_id: id.nullable(),
+  security_level_id: id.nullable(),
   parent_id: id.nullable(),
   flagged: z.boolean(),
   start_date: date,
@@ -65,6 +66,8 @@ export const issue = issueRef.extend({
   updated_at: dateTime,
 })
 export const issueDetail = issue.extend({
+  security_level_id: id.nullable(),
+  security_level: person.nullable(),
   description: z.string(),
   creator: person,
   reporter: person,
@@ -133,6 +136,8 @@ export const exampleIssue = {
 }
 const detail = {
   ...exampleIssue,
+  security_level_id: null,
+  security_level: null,
   description: '',
   creator: who,
   reporter: who,

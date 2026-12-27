@@ -2,6 +2,7 @@ import { ArrowRight, CircleAlert, Pencil, ShieldCheck, Trash2, UserPlus, Users }
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Member, ProjectDetail, ProjectRole, ProjectUser } from '../../../packages/contracts/src/types.js'
+import { LevelSettings } from './AccessSettings'
 import { Loading } from './frame'
 import { common, useText } from './locale'
 import { errorKey } from './organization'
@@ -246,6 +247,7 @@ export function ProjectSettings({ project }: { project: ProjectDetail }) {
       </dl>
     </section>
     <ProjectTeam project={project} editable />
+    <LevelSettings project={project} />
     {editing && <RenameProject project={project} close={() => setEditing(false)} />}
   </div>
 }

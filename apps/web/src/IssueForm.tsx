@@ -1,7 +1,7 @@
 import { CircleAlert, LoaderCircle } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { IssueDetail, ProjectDetail } from '../../../packages/contracts/src/types.js'
+import type { IssueDetail, ProjectDetail, Person } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
 import { failure } from './identity'
 import { useIssue, useIssueNavigation, useRefreshIssues } from './issue-context'
@@ -18,7 +18,7 @@ import { useCatalogLabel, useProject, useProjects } from './project-context'
 import { hasProjectPermission } from './projects'
 import { teamText } from './team-text'
 import { Cancel, Dialog, More, Problem, Submit, requireConfirmation } from './ui'
-import { useCommand, useDebounced, useSite } from './work-context'
+import { useCommand, useDebounced, usePages, useRefreshAccess, useSite } from './work-context'
 
 interface FormProps {
   initial?: NewIssue
@@ -57,6 +57,10 @@ function Conflict({ before, now, draft, project }: {
       if (raw === before.parent_id && before.parent) return before.parent.key
       if (raw === now.parent_id && now.parent) return now.parent.key
     }
+    if (key === 'security_level_id') {
+      if(raw === before.security_level_id) return before.security_level?.name
+      if(raw === now.security_level_id) return now.security_level?.name
+    }
     return String(raw)
   }
   return <section className="conflict" role="alert">
@@ -85,6 +89,7 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
   const navigate = useNavigate()
   const { state, replace } = useIssueNavigation('')
   const refresh = useRefreshIssues()
+  const refreshAccess = useRefreshAccess()
   const current = useIssue(editing?.key ?? '')
   const latest = current.data ?? editing
   const writable = latest?.permissions ?? project.permissions
@@ -93,6 +98,8 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
     { ...prepareFields(project, session.user.id, initial), ...kept })
   const [typeId, setTypeId] = useState(() => editing?.type_id ?? defaultIssueType(project.types, initial)?.id ?? '')
   const type = project.types.find((value) => value.id === typeId)
+  const canRestrict = writable.includes('issue.set_security') && !isSubtask(type)
+  const levels = usePages<Person>('/projects/' + project.id + '/available-levels?limit=100', canRestrict)
   const fixedParent = initial?.parent ?? editing?.parent
   const [parent, setParent] = useState(fixedParent?.key ?? '')
   const [estimates, setEstimates] = useState(() => ({
@@ -113,6 +120,7 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
   }, parentInfo.data))
   const draft: IssueFields = {
     ...values, summary: values.summary.trim(),
+    security_level_id: isSubtask(type) ? editing?.security_level_id ?? null : values.security_level_id,
     parent_id: isEpic(type) || !parentKey ? null : parentCandidate?.id ?? null,
     original_seconds: durationValue(estimates.original_seconds),
     remaining_seconds: durationValue(estimates.remaining_seconds),
@@ -125,7 +133,8 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
   const assignable = project.members.filter((person) => person.assignable)
   const eligibleSelf = assignable.some(({ id }) => id === session.user.id)
   const save = useCommand<IssueDetail>(async (response) => {
-    await refresh(response)
+    if (editing && response.security_level_id !== editing.security_level_id) await refreshAccess(true)
+    else await refresh(response)
     notify(t(editing ? 'saved' : 'created') + ' · ' + response.key)
     close()
     if (!editing) navigate(path(issueRoute(response.key)), { replace, state })
@@ -153,6 +162,8 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
   function message(key: keyof typeof invalid) {
     const problem = invalid[key]
     if (problem && checked) return t(problem)
+    if (key === 'assignee_id' && draft.security_level_id && failure(save.error).errors?.some((entry) => entry.field === key))
+      return t('confirmVisibility')
     if (failure(save.error).errors?.some((entry) => entry.field === key)) return t('serverInvalid')
     return undefined
   }
@@ -251,6 +262,22 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
         {validation('priority_id')}
       </label>
     </div>
+    {isSubtask(type) && <span className="field-hint">{t('inheritedAccess')}</span>}
+    {canRestrict && levels.isError && <Problem reason={levels.error} retry={() => void levels.refetch()} />}
+    {canRestrict && (levels.items.length > 0 || editing?.security_level) && <>
+      <label className="field">{t('security_level_id')}
+        <select className="control" name="security_level_id" value={draft.security_level_id ?? ''}
+          onChange={(event) => update('security_level_id',event.target.value || null)}>
+          <option value="">{t('projectAccess')}</option>
+          {[...levels.items].sort((a,b)=>a.name.localeCompare(b.name)).map((level)=>
+            <option key={level.id} value={level.id}>{level.name}</option>)}
+          {editing?.security_level && !levels.items.some(l=>l.id===editing.security_level_id) &&
+            <option value={editing.security_level.id}>{editing.security_level.name}</option>}
+        </select>
+        {validation('security_level_id')}
+      </label>
+      <More list={levels} />
+    </>}
     {!isEpic(type) && <label className="field">{t('parent_id')}
       <input className="control" name="parent_id" value={parent} onChange={(event) => setParent(event.target.value.toUpperCase())}
         autoComplete="off" placeholder={project.key + '-1'} required={isSubtask(type)}

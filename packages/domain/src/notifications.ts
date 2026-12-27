@@ -7,7 +7,7 @@ import type { Context } from './context.js'
 import { checkVersion, Problem } from './errors.js'
 import { emitEvent } from './events.js'
 import { paging } from './members.js'
-import { activeProjectMember, issueVisible } from './permissions.js'
+import { issueVisible } from './permissions.js'
 
 export interface NotificationItem {
   id: string
@@ -81,15 +81,13 @@ async function notify(
   } else if (source.aggregate_type !== 'issue' || source.aggregate_id !== issueId)
     throw new Problem('CONFLICT')
   // Project access for each recipient is independent from the author's access.
-  // Until security levels ship, issueVisible excludes every non-null level.
   const allowed = await tx
     .selectFrom('issues as i')
     .innerJoin('project_members as target', 'target.project_id', 'i.project_id')
     .select('target.user_id')
     .where('i.id', '=', issueId)
-    .where(issueVisible(ctx))
+    .where(issueVisible(ctx, 'i', true, sql`target.user_id`))
     .where('target.user_id', 'in', [...ids])
-    .where(activeProjectMember('target'))
     .orderBy('target.user_id')
     .execute()
   if (!allowed.length) return

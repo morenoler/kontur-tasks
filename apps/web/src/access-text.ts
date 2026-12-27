@@ -1,0 +1,46 @@
+export const accessText = {
+  groups: ['Группы', 'Groups'],
+  createGroup: ['Создать группу', 'Create group'],
+  editGroup: ['Изменить группу', 'Edit group'],
+  groupName: ['Название группы', 'Group name'],
+  groupHelp: [
+    'Объединяйте сотрудников, чтобы выдавать доступ к проектам и закрытым задачам.',
+    'Use groups to give colleagues access to projects and restricted issues.',
+  ],
+  groupSaved: ['Группа сохранена', 'Group saved'],
+  noGroups: ['Групп пока нет', 'No groups yet'],
+  noLevels: ['Видимость ограничена только правами проекта.', 'Only project permissions apply.'],
+  people: ['Сотрудники', 'People'],
+  projectUsers: ['Участники проекта', 'Project members'],
+  roles: ['Проектные роли', 'Project roles'],
+  selected: ['Выбрано', 'Selected'],
+  levels: ['Уровни видимости', 'Security levels'],
+  createLevel: ['Добавить уровень', 'Add level'],
+  editLevel: ['Изменить уровень', 'Edit level'],
+  levelName: ['Название уровня', 'Level name'],
+  levelHelp: [
+    'Задачу увидят только выбранные участники проекта и те, кто входит хотя бы в одну из отмеченных групп или ролей. Ограничение действует и для подзадач.',
+    'Only project members selected individually or through a group or role can see the issue. This also applies to subtasks.',
+  ],
+  levelSaved: ['Уровень видимости сохранён', 'Security level saved'],
+  active: ['Активна', 'Active'],
+  enabled: ['Активен', 'Active'],
+  inactive: ['Отключено', 'Disabled'],
+  unavailable: ['Нет в списке', 'Unavailable'],
+  nameConflict: [
+    'Проверьте, свободно ли название. Если уровень уже используется, для отключения сначала измените видимость его задач.',
+    'Check that the name is available. To disable a level, first change the visibility of any issues using it.',
+  ],
+  duplicate: [
+    'Возможно, это название уже занято. Проверьте список групп.',
+    'This name may be in use. Check the list of groups.',
+  ],
+  groupHint: [
+    'Отключение группы отзывает все выданные через неё права.',
+    'Disabling this group revokes all access granted through it.',
+  ],
+  levelHint: [
+    'Отметьте хотя бы одну роль, группу или человека.',
+    'Select at least one role, group or person.',
+  ],
+} as const

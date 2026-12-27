@@ -37,6 +37,7 @@ function Details({ issue }: { issue: IssueDetail }) {
       <dt>{t('reporter_id')}</dt><dd><PersonName person={issue.reporter} /></dd>
       {issue.creator.id !== issue.reporter_id && <><dt>{t('creator')}</dt><dd><PersonName person={issue.creator} /></dd></>}
       <dt>{t('priority_id')}</dt><dd><Priority priority={issue.priority} /></dd>
+      {issue.security_level && <><dt>{t('security_level_id')}</dt><dd>{issue.security_level.name}</dd></>}
       <dt>{t('start_date')}</dt><dd><Due value={issue.start_date} done /></dd>
       <dt>{t('due_date')}</dt><dd><Due value={issue.due_date} done={issue.status.category === 'DONE'} /></dd>
       {issue.resolution && <><dt>{t('resolution_id')}</dt><dd>{label(issue.resolution)}</dd></>}

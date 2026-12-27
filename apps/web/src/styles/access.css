@@ -1,0 +1,16 @@
+.access-page { max-width: 900px }
+.access-page > p { margin: 0 0 22px }
+.access-row { display: grid; align-items: center; grid-template-columns: auto minmax(0,1fr) auto auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line) }
+.access-row strong { font-weight: 550; overflow-wrap: anywhere }
+.access-row > svg, .access-total { color: var(--text-secondary) }
+.access-list { margin: 0; padding: 6px 12px 10px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; max-height: 240px; overflow: auto }
+.access-list legend { padding: 0 5px; font-weight: 600; font-size: .88rem }
+.access-choice { display: flex; gap: 10px; align-items: center; cursor: pointer; min-height: 36px; padding: 5px 3px; overflow-wrap: anywhere; border-radius: 6px }
+.access-choice:hover { background: var(--canvas, #f5f7fb) }
+.access-choice input { width: 17px; height: 17px; flex: none; margin: 0; accent-color: var(--primary) }
+.access-total { margin-right: auto; font-size: .86rem }
+@media (max-width: 520px) {
+  .access-choice { min-height: 44px }
+  .access-total { flex-basis: 100% }
+  .access-page > .page-head { flex-wrap: wrap; gap: 12px }
+}

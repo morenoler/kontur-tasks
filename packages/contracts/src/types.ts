@@ -112,6 +112,8 @@ export interface IssueLink {
   can_remove: boolean
 }
 export interface IssueDetail extends Issue {
+  security_level_id: string | null
+  security_level: { id: string; name: string } | null
   description: string
   creator: Person
   reporter: Person

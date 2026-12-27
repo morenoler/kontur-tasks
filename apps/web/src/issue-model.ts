@@ -7,6 +7,7 @@ export interface IssueFields {
   assignee_id: string | null
   reporter_id: string
   parent_id: string | null
+  security_level_id: string | null
   start_date: string | null
   due_date: string | null
   points: number | null
@@ -18,7 +19,7 @@ export interface IssueFields {
 export type IssueField = keyof IssueFields
 export const issueFields: readonly IssueField[] = [
   'summary', 'description', 'priority_id', 'assignee_id', 'reporter_id', 'parent_id', 'start_date', 'due_date',
-  'points', 'original_seconds', 'remaining_seconds', 'flagged',
+  'points', 'original_seconds', 'remaining_seconds', 'flagged', 'security_level_id',
 ]
 export type IssuePatch = Partial<IssueFields>
 export type IssueCreate = IssuePatch & { type_id: string; summary: string }
@@ -35,6 +36,7 @@ export function prepareFields(project: ProjectDetail, userId: string, initial?: 
     summary: initial?.summary ?? '', description: '',
     priority_id: project.priorities.find(({ code }) => code === 'NORMAL')?.id ?? project.priorities[0]?.id ?? '',
     reporter_id: userId, assignee_id: null, parent_id: initial?.parent?.id ?? null,
+    security_level_id: null,
     start_date: null, due_date: null, points: null, original_seconds: null, remaining_seconds: null, flagged: false,
   }
 }

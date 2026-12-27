@@ -1,9 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
 import {
-  Building2, Check, ChevronsUpDown, Folders, History, House, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users,
+  Building2, Check, ChevronsUpDown, Folders, History, House, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
 } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Groups } from './AccessSettings'
 import { LanguageSwitch, Loading, Logo } from './frame'
 import { tenantUrl, type Session, type Tenant } from './identity'
 import { useText } from './locale'
@@ -131,6 +132,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           to={path('/admin/members')} onClick={onNavigate}>
           <Users size={18} aria-hidden /><span>{t('people')}</span>
         </NavLink>}
+        {canManageTeam(tenant.role) && <NavLink className="nav-link" title={t('groups')}
+          to={path('/admin/groups')} onClick={onNavigate}>
+          <UsersRound size={18} aria-hidden /><span>{t('groups')}</span>
+        </NavLink>}
         {canManageTeam(tenant.role) && <NavLink className="nav-link" title={t('audit')}
           to={path('/admin/audit')} onClick={onNavigate}>
           <History size={18} aria-hidden /><span>{t('audit')}</span>
@@ -178,6 +183,7 @@ function Shell() {
           <Route path="search" element={<SearchPage />} />
           <Route path="projects" element={<Projects />} />
           <Route path="p/:key/:view" element={<ProjectPage />} />
+          <Route path="admin/groups" element={<Groups />} />
           <Route path="admin/audit" element={<Audit />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="admin/members" element={<Members />} />

@@ -125,9 +125,20 @@ export async function getIssue(
     .innerJoin('users as creator', 'creator.id', 'i.creator_id')
     .innerJoin('users as reporter', 'reporter.id', 'i.reporter_id')
     .leftJoin('resolutions as res', 'res.id', 'i.resolution_id')
+    .leftJoin('security_levels as sl', (j) =>
+      j.on(
+        sql<boolean>`sl.id = case when it.level=-1 then parent.security_level_id else i.security_level_id end`,
+      ),
+    )
     .where('pm.user_id', '=', ctx.user_id)
     .select([
       'i.description',
+      'sl.id as security_level_id',
+      sql<
+        IssueDetail['security_level']
+      >`case when sl.id is not null then jsonb_build_object('id',sl.id,'name',sl.name) end`.as(
+        'security_level',
+      ),
       'i.start_date',
       'i.created_at',
       'i.resolution_id',

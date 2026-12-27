@@ -115,7 +115,7 @@ declare module './index.js' {
       reporter_id: string
       assignee_id: string | null
       priority_id: string
-      security_level_id: null
+      security_level_id: string | null
       parent_id: string | null
       workflow_version_id: string
       resolved_at: Date | null

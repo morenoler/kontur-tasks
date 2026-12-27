@@ -1,3 +1,5 @@
+import { invalidateAccess, lockAccess } from './access.js'
+import { audit } from './audit.js'
 import { notifyAssignment, notifyMentions } from './notifications.js'
 import type { z } from 'zod'
 import { sql, type Selectable } from 'kysely'
@@ -7,7 +9,14 @@ import type { Context } from './context.js'
 import { checkVersion, invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
 import { getIssue } from './issue-read.js'
-import { activeProjectMember, canAssign, issueVisible, requireIssue, requireProject } from './permissions.js'
+import {
+  activeProjectMember,
+  canAssign,
+  issueVisible,
+  levelVisible,
+  requireIssue,
+  requireProject,
+} from './permissions.js'
 
 type Row = Selectable<DB['issues']>
 export type CreateIssue = z.infer<typeof newIssue>
@@ -81,7 +90,7 @@ export async function validateParent(
   const parent = await tx
     .selectFrom('issues as i')
     .innerJoin('issue_types as it', 'it.id', 'i.type_id')
-    .select(['it.level', 'i.id'])
+    .select(['it.level', 'i.id', 'i.security_level_id'])
     .where('i.id', '=', parentId)
     .where('i.project_id', '=', projectId)
     .where(issueVisible(ctx))
@@ -89,6 +98,7 @@ export async function validateParent(
   // Edges always point to a strictly higher level. Project lock serializes changes to the hierarchy.
   if (!parent || parent.level <= type.level || !type.parent_levels.includes(parent.level))
     invalid('parent_id', 'INVALID_PARENT')
+  return parent.security_level_id
 }
 
 async function validateFields(
@@ -97,14 +107,41 @@ async function validateFields(
   projectId: string,
   permissions: string[],
   input: EditIssue,
+  inherited: string | null | undefined,
   prior?: Row,
 ) {
   const start = input.start_date === undefined ? prior?.start_date : input.start_date
   const due = input.due_date === undefined ? prior?.due_date : input.due_date
   if (start && due && start > due) invalid('due_date', 'BEFORE_START')
-  if (input.assignee_id !== undefined) {
-    if (!permissions.includes('issue.assign')) throw new Problem('FORBIDDEN')
-    if (input.assignee_id && !(await canAssign(tx, ctx, projectId, input.assignee_id)))
+  if (input.security_level_id !== undefined) {
+    if (inherited !== undefined) invalid('security_level_id', 'INHERITED')
+    if (!permissions.includes('issue.set_security')) throw new Problem('FORBIDDEN')
+    if (input.security_level_id) {
+      const level = await tx
+        .selectFrom('security_levels as l')
+        .select('l.id')
+        .where('l.id', '=', input.security_level_id)
+        .where('l.project_id', '=', projectId)
+        .where(levelVisible(sql`l.id`, sql`${ctx.user_id}::uuid`))
+        .executeTakeFirst()
+      if (!level) invalid('security_level_id', 'UNAVAILABLE')
+    }
+  }
+  if (
+    input.assignee_id !== undefined ||
+    input.security_level_id !== undefined ||
+    input.parent_id !== undefined
+  ) {
+    if (input.assignee_id !== undefined && !permissions.includes('issue.assign'))
+      throw new Problem('FORBIDDEN')
+    const assignee = input.assignee_id === undefined ? prior?.assignee_id : input.assignee_id
+    const levelId =
+      inherited !== undefined
+        ? inherited
+        : input.security_level_id === undefined
+          ? prior?.security_level_id
+          : input.security_level_id
+    if (assignee && !(await canAssign(tx, ctx, projectId, assignee, levelId)))
       invalid('assignee_id', 'NOT_ASSIGNABLE')
   }
   if (input.reporter_id !== undefined && input.reporter_id !== (prior?.reporter_id ?? ctx.user_id)) {
@@ -181,8 +218,15 @@ export async function createIssue(
   const project = await lockProject(tx, ctx, projectId, true)
   const { permissions } = await requireProject(tx, ctx, projectId, 'issue.create')
   const type = await resolveType(tx, project.id, input.type_id)
-  await validateParent(tx, ctx, project.id, type, input.parent_id)
-  const priority_id = await validateFields(tx, ctx, project.id, permissions, input)
+  const parentLevel = await validateParent(tx, ctx, project.id, type, input.parent_id)
+  const priority_id = await validateFields(
+    tx,
+    ctx,
+    project.id,
+    permissions,
+    input,
+    type.level === -1 ? parentLevel : undefined,
+  )
   const key = project.key + '-' + project.next_number
   await tx
     .updateTable('projects')
@@ -240,12 +284,25 @@ export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditI
   const parsed = issuePatch.safeParse(request)
   if (!parsed.success) invalid('issue')
   const input = parsed.data
-  const { row, grant } = await lockIssue(tx, ctx, id, 'issue.edit', version, input.parent_id !== undefined)
-  if (input.parent_id !== undefined) {
+  const changesVisibility = input.parent_id !== undefined || input.security_level_id !== undefined
+  if (changesVisibility) await lockAccess(tx, ctx)
+  const { row, grant } = await lockIssue(tx, ctx, id, 'issue.edit', version, changesVisibility)
+  let inherited: string | null | undefined
+  if (changesVisibility || (input.assignee_id && row.parent_id)) {
     const type = await resolveType(tx, row.project_id, row.type_id)
-    await validateParent(tx, ctx, row.project_id, type, input.parent_id, id)
+    if (input.parent_id !== undefined || type.level === -1) {
+      const parentLevel = await validateParent(
+        tx,
+        ctx,
+        row.project_id,
+        type,
+        input.parent_id === undefined ? row.parent_id : input.parent_id,
+        id,
+      )
+      if (type.level === -1) inherited = parentLevel
+    }
   }
-  await validateFields(tx, ctx, row.project_id, grant.permissions, input, row)
+  await validateFields(tx, ctx, row.project_id, grant.permissions, input, inherited, row)
   const before: Diff = {},
     after: Diff = {}
   for (const key of Object.keys(input) as (keyof EditIssue)[]) {
@@ -265,6 +322,15 @@ export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditI
     const eventId = await recordIssueChange(tx, ctx, updated, 'issue.updated', before, after, {
       fields: Object.keys(after),
     })
+    if ('security_level_id' in after || (inherited !== undefined && 'parent_id' in after)) {
+      await invalidateAccess(tx, ctx)
+      await audit(tx, ctx, {
+        action: 'issue.security',
+        target_type: 'issue',
+        target_id: id,
+        changes: { inherited: inherited !== undefined, restricted: !!(inherited ?? input.security_level_id) },
+      })
+    }
     if ('assignee_id' in after && input.assignee_id)
       await notifyAssignment(tx, ctx, id, eventId, input.assignee_id)
     if ('description' in after && input.description)
