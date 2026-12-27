@@ -447,5 +447,17 @@ export const routes = {
   "worklog.remove": [
     "DELETE",
     "/api/v1/tenants/{tenant_id}/worklogs/{id}"
+  ],
+  "component.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/components"
+  ],
+  "component.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/components"
+  ],
+  "component.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/components/{id}"
   ]
 } as const

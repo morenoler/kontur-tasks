@@ -10,7 +10,7 @@ import {
   notificationRules,
 } from '../../contracts/src/projects.js'
 import { installForm, prepareScheme, presets, templateSettings } from './project-templates.js'
-import { levelVisible } from './permissions.js'
+import { levelVisible, canAssign } from './permissions.js'
 import { projectViews, safeOrder, safeView, type ProjectNavigation } from '../../contracts/src/navigation.js'
 import type { MembershipRole, Tx } from '../../db/src/index.js'
 import type { Project, ProjectDetail, ProjectRole, ProjectUser } from '../../contracts/src/types.js'
@@ -34,10 +34,14 @@ const modification = z
     name: name.optional(),
     navigation: projectNavigation.optional(),
     notifications: notificationRules.optional(),
+    default_assignee_id: z.uuid().nullable().optional(),
   })
   .refine(
     (input) =>
-      input.name !== undefined || input.navigation !== undefined || input.notifications !== undefined,
+      input.name !== undefined ||
+      input.navigation !== undefined ||
+      input.notifications !== undefined ||
+      input.default_assignee_id !== undefined,
   )
 const assignment = z.strictObject({
   user_id: z.uuid().transform((value) => value.toLowerCase()),
@@ -509,6 +513,7 @@ export async function getProject(tx: Tx, ctx: Context, id: string): Promise<Proj
     .select([
       'p.template',
       'p.template_revision',
+      'p.default_assignee_id',
       'p.scheme_id',
       'sv.revision as scheme_revision',
       'b.kind as board_kind',
@@ -557,6 +562,7 @@ export async function getProject(tx: Tx, ctx: Context, id: string): Promise<Proj
     scheme_id: row.scheme_id,
     scheme_revision: row.scheme_revision,
     board_kind: row.board_kind,
+    default_assignee_id: row.default_assignee_id,
     ...(row.default_security_level_id && { default_security_level_id: row.default_security_level_id }),
     ...(row.archived_at && { can_restore: permissionsFor(row).includes('project.configure') }),
     settings: row.settings,
@@ -576,7 +582,7 @@ async function configurable(tx: Tx, ctx: Context, id: string, version: number) {
   const grant = await requireProject(tx, ctx, id, 'project.configure')
   const current = await tx
     .selectFrom('projects')
-    .select(['name', 'settings', 'version', 'archived_at'])
+    .select(['name', 'settings', 'version', 'archived_at', 'default_assignee_id'])
     .where('id', '=', grant.id)
     .forNoKeyUpdate()
     .executeTakeFirstOrThrow()
@@ -590,7 +596,12 @@ export async function editProject(
   ctx: Context,
   id: string,
   version: number,
-  input: { name?: string; navigation?: ProjectNavigation; notifications?: NotificationRules },
+  input: {
+    name?: string
+    navigation?: ProjectNavigation
+    notifications?: NotificationRules
+    default_assignee_id?: string | null
+  },
 ): Promise<ProjectDetail> {
   const current = await configurable(tx, ctx, id, version)
   const checked = modification.safeParse(input)
@@ -600,6 +611,15 @@ export async function editProject(
   const tabs = safeOrder(current.settings.tabs, projectViews)
   const start_view = safeView(current.settings.start_view)
   const settings: Record<string, unknown> = { ...current.settings, ...navigation }
+  const default_assignee_id =
+    checked.data.default_assignee_id === undefined
+      ? current.default_assignee_id
+      : (checked.data.default_assignee_id?.toLowerCase() ?? null)
+  if (default_assignee_id !== current.default_assignee_id) {
+    if (default_assignee_id && !(await canAssign(tx, ctx, id, default_assignee_id)))
+      invalid('default_assignee_id', 'NOT_ASSIGNABLE')
+    changes.default_assignee_id = { from: current.default_assignee_id, to: default_assignee_id }
+  }
   if (notifications) {
     const from = readRules(current.settings.notifications),
       to = readRules(notifications)
@@ -619,6 +639,7 @@ export async function editProject(
       .updateTable('projects')
       .set({
         name: title ?? current.name,
+        default_assignee_id,
         settings,
         version: sql<string>`version+1`,
         updated_at: new Date(),

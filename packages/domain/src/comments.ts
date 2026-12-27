@@ -282,6 +282,8 @@ const publicFields = [
   'original_seconds',
   'remaining_seconds',
   'spent_seconds',
+  'components',
+  'labels',
   'labels',
   'parent_id',
   'workflow_version_id',

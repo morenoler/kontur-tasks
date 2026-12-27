@@ -154,6 +154,11 @@ export async function getIssue(
         'spent_seconds',
       ),
       'i.original_seconds',
+      sql<
+        IssueDetail['components']
+      >`coalesce((SELECT jsonb_agg(jsonb_build_object('id',c.id,'name',c.name,'active',c.active) ORDER BY ic.position)
+         FROM public.issue_components ic JOIN public.components c ON (c.tenant_id,c.id)=(ic.tenant_id,ic.component_id)
+         WHERE ic.tenant_id=i.tenant_id AND ic.issue_id=i.id),'[]'::jsonb)`.as('components'),
       'creator.name as creator_name',
       'reporter.name as reporter_name',
       'pm.role',

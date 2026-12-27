@@ -62,9 +62,14 @@ export const projectPatch = z
     name: projectName.optional(),
     navigation: projectNavigation.optional(),
     notifications: notificationRules.optional(),
+    default_assignee_id: id.nullable().optional(),
   })
   .refine(
-    (data) => data.name !== undefined || data.navigation !== undefined || data.notifications !== undefined,
+    (data) =>
+      data.name !== undefined ||
+      data.navigation !== undefined ||
+      data.notifications !== undefined ||
+      data.default_assignee_id !== undefined,
   )
 export const assignments = z.strictObject({
   members: z
@@ -97,6 +102,7 @@ export const projectDetail = project.extend({
   scheme_id: id,
   scheme_revision: version,
   default_security_level_id: id.nullable().optional(),
+  default_assignee_id: id.nullable().optional(),
   board_kind: z.enum(boardKinds),
   can_restore: z.boolean().optional(),
   types: z.array(type),

@@ -84,6 +84,7 @@ declare module './index.js' {
       scheme_id: string
       permission_scheme_id: string | null
       default_security_level_id: Generated<string | null>
+      default_assignee_id: Generated<string | null>
       settings: Generated<Json>
       archived_at: Date | null
     }
@@ -167,6 +168,19 @@ declare module './index.js' {
       kind: string
       before_data: Generated<Json>
       after_data: Generated<Json>
+    }
+    components: Entity & {
+      project_id: string
+      name: string
+      lead_id: string | null
+      auto_assign: Generated<boolean>
+      active: Generated<boolean>
+    }
+    issue_components: Entity & {
+      project_id: string
+      issue_id: string
+      component_id: string
+      position: number
     }
     issue_labels: Entity & {
       issue_id: string

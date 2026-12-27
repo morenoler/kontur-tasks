@@ -1,3 +1,4 @@
+import { prepareTags, saveTags, assignment } from './issue-tags.js'
 import { startApprovals } from './approval-rounds.js'
 import { validateCustom, saveCustom } from './issue-fields.js'
 import { invalidateAccess, lockAccess } from './access.js'
@@ -32,7 +33,7 @@ export async function lockProject(tx: Tx, ctx: Context, id: string, exclusive = 
     .executeTakeFirstOrThrow()
   const query = tx
     .selectFrom('projects')
-    .select(['id', 'key', 'next_number', 'archived_at', 'default_security_level_id'])
+    .select(['id', 'key', 'next_number', 'archived_at', 'default_security_level_id', 'default_assignee_id'])
     .where('id', '=', id)
     .where('tenant_id', '=', ctx.tenant_id)
   const project = await (exclusive ? query.forUpdate() : query.forShare()).executeTakeFirst()
@@ -243,7 +244,7 @@ export async function createIssue(
 ) {
   const parsed = newIssue.safeParse(request)
   if (!parsed.success) invalid('issue')
-  const { custom_fields, ...input } = parsed.data
+  const { custom_fields, labels, component_ids, ...input } = parsed.data
   await requireProject(tx, ctx, projectId, 'issue.create')
   const project = await lockProject(tx, ctx, projectId, true)
   const { permissions } = await requireProject(tx, ctx, projectId, 'issue.create')
@@ -269,6 +270,18 @@ export async function createIssue(
     'CREATE',
     custom_fields,
   )
+  const tags = await prepareTags(tx, ctx, project.id, { labels, component_ids })
+  if (input.assignee_id === undefined && !fixture) {
+    const fallback = await assignment(
+      tx,
+      ctx,
+      project.id,
+      tags.lead,
+      project.default_assignee_id,
+      type.level === -1 ? parentLevel : input.security_level_id,
+    )
+    if (fallback) input.assignee_id = fallback
+  }
   const key = project.key + '-' + project.next_number
   await tx
     .updateTable('projects')
@@ -299,13 +312,14 @@ export async function createIssue(
     .values({ tenant_id: ctx.tenant_id, key, issue_id: row.id, is_current: true })
     .execute()
   await saveCustom(tx, ctx, row.id, custom.values)
+  await saveTags(tx, ctx, project.id, row.id, tags.changes)
   const eventId = await recordIssueChange(
     tx,
     ctx,
     row,
     'issue.created',
     {},
-    { ...data, ...custom.after },
+    { ...data, ...custom.after, ...tags.after },
     { project_id: projectId, type_id: input.type_id },
     fixture?.at,
   )
@@ -317,7 +331,7 @@ export async function createIssue(
   return getIssue(tx, ctx, { id: row.id })
 }
 
-type CoreKey = keyof Omit<EditIssue, 'custom_fields'>
+type CoreKey = keyof Omit<EditIssue, 'custom_fields' | 'labels' | 'component_ids'>
 function compareValue(row: Row, key: CoreKey) {
   const value = row[key]
   return value !== null && ['points', 'remaining_seconds', 'original_seconds'].includes(key)
@@ -328,7 +342,7 @@ function compareValue(row: Row, key: CoreKey) {
 export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditIssue, version?: number) {
   const parsed = issuePatch.safeParse(request)
   if (!parsed.success) invalid('issue')
-  const { custom_fields, ...input } = parsed.data
+  const { custom_fields, labels, component_ids, ...input } = parsed.data
   const changesVisibility = input.parent_id !== undefined || input.security_level_id !== undefined
   if (changesVisibility) await lockAccess(tx, ctx)
   const { row, grant } = await lockIssue(tx, ctx, id, 'issue.edit', version, changesVisibility)
@@ -355,8 +369,9 @@ export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditI
     'EDIT',
     custom_fields,
   )
-  const before: Diff = { ...custom.before },
-    after: Diff = { ...custom.after }
+  const tags = await prepareTags(tx, ctx, row.project_id, { labels, component_ids }, id)
+  const before: Diff = { ...custom.before, ...tags.before },
+    after: Diff = { ...custom.after, ...tags.after }
   for (const key of Object.keys(input) as CoreKey[]) {
     const value = compareValue(row, key)
     if (value !== input[key]) {
@@ -372,6 +387,7 @@ export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditI
       .returning(['id', 'version'])
       .executeTakeFirstOrThrow()
     await saveCustom(tx, ctx, id, custom.values)
+    await saveTags(tx, ctx, row.project_id, id, tags.changes)
     const eventId = await recordIssueChange(tx, ctx, updated, 'issue.updated', before, after, {
       fields: Object.keys(after).filter((k) => !k.startsWith('cf[')),
     })

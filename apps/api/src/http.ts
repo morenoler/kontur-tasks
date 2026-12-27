@@ -172,17 +172,19 @@ export class Routes {
             op.status === 201 && data && typeof data === 'object' && 'id' in data
               ? (op.id === 'issue.create'
                   ? '/api/v1/tenants/' + tenant_id + '/issues'
-                  : op.id === 'worklog.create'
-                    ? '/api/v1/tenants/' + tenant_id + '/worklogs'
-                    : op.id === 'attachment.reserve'
-                      ? '/api/v1/tenants/' + tenant_id + '/attachments'
-                      : op.id === 'comment.create'
-                        ? '/api/v1/tenants/' + tenant_id + '/comments'
-                        : op.id === 'workflowDraft.create'
-                          ? '/api/v1/tenants/' + tenant_id + '/drafts'
-                          : op.id === 'security.create'
-                            ? '/api/v1/tenants/' + tenant_id + '/security-levels'
-                            : path) +
+                  : op.id === 'component.create'
+                    ? '/api/v1/tenants/' + tenant_id + '/components'
+                    : op.id === 'worklog.create'
+                      ? '/api/v1/tenants/' + tenant_id + '/worklogs'
+                      : op.id === 'attachment.reserve'
+                        ? '/api/v1/tenants/' + tenant_id + '/attachments'
+                        : op.id === 'comment.create'
+                          ? '/api/v1/tenants/' + tenant_id + '/comments'
+                          : op.id === 'workflowDraft.create'
+                            ? '/api/v1/tenants/' + tenant_id + '/drafts'
+                            : op.id === 'security.create'
+                              ? '/api/v1/tenants/' + tenant_id + '/security-levels'
+                              : path) +
                 '/' +
                 data.id
               : undefined

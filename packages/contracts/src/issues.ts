@@ -1,5 +1,6 @@
 import { displayField, fieldValues } from './fields.js'
 import { z } from 'zod'
+import { issueTags, componentRef } from './components.js'
 import {
   dateTime,
   id,
@@ -31,6 +32,7 @@ const points = z
   .nullable()
 const seconds = z.int().nonnegative().nullable()
 const contents = z.strictObject({
+  ...issueTags,
   custom_fields: fieldValues,
   summary,
   description: text(100000),
@@ -99,6 +101,7 @@ export const issueDetail = issue.extend({
   watching: z.boolean(),
   voted: z.boolean(),
   vote_count: z.int().nonnegative(),
+  components: z.array(componentRef),
   spent_seconds: z.int().nonnegative(),
   original_seconds: seconds,
   remaining_seconds: seconds,
@@ -195,6 +198,7 @@ const detail = {
   vote_count: 0,
   original_seconds: null,
   remaining_seconds: null,
+  components: [],
   spent_seconds: 0,
 }
 const start = {

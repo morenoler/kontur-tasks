@@ -79,6 +79,7 @@ export interface ProjectDetail extends Project {
   scheme_revision: number
   board_kind: import('./templates.js').BoardKind
   default_security_level_id?: string | null
+  default_assignee_id?: string | null
   template_revision: number
   can_restore?: boolean
   types: IssueType[]
@@ -145,6 +146,7 @@ export interface IssueDetail extends Issue {
   original_seconds: number | null
   remaining_seconds: number | null
   spent_seconds: number
+  components: import('./components.js').ComponentRef[]
 }
 export interface Transition {
   id: string
