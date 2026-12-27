@@ -3994,6 +3994,7 @@ export interface operations {
                      *       "swimlanes": "NONE",
                      *       "lanes": [],
                      *       "card_fields": [
+                     *         "type",
                      *         "priority",
                      *         "assignee",
                      *         "due_date"
@@ -4006,6 +4007,7 @@ export interface operations {
                         backlog?: boolean;
                         /**
                          * @default [
+                         *       "type",
                          *       "priority",
                          *       "assignee",
                          *       "due_date"
@@ -4310,6 +4312,7 @@ export interface operations {
                             backlog: boolean;
                             /**
                              * @default [
+                             *       "type",
                              *       "priority",
                              *       "assignee",
                              *       "due_date"
@@ -4487,6 +4490,7 @@ export interface operations {
                      *       "swimlanes": "NONE",
                      *       "lanes": [],
                      *       "card_fields": [
+                     *         "type",
                      *         "priority",
                      *         "assignee",
                      *         "due_date"
@@ -4499,6 +4503,7 @@ export interface operations {
                         backlog?: boolean;
                         /**
                          * @default [
+                         *       "type",
                          *       "priority",
                          *       "assignee",
                          *       "due_date"

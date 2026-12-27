@@ -1,25 +1,13 @@
-import type { Issue, IssueDetail, IssueRef, Person, ProjectUser, Status } from '../../../packages/contracts/src/types.js'
-import type { Page } from './api.js'
+import type { IssueDetail, IssueRef, Person, ProjectUser, Status } from '../../../packages/contracts/src/types.js'
+import type { BoardView } from '../../../packages/contracts/src/boards.js'
 
 export interface MembershipPreview {
   removed: ProjectUser[]
 }
 
-export interface BoardColumn extends Page<Issue> {
-  id: string
-  name: string
-  name_en: string
-  statuses: Status[]
-  count: number
-}
-
-export interface Board {
-  id: string
-  favorite: boolean
-  name: string
-  version: number
-  columns: BoardColumn[]
-}
+export type Board = BoardView
+export type BoardColumn = Board['columns'][number]
+export type BoardCard = BoardColumn['data'][number]
 
 export interface SavedFilter {
   id: string

@@ -6492,6 +6492,7 @@
                       "swimlanes": "NONE",
                       "lanes": [],
                       "card_fields": [
+                        "type",
                         "priority",
                         "assignee",
                         "due_date"
@@ -6541,6 +6542,7 @@
                       },
                       "card_fields": {
                         "default": [
+                          "type",
                           "priority",
                           "assignee",
                           "due_date"
@@ -7139,6 +7141,7 @@
                       "swimlanes": "NONE",
                       "lanes": [],
                       "card_fields": [
+                        "type",
                         "priority",
                         "assignee",
                         "due_date"
@@ -7188,6 +7191,7 @@
                       },
                       "card_fields": {
                         "default": [
+                          "type",
                           "priority",
                           "assignee",
                           "due_date"
@@ -7641,6 +7645,7 @@
                 "swimlanes": "NONE",
                 "lanes": [],
                 "card_fields": [
+                  "type",
                   "priority",
                   "assignee",
                   "due_date"
@@ -7962,6 +7967,7 @@
                         },
                         "card_fields": {
                           "default": [
+                            "type",
                             "priority",
                             "assignee",
                             "due_date"
@@ -8582,6 +8588,7 @@
                         "swimlanes": "NONE",
                         "lanes": [],
                         "card_fields": [
+                          "type",
                           "priority",
                           "assignee",
                           "due_date"

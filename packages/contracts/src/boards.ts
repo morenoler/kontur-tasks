@@ -42,7 +42,7 @@ const layout = z.strictObject({
   backlog: z.boolean().default(false),
   swimlanes: group.default('NONE'),
   lanes: z.array(rule).max(16).default([]),
-  card_fields: z.array(cardField).max(7).default(['priority', 'assignee', 'due_date']),
+  card_fields: z.array(cardField).max(7).default(['type', 'priority', 'assignee', 'due_date']),
   color_by: colors.default('NONE'),
 })
 export const defaultLayout = layout.parse({})
