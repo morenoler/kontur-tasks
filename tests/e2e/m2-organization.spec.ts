@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { Me } from '../../packages/contracts/src/types.js'
 import type { OrganizationPolicy } from '../../packages/contracts/src/policy.js'
 import { origin, signIn } from './m1-api.js'
 
@@ -6,7 +7,8 @@ test('B1-04 B2-01 права организации меняют доступ к
   page,
   browser,
 }) => {
-  const { call } = await signIn(page)
+  const { call, root } = await signIn(page)
+  const initial = await call<OrganizationPolicy>('/organization/grants')
   const key = test.info().project.name === 'mobile' ? 'ORGM' : 'ORGD'
   const member = await browser.newPage({ baseURL: origin, locale: 'ru-RU', viewport: page.viewportSize() })
   try {
@@ -16,7 +18,6 @@ test('B1-04 B2-01 права организации меняют доступ к
     const create = list.getByRole('button', { name: 'Создать проект' })
     await expect(list.getByRole('heading', { name: 'Все проекты' })).toBeVisible()
     await expect(create).toHaveCount(0)
-    const initial = await call<OrganizationPolicy>('/organization/grants')
     await page.goto('/t/north/admin/groups')
     const setup = page.getByRole('region', { name: 'Права организации' })
     const edit = setup.getByRole('button', { name: 'Настроить права организации' })
@@ -36,7 +37,18 @@ test('B1-04 B2-01 права организации меняют доступ к
     const form = member.getByRole('dialog', { name: 'Создать проект' })
     await form.getByLabel('Название проекта').fill('Локальная команда ' + key)
     await form.locator('input[name="key"]').fill(key)
-    await form.getByRole('button', { name: 'Создать проект' }).click()
+    // The new project grants its creator project_admin. Wait until the
+    // other session has reloaded its ACL before opening the second editor.
+    const revision = (me: Me) => me.tenants.find((t) => root.endsWith('/' + t.id))!.access_revision
+    const before = revision(await (await page.request.get('/api/v1/me')).json())
+    const refreshed = page.waitForResponse(
+      async (response) => {
+        if (new URL(response.url()).pathname !== '/api/v1/me' || !response.ok()) return false
+        return revision(await response.json()) > before
+      },
+      { timeout: 15000 },
+    )
+    await Promise.all([refreshed, form.getByRole('button', { name: 'Создать проект' }).click()])
     await expect(member.getByRole('heading', { name: 'Локальная команда ' + key })).toBeVisible()
     await member.goto('/t/north/projects')
     await expect(create).toBeVisible()
@@ -52,5 +64,9 @@ test('B1-04 B2-01 права организации меняют доступ к
     ).toBeLessThanOrEqual(1)
   } finally {
     await member.close()
+    // A failing browser assertion must not grant project.create to the next test.
+    const current = await call<OrganizationPolicy>('/organization/grants')
+    if (JSON.stringify(current.grants) !== JSON.stringify(initial.grants))
+      await call('/organization/grants', 'PUT', { grants: initial.grants }, current.version)
   }
 })
