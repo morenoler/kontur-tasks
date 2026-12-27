@@ -110,13 +110,16 @@ export async function readSignals(
             and ${commentVisible(ctx, 'nc')} and nc.deleted_at is null))`,
         ),
     )
+    .leftJoin('approvals as a', (j) =>
+      j.onRef('a.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'approval'),
+    )
     .leftJoin('projects as p', (j) =>
       j.onRef('p.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'project').on(projectVisible(ctx)),
     )
     .leftJoin('issues as i', (j) =>
       j
         .on(
-          sql<boolean>`i.id = case when j.aggregate_type='issue' then j.aggregate_id else coalesce(c.issue_id,n.issue_id) end`,
+          sql<boolean>`i.id = case when j.aggregate_type='issue' then j.aggregate_id else coalesce(c.issue_id,n.issue_id,a.issue_id) end`,
         )
         .on(issueVisible(ctx)),
     )
@@ -128,6 +131,7 @@ export async function readSignals(
       'j.aggregate_version',
       'p.id as project',
       'i.id as issue',
+      'i.version as issue_version',
       'n.id as notification',
       'c.id as comment',
     ])
@@ -145,13 +149,17 @@ export async function readSignals(
       if (row.notification)
         type = row.event_type === 'notification.created' ? 'notification.created' : 'notification.updated'
       else if (row.comment) type = 'comment.changed'
+      else if (row.aggregate_type === 'approval') type = 'issue.updated'
       else if (row.aggregate_type === 'issue')
         type = row.event_type === 'issue.created' ? 'issue.created' : 'issue.updated'
     }
     if (type)
       result.messages.push({
         position,
-        signal: { type, id: row.aggregate_id, version: Number(row.aggregate_version) },
+        signal:
+          row.aggregate_type === 'approval'
+            ? { type, id: row.issue!, version: Number(row.issue_version) }
+            : { type, id: row.aggregate_id, version: Number(row.aggregate_version) },
       })
   }
   return result

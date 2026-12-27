@@ -8,6 +8,7 @@ import { searchOperations } from './search.js'
 import { discussionOperations } from './discussion.js'
 import { issueOperations } from './issues.js'
 import { projectOperations } from './projects.js'
+import { approvalOperations } from './approvals.js'
 import { workflowOperations } from './workflows.js'
 import { jobOperations } from './jobs.js'
 import { common, type Operation } from './base.js'
@@ -23,6 +24,7 @@ export const operations: Operation[] = [
   ...identityOperations,
   ...projectOperations,
   ...workflowOperations,
+  ...approvalOperations,
   ...jobOperations,
   ...issueOperations,
   ...fieldOperations,

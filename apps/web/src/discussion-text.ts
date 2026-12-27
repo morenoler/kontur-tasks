@@ -36,6 +36,8 @@ export const discussionText = {
   noNotifications: ['Уведомлений пока нет', 'No notifications yet'],
   noNotificationsHint: ['Здесь появятся назначения, упоминания и изменения статуса.', 'Assignments, mentions and status changes will appear here.'],
   noUnread: ['Все уведомления прочитаны', 'All caught up'],
+  approval: ['запросил(а) согласование задачи', 'requested your approval'],
+  approvalBySystem: ['Задача ждёт согласования', 'An issue needs your approval'],
   workflow: ['изменил(а) статус задачи', 'changed the issue status'],
   workflowBySystem: ['Изменился статус задачи', 'The issue status changed'],
   assigned: ['назначил(а) вам задачу', 'assigned you an issue'],

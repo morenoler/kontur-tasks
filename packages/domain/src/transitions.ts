@@ -11,6 +11,9 @@ import type { Context } from './context.js'
 import { Problem } from './errors.js'
 import { getIssue } from './issue-read.js'
 import { issueVisible, requireIssue } from './permissions.js'
+import { gate, cancelRound, startApprovals, recordDecision } from './approval-rounds.js'
+import { decisionPermissions } from './approval-rules.js'
+import { audit } from './audit.js'
 import { lockIssue, recordIssueChange } from './issues.js'
 
 type TransitionCommand = z.infer<typeof changeStatus>
@@ -59,6 +62,7 @@ export async function listTransitions(tx: Tx, ctx: Context, id: string) {
       .where(issueVisible(ctx))
       .executeTakeFirst()
     if (!issue) throw new Problem('NOT_FOUND')
+    const approval = await gate(tx, issue)
     const evaluate = await evaluator(tx, ctx, issue, grant)
     const rows = await targets(tx)
       .innerJoin('issues as i', (j) =>
@@ -73,6 +77,7 @@ export async function listTransitions(tx: Tx, ctx: Context, id: string) {
     const options = rows.some((r) => r.to_status.category === 'DONE') ? await resolutions(tx).execute() : []
     for (const row of rows) {
       const { id, code, name, name_en, to_status, workflow_version_id } = row
+      if (approval && (!approval.approval_id || !approval.cancel_transition_ids.includes(row.id))) continue
       const rule = await evaluate(row)
       if (!rule) continue
       data.push({
@@ -111,10 +116,64 @@ export async function transitionIssue(
     .where(sql<boolean>`conditions @> '{"all":[{"op":"children_done"}]}'::jsonb`)
     .executeTakeFirst()
   const { row, grant } = await lockIssue(tx, ctx, id, 'issue.transition', version, !!dependsOnChildren)
+  return perform(tx, ctx, row, grant, command)
+}
+
+type Locked = Awaited<ReturnType<typeof lockIssue>>
+// The caller cannot supply an arc, fields, service identity or resolution.
+// Recompute the outcome from the locked electorate and the current rule.
+export async function finishVote(tx: Tx, ctx: Context, locked: Locked, approval_id: string) {
+  const { row, grant } = locked
+  const rule = await gate(tx, row)
+  if (!rule || rule.approval_id !== approval_id) throw new Problem('CONFLICT')
+  const voters = await tx
+    .selectFrom('approval_voters as v')
+    .innerJoin('approvals as a', 'a.id', 'v.approval_id')
+    .select(['v.decision', 'v.user_id', 'a.quorum'])
+    .where('v.approval_id', '=', approval_id)
+    .execute()
+  const vote = voters.find((v) => v.user_id === ctx.user_id)
+  if (!vote?.decision) throw new Problem('FORBIDDEN')
+  const approved = vote.decision === 'APPROVE'
+  const complete = !approved || voters.filter((v) => v.decision === 'APPROVE').length >= vote.quorum
+  await recordDecision(tx, ctx, approval_id, complete ? (approved ? 'APPROVED' : 'REJECTED') : 'OPEN')
+  if (!complete) return Number(row.version)
+  const transition_id = approved ? rule.approve_transition_id : rule.reject_transition_id
+  const resolution_id = approved ? rule.approve_resolution_id : rule.reject_resolution_id
+  const executor = 'approval:' + approval_id
+  // Keep personal rights out of the automatic transition. Ordinary guards
+  // still inspect the triggering voter and the same issue under lock.
+  const result = await perform(
+    tx,
+    ctx,
+    row,
+    { ...grant, permissions: decisionPermissions },
+    { transition_id, fields: resolution_id ? { resolution_id } : {} },
+    executor,
+  )
+  await audit(tx, ctx, {
+    action: 'approval.transitioned',
+    target_type: 'approval',
+    target_id: approval_id,
+    changes: { executor, transition_id, issue_id: row.id, voter_id: ctx.user_id, decision: vote.decision },
+  })
+  return result.version
+}
+
+async function perform(
+  tx: Tx,
+  ctx: Context,
+  row: Locked['row'],
+  grant: Locked['grant'],
+  command: TransitionCommand,
+  executor?: string,
+) {
+  const id = row.id
   const tr = await targets(tx).where('tr.id', '=', command.transition_id).executeTakeFirst()
   if (!tr || tr.state !== 'PUBLISHED' || tr.workflow_version_id !== row.workflow_version_id)
     throw new Problem('WORKFLOW_CHANGED')
   if (tr.from_status_id !== row.status_id) throw new Problem('CONFLICT')
+  if (!executor) await cancelRound(tx, ctx, await gate(tx, row), tr.id)
   const evaluate = await evaluator(tx, ctx, row, grant)
   const rule = await evaluate(tr)
   if (!rule) throw new Problem('FORBIDDEN')
@@ -194,11 +253,13 @@ export async function transitionIssue(
       from: tr.from_code,
       to: tr.to_status.code,
       resolution_id,
+      ...(executor && { executor }),
       ...(delivery && { notify, assigned }),
     },
     undefined,
     delivery ? ['journal', 'workflow-notice'] : undefined,
   )
+  await startApprovals(tx, ctx, { issue: id })
   if (command.comment) await createComment(tx, ctx, id, { body: command.comment, visibility: 'SHARED' })
   return getIssue(tx, ctx, { id })
 }

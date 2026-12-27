@@ -1,3 +1,4 @@
+import { validateApprovals } from './approval-rules.js'
 import { validateScreens } from './workflow-fields.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
@@ -101,6 +102,7 @@ export async function validateGraph(
     new Set(resolutions.map((r) => r.id)),
   )
   await validateScreens(tx, ctx, scope, draft.graph, errors)
+  await validateApprovals(tx, scope, before, draft.graph, new Set(resolutions.map((r) => r.id)), errors)
   const used = await tx
     .selectFrom('issues as i')
     .where('i.project_id', 'in', scope.targets)

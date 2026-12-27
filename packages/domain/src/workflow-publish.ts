@@ -1,3 +1,5 @@
+import { startApprovals } from './approval-rounds.js'
+import { installApprovalRules } from './approval-rules.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { WorkflowDraft, WorkflowGraph } from '../../contracts/src/workflows.js'
@@ -64,7 +66,7 @@ async function install(tx: Tx, tenant_id: string, scope: Scope, graph: WorkflowG
     })
     .returning('id')
     .executeTakeFirstOrThrow()
-  await tx
+  const arcs = await tx
     .insertInto('transitions')
     .values(
       graph.transitions.map((tr, position) => ({
@@ -74,7 +76,9 @@ async function install(tx: Tx, tenant_id: string, scope: Scope, graph: WorkflowG
         workflow_version_id: version.id,
       })),
     )
+    .returning(['id', 'code', 'from_status_id'])
     .execute()
+  await installApprovalRules(tx, tenant_id, version.id, graph, arcs)
   return {
     scheme_id: id,
     management_mode,
@@ -213,6 +217,8 @@ export async function publish(tx: Tx, ctx: Context, scope: Scope, draft: Workflo
     })
   }
   await migrate(tx, ctx, scope, draft, workflow_version_id, jobId)
+  if (draft.graph.states.some((s) => s.approval))
+    await startApprovals(tx, ctx, { workflow: workflow_version_id })
   await tx
     .updateTable('workflow_drafts')
     .set({ state: 'PUBLISHED', version: sql<string>`version+1`, updated_at: sql<Date>`clock_timestamp()` })

@@ -1,3 +1,4 @@
+import { startApprovals } from './approval-rounds.js'
 import { validateCustom, saveCustom } from './issue-fields.js'
 import { invalidateAccess, lockAccess } from './access.js'
 import { audit } from './audit.js'
@@ -292,6 +293,7 @@ export async function createIssue(
     fixture?.at,
   )
   if (!fixture) {
+    await startApprovals(tx, ctx, { issue: row.id })
     if (input.assignee_id) await notifyAssignment(tx, ctx, row.id, eventId, input.assignee_id)
     if (input.description) await notifyMentions(tx, ctx, row.id, eventId, input.description)
   }

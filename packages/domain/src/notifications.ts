@@ -14,7 +14,7 @@ export interface NotificationItem {
   id: string
   issue: IssueRef
   actor: Person
-  kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW'
+  kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL'
   read: boolean
   created_at: string
   version: number
@@ -58,7 +58,7 @@ async function notify(
   kind: NotificationItem['kind'],
   ids: Set<string>,
 ) {
-  ids.delete(ctx.user_id)
+  if (kind !== 'APPROVAL') ids.delete(ctx.user_id)
   if (!ids.size) return
   const source = await tx
     .selectFrom('outbox_events')
@@ -80,6 +80,15 @@ async function notify(
     if (!comment) return
     internal = comment.visibility === 'INTERNAL'
     comment_id = comment.id
+  } else if (source.aggregate_type === 'approval' && kind === 'APPROVAL') {
+    const round = await tx
+      .selectFrom('approvals')
+      .select('id')
+      .where('id', '=', source.aggregate_id)
+      .where('issue_id', '=', issueId)
+      .where('state', '=', 'OPEN')
+      .executeTakeFirst()
+    if (!round) return
   } else if (source.aggregate_type !== 'issue' || source.aggregate_id !== issueId)
     throw new Problem('CONFLICT')
   // Project access for each recipient is independent from the author's access.
@@ -90,7 +99,7 @@ async function notify(
     .select('target.user_id')
     .where('i.id', '=', issueId)
     .where(
-      sql<boolean>`(recipient.preferences -> ${kind === 'ASSIGNED' ? 'assigned' : kind === 'WORKFLOW' ? 'workflow' : 'mentions'}::text) is distinct from 'false'::jsonb`,
+      sql<boolean>`(recipient.preferences -> ${kind === 'ASSIGNED' ? 'assigned' : kind === 'WORKFLOW' ? 'workflow' : kind === 'APPROVAL' ? 'approvals' : 'mentions'}::text) is distinct from 'false'::jsonb`,
     )
     .where(issueVisible(ctx, 'i', true, sql`target.user_id`))
     .$if(internal, (q) => q.where(internalGrant('target')))
@@ -136,6 +145,22 @@ export async function workflowNotice(tx: Tx, event: StoredEvent) {
   const { assigned, notify: recipients } = event.payload as { assigned: string | null; notify: string[] }
   if (assigned) await notify(tx, actor, event.aggregate_id, event.id, 'ASSIGNED', new Set([assigned]))
   await notify(tx, actor, event.aggregate_id, event.id, 'WORKFLOW', new Set(recipients))
+}
+
+export async function approvalNotice(tx: Tx, event: StoredEvent) {
+  if (!event.actor_id || event.aggregate_type !== 'approval' || event.event_type !== 'approval.opened')
+    throw new Problem('CONFLICT')
+  const list = await tx
+    .selectFrom('approval_voters as v')
+    .innerJoin('approvals as a', 'a.id', 'v.approval_id')
+    .select(['a.issue_id', 'v.user_id'])
+    .where('v.approval_id', '=', event.aggregate_id)
+    .where('a.state', '=', 'OPEN')
+    .where('v.decision', 'is', null)
+    .execute()
+  if (!list.length) return
+  const actor = { tenant_id: event.tenant_id, user_id: event.actor_id, trace_id: event.correlation_id }
+  await notify(tx, actor, list[0]!.issue_id, event.id, 'APPROVAL', new Set(list.map((r) => r.user_id)))
 }
 
 export function notifyAssignment(

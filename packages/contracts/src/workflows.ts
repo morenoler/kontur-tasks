@@ -1,3 +1,4 @@
+import { approvalRule } from './approvals.js'
 import { z } from 'zod'
 import { displayField } from './fields.js'
 import { accepted } from './jobs.js'
@@ -14,6 +15,7 @@ const label = z
 const state = z.strictObject({
   status_id: id,
   initial: z.boolean(),
+  approval: approvalRule.optional(),
   column: z.enum(['TODO', 'IN_PROGRESS', 'DONE']),
 })
 export const arcForm = z.strictObject({

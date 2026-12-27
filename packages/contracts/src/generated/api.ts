@@ -137,6 +137,23 @@ export interface paths {
         patch: operations["auth.update"];
         trace?: never;
     };
+    "/api/v1/tenants/{tenant_id}/approvals/{id}/votes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Зафиксировать решение по версии раунда и при необходимости выполнить переход */
+        post: operations["approval.vote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/{tenant_id}/audit": {
         parameters: {
             query?: never;
@@ -537,6 +554,23 @@ export interface paths {
         head?: never;
         /** Изменить поля задачи */
         patch: operations["issue.edit"];
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/issues/{id}/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Получить раунды согласования и доступные решения */
+        get: operations["approval.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/tenants/{tenant_id}/issues/{id}/comment-draft": {
@@ -2363,6 +2397,7 @@ export interface operations {
                     locale?: "ru" | "en";
                     name?: string;
                     preferences?: {
+                        approvals?: boolean;
                         assigned?: boolean;
                         email?: boolean;
                         /** @enum {string} */
@@ -2417,6 +2452,180 @@ export interface operations {
                             timezone: string;
                             version: number;
                         };
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "approval.vote": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    comment?: string;
+                    /** @enum {string} */
+                    decision: "APPROVE" | "REJECT";
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        approval: {
+                            closed_at: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            decisions: ("APPROVE" | "REJECT")[];
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            issue_id: string;
+                            /** @enum {string} */
+                            policy: "ALL" | "QUORUM";
+                            quorum: number;
+                            round: number;
+                            /** @enum {string} */
+                            state: "OPEN" | "APPROVED" | "REJECTED" | "CANCELLED";
+                            version: number;
+                            voters: {
+                                comment: string | null;
+                                decision: ("APPROVE" | "REJECT") | null;
+                                name: string;
+                                /** Format: uuid */
+                                user_id: string;
+                                voted_at: string | null;
+                            }[];
+                        };
+                        issue_version: number;
                     };
                 };
             };
@@ -3648,6 +3857,23 @@ export interface operations {
                         base_revision: number;
                         graph: {
                             states: {
+                                approval?: {
+                                    approve: {
+                                        code: string;
+                                        /** Format: uuid */
+                                        resolution_id?: string;
+                                    };
+                                    cancel: string[];
+                                    /** @enum {string} */
+                                    policy: "ALL" | "QUORUM";
+                                    quorum?: number;
+                                    reject: {
+                                        code: string;
+                                        /** Format: uuid */
+                                        resolution_id?: string;
+                                    };
+                                    voters: string[];
+                                };
                                 /** @enum {string} */
                                 column: "TODO" | "IN_PROGRESS" | "DONE";
                                 initial: boolean;
@@ -3830,6 +4056,23 @@ export interface operations {
                 "application/json": {
                     graph?: {
                         states: {
+                            approval?: {
+                                approve: {
+                                    code: string;
+                                    /** Format: uuid */
+                                    resolution_id?: string;
+                                };
+                                cancel: string[];
+                                /** @enum {string} */
+                                policy: "ALL" | "QUORUM";
+                                quorum?: number;
+                                reject: {
+                                    code: string;
+                                    /** Format: uuid */
+                                    resolution_id?: string;
+                                };
+                                voters: string[];
+                            };
                             /** @enum {string} */
                             column: "TODO" | "IN_PROGRESS" | "DONE";
                             initial: boolean;
@@ -3930,6 +4173,23 @@ export interface operations {
                         base_revision: number;
                         graph: {
                             states: {
+                                approval?: {
+                                    approve: {
+                                        code: string;
+                                        /** Format: uuid */
+                                        resolution_id?: string;
+                                    };
+                                    cancel: string[];
+                                    /** @enum {string} */
+                                    policy: "ALL" | "QUORUM";
+                                    quorum?: number;
+                                    reject: {
+                                        code: string;
+                                        /** Format: uuid */
+                                        resolution_id?: string;
+                                    };
+                                    voters: string[];
+                                };
                                 /** @enum {string} */
                                 column: "TODO" | "IN_PROGRESS" | "DONE";
                                 initial: boolean;
@@ -4170,6 +4430,23 @@ export interface operations {
                         base_revision: number;
                         graph: {
                             states: {
+                                approval?: {
+                                    approve: {
+                                        code: string;
+                                        /** Format: uuid */
+                                        resolution_id?: string;
+                                    };
+                                    cancel: string[];
+                                    /** @enum {string} */
+                                    policy: "ALL" | "QUORUM";
+                                    quorum?: number;
+                                    reject: {
+                                        code: string;
+                                        /** Format: uuid */
+                                        resolution_id?: string;
+                                    };
+                                    voters: string[];
+                                };
                                 /** @enum {string} */
                                 column: "TODO" | "IN_PROGRESS" | "DONE";
                                 initial: boolean;
@@ -4434,6 +4711,23 @@ export interface operations {
                         }[];
                         graph: {
                             states: {
+                                approval?: {
+                                    approve: {
+                                        code: string;
+                                        /** Format: uuid */
+                                        resolution_id?: string;
+                                    };
+                                    cancel: string[];
+                                    /** @enum {string} */
+                                    policy: "ALL" | "QUORUM";
+                                    quorum?: number;
+                                    reject: {
+                                        code: string;
+                                        /** Format: uuid */
+                                        resolution_id?: string;
+                                    };
+                                    voters: string[];
+                                };
                                 /** @enum {string} */
                                 column: "TODO" | "IN_PROGRESS" | "DONE";
                                 initial: boolean;
@@ -8203,6 +8497,144 @@ export interface operations {
             };
         };
     };
+    "approval.list": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            closed_at: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            decisions: ("APPROVE" | "REJECT")[];
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            issue_id: string;
+                            /** @enum {string} */
+                            policy: "ALL" | "QUORUM";
+                            quorum: number;
+                            round: number;
+                            /** @enum {string} */
+                            state: "OPEN" | "APPROVED" | "REJECTED" | "CANCELLED";
+                            version: number;
+                            voters: {
+                                comment: string | null;
+                                decision: ("APPROVE" | "REJECT") | null;
+                                name: string;
+                                /** Format: uuid */
+                                user_id: string;
+                                voted_at: string | null;
+                            }[];
+                        }[];
+                        has_more: boolean;
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "draft.get": {
         parameters: {
             query?: never;
@@ -11200,7 +11632,7 @@ export interface operations {
                                 summary: string;
                             };
                             /** @enum {string} */
-                            kind: "ASSIGNED" | "MENTIONED" | "WORKFLOW";
+                            kind: "ASSIGNED" | "MENTIONED" | "WORKFLOW" | "APPROVAL";
                             read: boolean;
                             version: number;
                         }[];
@@ -11342,7 +11774,7 @@ export interface operations {
                             summary: string;
                         };
                         /** @enum {string} */
-                        kind: "ASSIGNED" | "MENTIONED" | "WORKFLOW";
+                        kind: "ASSIGNED" | "MENTIONED" | "WORKFLOW" | "APPROVAL";
                         read: boolean;
                         version: number;
                     };
@@ -16123,6 +16555,23 @@ export interface operations {
                         }[];
                         graph: {
                             states: {
+                                approval?: {
+                                    approve: {
+                                        code: string;
+                                        /** Format: uuid */
+                                        resolution_id?: string;
+                                    };
+                                    cancel: string[];
+                                    /** @enum {string} */
+                                    policy: "ALL" | "QUORUM";
+                                    quorum?: number;
+                                    reject: {
+                                        code: string;
+                                        /** Format: uuid */
+                                        resolution_id?: string;
+                                    };
+                                    voters: string[];
+                                };
                                 /** @enum {string} */
                                 column: "TODO" | "IN_PROGRESS" | "DONE";
                                 initial: boolean;
@@ -16359,6 +16808,23 @@ export interface operations {
                         base_revision: number;
                         graph: {
                             states: {
+                                approval?: {
+                                    approve: {
+                                        code: string;
+                                        /** Format: uuid */
+                                        resolution_id?: string;
+                                    };
+                                    cancel: string[];
+                                    /** @enum {string} */
+                                    policy: "ALL" | "QUORUM";
+                                    quorum?: number;
+                                    reject: {
+                                        code: string;
+                                        /** Format: uuid */
+                                        resolution_id?: string;
+                                    };
+                                    voters: string[];
+                                };
                                 /** @enum {string} */
                                 column: "TODO" | "IN_PROGRESS" | "DONE";
                                 initial: boolean;

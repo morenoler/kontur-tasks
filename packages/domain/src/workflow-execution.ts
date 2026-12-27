@@ -1,3 +1,4 @@
+import { blockedApprovals } from './approval-rounds.js'
 import { sql, type Selectable } from 'kysely'
 import type { DB, Tx } from '../../db/src/index.js'
 import type { Transition } from '../../contracts/src/types.js'
@@ -23,6 +24,7 @@ type Grant = Awaited<ReturnType<typeof requireIssue>>
 // outgoing arcs, never between two calls or different principals.
 export async function evaluator(tx: Tx, ctx: Context, row: Issue, grant: Grant) {
   const { permissions, roles } = grant
+  const blocked = await blockedApprovals(tx, ctx, row)
   const fields = await fieldRules(
     tx,
     ctx,
@@ -32,7 +34,7 @@ export async function evaluator(tx: Tx, ctx: Context, row: Issue, grant: Grant) 
   let complete: boolean | undefined
   let assignReporter: boolean | undefined
   return async (arc: Arc) => {
-    if (!permissions.includes('issue.transition')) return
+    if (!permissions.includes('issue.transition') || blocked.has(arc.to_status.id)) return
     const enteringDone = arc.to_status.category === 'DONE' && arc.from_category !== 'DONE'
     if (enteringDone && !permissions.includes('issue.resolve')) return
     const checks = conditions.safeParse(arc.conditions)
