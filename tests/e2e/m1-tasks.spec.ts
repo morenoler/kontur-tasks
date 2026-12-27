@@ -571,3 +571,32 @@ test('T06 W3-01 W4-01 B2-03 B2-06 список, правка в ячейке, п
   await expect(page).toHaveURL(origin + '/t/north/i/' + issue.key)
   await expect(page.getByRole('heading', { name: updated })).toBeVisible()
 })
+
+test('W2-01 B2-05 выбор упоминания не перехватывает следующий фокус отправки', async ({ page }) => {
+  const { create, ivan } = await setup(page, 'FOCUS')
+  const issue = await create('Быстрая отправка после упоминания')
+  await page.goto('/t/north/i/' + issue.key)
+  const input = page.getByRole('textbox', { name: 'Комментарий', exact: true })
+  await input.fill('Проверить отчёт')
+  await input.press('Home')
+  await page.getByRole('button', { name: 'Упомянуть участника' }).click()
+  const option = page.locator('.mention-menu').getByRole('button', { name: 'Иван', exact: true })
+  const send = page.getByRole('button', { name: 'Отправить' })
+  await expect(option).toBeVisible()
+  // Reproduce a quick focus change between selecting an item and the next
+  // paint, independently of timing on the CI worker or the browser engine.
+  await option.evaluate(async (item) => {
+    const submit = item.closest('form')!.querySelector<HTMLButtonElement>('button[type="submit"]')!
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        submit.focus()
+        requestAnimationFrame(() => resolve())
+      })
+      if (item instanceof HTMLElement) item.click()
+    })
+  })
+  await expect(input).toHaveValue('@[Иван](user:' + ivan.user_id + ') Проверить отчёт')
+  expect(await send.evaluate((button) => document.activeElement === button)).toBe(true)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.thread .mention')).toHaveText('Иван')
+})
