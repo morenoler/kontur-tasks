@@ -8,7 +8,7 @@ import { checkVersion, invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
 import { paging } from './members.js'
 import { notifyMentions } from './notifications.js'
-import { issueVisible, requireIssue } from './permissions.js'
+import { commentVisible, issueVisible, requireIssue } from './permissions.js'
 
 type Query = { limit?: number; cursor?: string }
 type Input = { body: string; visibility: 'SHARED' | 'INTERNAL'; parent_id?: string | null }
@@ -25,8 +25,7 @@ function checkBody(body: string, draft = false) {
   }
 }
 
-// M1 software/business projects expose only SHARED. Replies cannot turn an
-// unavailable parent into a visible thread. A deleted root remains a tombstone.
+// A deleted root remains a tombstone in its original audience.
 function visibleComments(tx: Tx, ctx: Context) {
   return tx
     .selectFrom('comments as c')
@@ -45,11 +44,8 @@ function visibleComments(tx: Tx, ctx: Context) {
       'c.deleted_at',
       sql<string>`to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.as('created_at'),
     ])
-    .where('c.visibility', '=', 'SHARED')
-    .where(issueVisible(ctx, 'i', false)).where(sql<boolean>`(c.parent_id IS NULL OR EXISTS (
-      SELECT 1 FROM public.comments root WHERE root.tenant_id=c.tenant_id AND root.issue_id=c.issue_id
-        AND root.id=c.parent_id AND root.parent_id IS NULL AND root.visibility='SHARED'
-    ))`)
+    .where(commentVisible(ctx))
+    .where(issueVisible(ctx, 'i', false))
 }
 
 type CommentRow = Awaited<ReturnType<ReturnType<typeof visibleComments>['executeTakeFirstOrThrow']>>
@@ -73,7 +69,7 @@ async function authorizedComment(tx: Tx, ctx: Context, id: string, edit: boolean
   const row = await (lock ? query.forUpdate('c') : query).executeTakeFirst()
   if (!row) throw new Problem('NOT_FOUND')
   if (edit) {
-    const access = await requireIssue(tx, ctx, row.issue_id, 'comment.shared')
+    const access = await requireIssue(tx, ctx, row.issue_id, commentAction(row.visibility))
     if (row.author_id !== ctx.user_id && !access.permissions.includes('comment.moderate'))
       throw new Problem('FORBIDDEN')
   }
@@ -119,14 +115,17 @@ async function changed(tx: Tx, ctx: Context, row: CommentRow, action: 'created' 
   if (action !== 'deleted') await notifyMentions(tx, ctx, row.issue_id, event, row.body)
 }
 
+export function commentAction(visibility: Input['visibility']) {
+  return visibility === 'INTERNAL' ? 'comment.internal' : 'comment.shared'
+}
+
 export async function createComment(
   tx: Tx,
   ctx: Context,
   issueId: string,
   input: Input,
 ): Promise<IssueComment> {
-  await requireIssue(tx, ctx, issueId, 'comment.shared')
-  if (input.visibility !== 'SHARED') throw new Problem('FORBIDDEN')
+  await requireIssue(tx, ctx, issueId, commentAction(input.visibility))
   checkBody(input.body)
   if (input.parent_id) {
     const parent = await tx
@@ -134,7 +133,7 @@ export async function createComment(
       .select('id')
       .where('id', '=', input.parent_id)
       .where('issue_id', '=', issueId)
-      .where('visibility', '=', 'SHARED')
+      .where('visibility', 'in', input.visibility === 'SHARED' ? ['SHARED'] : ['SHARED', 'INTERNAL'])
       .where('parent_id', 'is', null)
       .where('deleted_at', 'is', null)
       .forShare()
@@ -194,8 +193,15 @@ export async function deleteComment(tx: Tx, ctx: Context, id: string, version?: 
   await changed(tx, ctx, await requireComment(tx, ctx, id, false), 'deleted')
 }
 
+export async function requireDraftAuthor(tx: Tx, ctx: Context, issueId: string) {
+  const access = await requireIssue(tx, ctx, issueId)
+  if (!access.permissions.some((p) => p === 'comment.shared' || p === 'comment.internal'))
+    throw new Problem('FORBIDDEN')
+  return access
+}
+
 export async function getDraft(tx: Tx, ctx: Context, issueId: string): Promise<{ body: string }> {
-  await requireIssue(tx, ctx, issueId, 'comment.shared')
+  await requireDraftAuthor(tx, ctx, issueId)
   return (
     (await tx
       .selectFrom('comment_drafts')
@@ -212,7 +218,7 @@ export async function saveDraft(
   issueId: string,
   body: string,
 ): Promise<{ body: string }> {
-  await requireIssue(tx, ctx, issueId, 'comment.shared')
+  await requireDraftAuthor(tx, ctx, issueId)
   checkBody(body, true)
   if (!body.trim()) {
     await tx

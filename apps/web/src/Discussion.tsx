@@ -175,7 +175,7 @@ function Comment({ issue, project, comment, root }: Context & { comment: IssueCo
   const [editing, setEditing] = useState<IssueComment>()
   const canEdit = mayEditComment(comment, session.user.id, issue.permissions)
   const internal = comment.visibility === 'INTERNAL'
-  const canReply = issue.permissions.includes(internal ? 'comment.internal' : 'comment.shared')
+  const canReply = issue.permissions.includes('comment.internal') || (!internal && issue.permissions.includes('comment.shared'))
   const cancel = () => { setMode(undefined); setEditing(undefined) }
   const time = formatDate(comment.created_at, locale, session.user.timezone, true)
   return <article className={'comment' + (internal ? ' internal' : '')}>

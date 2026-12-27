@@ -2,7 +2,7 @@ import type { Tx } from '../../db/src/index.js'
 import { sql } from 'kysely'
 import type { Context } from './context.js'
 import { decodeCursor, encodeCursor } from './pagination.js'
-import { issueVisible, projectVisible } from './permissions.js'
+import { commentVisible, issueVisible, projectVisible } from './permissions.js'
 import { Problem } from './errors.js'
 
 export interface StreamPosition {
@@ -97,10 +97,7 @@ export async function readSignals(
   const rows = await tx
     .selectFrom(batch)
     .leftJoin('comments as c', (j) =>
-      j
-        .onRef('c.id', '=', 'j.aggregate_id')
-        .on('j.aggregate_type', '=', 'comment')
-        .on('c.visibility', '=', 'SHARED'),
+      j.onRef('c.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'comment').on(commentVisible(ctx)),
     )
     .leftJoin('notifications as n', (j) =>
       j
@@ -108,7 +105,9 @@ export async function readSignals(
         .on('j.aggregate_type', '=', 'notification')
         .on('n.user_id', '=', ctx.user_id)
         .on(
-          sql<boolean>`(n.comment_id is null or exists(select 1 from public.comments nc where nc.id=n.comment_id and nc.visibility='SHARED' and nc.deleted_at is null))`,
+          sql<boolean>`(n.comment_id is null or exists(select 1 from public.comments nc
+            where nc.id=n.comment_id and nc.issue_id=n.issue_id and nc.tenant_id=n.tenant_id
+            and ${commentVisible(ctx, 'nc')} and nc.deleted_at is null))`,
         ),
     )
     .leftJoin('projects as p', (j) =>

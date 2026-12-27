@@ -143,6 +143,34 @@ export function levelVisible(
   ))`
 }
 
+/** Used only after a membership has passed the project_access view.
+ * Ordinary projects grant internal notes explicitly, including to administrators. */
+export function internalGrant(alias: string) {
+  const pa = sql.id(alias)
+  return sql<boolean>`(${pa}.role<>'guest' AND 'comment.internal'=ANY(${pa}.allows)
+    AND NOT ('comment.internal'=ANY(${pa}.denies)))`
+}
+
+/** The containing query also checks issueVisible. A malformed historical
+ * SHARED reply to a hidden root must not expose the root, even through SSE. */
+export function commentVisible(ctx: Principal, alias = 'c') {
+  const c = sql.id(alias)
+  return sql<boolean>`(
+    (${c}.parent_id IS NULL OR EXISTS (
+      SELECT FROM public.comments acl_root WHERE acl_root.tenant_id=${c}.tenant_id
+        AND acl_root.issue_id=${c}.issue_id AND acl_root.id=${c}.parent_id
+        AND acl_root.parent_id IS NULL
+        AND (acl_root.visibility='SHARED' OR ${c}.visibility='INTERNAL')
+    ))
+    AND (${c}.visibility='SHARED' OR (${c}.visibility='INTERNAL' AND EXISTS (
+      SELECT FROM public.issues acl_ci JOIN public.project_access acl_cp
+        ON acl_cp.tenant_id=acl_ci.tenant_id AND acl_cp.project_id=acl_ci.project_id
+      WHERE acl_ci.tenant_id=${c}.tenant_id AND acl_ci.id=${c}.issue_id
+        AND acl_cp.user_id=${ctx.user_id}::uuid AND ${internalGrant('acl_cp')}
+    )))
+  )`
+}
+
 export function issueVisible(
   ctx: Principal,
   alias = 'i',

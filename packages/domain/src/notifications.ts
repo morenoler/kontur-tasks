@@ -7,7 +7,7 @@ import type { Context } from './context.js'
 import { checkVersion, Problem } from './errors.js'
 import { emitEvent } from './events.js'
 import { paging } from './members.js'
-import { issueVisible } from './permissions.js'
+import { commentVisible, internalGrant, issueVisible } from './permissions.js'
 
 export interface NotificationItem {
   id: string
@@ -67,16 +67,17 @@ async function notify(
     .executeTakeFirst()
   if (!source) throw new Problem('NOT_FOUND')
   let comment_id: string | null = null
+  let internal = false
   if (source.aggregate_type === 'comment') {
     const comment = await tx
       .selectFrom('comments')
-      .select('id')
+      .select(['id', 'visibility'])
       .where('id', '=', source.aggregate_id)
       .where('issue_id', '=', issueId)
-      .where('visibility', '=', 'SHARED')
       .where('deleted_at', 'is', null)
       .executeTakeFirst()
     if (!comment) return
+    internal = comment.visibility === 'INTERNAL'
     comment_id = comment.id
   } else if (source.aggregate_type !== 'issue' || source.aggregate_id !== issueId)
     throw new Problem('CONFLICT')
@@ -87,6 +88,7 @@ async function notify(
     .select('target.user_id')
     .where('i.id', '=', issueId)
     .where(issueVisible(ctx, 'i', true, sql`target.user_id`))
+    .$if(internal, (q) => q.where(internalGrant('target')))
     .where('target.user_id', 'in', [...ids])
     .orderBy('target.user_id')
     .execute()
@@ -144,7 +146,7 @@ function inbox(tx: Tx, ctx: Context) {
     .where(
       sql<boolean>`(n.comment_id IS NULL OR EXISTS (
       SELECT 1 FROM public.comments c WHERE c.tenant_id=n.tenant_id AND c.issue_id=n.issue_id
-        AND c.id=n.comment_id AND c.visibility='SHARED' AND c.deleted_at IS NULL
+        AND c.id=n.comment_id AND ${commentVisible(ctx)} AND c.deleted_at IS NULL
     ))`,
     )
     .select([
