@@ -3725,12 +3725,93 @@
       "package": "T08"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-B1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/internal.test.ts",
+          "name": "B1-04 B1-05 W2-01: internal permission is independent, thread replies can narrow audience and explicit deny wins"
+        },
+        {
+          "file": "tests/integration/organization-permissions.test.ts",
+          "name": "B1-04 B2-01 A3-04: organization delegation, explicit deny, local project creation, independent bulk rights and replay"
+        },
+        {
+          "file": "tests/integration/organization-permissions.test.ts",
+          "name": "B1-04 X3-01: membership restrictions and tenant boundaries also apply to organization-level grants"
+        },
+        {
+          "file": "tests/integration/permissions.test.ts",
+          "name": "B1-04 A2-04: invalid delegation, shadow rights and loss of the last project administrator roll back the whole revision"
+        },
+        {
+          "file": "tests/integration/permissions.test.ts",
+          "name": "B1-04 B1-03: guests never inherit an internal role or privileged actions, a deny can remove shared comments"
+        },
+        {
+          "file": "tests/integration/permissions.test.ts",
+          "name": "B1-04 B1-05 A3-04: delegated roles add rights without permanent direct membership, DENY wins on every surface"
+        },
+        {
+          "file": "tests/integration/security.test.ts",
+          "name": "B1-04 B1-05 AC-B1-02 A3-06 W1-04: revoking group membership removes the parent and inherited subtask from all read models"
+        },
+        {
+          "file": "tests/integration/security.test.ts",
+          "name": "B1-04 B1-05 X3-01: group and level administration checks subjects, conflicts, tenant scope, audit and pagination"
+        },
+        {
+          "file": "tests/e2e/m2-organization.spec.ts",
+          "name": "B1-04 B2-01 права организации меняют доступ к созданию проекта в открытой сессии"
+        },
+        {
+          "file": "tests/e2e/m2-policy.spec.ts",
+          "name": "B1-04 A3-03 схема прав, делегирование группе, проверка запрета и возврат версии"
+        },
+        {
+          "file": "tests/e2e/m2-security.spec.ts",
+          "name": "B1-04 B1-05 AC-B1-02 группы, уровень доступа и отзыв открытой карточки без перезагрузки"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/permissions.ts",
+        "packages/domain/src/policy.ts",
+        "packages/domain/src/access.ts",
+        "packages/domain/src/organization-policy.ts",
+        "packages/contracts/src/policy.ts",
+        "packages/db/migrations/015_access.sql",
+        "packages/db/migrations/016_permission_schemes.sql",
+        "packages/db/migrations/017_organization_permissions.sql",
+        "apps/api/src/access.ts",
+        "apps/web/src/AccessSettings.tsx",
+        "apps/web/src/PermissionSettings.tsx",
+        "apps/web/src/OrganizationPermissions.tsx"
+      ],
+      "revision": "47e0672d51fedb124bcde7814a81efc9a306e0db",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:06:19.712Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:01:07.857Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:02:09.177Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:03:04.921Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B1-04",
       "kind": "requirement",
