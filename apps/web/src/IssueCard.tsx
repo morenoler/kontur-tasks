@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CustomDetails, FieldText } from './CustomFields'
 import type { FieldValue } from '../../../packages/contracts/src/fields.js'
+import { ConvertIssue } from './ConvertIssue'
 import { IssueTags } from './IssueTags'
 import { Worklogs } from './Worklogs'
 import { Attachments } from './Attachments'
@@ -108,7 +109,7 @@ function History({ issue, project }: { issue: IssueDetail; project?: ProjectDeta
   return <div className="history-feed">
     {history.items.map((entry) => {
       const action = entry.action.toUpperCase()
-      const key = action === 'ISSUE.WORKLOGGED' ? 'workedAction' : action.includes('COMMENT') ? 'commentAction' : action.includes('CREAT') ? 'createdAction'
+      const key = action === 'ISSUE.CONVERTED' ? 'convertedAction' : action === 'ISSUE.WORKLOGGED' ? 'workedAction' : action.includes('COMMENT') ? 'commentAction' : action.includes('CREAT') ? 'createdAction'
         : /TRANSITION|STATUS/.test(action) ? 'movedAction' : 'changedAction'
       return <article className="history-row" key={entry.id}>
         <Avatar name={entry.actor.name} id={entry.actor.id} size="small" />
@@ -187,6 +188,7 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
       {editable && <button type="button" className="button compact" onClick={() => edit(issue)}>
         <Pencil size={15} aria-hidden />{t('editIssue')}
       </button>}
+      {editable && project.data && <ConvertIssue key={'type-'+issue.id} issue={issue} project={project.data} />}
       <IssueParticipation key={issue.id} issue={issue} />
       {issue.flagged && <FlagMark text />}
     </div>
