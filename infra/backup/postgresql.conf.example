@@ -1,0 +1,5 @@
+# Apply to the dedicated PostgreSQL 17 production cluster after provisioning the repository.
+wal_level = replica
+archive_mode = on
+archive_timeout = '240s'
+archive_command = 'pgbackrest --stanza=kontur archive-push "%p"'

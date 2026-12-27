@@ -1,3 +1,8 @@
-console.error('Команда restore-test появится на этапе M2. Её проверки ещё не пройдены.')
-process.exitCode=1
-export {}
+import { spawnSync } from 'node:child_process'
+
+const run = spawnSync(
+  process.execPath,
+  ['--env-file=.env.test', '--import', 'tsx', '--test', 'tests/integration/restore.test.ts'],
+  { stdio: 'inherit', shell: false, windowsHide: true },
+)
+process.exitCode = run.status ?? 1

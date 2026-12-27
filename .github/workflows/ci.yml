@@ -52,6 +52,14 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:unit
+      - name: Ensure PostgreSQL 17 tools for isolated restore
+        shell: bash
+        run: |
+          if ! test -x /usr/lib/postgresql/17/bin/pg_dump; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends postgresql-client-17
+          fi
+          /usr/lib/postgresql/17/bin/pg_restore --version
       - run: pnpm test:integration
       - run: pnpm test:contract
       - name: Choose Chromium for browser checks
