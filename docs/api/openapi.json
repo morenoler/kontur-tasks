@@ -47315,6 +47315,7 @@
               "changes_security": false,
               "hidden_fields": [],
               "requires_confirmation": false,
+              "sprint_actions": [],
               "confirmation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
             }
           },
@@ -47524,6 +47525,18 @@
                     "requires_confirmation": {
                       "type": "boolean"
                     },
+                    "sprint_actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "BACKLOG",
+                          "SAME",
+                          "INHERIT",
+                          "REMOVE"
+                        ]
+                      }
+                    },
                     "confirmation": {
                       "type": "string",
                       "pattern": "^[a-f0-9]{64}$"
@@ -47537,6 +47550,7 @@
                     "changes_security",
                     "hidden_fields",
                     "requires_confirmation",
+                    "sprint_actions",
                     "confirmation"
                   ],
                   "additionalProperties": false
@@ -47551,6 +47565,7 @@
                       "changes_security": false,
                       "hidden_fields": [],
                       "requires_confirmation": false,
+                      "sprint_actions": [],
                       "confirmation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
                     }
                   }
@@ -47934,6 +47949,15 @@
                   "confirmation": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "sprint_placement": {
+                    "type": "string",
+                    "enum": [
+                      "BACKLOG",
+                      "SAME",
+                      "INHERIT",
+                      "REMOVE"
+                    ]
                   }
                 },
                 "required": [

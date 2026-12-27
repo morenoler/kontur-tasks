@@ -14,6 +14,7 @@ import { fieldRules, saveCustom, validateCustom, type FieldRule } from './issue-
 import { lockIssue, recordIssueChange, resolveType, validateParent } from './issues.js'
 import { notifyAssignment } from './notifications.js'
 import { canonicalJson } from './pagination.js'
+import { conversionPlacement, confirmPlacement } from './sprint-conversion.js'
 import { canAssign, requireIssue } from './permissions.js'
 
 async function destination(tx: Tx, ctx: Context, id: string, type_id: string) {
@@ -118,7 +119,9 @@ async function plan(tx: Tx, ctx: Context, secret: string, id: string, request: C
     .filter((r) => r.value !== null && !visible.has(r.id))
     .map((r) => r.name)
   const detached = !!issue.parent_id && parent_id !== issue.parent_id
+  const placement = await conversionPlacement(tx, ctx, issue, type.level, parent_id)
   const needs =
+    placement.actions.length > 0 ||
     changes_security ||
     detached ||
     hidden_fields.length > 0 ||
@@ -133,6 +136,7 @@ async function plan(tx: Tx, ctx: Context, secret: string, id: string, request: C
     changes_security,
     hidden_fields,
     requires_confirmation: needs,
+    sprint_actions: placement.actions,
   }
   const receipt = {
     operation: 'issue.convert',
@@ -141,6 +145,7 @@ async function plan(tx: Tx, ctx: Context, secret: string, id: string, request: C
     revision: ctx.access_revision,
     id,
     summary,
+    placement,
     options,
     effective,
     assignee_id,
@@ -150,6 +155,7 @@ async function plan(tx: Tx, ctx: Context, secret: string, id: string, request: C
   const preview: ConvertPreview = { ...summary, confirmation }
   return {
     preview,
+    placement,
     issue,
     custom,
     values: {
@@ -184,12 +190,13 @@ export async function convert(
   // reparenting and scheme migration. Rebuild the preview inside that lock.
   await lockAccess(tx, ctx)
   const { row } = await lockIssue(tx, ctx, id, 'issue.edit', version, true)
-  const { preview, issue, custom, values } = await plan(tx, ctx, secret, id, input)
+  const { preview, placement, issue, custom, values } = await plan(tx, ctx, secret, id, input)
   if (
     (preview.requires_confirmation || input.confirmation !== undefined) &&
     preview.confirmation !== input.confirmation
   )
     throw new Problem('CONFLICT')
+  const schedule = await confirmPlacement(tx, ctx, id, placement, input.sprint_placement)
   const before: Record<string, unknown> = { ...custom.before },
     after: Record<string, unknown> = { ...custom.after }
   for (const key of Object.keys(values) as (keyof typeof values)[]) {
@@ -205,6 +212,7 @@ export async function convert(
     .returning(['id', 'version'])
     .executeTakeFirstOrThrow()
   await saveCustom(tx, ctx, id, custom.values)
+  await schedule()
   await startApprovals(tx, ctx, { issue: id })
   const event = await recordIssueChange(tx, ctx, updated, 'issue.converted', before, after, {
     type_id: values.type_id,

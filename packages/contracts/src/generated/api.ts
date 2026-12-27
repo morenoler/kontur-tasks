@@ -12748,6 +12748,8 @@ export interface operations {
                         };
                     };
                     parent_id?: string | null;
+                    /** @enum {string} */
+                    sprint_placement?: "BACKLOG" | "SAME" | "INHERIT" | "REMOVE";
                     /** Format: uuid */
                     status_id?: string;
                     /** Format: uuid */
@@ -13207,6 +13209,7 @@ export interface operations {
                         issue_version: number;
                         parent_id: string | null;
                         requires_confirmation: boolean;
+                        sprint_actions: ("BACKLOG" | "SAME" | "INHERIT" | "REMOVE")[];
                         /** Format: uuid */
                         status_id: string;
                         /** Format: uuid */

@@ -46,6 +46,8 @@ function Form({ issue, project, type, select, close }: Choice) {
   const [checked, setChecked] = useState(false)
   const [review, setReview] = useState<Review>()
   const [changed, setChanged] = useState(false)
+  const [placement, setPlacement] = useState<ConvertInput['sprint_placement']>()
+  const pendingPlacement = !!review?.plan.sprint_actions.length && !placement
   const canAssign = issue.permissions.includes('issue.assign')
   const eligible = project.members.filter((m) => m.assignable)
   const assignee =
@@ -87,13 +89,13 @@ function Form({ issue, project, type, select, close }: Choice) {
   function submit() {
     if (busy) return
     if (review) {
-      if (stale) return
+      if (stale || pendingPlacement) return
       save.mutate(
         {
           path,
           options: {
             method: 'POST',
-            body: { ...review.input, confirmation: review.plan.confirmation },
+            body: { ...review.input, confirmation: review.plan.confirmation, sprint_placement: placement },
             version: review.plan.issue_version,
           },
         },
@@ -126,6 +128,7 @@ function Form({ issue, project, type, select, close }: Choice) {
     preview.mutate(input, {
       onSuccess: (plan) => {
         setChanged(false)
+        setPlacement(undefined)
         setReview({ plan, input, parent: valid ? parentKey + ' · ' + found.data!.summary : undefined })
       },
     })
@@ -169,6 +172,22 @@ function Form({ issue, project, type, select, close }: Choice) {
             )}
             {issue.parent_id && issue.parent_id !== review.input.parent_id && (
               <span className="small">{t('detached')}</span>
+            )}
+            {!!review.plan.sprint_actions.length && (
+              <div className="form-stack bordered" role="group" aria-label={t('placement')}>
+                <strong>{t('placement')}</strong>
+                {review.plan.sprint_actions.map((action) => (
+                  <label key={action} className="check">
+                    <input
+                      type="radio"
+                      name="sprint"
+                      checked={placement === action}
+                      onChange={() => setPlacement(action)}
+                    />
+                    {t(action)}
+                  </label>
+                ))}
+              </div>
             )}
             {!!review.plan.hidden_fields.length && (
               <div className="note">
@@ -301,7 +320,10 @@ function Form({ issue, project, type, select, close }: Choice) {
           ) : (
             <Cancel onClick={close} disabled={busy} />
           )}
-          <Submit disabled={stale || (!review && (info.isFetching || info.isError || loading))} busy={busy}>
+          <Submit
+            disabled={stale || pendingPlacement || (!review && (info.isFetching || info.isError || loading))}
+            busy={busy}
+          >
             {t(review ? 'confirm' : 'check')}
           </Submit>
         </div>

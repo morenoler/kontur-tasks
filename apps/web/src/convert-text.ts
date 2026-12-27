@@ -41,5 +41,13 @@ export const convertText = {
     'The data or permissions changed. Review the current values and preview again.',
   ],
   done: ['Тип задачи изменён', 'Issue type changed'],
+  placement: ['Размещение в спринте', 'Sprint placement'],
+  BACKLOG: ['Оставить в бэклоге', 'Leave in the backlog'],
+  SAME: ['Включить в спринт прежнего родителя', 'Join the previous parent’s sprint'],
+  INHERIT: [
+    'Принять размещение родителя и снять отдельное назначение',
+    'Inherit the parent’s placement and end any direct assignment',
+  ],
+  REMOVE: ['Исключить из текущего спринта', 'Remove from the current sprint'],
   detached: ['Связь с прежним родителем будет снята.', 'The link to the previous parent will be removed.'],
 } as const

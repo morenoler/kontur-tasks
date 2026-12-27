@@ -115,7 +115,11 @@ export const conversionInput = z.strictObject({
     .optional(),
 })
 const receipt = z.string().regex(/^[a-f0-9]{64}$/)
-export const convertIssue = conversionInput.extend({ confirmation: receipt.optional() })
+const placement = z.enum(['BACKLOG', 'SAME', 'INHERIT', 'REMOVE'])
+export const convertIssue = conversionInput.extend({
+  confirmation: receipt.optional(),
+  sprint_placement: placement.optional(),
+})
 const convertOptions = z.strictObject({
   issue_version: version,
   type_id: id,
@@ -131,6 +135,7 @@ const preview = z.strictObject({
   changes_security: z.boolean(),
   hidden_fields: z.array(z.string()),
   requires_confirmation: z.boolean(),
+  sprint_actions: z.array(placement),
   confirmation: receipt,
 })
 export type ConvertInput = z.infer<typeof convertIssue>
@@ -370,6 +375,7 @@ export const issueOperations: Operation[] = [
           changes_security: false,
           hidden_fields: [],
           requires_confirmation: false,
+          sprint_actions: [],
           confirmation: 'a'.repeat(64),
         },
       },

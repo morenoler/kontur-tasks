@@ -379,3 +379,46 @@ test('P2-01 P2-02 P2-03: COUNT, paired dates, cross-board checks and rejection o
   assert.equal(final.json().sprint.volume.done_estimate, 1)
   assert.equal((await anna.send('/boards/' + unit + '?sprint_id=' + result.json().id)).statusCode, 422)
 })
+
+test('W1-05 P2-01: converting a member to a child and back requires separate versioned placement consent', async (t) => {
+  const { anna, plan, add, child, db } = await setup(t)
+  const parent = await add('Оформление', 8),
+    item = await add('Текст', 3)
+  const url = await plan('Команда')
+  await anna.send(url + '/members', members([item.id, parent.id]))
+  await anna.send(url + '/start', start())
+  const path = '/issues/' + item.id + '/convert'
+  const change = { type_id: child, parent_id: parent.id }
+  const preview = (body: unknown) => anna.send(path + '/preview', post(body))
+  const before = (await preview(change)).json()
+  assert.deepEqual(before.sprint_actions, ['INHERIT'])
+  const command = { ...change, confirmation: before.confirmation }
+  assert.equal((await anna.send(path, post(command, 1))).statusCode, 422)
+  assert.equal((await anna.send(path, post({ ...command, sprint_placement: 'BACKLOG' }, 1))).statusCode, 422)
+  const merged = await anna.send(path, post({ ...command, sprint_placement: 'INHERIT' }, 1))
+  assert.equal(merged.statusCode, 200, merged.body)
+  assert.equal((await anna.send(url)).json().volume.estimate, 8)
+  const back = { type_id: p.bug, parent_id: null }
+  const choice = (await preview(back)).json()
+  assert.deepEqual(choice.sprint_actions, ['BACKLOG', 'SAME'])
+  const rename = await anna.send(url, patch({ goal: 'Сверка' }, 4))
+  assert.equal(rename.statusCode, 200, rename.body)
+  const promote = (confirmation: string) =>
+    anna.send(path, post({ ...back, confirmation, sprint_placement: 'SAME' }, 2))
+  assert.equal((await promote(choice.confirmation)).statusCode, 409)
+  const accepted = await promote((await preview(back)).json().confirmation)
+  assert.equal(accepted.statusCode, 200, accepted.body)
+  assert.equal((await anna.send(url)).json().volume.estimate, 11)
+  const events = await withTenant(db, smoke.north, (tx) =>
+    tx
+      .selectFrom('sprint_events')
+      .select('event_type')
+      .where('issue_id', '=', item.id)
+      .orderBy('seq')
+      .execute(),
+  )
+  assert.deepEqual(
+    events.map((e) => e.event_type),
+    ['START', 'LEAVE', 'JOIN'],
+  )
+})

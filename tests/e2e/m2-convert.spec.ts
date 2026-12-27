@@ -115,3 +115,31 @@ test('W1-05 B3-05: обязательные поля нового типа и п
   await expect(page.locator('.issue-facts')).toContainText('Чек печатается один раз')
   await expect(page.locator('.issue-facts')).not.toContainText('Ошибка связи')
 })
+
+test('W1-05 P2-01: размещение в спринте подтверждается отдельно при преобразовании', async ({ page }) => {
+  const { p, create, sub, task, open, call } = await setup(page, 'SCO')
+  const parent = await create('Документация')
+  const child = await create('Проверка терминов', { type_id: sub, parent_id: parent.id })
+  const board = await call<{ id: string }>('/boards', 'POST', {
+    kind: 'SCRUM',
+    name: 'Работа',
+    project_id: p.id,
+    columns: ['TODO', 'IN_PROGRESS', 'DONE'].map((name) => ({
+      name,
+      status_ids: p.statuses.filter((s) => s.category === name).map((s) => s.id),
+    })),
+  })
+  const sprint = await call<{ id: string }>('/sprints', 'POST', { board_id: board.id, name: 'Документы' })
+  const url = '/sprints/' + sprint.id
+  await call(url + '/members', 'PUT', { add_ids: [parent.id] }, 1)
+  const dialog = await open(child)
+  await dialog.getByLabel('Новый тип').selectOption(task)
+  await button(dialog, 'Проверить изменения').click()
+  const confirm = button(dialog, 'Подтвердить преобразование')
+  await expect(confirm).toBeDisabled()
+  await dialog.getByLabel('Включить в спринт прежнего родителя').check()
+  await confirm.click()
+  await expect(dialog).toHaveCount(0)
+  const updated = await call<{ data: { id: string }[] }>(url)
+  expect(updated.data.map((i) => i.id).sort()).toEqual([child.id, parent.id].sort())
+})
