@@ -122,6 +122,27 @@ declare module './index.js' {
       rank_value: ColumnType<string, Int64, Int64>
       in_backlog: Generated<boolean>
     }
+    report_runs: {
+      id: Generated<string>
+      tenant_id: string
+      version: Version
+      actor_id: string
+      source_type: import('../../contracts/src/reports.js').ReportQuery['source_type']
+      source_id: string
+      snapshot_at: Date
+      expires_at: Date
+      permission_revision: Version
+      parameters: Json
+    }
+    report_run_items: {
+      id: Generated<string>
+      tenant_id: string
+      version: Version
+      run_id: string
+      series_id: string
+      issue_id: string
+      segment: import('../../contracts/src/reports.js').ReportSegment
+    }
     sprints: Entity & {
       board_id: string
       name: string

@@ -7,6 +7,7 @@ import { clearStaging, jobEvent, jobChange, pending } from '../../../packages/do
 import { readDraft, schemeScope } from '../../../packages/domain/src/workflow-model.js'
 import { checkDraft } from '../../../packages/domain/src/workflow-drafts.js'
 import { publish } from '../../../packages/domain/src/workflow-publish.js'
+import { expireReports } from '../../../packages/domain/src/report-runs.js'
 import { prepareExport, expireExports } from '../../../packages/domain/src/exports.js'
 
 type Checkpoint = Updateable<DB['jobs']>
@@ -63,6 +64,7 @@ async function advanceWorkflow(tx: Tx, ctx: Context, job: StoredJob, limit: numb
 
 async function processOne(tx: Tx, tenant_id: string, limit: number) {
   await expireExports(tx)
+  await expireReports(tx)
   const candidate = await tx
     .selectFrom('jobs')
     .select(['id', 'phase', 'version'])

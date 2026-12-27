@@ -124,6 +124,14 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/sprints/{id}/complete"
   ],
+  "report.query": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/reports/query"
+  ],
+  "report.items": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/reports/runs/{id}/items"
+  ],
   "search.issues": [
     "POST",
     "/api/v1/tenants/{tenant_id}/search"

@@ -1645,6 +1645,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants/{tenant_id}/reports/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Рассчитать отчёт по доступным задачам на момент запроса */
+        post: operations["report.query"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/reports/runs/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Открыть задачи сегмента с проверкой доступности расчёта */
+        get: operations["report.items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/{tenant_id}/schemes": {
         parameters: {
             query?: never;
@@ -21783,6 +21817,361 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "report.query": {
+        parameters: {
+            query?: never;
+            header: {
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    filters?: {
+                        jql?: string;
+                        quick_filter_ids?: string[];
+                    };
+                    /** Format: date */
+                    from: string;
+                    /** @enum {string} */
+                    report: "SPRINT" | "VELOCITY" | "BURNUP" | "BURNDOWN";
+                    settings?: {
+                        show_markers?: boolean;
+                        show_unestimated?: boolean;
+                    };
+                    /** Format: uuid */
+                    source_id: string;
+                    /** @enum {string} */
+                    source_type: "SPRINT" | "PROJECT" | "FILTER" | "BOARD";
+                    timezone: string;
+                    /** Format: date */
+                    to: string;
+                    /** @enum {string} */
+                    unit?: "POINTS" | "SECONDS" | "COUNT";
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        as_of: string;
+                        /** @enum {string} */
+                        basis: "SPRINT_EVENTS" | "CURRENT_SELECTION";
+                        /** Format: date-time */
+                        expires_at: string;
+                        filters?: {
+                            jql?: string;
+                            quick_filter_ids?: string[];
+                        };
+                        /** Format: date */
+                        from: string;
+                        /** @enum {string} */
+                        report: "SPRINT" | "VELOCITY" | "BURNUP" | "BURNDOWN";
+                        /** Format: uuid */
+                        run_id: string;
+                        series: {
+                            actual: number | null;
+                            counts: {
+                                DONE: number;
+                                REMAINING: number;
+                                REMOVED: number;
+                            };
+                            /** Format: uuid */
+                            id: string;
+                            markers: {
+                                after: number | null;
+                                /** Format: date-time */
+                                at: string;
+                                before: number | null;
+                                /** Format: uuid */
+                                issue_id: string;
+                                /** @enum {string} */
+                                kind: "JOIN" | "LEAVE" | "REESTIMATE";
+                            }[];
+                            name: string;
+                            plan: number | null;
+                            points: {
+                                /** Format: date-time */
+                                at: string;
+                                count: number;
+                                /** Format: date */
+                                date: string;
+                                done: number;
+                                /** @enum {string} */
+                                phase: "START" | "DAY" | "FINISH" | "CURRENT";
+                                remaining: number;
+                                scope: number;
+                                unestimated: number;
+                            }[];
+                            totals: {
+                                count: number;
+                                done: number;
+                                remaining: number;
+                                scope: number;
+                                unestimated: number;
+                            };
+                            /** @enum {string} */
+                            unit: "POINTS" | "SECONDS" | "COUNT";
+                        }[];
+                        settings?: {
+                            show_markers?: boolean;
+                            show_unestimated?: boolean;
+                        };
+                        /** Format: uuid */
+                        source_id: string;
+                        source_name: string;
+                        /** @enum {string} */
+                        source_type: "SPRINT" | "PROJECT" | "FILTER" | "BOARD";
+                        timezone: string;
+                        /** Format: date */
+                        to: string;
+                        totals: {
+                            count: number;
+                            done: number;
+                            remaining: number;
+                            scope: number;
+                            unestimated: number;
+                        } | null;
+                        warnings: string[];
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "report.items": {
+        parameters: {
+            query: {
+                cursor?: string;
+                limit?: number;
+                segment: "DONE" | "REMAINING" | "REMOVED";
+                series_id?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            key: string;
+                            summary: string;
+                        }[];
+                        has_more: boolean;
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Expired */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
