@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto'
+import { asMember } from '../../packages/domain/src/context.js'
+import { setLimits } from '../../packages/domain/src/rate-limits.js'
 import { drainOnce } from '../../apps/worker/src/delivery.js'
 import { randomBytes } from 'node:crypto'
 import { mkdtemp, readdir, rename, rmdir, unlink, writeFile } from 'node:fs/promises'
@@ -7,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { createServer } from '../../apps/api/src/server.js'
 import { drainAccountMail } from '../../apps/worker/src/account-mail.js'
 import { Telemetry } from '../../packages/adapters/src/observability.js'
-import { seedSmoke } from '../../packages/db/src/seed.js'
+import { seedSmoke, smoke } from '../../packages/db/src/seed.js'
 import { temporaryDatabase } from '../fixtures/database.js'
 
 /** One real HTTP service, a private database and a mail sink per test run. */
@@ -59,6 +62,13 @@ export async function startM0() {
   try {
     const password = randomBytes(24).toString('base64url')
     await seedSmoke(cluster.db, config, password)
+    // A whole suite shares one administrator and runs at machine speed on a disposable DB.
+    // The integration suite separately exercises all default quotas over the real HTTP pipeline.
+    await asMember(
+      cluster.db,
+      { tenant_id: smoke.north, user_id: smoke.anna, trace_id: randomUUID() },
+      (tx, ctx) => setLimits(tx, ctx, { read: 1500, write: 300, search: 100 }, 1),
+    )
     mailbox = await mkdtemp(join(tmpdir(), 'kontur-e2e-mail-'))
     server = await createServer({ config, db: cluster.db, telemetry: new Telemetry(() => {}) })
     // Let the OS choose and bind the port atomically before accepting any browser traffic.

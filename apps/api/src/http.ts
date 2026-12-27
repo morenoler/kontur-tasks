@@ -1,3 +1,4 @@
+import { consumeLimit } from '../../../packages/domain/src/rate-limits.js'
 import { auditFailure } from './audit-failure.js'
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
 import type { z } from 'zod'
@@ -73,6 +74,10 @@ async function prepare(
       if (!uuid.safeParse(value).success) throw new Problem('NOT_FOUND')
       params[name] = value.toLowerCase()
     }
+  }
+  if (logged && params.tenant_id) {
+    const kind = op.id === 'search.issues' ? 'search' : op.method === 'GET' || op.read ? 'read' : 'write'
+    await consumeLimit(db, { tenant_id: params.tenant_id, user_id: logged.user_id, trace_id: req.id }, kind)
   }
   const key = hasCommandKey(op) ? header(req, 'idempotency-key') : undefined
   if (key && (key.length > 255 || !/^[!-~]+$/.test(key))) throw new Problem('BAD_REQUEST')
