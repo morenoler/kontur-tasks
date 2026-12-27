@@ -6,7 +6,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import {
   CalendarDays, Check, ChevronDown, Ellipsis, Filter, Flag, LoaderCircle, UserRound, X, Settings2, Plus, TriangleAlert,
 } from 'lucide-react'
-import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { BoardRef, BoardLayout } from '../../../packages/contracts/src/boards.js'
 import type { ProjectDetail, Transition } from '../../../packages/contracts/src/types.js'
@@ -198,7 +198,21 @@ function BoardGrid({ board, project, filter, resource }: {
     if (transitions.isPending) return 'pending'
     return allowed.has(column.id) ? 'available' : 'blocked'
   }
+  // A fast release can precede the next overlay render. Rank by the actual
+  // release point, in the same client coordinates as the card rectangles.
+  const release = useRef<number | null>(null)
+  useEffect(() => {
+    const mouse = (event: MouseEvent) => { release.current = event.clientY }
+    const touch = (event: TouchEvent) => { release.current = event.changedTouches[0]?.clientY ?? null }
+    window.addEventListener('mouseup', mouse, true)
+    window.addEventListener('touchend', touch, true)
+    return () => {
+      window.removeEventListener('mouseup', mouse, true)
+      window.removeEventListener('touchend', touch, true)
+    }
+  }, [])
   function begin(event: DragStartEvent) {
+    release.current = null
     const data = event.active.data.current
     if (data?.issue && data.column) setActive({ issue: data.issue as Issue, column: data.column as string })
   }
@@ -209,13 +223,14 @@ function BoardGrid({ board, project, filter, resource }: {
     setActive(null)
     if (to && destination==='source' && rankable) {
       const pos=event.active.rect.current.translated
-      if(!pos) return
+      const dropY = release.current ?? (pos ? pos.top + pos.height / 2 : null)
+      if(dropY === null) return
       const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-column-id="'+to.id+'"] [data-card-id]'))
         .filter(card=>card.dataset.lane===(active.issue.lane?.id??''))
       const next=cards[cards.findIndex(card=>card.dataset.cardId===active.issue.id)+1]?.dataset.cardId??null
       const before = cards.find(card=>{
         const rect = card.getBoundingClientRect()
-        return card.dataset.cardId!==active.issue.id && pos.top+pos.height/2<rect.top+rect.height/2
+        return card.dataset.cardId!==active.issue.id && dropY < rect.top + rect.height / 2
       })?.dataset.cardId??null
       if(next!==before) rank(active.issue.id,before,backlog)
       return
