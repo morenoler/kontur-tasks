@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CustomDetails, FieldText } from './CustomFields'
 import type { FieldValue } from '../../../packages/contracts/src/fields.js'
+import { IssueParticipation } from './IssueParticipation'
 import type { HistoryEntry, IssueDetail, Person, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
 import { discussionText } from './discussion-text'
@@ -181,6 +182,7 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
       {editable && <button type="button" className="button compact" onClick={() => edit(issue)}>
         <Pencil size={15} aria-hidden />{t('editIssue')}
       </button>}
+      <IssueParticipation key={issue.id} issue={issue} />
       {issue.flagged && <FlagMark text />}
     </div>
     <div className="issue-layout">

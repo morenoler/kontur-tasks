@@ -7,6 +7,7 @@ import { common, useText } from './locale'
 import { errorKey } from './organization'
 import { projectText } from './project-text'
 import { ArchiveAction } from './ProjectArchive'
+import { ProjectNotifications } from './ProjectNotifications'
 import { ProjectTabs } from './NavigationSettings'
 import {
   asProjectMember, latestWithDraft, memberDifferences, memberRoles, membershipBody, validProjectName,
@@ -256,6 +257,7 @@ export function ProjectSettings({ project }: { project: ProjectDetail }) {
       </dl>
     </section>
     <ProjectTabs project={project} />
+    <ProjectNotifications project={project} />
     <ProjectTeam project={project} editable />
     <PermissionSettings project={project} />
     <LevelSettings project={project} />
