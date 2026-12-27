@@ -65,3 +65,4 @@ jobs:
       - run: pnpm test:e2e --milestone M0
       - run: pnpm build
       - run: pnpm coverage:spec --check
+      - run: pnpm coverage:spec --through M0

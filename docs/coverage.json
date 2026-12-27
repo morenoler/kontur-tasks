@@ -726,12 +726,99 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-A2-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "B1-01 B1-02: bootstrap refuses existing identities, disabled tenants and invalid data without side effects"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "B1-01 B1-02: first owner creation is atomic and serialized both on a new and an ownerless tenant"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "B1-01 B1-02: interactive owner prompt conceals both passwords and CLI rejects piped credentials"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "Q2-01 A1-01 A1-02 B1-01: smoke accounts and memberships are reproducible without overriding local edits"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "Q2-01 B1-01 B1-02: local CLI produces unique passwords only in the private file and never overwrites it"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "Q2-01 Q1-07 B1-01: seed rejects production, remote targets, mismatched connections and occupied data"
+        },
+        {
+          "file": "tests/integration/commands-api.test.ts",
+          "name": "A3-02 A3-04 B1-01 B1-02: authorization is reevaluated before cached data, last owner and lost membership"
+        },
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "B1-01 invitation routing only reveals an active, unexpired tenant"
+        },
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "B1-01 last owner survives concurrent membership changes and global deactivation"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-01 A3-03 A3-04: invitation expires in 72 hours, repeat revokes first, only one registration succeeds"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-01 B1-02 A3-05 AC-A2-02: session cookie, CSRF, trusted origins, separate memberships and safe errors"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-01 B1-02: invitation for an existing user requires matching identity, leaving preserves authorship and global account"
+        },
+        {
+          "file": "tests/integration/mail.test.ts",
+          "name": "B1-01 B1-02: retry uses the same delivery id and does not send an expired link"
+        },
+        {
+          "file": "tests/unit/web-auth.test.ts",
+          "name": "B1-01 приглашение не отправляет лишние данные и не подменяет адрес"
+        },
+        {
+          "file": "tests/unit/web-organization.test.ts",
+          "name": "B1-01 выход требует точного названия выбранной организации"
+        },
+        {
+          "file": "tests/unit/web-organization.test.ts",
+          "name": "B1-01 B1-03 личные права ограничивают доступные кнопки управления организацией"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/bootstrap.ts",
+        "packages/domain/src/invitations.ts",
+        "packages/domain/src/members.ts",
+        "packages/domain/src/password.ts",
+        "packages/domain/src/recovery.ts",
+        "packages/domain/src/session.ts",
+        "packages/adapters/src/mail.ts",
+        "apps/api/src/identity.ts",
+        "apps/worker/src/account-mail.ts",
+        "apps/web/src/Auth.tsx",
+        "apps/web/src/Members.tsx",
+        "apps/web/src/Profile.tsx",
+        "tests/e2e/m0.spec.ts"
+      ],
+      "revision": "35a3d8d01e8c2743a68c30304ac4b2d2f0b7e844",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m0.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:56:30.594Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B1-01",
       "kind": "requirement",
@@ -739,12 +826,115 @@
       "package": "T01"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-A2-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "B1-01 B1-02: bootstrap refuses existing identities, disabled tenants and invalid data without side effects"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "B1-01 B1-02: first owner creation is atomic and serialized both on a new and an ownerless tenant"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "B1-01 B1-02: interactive owner prompt conceals both passwords and CLI rejects piped credentials"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "Q2-01 B1-01 B1-02: local CLI produces unique passwords only in the private file and never overwrites it"
+        },
+        {
+          "file": "tests/integration/commands-api.test.ts",
+          "name": "A3-02 A3-03 A3-04 A3-05 B1-02: concurrent profile changes, replay scope, strong preconditions, safe localized errors"
+        },
+        {
+          "file": "tests/integration/commands-api.test.ts",
+          "name": "A3-02 A3-04 B1-01 B1-02: authorization is reevaluated before cached data, last owner and lost membership"
+        },
+        {
+          "file": "tests/integration/commands-api.test.ts",
+          "name": "B1-02: secure cookies outside local profiles, opt-in demo cannot authenticate remotely"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-01 B1-02 A3-05 AC-A2-02: session cookie, CSRF, trusted origins, separate memberships and safe errors"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-01 B1-02: invitation for an existing user requires matching identity, leaving preserves authorship and global account"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-02 A3-05: login blocking uses both client address and identity, expires after 15 min and returns Retry-After"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-02: idle and absolute expirations, and explicit local-only demo sign-in"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-02: one-use 30 minute reset with generic response, key digest and revocation of all sessions"
+        },
+        {
+          "file": "tests/integration/mail.test.ts",
+          "name": "A2-01 B1-02: local SMTP receives one reset message after a committed transaction, no plaintext token in storage"
+        },
+        {
+          "file": "tests/integration/mail.test.ts",
+          "name": "B1-01 B1-02: retry uses the same delivery id and does not send an expired link"
+        },
+        {
+          "file": "tests/integration/mail.test.ts",
+          "name": "B1-02: demo button is hidden on an empty installation"
+        },
+        {
+          "file": "tests/unit/password.test.ts",
+          "name": "B1-02: missing users, invalid PHC fields and unsupported versions never authenticate"
+        },
+        {
+          "file": "tests/unit/password.test.ts",
+          "name": "B1-02: password length counts Unicode characters without trimming or truncation"
+        },
+        {
+          "file": "tests/unit/password.test.ts",
+          "name": "B1-02: PHC values use native Argon2id, independent salts and a verifiable tag"
+        },
+        {
+          "file": "tests/unit/web-auth.test.ts",
+          "name": "B1-02 ограничения нового пароля считают символы, включая составные пары UTF-16"
+        },
+        {
+          "file": "tests/unit/web-auth.test.ts",
+          "name": "B1-02 формы входа и восстановления не раскрывают существование адреса"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/bootstrap.ts",
+        "packages/domain/src/invitations.ts",
+        "packages/domain/src/members.ts",
+        "packages/domain/src/password.ts",
+        "packages/domain/src/recovery.ts",
+        "packages/domain/src/session.ts",
+        "packages/adapters/src/mail.ts",
+        "apps/api/src/identity.ts",
+        "apps/worker/src/account-mail.ts",
+        "apps/web/src/Auth.tsx",
+        "apps/web/src/Members.tsx",
+        "apps/web/src/Profile.tsx",
+        "tests/e2e/m0.spec.ts"
+      ],
+      "revision": "35a3d8d01e8c2743a68c30304ac4b2d2f0b7e844",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m0.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:56:30.594Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B1-02",
       "kind": "requirement",
@@ -752,12 +942,40 @@
       "package": "T01"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/commands-api.test.ts",
+          "name": "A3-02 AC-A2-02: stable pagination hides unrelated data and invalidates on user, query or access change"
+        },
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "A2-03 AC-A2-02 composite foreign keys reject cross-tenant references"
+        },
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "A2-04 AC-A2-02 one physical connection isolates tenants after commit, rollback and error"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-01 B1-02 A3-05 AC-A2-02: session cookie, CSRF, trusted origins, separate memberships and safe errors"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/src/index.ts",
+        "packages/db/src/role.ts",
+        "packages/domain/src/context.ts",
+        "packages/db/migrations/001_tenant_boundary.sql"
+      ],
+      "revision": "35a3d8d01e8c2743a68c30304ac4b2d2f0b7e844",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m0.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:56:30.594Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-A2-02",
       "kind": "check",
@@ -765,12 +983,49 @@
       "package": "T01"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-A2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "A2-07 A2-08 transactional event and delivery, immutable history, local effect deduplication"
+        },
+        {
+          "file": "tests/integration/events.test.ts",
+          "name": "A2-07 A2-08 AC-A2-01 stale owner rolls back and the second worker commits exactly one local effect"
+        },
+        {
+          "file": "tests/integration/events.test.ts",
+          "name": "A2-07 AC-A2-01 rollback of command, history, outbox and deliveries"
+        },
+        {
+          "file": "tests/integration/events.test.ts",
+          "name": "A2-07 committed 60-second lease renews during long external work"
+        },
+        {
+          "file": "tests/integration/events.test.ts",
+          "name": "A2-07 SKIP LOCKED allows another aggregate without skipping a version or event sequence"
+        }
+      ],
+      "implementation_files": [
+        "apps/worker/src/main.ts",
+        "apps/worker/src/delivery.ts",
+        "packages/domain/src/events.ts",
+        "packages/db/migrations/002_event_storage.sql",
+        "packages/db/migrations/004_event_journal.sql",
+        "scripts/retry-delivery.ts",
+        "docs/runbooks/worker.md"
+      ],
+      "revision": "35a3d8d01e8c2743a68c30304ac4b2d2f0b7e844",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m0.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:56:30.594Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A2-07",
       "kind": "requirement",
@@ -778,12 +1033,53 @@
       "package": "T02"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-A2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "A2-07 A2-08 transactional event and delivery, immutable history, local effect deduplication"
+        },
+        {
+          "file": "tests/integration/events.test.ts",
+          "name": "A2-04 A2-08 one failed consumer cannot block a different consumer or tenant"
+        },
+        {
+          "file": "tests/integration/events.test.ts",
+          "name": "A2-07 A2-08 AC-A2-01 stale owner rolls back and the second worker commits exactly one local effect"
+        },
+        {
+          "file": "tests/integration/events.test.ts",
+          "name": "A2-08 local validation failures are permanent and roll back the effect and marker"
+        },
+        {
+          "file": "tests/integration/events.test.ts",
+          "name": "A2-08 network, HTTP 429 and 5xx backoff, exhaustion, restricted CLI retry and audit"
+        },
+        {
+          "file": "tests/integration/events.test.ts",
+          "name": "A2-08 uncertain non-deduplicating external outcome blocks replay until reconciliation"
+        }
+      ],
+      "implementation_files": [
+        "apps/worker/src/main.ts",
+        "apps/worker/src/delivery.ts",
+        "packages/domain/src/events.ts",
+        "packages/db/migrations/002_event_storage.sql",
+        "packages/db/migrations/004_event_journal.sql",
+        "scripts/retry-delivery.ts",
+        "docs/runbooks/worker.md"
+      ],
+      "revision": "35a3d8d01e8c2743a68c30304ac4b2d2f0b7e844",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m0.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:56:30.594Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A2-08",
       "kind": "requirement",
@@ -791,12 +1087,44 @@
       "package": "T02"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/contract/client.test.ts",
+          "name": "A3-01 A3-02 A3-03 A3-05: generated client fills URL, method, version, csrf and typed errors"
+        },
+        {
+          "file": "tests/contract/openapi.test.ts",
+          "name": "A1-02 A3-01: every endpoint has scope, operationId, two verified examples and versioned client bindings"
+        },
+        {
+          "file": "tests/unit/web-auth.test.ts",
+          "name": "B2-03 A3-01 возврат после входа ограничен внутренней страницей организации"
+        },
+        {
+          "file": "tests/unit/web-organization.test.ts",
+          "name": "A3-01 B1-03 команда изменения членства содержит лишь затронутые поля"
+        }
+      ],
+      "implementation_files": [
+        "packages/contracts/src/base.ts",
+        "packages/contracts/src/catalog.ts",
+        "packages/contracts/src/identity.ts",
+        "packages/contracts/src/typed-client.ts",
+        "packages/contracts/src/generated/api.ts",
+        "scripts/openapi.ts",
+        "apps/api/src/http.ts",
+        "docs/api/openapi.json"
+      ],
+      "revision": "35a3d8d01e8c2743a68c30304ac4b2d2f0b7e844",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m0.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:56:30.594Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A3-01",
       "kind": "requirement",
@@ -804,12 +1132,54 @@
       "package": "T02"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-A2-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/contract/client.test.ts",
+          "name": "A3-01 A3-02 A3-03 A3-05: generated client fills URL, method, version, csrf and typed errors"
+        },
+        {
+          "file": "tests/integration/commands-api.test.ts",
+          "name": "A3-02 A3-03 A3-04 A3-05 B1-02: concurrent profile changes, replay scope, strong preconditions, safe localized errors"
+        },
+        {
+          "file": "tests/integration/commands-api.test.ts",
+          "name": "A3-02 A3-04 B1-01 B1-02: authorization is reevaluated before cached data, last owner and lost membership"
+        },
+        {
+          "file": "tests/integration/commands-api.test.ts",
+          "name": "A3-02 AC-A2-02: stable pagination hides unrelated data and invalidates on user, query or access change"
+        },
+        {
+          "file": "tests/unit/pagination.test.ts",
+          "name": "A3-02 cursor expires at the exact 15-minute boundary"
+        },
+        {
+          "file": "tests/unit/pagination.test.ts",
+          "name": "A3-02 limit defaults to 50, bounds 1..100 and one authorized lookahead row"
+        },
+        {
+          "file": "tests/unit/pagination.test.ts",
+          "name": "A3-02 opaque, authenticated cursor binds query, identity, organization and access revision"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/members.ts",
+        "apps/api/src/http.ts",
+        "packages/domain/src/pagination.ts",
+        "packages/contracts/src/client.ts"
+      ],
+      "revision": "35a3d8d01e8c2743a68c30304ac4b2d2f0b7e844",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m0.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:56:30.594Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A3-02",
       "kind": "requirement",
@@ -817,12 +1187,44 @@
       "package": "T02"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/contract/client.test.ts",
+          "name": "A3-01 A3-02 A3-03 A3-05: generated client fills URL, method, version, csrf and typed errors"
+        },
+        {
+          "file": "tests/integration/commands-api.test.ts",
+          "name": "A3-02 A3-03 A3-04 A3-05 B1-02: concurrent profile changes, replay scope, strong preconditions, safe localized errors"
+        },
+        {
+          "file": "tests/integration/commands.test.ts",
+          "name": "A3-03 A3-04 required key and If-Match, exact retries, body and version conflicts"
+        },
+        {
+          "file": "tests/integration/commands.test.ts",
+          "name": "A3-03 A3-04 two different keys on one version, winning retry precedes the version check"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-01 A3-03 A3-04: invitation expires in 72 hours, repeat revokes first, only one registration succeeds"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/commands.ts",
+        "packages/db/migrations/005_command_access_revision.sql",
+        "packages/domain/src/session.ts",
+        "apps/api/src/http.ts"
+      ],
+      "revision": "35a3d8d01e8c2743a68c30304ac4b2d2f0b7e844",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m0.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:56:30.594Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A3-03",
       "kind": "requirement",
@@ -830,12 +1232,64 @@
       "package": "T02"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/commands-api.test.ts",
+          "name": "A3-02 A3-03 A3-04 A3-05 B1-02: concurrent profile changes, replay scope, strong preconditions, safe localized errors"
+        },
+        {
+          "file": "tests/integration/commands-api.test.ts",
+          "name": "A3-02 A3-04 B1-01 B1-02: authorization is reevaluated before cached data, last owner and lost membership"
+        },
+        {
+          "file": "tests/integration/commands.test.ts",
+          "name": "A3-03 A3-04 required key and If-Match, exact retries, body and version conflicts"
+        },
+        {
+          "file": "tests/integration/commands.test.ts",
+          "name": "A3-03 A3-04 two different keys on one version, winning retry precedes the version check"
+        },
+        {
+          "file": "tests/integration/commands.test.ts",
+          "name": "A3-04 24-hour expiry, null versus absent body, response headers, in-progress conflict"
+        },
+        {
+          "file": "tests/integration/commands.test.ts",
+          "name": "A3-04 access changes invalidate replies, including a deactivated user"
+        },
+        {
+          "file": "tests/integration/commands.test.ts",
+          "name": "A3-04 own access change stores the new revision, concurrent unrelated revision rolls the command back"
+        },
+        {
+          "file": "tests/integration/commands.test.ts",
+          "name": "A3-04 separate tenant, subject, method and path, rollback frees the key"
+        },
+        {
+          "file": "tests/integration/commands.test.ts",
+          "name": "A3-04 simultaneous duplicate waits for a single transaction and one outbox event"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-01 A3-03 A3-04: invitation expires in 72 hours, repeat revokes first, only one registration succeeds"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/commands.ts",
+        "packages/db/migrations/005_command_access_revision.sql",
+        "packages/domain/src/session.ts",
+        "apps/api/src/http.ts"
+      ],
+      "revision": "35a3d8d01e8c2743a68c30304ac4b2d2f0b7e844",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m0.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:56:30.594Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A3-04",
       "kind": "requirement",
@@ -843,12 +1297,46 @@
       "package": "T02"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-A2-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/contract/client.test.ts",
+          "name": "A3-01 A3-02 A3-03 A3-05: generated client fills URL, method, version, csrf and typed errors"
+        },
+        {
+          "file": "tests/integration/commands-api.test.ts",
+          "name": "A3-02 A3-03 A3-04 A3-05 B1-02: concurrent profile changes, replay scope, strong preconditions, safe localized errors"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-01 B1-02 A3-05 AC-A2-02: session cookie, CSRF, trusted origins, separate memberships and safe errors"
+        },
+        {
+          "file": "tests/integration/identity.test.ts",
+          "name": "B1-02 A3-05: login blocking uses both client address and identity, expires after 15 min and returns Retry-After"
+        },
+        {
+          "file": "tests/unit/web-organization.test.ts",
+          "name": "A3-05 B2-05 экран отказа выбирает причину без вывода необработанного текста"
+        }
+      ],
+      "implementation_files": [
+        "apps/api/src/errors.ts",
+        "apps/api/src/server.ts",
+        "packages/domain/src/errors.ts",
+        "packages/contracts/src/client.ts"
+      ],
+      "revision": "35a3d8d01e8c2743a68c30304ac4b2d2f0b7e844",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m0.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:56:30.594Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A3-05",
       "kind": "requirement",
@@ -856,12 +1344,35 @@
       "package": "T02"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/events.test.ts",
+          "name": "A2-07 A2-08 AC-A2-01 stale owner rolls back and the second worker commits exactly one local effect"
+        },
+        {
+          "file": "tests/integration/events.test.ts",
+          "name": "A2-07 AC-A2-01 rollback of command, history, outbox and deliveries"
+        }
+      ],
+      "implementation_files": [
+        "apps/worker/src/main.ts",
+        "apps/worker/src/delivery.ts",
+        "packages/domain/src/events.ts",
+        "packages/db/migrations/002_event_storage.sql",
+        "packages/db/migrations/004_event_journal.sql",
+        "scripts/retry-delivery.ts",
+        "docs/runbooks/worker.md"
+      ],
+      "revision": "35a3d8d01e8c2743a68c30304ac4b2d2f0b7e844",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m0.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:56:30.594Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-A2-01",
       "kind": "check",
@@ -869,7 +1380,7 @@
       "package": "T02"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -882,7 +1393,7 @@
       "package": "T03"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -895,7 +1406,7 @@
       "package": "T03"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -908,7 +1419,7 @@
       "package": "T03"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -921,7 +1432,7 @@
       "package": "T03"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -934,7 +1445,7 @@
       "package": "T03"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
