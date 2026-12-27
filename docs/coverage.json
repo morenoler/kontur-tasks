@@ -4076,12 +4076,88 @@
       "package": "T08"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W3-04"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/approvals.test.ts",
+          "name": "W3-04 AC-W3-04 B3-03: two of three, replay, direct transition denied, late rejection, new round and manual cancellation"
+        },
+        {
+          "file": "tests/integration/workflow-rules.test.ts",
+          "name": "B3-03 B3-04: validate arc screens, type-check action sources and restrict inputs and permissions at execution"
+        },
+        {
+          "file": "tests/integration/workflow-rules.test.ts",
+          "name": "B3-03 W2-04: delayed delivery uses current preferences and access, and never substitutes a different recipient"
+        },
+        {
+          "file": "tests/integration/workflow-rules.test.ts",
+          "name": "B3-03: guard transitions on assignment, role, date and all children, apply actions once, deliver only after commit"
+        },
+        {
+          "file": "tests/integration/workflow.test.ts",
+          "name": "B3-03 B3-04 B1-05: private drafts, filtered counts and role revocation for a local company copy"
+        },
+        {
+          "file": "tests/integration/workflow.test.ts",
+          "name": "B3-03 B3-04: reject unsafe graph instructions, invalid states and paths, incomplete resolution and conflicting drafts"
+        },
+        {
+          "file": "tests/unit/workflow-rules.test.ts",
+          "name": "B3-03 B3-07 workflow rules reject unknown operators, arguments, versions and dynamic permissions"
+        },
+        {
+          "file": "tests/unit/workflow-rules.test.ts",
+          "name": "B3-03: guards and actions are typed and a transition cannot write the same property twice"
+        },
+        {
+          "file": "tests/e2e/m2-approvals.spec.ts",
+          "name": "B3-03 W3-04 AC-W3-04: согласование двумя из трёх, приглашение наблюдателя и отказ в новом раунде"
+        },
+        {
+          "file": "tests/e2e/m2-workflow.spec.ts",
+          "name": "B3-03 B3-04 B3-06: редактор процесса сохраняет правила и экран в локальной копии общей схемы"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/024_workflow_notices.sql",
+        "packages/db/migrations/025_approvals.sql",
+        "packages/domain/src/workflow-execution.ts",
+        "packages/domain/src/workflow-fields.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/approval-rules.ts",
+        "packages/domain/src/notifications.ts",
+        "packages/contracts/src/workflow-rules.ts",
+        "apps/web/src/WorkflowEditor.tsx",
+        "apps/web/src/WorkflowRules.tsx",
+        "apps/web/src/WorkflowApprovals.tsx"
+      ],
+      "revision": "d9d4b04a0079041cdc3ef67e0c487d48a8305e4c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:22:02.104Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:20:15.526Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:23:06.053Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:25:42.014Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B3-03",
       "kind": "requirement",
@@ -4683,12 +4759,70 @@
       "package": "T09"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W3-04"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/approvals.test.ts",
+          "name": "W3-04 AC-W3-04 B3-02: ALL, serial competing votes and failed final transition roll back the decision"
+        },
+        {
+          "file": "tests/integration/approvals.test.ts",
+          "name": "W3-04 AC-W3-04 B3-03: two of three, replay, direct transition denied, late rejection, new round and manual cancellation"
+        },
+        {
+          "file": "tests/integration/approvals.test.ts",
+          "name": "W3-04 B1-05: opening an approval requires access for every voter, later revocation hides votes and replay"
+        },
+        {
+          "file": "tests/integration/approvals.test.ts",
+          "name": "W3-04 B3-04: publish enrolls existing issues, preserves open voters and forbids redirecting a pending approval"
+        },
+        {
+          "file": "tests/integration/approvals.test.ts",
+          "name": "W3-04 B3-04: reject invalid voters, thresholds, ambiguous outcomes and bypass arcs before publishing"
+        },
+        {
+          "file": "tests/e2e/m2-approvals.spec.ts",
+          "name": "B3-03 W3-04 AC-W3-04: согласование двумя из трёх, приглашение наблюдателя и отказ в новом раунде"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/025_approvals.sql",
+        "packages/contracts/src/approvals.ts",
+        "apps/api/src/approvals.ts",
+        "packages/domain/src/approvals.ts",
+        "packages/domain/src/approval-rules.ts",
+        "packages/domain/src/approval-rounds.ts",
+        "packages/domain/src/transitions.ts",
+        "apps/web/src/ApprovalPanel.tsx",
+        "apps/web/src/WorkflowApprovals.tsx"
+      ],
+      "revision": "d9d4b04a0079041cdc3ef67e0c487d48a8305e4c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:22:02.104Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:20:15.526Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:23:06.053Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:25:42.014Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W3-04",
       "kind": "requirement",
@@ -4761,12 +4895,56 @@
       "package": "T09"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/approvals.test.ts",
+          "name": "W3-04 AC-W3-04 B3-02: ALL, serial competing votes and failed final transition roll back the decision"
+        },
+        {
+          "file": "tests/integration/approvals.test.ts",
+          "name": "W3-04 AC-W3-04 B3-03: two of three, replay, direct transition denied, late rejection, new round and manual cancellation"
+        },
+        {
+          "file": "tests/e2e/m2-approvals.spec.ts",
+          "name": "B3-03 W3-04 AC-W3-04: согласование двумя из трёх, приглашение наблюдателя и отказ в новом раунде"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/025_approvals.sql",
+        "packages/contracts/src/approvals.ts",
+        "apps/api/src/approvals.ts",
+        "packages/domain/src/approvals.ts",
+        "packages/domain/src/approval-rules.ts",
+        "packages/domain/src/approval-rounds.ts",
+        "packages/domain/src/transitions.ts",
+        "apps/web/src/ApprovalPanel.tsx",
+        "apps/web/src/WorkflowApprovals.tsx"
+      ],
+      "revision": "d9d4b04a0079041cdc3ef67e0c487d48a8305e4c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:22:02.104Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:20:15.526Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:23:06.053Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:25:42.014Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W3-04",
       "kind": "check",
