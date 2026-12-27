@@ -48,6 +48,18 @@ async function signOut(page: Page) {
   await expect(page.getByRole('heading', { name: 'Вход в рабочее пространство' })).toBeVisible()
 }
 
+async function openProfile(page: Page, organization: 'North' | 'South') {
+  await page.getByRole('button', { name: /^Мой профиль · / }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Мой профиль' }).click()
+  await expect(page).toHaveURL(origin + '/t/' + organization.toLowerCase() + '/profile')
+  const profile = page.getByRole('main')
+  await expect(profile.getByRole('heading', { name: 'Мой профиль' })).toBeVisible()
+  await expect(profile.getByText(owner, { exact: true })).toBeVisible()
+  const current = profile.getByRole('link').filter({ has: page.getByLabel('Текущая организация') })
+  await expect(current).toHaveCount(1)
+  await expect(current).toContainText(organization)
+}
+
 async function navigation(page: Page) {
   if (test.info().project.name === 'mobile') {
     await page.getByRole('button', { name: 'Открыть меню' }).click()
@@ -122,8 +134,10 @@ test('A1-01 B1-01 B1-02: вход, изоляция списков North и Sout
   const drawer = page.getByRole('button', { name: 'Открыть меню' })
   if (test.info().project.name === 'mobile') await expect(drawer).toBeVisible()
   else await expect(drawer).toBeHidden()
+  await openProfile(page, 'North')
   await capture(page, 'profile')
   await switchOrganization(page, 'South')
+  await openProfile(page, 'South')
   await openMembers(page)
   await expect(page.getByText('pavel@south.test')).toBeVisible()
   await expect(page.getByText('anna@north.test')).toHaveCount(0)
@@ -132,9 +146,10 @@ test('A1-01 B1-01 B1-02: вход, изоляция списков North и Sout
   await expect(page.getByText('anna@north.test')).toBeVisible()
   await expect(page.getByText('pavel@south.test')).toHaveCount(0)
   await capture(page, 'members')
-  await page.getByRole('searchbox').fill('нет-такого-участника')
+  const memberSearch = page.getByRole('searchbox', { name: 'Поиск по имени или почте' })
+  await memberSearch.fill('нет-такого-участника')
   await expect(page.getByText('Совпадений нет')).toBeVisible()
-  await page.getByRole('searchbox').fill('Анна')
+  await memberSearch.fill('Анна')
   await expect(page.getByText('anna@north.test')).toBeVisible()
   await expect(page.getByText('ivan@north.test')).toHaveCount(0)
   await signOut(page)
@@ -216,8 +231,15 @@ test('B1-02: смена пароля по почте завершает дейс
     const recovery = await second.newPage()
     await recovery.goto('/login')
     await recovery.getByRole('link', { name: 'Забыли пароль?' }).click()
+    await expect(recovery.getByRole('heading', { name: 'Восстановление пароля' })).toBeVisible()
     await recovery.getByLabel('Рабочая почта').fill(email)
-    await recovery.getByRole('button', { name: 'Отправить ссылку' }).click()
+    const [submission] = await Promise.all([
+      recovery.waitForResponse(
+        (r) => r.url() === origin + '/api/v1/auth/reset-requests' && r.request().method() === 'POST',
+      ),
+      recovery.getByRole('button', { name: 'Отправить ссылку' }).click(),
+    ])
+    expect(submission.status()).toBe(202)
     await expect(recovery.getByRole('heading', { name: 'Проверьте почту' })).toBeVisible()
     const url = await mailLink(email, 'reset')
     const reset = async (target: Page) => {

@@ -1,0 +1,80 @@
+.quick-root { width: min(475px, 56%); min-width: 0 }
+.global-search { position: relative; min-width: 0 }
+.global-search .searchbox { width: 100% }
+.global-search .searchbox .control {
+  background: #f6f8fb; border-color: #e6ebf2; border-radius: 9px; font-size: .913rem;
+  padding-left: 38px; min-height: 37px;
+}
+.global-search .searchbox .control:hover { border-color: var(--line-strong) }
+.global-search .searchbox .control:focus { background: var(--surface); border-color: var(--blue) }
+.global-search kbd { position: absolute; top: 50%; transform: translateY(-50%); right: 11px; width: 21px; text-align: center }
+.quick-results {
+  position: absolute; z-index: 20; top: calc(100% + 6px);
+  display: grid; grid-template-columns: minmax(0,1fr); width: max(100%,400px);
+  max-height: min(550px,80dvh); overflow: auto; padding: 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow-lg); animation: enter .15s ease-out;
+}
+.quick-results .loading { padding: 9px 10px }
+.quick-results .all-results { color: var(--blue); margin-top: 7px; font-weight: 560 }
+.quick-results .issue-key:last-child { margin-left: auto }
+.quick-root .mobile-quick { display: none }
+.mobile-search .quick-results {
+  position: static; width: 100%; border: 0; padding: 8px 0; box-shadow: none; max-height: 60dvh;
+}
+.search-page { max-width: 1480px }
+.query-form { display: grid; gap: 12px; margin-bottom: 20px; padding: 16px; border-radius: 11px; background: var(--aside) }
+.query-controls { display: flex; gap: 14px; align-items: center; flex-wrap: wrap }
+.switch-mode {
+  display: inline-flex; align-items: center; padding: 3px; border-radius: 8px;
+  background: #e8edf5; font-size: .846rem;
+}
+.switch-mode button {
+  min-height: 28px; padding: 4px 12px; color: var(--text-secondary); border-radius: 6px;
+  font-weight: 510;
+}
+.switch-mode button[aria-pressed="true"] { color: var(--text); background: #fff; box-shadow: 0 1px 4px #12224915 }
+.query-builder { display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.query-row {
+  display: grid; grid-template-columns: minmax(0, 184px) minmax(0, 160px) minmax(0, 1fr) 34px;
+  gap: 8px; align-items: center; max-width: 920px;
+}
+.query-row .control { font-size: .91rem }
+.query-buttons {
+  display: flex; justify-content: flex-end; gap: 8px; align-items: center;
+  max-width: 920px; padding-right: 42px; flex-wrap: wrap;
+}
+.query-buttons > button:first-child:not(:nth-last-child(2)) { margin-right: auto }
+.query-buttons > button:has(.lucide-plus) { margin-left: -6px }
+.jql-editor { font-family: var(--mono); min-height: 90px; font-size: .93rem }
+.jql-editor + .query-buttons { padding-right: 0; max-width: none }
+.filter-menu .dropdown-body { width: 286px }
+.filter-menu .blank { padding-block: 24px }
+.filter-query {
+  max-height: 150px; overflow-y: auto; font-size: .84rem; padding: 10px; white-space: pre-wrap;
+  overflow-wrap: anywhere; color: var(--text-secondary); background: var(--aside); border-radius: var(--radius-sm);
+}
+.search-page .table-scroll { max-height: max(365px,100dvh - 455px) }
+.search-page > .page-toolbar { margin-bottom: 12px }
+
+@media (max-width: 710px) {
+  .quick-root .mobile-quick { display: inline-flex }
+  .quick-root { width: auto }
+  .global-search.desktop { display: none }
+  .global-search.mobile .searchbox .control { font-size: 16px }
+  .query-form { padding: 13px; grid-template-columns: minmax(0,1fr) }
+  .query-row { grid-template-columns: minmax(0,1fr) minmax(0, .9fr) 38px }
+  .query-row :nth-child(3) { grid-row: 2; grid-column: 1/-1 }
+  .query-row > .icon-button { grid-column: 3; grid-row: 1 }
+  .query-row > .control:nth-child(2):last-of-type:not(:nth-child(3)) { grid-column: 2 / span 1 }
+  .query-row .control, .jql-editor { font-size: 16px }
+  .query-buttons { padding: 0; gap: 5px }
+  .query-buttons .button { font-size: .84rem; padding-inline: 8px }
+  .filter-menu .dropdown-body { position: fixed; top: 130px; inset-inline: 12px; width: auto; max-width: none }
+}
+@media (max-width: 410px) {
+  .query-form { padding: 10px }
+  .query-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 31px; gap: 6px }
+  .query-row .icon-button { min-width: 31px; width: 31px }
+  .query-row .control { padding-inline: 6px }
+}

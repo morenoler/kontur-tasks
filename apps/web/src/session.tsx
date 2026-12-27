@@ -4,6 +4,7 @@ import {
 } from 'react'
 import { authRequest, readSession, sessionQuery, workspaceKeys } from './api'
 import { AppStatus } from './frame'
+import { clearDrafts } from './discussion-model'
 import { isUnauthenticated, type Session } from './identity'
 import { useLocale } from './locale'
 
@@ -38,6 +39,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const expire = useCallback(() => {
     void queries.cancelQueries({ queryKey: sessionQuery })
     queries.setQueryData(sessionQuery, null)
+    clearDrafts()
     clearPrivate()
   }, [queries, clearPrivate])
 
@@ -45,6 +47,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await queries.cancelQueries({ queryKey: sessionQuery })
     const fresh = await readSession()
     const previous = queries.getQueryData<Session | null>(sessionQuery)
+    if (fresh?.user.id !== previous?.user.id) clearDrafts()
     if (fresh?.user.id !== previous?.user.id || fresh?.csrf_token !== previous?.csrf_token) clearPrivate()
     queries.setQueryData(sessionQuery, fresh)
     if (notify) channel.current?.postMessage('changed')
@@ -83,7 +86,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (session?.user.locale) setLocale(session.user.locale)
   }, [session?.user.id, session?.user.locale, setLocale])
   useEffect(() => {
-    if (!session) clearPrivate()
+    if (!session) { clearDrafts(); clearPrivate() }
   }, [session, clearPrivate])
 
   const value = useMemo(() => ({ session, refresh, expire, logout }), [session, refresh, expire, logout])

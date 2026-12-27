@@ -1,13 +1,19 @@
 import { useMutation } from '@tanstack/react-query'
 import {
-  Check, ChevronsUpDown, ChevronRight, Folders, History, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, UserRound, Users,
+  Check, ChevronsUpDown, Folders, History, House, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users,
 } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { LanguageSwitch, Loading, Logo } from './frame'
 import { tenantUrl, type Session, type Tenant } from './identity'
 import { useText } from './locale'
+import { CreateButton, IssueProvider, issueBackground } from './issue-context'
+import { GlobalSearch } from './GlobalSearch'
+import Home from './Home'
+import { searchText } from './search-text'
 import { Members } from './Members'
+import { LiveSync } from './LiveSync'
+import { Notifications } from './Notifications'
 import { canManageTeam, canReadTeam, initials } from './organization'
 import { ProfilePage } from './Profile'
 import { ProjectMark, ProjectsProvider, useProjects } from './project-context'
@@ -20,6 +26,8 @@ import { Avatar, Dialog, Dropdown, Problem } from './ui'
 import { WorkProvider, useSite } from './work-context'
 import './styles/workspace.css'
 
+const SearchPage = lazy(() => import('./SearchPage'))
+const IssueCard = lazy(() => import('./IssueCard'))
 const Audit = lazy(() => import('./Audit'))
 
 function OrganizationSwitch({ onNavigate }: { onNavigate?: () => void }) {
@@ -96,14 +104,26 @@ function ProjectNav({ onNavigate }: { onNavigate?: () => void }) {
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const t = useText(teamText)
   const { path, tenant } = useSite()
+  const p = useText(projectText)
+  const search = useText(searchText)
+  const location = useLocation()
+  const home = location.pathname === path('/home')
+  const favorites = home && new URLSearchParams(location.search).get('tab') === 'favorites'
   return <>
     <OrganizationSwitch onNavigate={onNavigate} />
     <nav className="side-nav" aria-label={t('nav')}>
       <div className="nav-block">
-        <NavLink className="nav-link"
-          to={path('/profile')} title={t('profile')} onClick={onNavigate}>
-          <UserRound size={18} aria-hidden /><span>{t('profile')}</span>
+        <Link className="nav-link" aria-current={home && !favorites ? 'page' : undefined}
+          to={path('/home')} title={t('greeting')} onClick={onNavigate}>
+          <House size={18} aria-hidden /><span>{t('greeting')}</span>
+        </Link>
+        <NavLink className="nav-link" to={path('/search')} title={search('search')} onClick={onNavigate}>
+          <Search size={18} aria-hidden /><span>{search('search')}</span>
         </NavLink>
+        <Link className="nav-link" aria-current={favorites ? 'page' : undefined}
+          to={path('/home?tab=favorites')} title={p('favorites')} onClick={onNavigate}>
+          <Star size={18} aria-hidden /><span>{p('favorites')}</span>
+        </Link>
       </div>
       <ProjectNav onNavigate={onNavigate} />
       <div className="nav-block nav-footer">
@@ -122,11 +142,9 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
 
 function Shell() {
   const t = useText(teamText)
-  const { path, tenant } = useSite()
-  const { pathname } = useLocation()
-  const p = useText(projectText)
-  const sectionName = pathname === path('/admin/members') ? t('people') : pathname === path('/admin/audit') ? t('audit')
-    : pathname === path('/profile') ? t('profile') : p('projects')
+  const { path } = useSite()
+  const location = useLocation()
+  const background = issueBackground(location, path(''))
   const [collapsed, setCollapsed] = useState(false)
   const [drawer, setDrawer] = useState(false)
   return <div className={'workspace' + (collapsed ? ' is-collapsed' : '')}>
@@ -149,17 +167,15 @@ function Shell() {
         <button type="button" aria-label={t('openMenu')} className="icon-button mobile-open" onClick={() => setDrawer(true)}>
           <Menu aria-hidden size={21} />
         </button>
-        <div className="breadcrumbs">
-          <Link className="truncate" to={path('/home')}>{tenant.name}</Link>
-          <ChevronRight size={14} aria-hidden />
-          <span className="truncate">{sectionName}</span>
-        </div>
-        <div className="topbar-tools"><LanguageSwitch /><AccountMenu /></div>
+        <GlobalSearch />
+        <div className="topbar-tools"><CreateButton /><Notifications /><LanguageSwitch /><AccountMenu /></div>
       </header>
       <main className="main-content" id="content" tabIndex={-1}>
         <Suspense fallback={<div className="page"><Loading /></div>}>
-        <Routes>
-          <Route path="home" element={<Projects home />} />
+        <Routes location={background ?? location}>
+          <Route path="i/:issueKey" element={<IssueCard />} />
+          <Route path="home" element={<Home />} />
+          <Route path="search" element={<SearchPage />} />
           <Route path="projects" element={<Projects />} />
           <Route path="p/:key/:view" element={<ProjectPage />} />
           <Route path="admin/audit" element={<Audit />} />
@@ -167,6 +183,7 @@ function Shell() {
           <Route path="admin/members" element={<Members />} />
           <Route path="*" element={<Problem reason={{ status: 404 }} />} />
         </Routes>
+        {background && <Routes><Route path="i/:issueKey" element={<IssueCard overlay />} /></Routes>}
         </Suspense>
       </main>
     </div>
@@ -174,5 +191,5 @@ function Shell() {
 }
 
 export function Workspace({ session, tenant }: { session: Session; tenant: Tenant }) {
-  return <WorkProvider session={session} tenant={tenant}><ProjectsProvider><Shell /></ProjectsProvider></WorkProvider>
+  return <WorkProvider session={session} tenant={tenant}><LiveSync><ProjectsProvider><IssueProvider><Shell /></IssueProvider></ProjectsProvider></LiveSync></WorkProvider>
 }

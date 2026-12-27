@@ -1,10 +1,10 @@
-import { ArrowRight, ChevronRight, FolderOpen, PanelsTopLeft, Plus, Search, Settings2 } from 'lucide-react'
+import { ArrowRight, ChevronRight, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, useParams } from 'react-router-dom'
 import type { Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
 import { useText, useTitle } from './locale'
-import { teamText } from './team-text'
+import { ProjectList } from './IssueTable'
 import { Favorite, ProjectMark, useCatalogLabel, useProjectByKey, useProjects } from './project-context'
 import { projectText } from './project-text'
 import { hasProjectPermission, projectRoute } from './projects'
@@ -34,9 +34,9 @@ export function ProjectCard({ project }: { project: Project }) {
     </div>
     <div className="project-card-links">
       <Link to={path(projectRoute(project))}>{t('summary')}<ChevronRight size={14} aria-hidden /></Link>
-      {hasProjectPermission(project, 'project.configure') && <Link to={path(projectRoute(project, 'settings'))}>
-        <Settings2 size={15} aria-hidden />{t('settings')}
-      </Link>}
+      <Link to={path(projectRoute(project, 'list'))}>
+        <List size={15} aria-hidden />{t('list')}
+      </Link>
     </div>
   </article>
 }
@@ -45,19 +45,17 @@ export function NoProjects() {
   const t = useText(projectText)
   const { create } = useProjects()
   return <Blank title={t('empty')} icon={FolderOpen} hint={t(create ? 'emptyOwner' : 'emptyHint')}>
-    <CreateProjectButton />
   </Blank>
 }
 
-export function Projects({ home = false }: { home?: boolean }) {
-  const team = useText(teamText)
+export function Projects() {
   const t = useText(projectText)
   const catalog = useProjects()
   const [query, setQuery] = useState('')
   const term = query.trim().toLocaleLowerCase()
   const items = term ? catalog.items.filter((project) =>
     (project.key + ' ' + project.name).toLocaleLowerCase().includes(term)) : catalog.items
-  const title = home ? team('greeting') : t('allProjects')
+  const title = t('allProjects')
   useTitle(title)
   return <section className="page projects-page">
     <header className="page-head"><h1>{title}</h1><CreateProjectButton /></header>
@@ -113,6 +111,7 @@ export function ProjectPage() {
   const configure = hasProjectPermission(project, 'project.configure')
   const sections = [
     { view: 'summary', icon: PanelsTopLeft },
+    { view: 'list', icon: List },
     ...(configure ? [{ view: 'settings', icon: Settings2 } as const] : []),
   ] as const
   return <div className={'page project-page view-' + view}>
@@ -135,6 +134,7 @@ export function ProjectPage() {
       ))}
     </nav>
     {view === 'summary' ? <Summary project={project} />
+      : view === 'list' ? <ProjectList project={project} />
       : view === 'settings' && configure ? <ProjectSettings project={project} />
       : <Problem reason={{ status: view === 'settings' ? 403 : 404 }} />}
   </div>

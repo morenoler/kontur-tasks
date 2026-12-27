@@ -1,0 +1,109 @@
+.home { max-width: 1410px; padding-top: 33px }
+.home .page-head { margin-bottom: 30px }
+.home-actions { display: flex; align-items: center; gap: 20px; flex-wrap: wrap }
+.home-date {
+  display: inline-flex; gap: 7px; align-items: center; color: var(--muted);
+  font-size: .895rem; font-weight: 450;
+}
+.home-date span::first-letter { text-transform: uppercase }
+.home-projects { margin-bottom: 30px }
+.home-section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 15px;
+}
+.home-section-head h2 { font-size: 1.16rem; font-weight: 640; letter-spacing: -.025em }
+.home-section-head > a {
+  font-size: .868rem; font-weight: 510; color: var(--blue);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.home-projects .project-cards { grid-template-columns: repeat(3,minmax(0,1fr)) }
+.home-projects .project-card:only-child { min-width: min(335px,100%) }
+.home-work .home-section-head { margin-bottom: 13px; border-bottom: 1px solid var(--line); align-items: center }
+.home-work .home-section-head > .dropdown { margin: 0 -7px 3px 0 }
+.home-work .view-tabs { margin: 0; border: 0; gap: 25px }
+.home-work .view-tab { padding: 11px 1px 14px; font-size: .965rem; gap: 8px }
+.tab-count {
+  padding: 1px 7px; border-radius: 6px; font-size: .774rem; font-weight: 600;
+  color: var(--text-secondary); background: var(--subtle);
+}
+.view-tab.active .tab-count { color: var(--blue-strong); background: var(--blue-subtle) }
+.home-table {
+  font-size: .925rem; text-align: left; width: 100%; table-layout: fixed;
+  border-collapse: separate; border-spacing: 0; color: var(--text-secondary);
+}
+.home-table th, .home-table td { border-bottom: 1px solid var(--line) }
+.home-table th { font-size: .835rem; color: var(--muted); font-weight: 530; padding: 8px 11px 12px }
+.home-table td { height: 54px; padding: 12px 11px }
+.home-table th:first-child, .home-table td:first-child { padding-left: 4px }
+.home-table th:nth-child(2) { width: clamp(143px,15%,210px) }
+.home-table th:nth-child(3) { width: clamp(140px,14%,200px) }
+.home-table th:nth-child(4) { width: clamp(116px,12%,170px) }
+.home-table tbody tr:hover, .home-table tbody tr:focus-within { background: #f8faff }
+.home-table td .priority { font-size: .89rem }
+.home-table .due { font-size: .885rem }
+.home-issue {
+  display: flex; align-items: center; gap: 12px; color: var(--text);
+  font-size: .944rem; line-height: 1.45; font-weight: 480; min-width: 0;
+}
+.home-summary { min-width: 0; overflow-wrap: anywhere }
+.home-issue .issue-key { font-size: .848rem; font-weight: 480; min-width: 58px }
+.home-issue:hover { color: var(--blue); text-decoration: none }
+.home-issue:hover .home-summary { text-decoration: underline; text-underline-offset: 3px }
+.pinned-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; border-bottom: 1px solid var(--line); padding: 10px 0 }
+
+@media (max-width: 1140px) and (min-width: 941px), (max-width: 875px) {
+  .home-projects .project-cards { grid-template-columns: repeat(auto-fit, minmax(min(224px,100%),1fr)); gap: 11px }
+  .home-projects .project-card-head { padding: 13px 10px 13px 14px; gap: 10px }
+  .home-projects .project-mark { width: 33px; height: 33px }
+  .home-projects .project-card-links { padding: 10px 13px; gap: 7px 13px }
+  .home-projects .project-short { font-size: .754rem }
+  .home-table th:nth-child(2) { width: 132px }
+  .home-table th:nth-child(3) { width: 118px }
+  .home-table th:nth-child(4) { width: 108px }
+  .home-table th, .home-table td { padding-inline: 5px }
+  .home-issue { gap: 9px }
+}
+@media (max-width: 725px) {
+  .home-projects .project-cards { grid-template-columns: minmax(0,1fr); gap: 10px }
+  .home-projects .project-card-links { padding-block: 8px }
+  .home-projects .project-card-head { padding-block: 12px }
+  .home .page-head { margin-bottom: 23px }
+  .home-date { font-size: .826rem }
+  .home-work .home-section-head { gap: 6px; flex-wrap: wrap; margin-bottom: 0 }
+  .home-work .view-tabs { gap: 16px }
+  .home-work .view-tab { padding-block: 9px 11px; font-size: .894rem; gap: 6px }
+  .home-table, .home-table tbody { display: block }
+  .home-table thead {
+    position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden;
+    clip: rect(0,0,0,0); margin: -1px; white-space: nowrap; border: 0;
+  }
+  .home-table tr {
+    display: flex; gap: 10px 13px; align-items: center; flex-wrap: wrap;
+    padding: 14px 0; border-bottom: 1px solid var(--line);
+  }
+  .home-table td, .home-table td:first-child { height: auto; padding: 0; border: none }
+  .home-table td:first-child { width: 100% }
+  .home-table td:nth-child(4) { margin-left: auto }
+  .home-table .due { font-size: .819rem }
+  .home-table .priority { font-size: .81rem }
+  .home-issue { flex-wrap: wrap; gap: 6px 9px }
+  .home-summary { flex: 1 0 100%; font-size: .96rem; font-weight: 520 }
+}
+@media (max-width: 530px) {
+  .home { padding-top: 23px }
+  .home-date svg { display: none }
+  .home .page-head { flex-wrap: wrap; gap: 5px }
+  .home-actions .home-date { display: none }
+  .home-actions .button { font-size: .825rem; padding-inline: 8px }
+  .home-section-head h2 { font-size: 1.04rem }
+  .home-section-head > a { font-size: .8rem }
+  .home-projects { margin-bottom: 21px }
+  .home-projects .project-cards {
+    display: flex; overflow-x: auto; padding: 4px 1px 6px;
+    scroll-snap-type: x mandatory; scrollbar-width: thin;
+  }
+  .home-projects .project-card { scroll-snap-align: start; min-width: min(281px,92%) }
+  .home-projects .project-card:only-child { width: 100% }
+  .home-work .view-tabs { width: 100%; justify-content: space-between; border-bottom: 1px solid var(--line) }
+  .home-work .home-section-head > .dropdown { margin-left: auto }
+}

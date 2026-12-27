@@ -1,0 +1,235 @@
+import { ArrowLeft, ArrowRight, ChevronRight, Copy, Maximize2, Pencil, Plus, UserRound } from 'lucide-react'
+import { useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import type { HistoryEntry, IssueDetail, Person, ProjectDetail } from '../../../packages/contracts/src/types.js'
+import { Loading } from './frame'
+import { discussionText } from './discussion-text'
+import Discussion from './Discussion'
+import { IssueLink, useIssue, useIssues } from './issue-context'
+import { isEpic, isSubtask, issueRoute, secondsText } from './issue-model'
+import { issueText } from './issue-text'
+import { Due, FlagMark, MoveButton, Priority, TypeIcon } from './IssueParts'
+import { common, useLocale, useText, useTitle } from './locale'
+import { Markdown } from './Markdown'
+import { Favorite, useCatalogLabel, useProject } from './project-context'
+import { formatDate, projectRoute } from './projects'
+import { Avatar, Dialog, More, Problem } from './ui'
+import { usePages, useSite } from './work-context'
+
+function PersonName({ person }: { person: Person | null }) {
+  const t = useText(issueText)
+  return person ? <span className="person">
+    <Avatar name={person.name} id={person.id} size="tiny" />{person.name}
+  </span> : <span className="person muted"><UserRound size={16} aria-hidden />{t('unassigned')}</span>
+}
+
+function Details({ issue }: { issue: IssueDetail }) {
+  const t = useText(issueText)
+  const { locale } = useLocale()
+  const label = useCatalogLabel()
+  const { session } = useSite()
+  const date = (value: string) => formatDate(value, locale, session.user.timezone, true)
+  return <aside className="issue-facts">
+    <h3>{t('details')}</h3>
+    <dl>
+      <dt>{t('assignee_id')}</dt><dd><PersonName person={issue.assignee} /></dd>
+      <dt>{t('reporter_id')}</dt><dd><PersonName person={issue.reporter} /></dd>
+      {issue.creator.id !== issue.reporter_id && <><dt>{t('creator')}</dt><dd><PersonName person={issue.creator} /></dd></>}
+      <dt>{t('priority_id')}</dt><dd><Priority priority={issue.priority} /></dd>
+      <dt>{t('start_date')}</dt><dd><Due value={issue.start_date} done /></dd>
+      <dt>{t('due_date')}</dt><dd><Due value={issue.due_date} done={issue.status.category === 'DONE'} /></dd>
+      {issue.resolution && <><dt>{t('resolution_id')}</dt><dd>{label(issue.resolution)}</dd></>}
+      {issue.points != null && <><dt>{t('points')}</dt><dd>{issue.points.toLocaleString(locale)}</dd></>}
+      {issue.original_seconds != null && <><dt>{t('original_seconds')}</dt><dd>{secondsText(issue.original_seconds, locale)}</dd></>}
+      {issue.remaining_seconds != null && <><dt>{t('remaining_seconds')}</dt><dd>{secondsText(issue.remaining_seconds, locale)}</dd></>}
+    </dl>
+    <dl className="issue-dates">
+      <dt>{t('created_at')}</dt><dd>{date(issue.created_at)}</dd>
+      <dt>{t('updated_at')}</dt><dd>{date(issue.updated_at)}</dd>
+      {issue.resolved_at && <><dt>{t('resolved_at')}</dt><dd>{date(issue.resolved_at)}</dd></>}
+    </dl>
+  </aside>
+}
+
+function HistoryValue({ value, project }: { value: unknown; project?: ProjectDetail }) {
+  const t = useText(common)
+  const label = useCatalogLabel()
+  const { locale } = useLocale()
+  if (value == null || value === '') return <>—</>
+  if (typeof value === 'boolean') return <>{t(value ? 'yes' : 'no')}</>
+  if (typeof value === 'number') return <>{value.toLocaleString(locale)}</>
+  if (project && typeof value === 'string') {
+    const member = project.members.find(({ id }) => id === value)
+    if (member) return <>{member.name}</>
+    const entry = [...project.priorities, ...project.statuses, ...project.types, ...project.resolutions]
+      .find(({ id, code }) => id === value || code === value)
+    if (entry) return <>{label(entry)}</>
+  }
+  return <>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</>
+}
+
+function History({ issue, project }: { issue: IssueDetail; project?: ProjectDetail }) {
+  const t = useText(issueText)
+  const { session } = useSite()
+  const { locale } = useLocale()
+  const history = usePages<HistoryEntry>('/issues/' + issue.id + '/history')
+  if (history.isPending) return <Loading />
+  if (history.isError) return <Problem reason={history.error} retry={() => void history.refetch()} />
+  if (!history.items.length) return <p className="muted small">{t('noHistory')}</p>
+  return <div className="history-feed">
+    {history.items.map((entry) => {
+      const action = entry.action.toUpperCase()
+      const key = action.includes('COMMENT') ? 'commentAction' : action.includes('CREAT') ? 'createdAction'
+        : /TRANSITION|STATUS/.test(action) ? 'movedAction' : 'changedAction'
+      return <article className="history-row" key={entry.id}>
+        <Avatar name={entry.actor.name} id={entry.actor.id} size="small" />
+        <div>
+          <div className="history-heading"><strong>{entry.actor.name}</strong> {t(key)}
+            <time dateTime={entry.occurred_at}>{formatDate(entry.occurred_at, locale, session.user.timezone, true)}</time>
+          </div>
+          {Object.entries(entry.changes).map(([field, value]) => <div key={field} className="history-change">
+            <span>{Object.hasOwn(issueText, field) ? t(field as keyof typeof issueText) : field}</span>
+            <span className="history-value"><HistoryValue value={value.from} project={project} /></span>
+            <ArrowRight size={14} aria-hidden />
+            <span className="history-value"><HistoryValue value={value.to} project={project} /></span>
+          </div>)}
+        </div>
+      </article>
+    })}
+    <More list={history} />
+  </div>
+}
+
+function RelatedIssues({ issue }: { issue: IssueDetail }) {
+  const t = useText(issueText)
+  const { create } = useIssues()
+  if (isSubtask(issue.type)) return null
+  const epic = isEpic(issue.type)
+  return <section className="related-issues">
+    <header>
+      <h3>{t(epic ? 'children' : 'subtasks')} <span className="badge">{issue.children.length}</span></h3>
+      {create && issue.permissions.includes('issue.create') && <button className="button plain compact" type="button"
+        onClick={() => create({ projectId: issue.project_id, parent: issue })}>
+        <Plus size={15} aria-hidden />{t(epic ? 'newChild' : 'newSubtask')}
+      </button>}
+    </header>
+    {!issue.children.length && <p className="muted small">{t('noChildren')}</p>}
+    {issue.children.map((child) => <IssueLink key={child.id} issueKey={child.key} className="related-link">
+      <span className="issue-key">{child.key}</span><span>{child.summary}</span><ChevronRight size={15} aria-hidden />
+    </IssueLink>)}
+  </section>
+}
+
+function Activity({ issue, project }: { issue: IssueDetail; project?: ProjectDetail }) {
+  const t = useText(discussionText)
+  const [history, setHistory] = useState(false)
+  return <section>
+    <div className="view-tabs">
+      <button type="button" className={'view-tab' + (!history ? ' active' : '')} aria-pressed={!history}
+        onClick={() => setHistory(false)}>{t('comments')}</button>
+      <button type="button" className={'view-tab' + (history ? ' active' : '')} aria-pressed={history}
+        onClick={() => setHistory(true)}>{t('history')}</button>
+    </div>
+    {history ? <History issue={issue} project={project} /> : <Discussion issue={issue} project={project} />}
+  </section>
+}
+
+function IssueBody({ issue }: { issue: IssueDetail }) {
+  const t = useText(issueText)
+  const { edit } = useIssues()
+  const { path } = useSite()
+  const label = useCatalogLabel()
+  const project = useProject(issue.project_id)
+  const editable = issue.permissions.includes('issue.edit')
+  return <>
+    <div className="issue-subhead">
+      {project.data && <Link to={path(projectRoute(project.data))}>{project.data.name}</Link>}
+      {project.data && <ChevronRight size={14} aria-hidden />}
+      {issue.parent && <>
+        <IssueLink issueKey={issue.parent.key} className="truncate" title={issue.parent.summary}>
+          {issue.parent.key} · {issue.parent.summary}
+        </IssueLink><ChevronRight size={14} aria-hidden />
+      </>}
+      <span>{label(issue.type)}</span>
+    </div>
+    <h1 className="issue-title">{issue.summary}</h1>
+    <div className="issue-actions">
+      <MoveButton issue={issue} allowed={issue.permissions.includes('issue.transition')} />
+      {editable && <button type="button" className="button compact" onClick={() => edit(issue)}>
+        <Pencil size={15} aria-hidden />{t('editIssue')}
+      </button>}
+      {issue.flagged && <FlagMark text />}
+    </div>
+    <div className="issue-layout">
+      <Details issue={issue} />
+      <div className="issue-main">
+        <section>
+          <h3>{t('description')}</h3>
+          {issue.description ? <Markdown>{issue.description}</Markdown> : <p className="muted small">{t('noDescription')}</p>}
+        </section>
+        <RelatedIssues issue={issue} />
+        <Activity key={issue.id} issue={issue} project={project.data} />
+      </div>
+    </div>
+  </>
+}
+
+function CopyLink({ issueKey }: { issueKey: string }) {
+  const { path, notify } = useSite()
+  const t = useText(issueText)
+  const [manual, setManual] = useState(false)
+  const url = new URL(path(issueRoute(issueKey)), window.location.origin).href
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url)
+      notify(t('copied'))
+    } catch { setManual(true) }
+  }
+  return <>
+    <button type="button" className="icon-button" aria-label={t('copy')} title={t('copy')} onClick={() => void copy()}>
+      <Copy size={16} aria-hidden />
+    </button>
+    {manual && <Dialog title={t('copy')} onClose={() => setManual(false)}>
+      <input data-focus className="control" readOnly aria-label={t('copy')} value={url} onFocus={(event) => event.target.select()} />
+    </Dialog>}
+  </>
+}
+
+export default function IssueCard({ overlay = false }: { overlay?: boolean }) {
+  const { issueKey = '' } = useParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { path } = useSite()
+  const t = useText(issueText)
+  const detail = useIssue(issueKey)
+  const issue = detail.isSuccess ? detail.data : null
+  useTitle(issue ? issue.key + ' · ' + issue.summary : t('issue'))
+  if (issue && issue.key !== issueKey) {
+    return <Navigate to={path(issueRoute(issue.key))} state={location.state} replace />
+  }
+  const header = <span className="issue-toolbar">
+    {!overlay && <Link className="icon-button" to={path('/home')} title={t('back')} aria-label={t('back')}>
+      <ArrowLeft size={17} aria-hidden />
+    </Link>}
+    {issue && <><TypeIcon type={issue.type} />
+      <span className="issue-key">{issue.key}</span>
+      <Favorite item={issue} kind="issue" />
+      <CopyLink issueKey={issue.key} />
+      {overlay && <Link className="icon-button" to={path(issueRoute(issue.key))} replace
+        title={t('fullScreen')} aria-label={t('fullScreen')}>
+        <Maximize2 size={16} aria-hidden />
+      </Link>}
+    </>}
+  </span>
+  const body = detail.isPending ? <Loading /> : detail.isError ?
+    <Problem reason={detail.error} retry={() => void detail.refetch()} /> : issue && <IssueBody issue={issue} />
+  return overlay ? (
+    <Dialog size="drawer" className="issue-drawer" title={header} onClose={() => navigate(-1)}>
+      {body}
+    </Dialog>
+  ) : (
+    <article className="page issue-page">
+      {header}{body}
+    </article>
+  )
+}

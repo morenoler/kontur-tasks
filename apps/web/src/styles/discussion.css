@@ -1,0 +1,70 @@
+.discussion { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px }
+.composer { display: flex; flex-direction: column; min-width: 0; gap: 10px }
+.composer-actions {
+  display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap;
+}
+.composer-actions > .button:first-child { margin-right: auto; margin-left: -6px }
+.composer-actions .button { min-height: 34px; font-size: .865rem }
+.composer .mention-menu .dropdown-body { width: 240px; padding: 8px; max-height: 230px }
+.composer .mention-menu .searchbox { width: 100%; margin-bottom: 4px }
+.thread, .thread-replies { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px }
+.thread-replies { margin-left: 13px; padding-left: 25px; border-left: 1px solid var(--line) }
+.comment { display: grid; align-items: start; gap: 10px; grid-template-columns: 28px minmax(0,1fr) }
+.comment.internal { background: #fffaef; padding: 12px; border-radius: 9px }
+.comment .history-heading { margin-bottom: 7px }
+.comment .history-heading > strong { color: var(--text) }
+.comment .markdown { font-size: .943rem }
+.comment-tools {
+  display: flex; align-items: center; flex-wrap: wrap; margin-top: 6px; margin-left: -6px;
+}
+.comment-tools .button, .comment-tools .icon-button { min-height: 29px; font-size: .8rem; color: var(--muted) }
+.comment-tools .icon-button { height: 29px; width: 29px; min-width: 29px }
+.comment-tools .icon-button:hover { color: var(--red) }
+.comment .composer { margin-top: 12px }
+.removal-preview {
+  white-space: pre-wrap; max-height: 160px; overflow-y: auto; overflow-wrap: anywhere;
+  border-radius: var(--radius-sm); font-size: .895rem; padding: 12px; background: var(--aside);
+}
+.notifications-menu .bell:has(.lucide-bell-dot) { color: var(--blue); background: var(--blue-subtle) }
+.notifications-menu .dropdown-body {
+  width: 400px; max-height: min(660px,100dvh - 100px); max-width: min(400px,100vw - 130px);
+  display: block; padding: 0;
+}
+.notifications-menu .dropdown-body > .loading { padding: 15px 20px }
+.notifications-menu .dropdown-body > .problem { margin: 15px }
+.feed-header { position: sticky; top: 0; z-index: 1; background: var(--surface) }
+.feed-header h2 { font-size: 1.18rem; padding: 18px 19px 6px }
+.feed-header .view-tabs { margin: 0; padding: 0 17px; gap: 16px }
+.feed-header .view-tab { padding: 8px 2px 12px; min-height: 36px; font-size: .88rem }
+.notification-entry {
+  display: grid; gap: 4px; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+  border-bottom: 1px solid var(--line); padding-right: 10px;
+}
+.notification-entry:last-child { border-bottom: 0 }
+.notification-entry.unread { background: #f3f6ff }
+.notification-entry.unread .icon-button { color: var(--blue) }
+.notification-link {
+  display: flex; gap: 12px; padding: 15px 4px 15px 18px; font-size: .885rem; line-height: 1.48;
+  color: var(--text-secondary);
+}
+.notification-link:focus-visible { outline-offset: -3px }
+.notification-link:hover { text-decoration: none }
+.notification-link:hover .notification-body > :nth-child(2) { color: var(--blue); text-decoration: underline }
+.notification-body { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere }
+.notification-body strong { color: var(--text); font-weight: 580 }
+.notification-body > :nth-child(2) { color: var(--text); font-weight: 500 }
+.notification-body time { color: var(--muted); font-size: .8rem; margin-top: 2px }
+
+@media (max-width: 650px) {
+  .notifications-menu .dropdown-body {
+    position: fixed; top: calc(var(--bar-height) + 4px); inset-inline: 8px;
+    width: auto; max-width: none; max-height: calc(100dvh - var(--bar-height) - 16px);
+  }
+  .thread-replies { padding-left: 10px; margin-left: 8px }
+  .comment { grid-template-columns: 23px minmax(0,1fr); gap: 8px }
+  .comment > .avatar { width: 23px; height: 23px; font-size: .62rem }
+  .comment-tools .button { padding-inline: 5px }
+  .composer .mention-menu .dropdown-body {
+    width: min(240px,100vw - 115px); left: auto; right: -42px;
+  }
+}

@@ -1,0 +1,339 @@
+import { CircleAlert, LoaderCircle } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import type { IssueDetail, ProjectDetail } from '../../../packages/contracts/src/types.js'
+import { Loading } from './frame'
+import { failure } from './identity'
+import { useIssue, useIssueNavigation, useRefreshIssues } from './issue-context'
+import {
+  acceptsParent, allowedParent, changedFields, createBody, defaultIssueType, durationValue, extractFields,
+  isEpic, isSubtask, issueRoute, prepareFields, secondsText, validKey, validPeriod, validSummary,
+  type IssueField, type IssueFields, type NewIssue,
+} from './issue-model'
+import { issueText } from './issue-text'
+import { common, useLocale, useText } from './locale'
+import { MarkdownEditor } from './Markdown'
+import { errorKey } from './organization'
+import { useCatalogLabel, useProject, useProjects } from './project-context'
+import { hasProjectPermission } from './projects'
+import { teamText } from './team-text'
+import { Cancel, Dialog, More, Problem, Submit } from './ui'
+import { useCommand, useDebounced, useSite } from './work-context'
+
+interface FormProps {
+  initial?: NewIssue
+  editing?: IssueDetail
+  close: () => void
+}
+
+interface EditorProps extends FormProps {
+  project: ProjectDetail
+  changeProject: (id: string, values: IssueFields) => void
+  kept: Partial<IssueFields>
+  markDirty: () => void
+  lock: (busy: boolean) => void
+  cancel: () => void
+}
+
+function Conflict({ before, now, draft, project }: {
+  before: IssueDetail; now: IssueDetail; draft: IssueFields; project: ProjectDetail
+}) {
+  const t = useText(issueText)
+  const base = useText(common)
+  const label = useCatalogLabel()
+  const changed = Object.keys(changedFields(before, now)) as IssueField[]
+  function value(key: IssueField, item: IssueFields) {
+    const raw = item[key]
+    if (raw === null || raw === '') return '—'
+    if (typeof raw === 'boolean') return base(raw ? 'yes' : 'no')
+    if (key === 'assignee_id' || key === 'reporter_id') {
+      return project.members.find(({ id }) => id === raw)?.name ?? String(raw)
+    }
+    if (key === 'priority_id') {
+      const match = project.priorities.find(({ id }) => id === raw)
+      if (match) return label(match)
+    }
+    if (key === 'parent_id') {
+      if (raw === before.parent_id && before.parent) return before.parent.key
+      if (raw === now.parent_id && now.parent) return now.parent.key
+    }
+    return String(raw)
+  }
+  return <section className="conflict" role="alert">
+    <strong>{t('conflict')}</strong>
+    <p>{t('mergeHint')}</p>
+    {!changed.length && <span>{t('conflictEmpty')} · {label(now.status)}</span>}
+    {changed.map((key) => (
+      <div key={key} className="conflict-diff">
+        <strong>{t(key)}</strong>
+        <span>{t('before')}</span><pre>{value(key, before)}</pre>
+        <span>{t('now')}</span><pre>{value(key, now)}</pre>
+        {before[key] !== draft[key] && <><span>{t('local')}</span><pre>{value(key, draft)}</pre></>}
+      </div>
+    ))}
+  </section>
+}
+
+function Editor({ project, initial, editing, kept, changeProject, close, cancel, markDirty, lock }: EditorProps) {
+  const t = useText(issueText)
+  const base = useText(common)
+  const team = useText(teamText)
+  const { locale } = useLocale()
+  const label = useCatalogLabel()
+  const { session, path, notify } = useSite()
+  const projects = useProjects()
+  const navigate = useNavigate()
+  const { state, replace } = useIssueNavigation('')
+  const refresh = useRefreshIssues()
+  const current = useIssue(editing?.key ?? '')
+  const latest = current.data ?? editing
+  const writable = latest?.permissions ?? project.permissions
+  const baseline = prepareFields(project, session.user.id)
+  const [values, setValues] = useState<IssueFields>(() => editing ? extractFields(editing) :
+    { ...prepareFields(project, session.user.id, initial), ...kept })
+  const [typeId, setTypeId] = useState(() => editing?.type_id ?? defaultIssueType(project.types, initial)?.id ?? '')
+  const type = project.types.find((value) => value.id === typeId)
+  const fixedParent = initial?.parent ?? editing?.parent
+  const [parent, setParent] = useState(fixedParent?.key ?? '')
+  const [estimates, setEstimates] = useState(() => ({
+    original_seconds: secondsText(values.original_seconds, locale),
+    remaining_seconds: secondsText(values.remaining_seconds, locale),
+  }))
+  const [checked, setChecked] = useState(false)
+  const [advanced, setAdvanced] = useState(false)
+  const [points, setPoints] = useState(values.points?.toString() ?? '')
+  const parentKey = parent.trim().toUpperCase()
+  const lookup = useDebounced(parentKey, 320)
+  const changingParent = !!parentKey && parentKey !== fixedParent?.key
+  const parentInfo = useIssue(lookup, changingParent && validKey(lookup) && parentKey === lookup)
+  const parentLoading = changingParent && validKey(parentKey) && (lookup !== parentKey || parentInfo.isFetching)
+  const parentCandidate = changingParent ? parentInfo.data : fixedParent
+  const parentAllowed = !changingParent || (!!type && !!parentInfo.data && !parentInfo.isError && allowedParent({
+    id: editing?.id ?? '', project_id: project.id, type,
+  }, parentInfo.data))
+  const draft: IssueFields = {
+    ...values, summary: values.summary.trim(),
+    parent_id: isEpic(type) || !parentKey ? null : parentCandidate?.id ?? null,
+    original_seconds: durationValue(estimates.original_seconds),
+    remaining_seconds: durationValue(estimates.remaining_seconds),
+    points: points.trim() ? Number(points.replace(',', '.')) : null,
+  }
+  const changes = editing ? changedFields(editing, draft) : null
+  const canEdit = editing ? writable.includes('issue.edit') : writable.includes('issue.create')
+  const canAssign = writable.includes('issue.assign')
+  const canReport = writable.includes('issue.report_as')
+  const assignable = project.members.filter((person) => person.assignable)
+  const eligibleSelf = assignable.some(({ id }) => id === session.user.id)
+  const save = useCommand<IssueDetail>(async (response) => {
+    await refresh(response)
+    notify(t(editing ? 'saved' : 'created') + ' · ' + response.key)
+    close()
+    if (!editing) navigate(path(issueRoute(response.key)), { replace, state })
+  })
+  const stale = Boolean(editing && latest && latest.version !== editing.version)
+  const readingNew = errorKey(save.error) === 'stale' && !stale
+  const denied = current.isError && ['denied', 'missing'].includes(errorKey(current.error))
+  function update<K extends IssueField>(key: K, value: IssueFields[K]) {
+    setValues((old) => ({ ...old, [key]: value }))
+    markDirty()
+  }
+  const invalid: Partial<Record<IssueField | 'type_id', keyof typeof issueText>> = {}
+  if (!type) invalid.type_id = 'required'
+  if (!validSummary(draft.summary)) invalid.summary = 'summaryInvalid'
+  if (Array.from(draft.description).length > 100_000) invalid.description = 'descriptionInvalid'
+  if (!isEpic(type)) {
+    if (isSubtask(type) && !parentKey) invalid.parent_id = 'parentRequired'
+    else if (parentKey && !parentAllowed) invalid.parent_id = 'parentInvalid'
+  }
+  if (!validPeriod(draft.start_date, draft.due_date)) invalid.due_date = 'dateInvalid'
+  if (draft.points !== null && (!Number.isFinite(draft.points) || draft.points < 0)) invalid.points = 'numberInvalid'
+  if (Number.isNaN(draft.original_seconds)) invalid.original_seconds = 'durationInvalid'
+  if (Number.isNaN(draft.remaining_seconds)) invalid.remaining_seconds = 'durationInvalid'
+
+  function message(key: keyof typeof invalid) {
+    const problem = invalid[key]
+    if (problem && checked) return t(problem)
+    if (failure(save.error).errors?.some((entry) => entry.field === key)) return t('serverInvalid')
+    return undefined
+  }
+  function validation(key: keyof typeof invalid) {
+    const text = message(key)
+    return text && <span className="field-error" role="alert">{text}</span>
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (save.isPending || parentLoading || !canEdit || readingNew || denied) return
+    setChecked(true)
+    const first = Object.keys(invalid)[0]
+    if (first) {
+      if (invalid.points || invalid.original_seconds || invalid.remaining_seconds) setAdvanced(true)
+      const form = event.currentTarget
+      requestAnimationFrame(() => {
+        const input = first === 'description' ? form.querySelector('textarea') : form.elements.namedItem(first)
+        if (input instanceof HTMLElement) input.focus()
+      })
+      return
+    }
+    const command = editing && changes
+      ? { path: '/issues/' + editing.id, options: { method: 'PATCH' as const, body: changes, version: latest?.version } }
+      : { path: '/projects/' + project.id + '/issues', options: {
+        method: 'POST' as const, body: createBody(typeId, baseline, draft),
+      } }
+    lock(true)
+    save.mutate(command, {
+      onError: (reason) => {
+        lock(false)
+        if (errorKey(reason) === 'stale') void current.refetch()
+        if (failure(reason).errors?.some(({ field }) => ['points', 'original_seconds', 'remaining_seconds'].includes(field))) {
+          setAdvanced(true)
+        }
+      },
+    })
+  }
+  if (denied) return <Problem reason={current.error} />
+  return <form className="dialog-form issue-form" onSubmit={submit} noValidate onChangeCapture={markDirty}>
+    {stale && editing && latest && <Conflict before={editing} now={latest} draft={draft} project={project} />}
+    {readingNew && <Problem reason={save.error} retry={() => void current.refetch()} />}
+    <div className="grid-pair">
+      <label className="field">{t('project')}
+        <select className="control" disabled={!!editing || !!initial?.parent} value={project.id}
+          onChange={(event) => changeProject(event.target.value, draft)}>
+          {projects.items.filter((item) => item.id === project.id || hasProjectPermission(item, 'issue.create'))
+            .map((item) => <option key={item.id} value={item.id}>{item.name} · {item.key}</option>)}
+          {!projects.items.some((item) => item.id === project.id) && <option value={project.id}>{project.name}</option>}
+        </select>
+      </label>
+      <label className="field">{t('type')}
+        <select className="control" disabled={!!editing} name="type_id" required value={typeId}
+          onChange={(event) => {
+            const next = project.types.find((item) => item.id === event.target.value)
+            if (isEpic(next) || isSubtask(type) !== isSubtask(next)) setParent('')
+            setTypeId(event.target.value)
+          }}>
+          {project.types.filter((item) => !initial?.parent || acceptsParent(item, initial.parent.type))
+            .map((item) => <option key={item.id} value={item.id}>{label(item)}</option>)}
+        </select>
+        {validation('type_id')}
+      </label>
+    </div>
+    {!editing && !initial?.parent && <More list={projects} />}
+    <label className="field">{t('summary')}
+      <input data-focus autoFocus className="control" name="summary" autoComplete="off" required
+        placeholder={t('summaryExample')} value={values.summary} onChange={(event) => update('summary', event.target.value)}
+        aria-invalid={!!message('summary')} />
+      {validation('summary')}
+    </label>
+    <MarkdownEditor label={t('description')} value={values.description} rows={4} error={message('description')}
+      placeholder={t('descriptionHint')} onChange={(value) => update('description', value)} />
+    <div className="grid-pair">
+      <div className="field">
+        <div className="issue-field-heading">
+          <label htmlFor="assignee_id">{t('assignee_id')}</label>
+          {canAssign && eligibleSelf && session.user.id !== values.assignee_id &&
+            <button type="button" className="text-action" onClick={() => update('assignee_id', session.user.id)}>{t('assignMe')}</button>}
+        </div>
+        <select className="control" id="assignee_id" name="assignee_id" disabled={!canAssign} value={values.assignee_id ?? ''}
+          onChange={(event) => update('assignee_id', event.target.value || null)}>
+          <option value="">{t('unassigned')}</option>
+          {assignable.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+          {editing?.assignee && !assignable.some(({ id }) => id === editing.assignee_id) &&
+            <option value={editing.assignee.id} disabled>{editing.assignee.name}</option>}
+        </select>
+        {validation('assignee_id')}
+      </div>
+      <label className="field">{t('priority_id')}
+        <select className="control" value={values.priority_id} required name="priority_id"
+          onChange={(event) => update('priority_id', event.target.value)}>
+          {project.priorities.map((entry) => <option key={entry.id} value={entry.id}>{label(entry)}</option>)}
+        </select>
+        {validation('priority_id')}
+      </label>
+    </div>
+    {!isEpic(type) && <label className="field">{t('parent_id')}
+      <input className="control" name="parent_id" value={parent} onChange={(event) => setParent(event.target.value.toUpperCase())}
+        autoComplete="off" placeholder={project.key + '-1'} required={isSubtask(type)}
+        aria-invalid={!!message('parent_id')} />
+      {parentLoading ? <span className="field-hint"><LoaderCircle className="spin" size={15} aria-label={base('loading')} /></span>
+        : parentKey && parentCandidate && parentAllowed ? <span className="field-hint">{parentCandidate.summary}</span>
+        : <span className="field-hint">{t(isSubtask(type) ? 'subtaskHint' : 'parentHint')}</span>}
+      {!parentLoading && validation('parent_id')}
+    </label>}
+    <div className="grid-pair">
+      {(['start_date', 'due_date'] as const).map((field) => <label className="field" key={field}>{t(field)}
+        <input type="date" name={field} className="control" value={values[field] ?? ''}
+          onChange={(event) => update(field, event.target.value || null)} aria-invalid={!!message(field)} />
+        {validation(field)}
+      </label>)}
+    </div>
+    {canReport && <label className="field">{t('reporter_id')}
+      <select className="control" value={values.reporter_id} name="reporter_id"
+        onChange={(event) => update('reporter_id', event.target.value)}>
+        {project.members.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+        {!project.members.some(({ id }) => id === values.reporter_id) &&
+          <option value={values.reporter_id}>{editing?.reporter.name ?? session.user.name}</option>}
+      </select>
+      {validation('reporter_id')}
+    </label>}
+    <label className="check"><input type="checkbox" checked={values.flagged} name="flagged"
+      onChange={(event) => update('flagged', event.target.checked)} />{t('flagHint')}</label>
+    <details className="issue-advanced" open={advanced} onToggle={(event) => setAdvanced(event.currentTarget.open)}>
+      <summary>{t('additional')}</summary>
+      <div className="form-stack">
+        <label className="field">{t('points')}
+          <input className="control" name="points" inputMode="decimal" value={points}
+            onChange={(event) => setPoints(event.target.value)} aria-invalid={!!message('points')} />
+          {validation('points')}
+        </label>
+        <div className="grid-pair">
+          {(['original_seconds', 'remaining_seconds'] as const).map((field) => <label className="field" key={field}>{t(field)}
+            <input className="control" autoComplete="off" name={field} value={estimates[field]}
+              onChange={(event) => setEstimates({ ...estimates, [field]: event.target.value })} aria-invalid={!!message(field)} />
+            {validation(field)}
+          </label>)}
+        </div>
+        <span className="field-hint">{t('durationHint')}</span>
+      </div>
+    </details>
+    {save.isError && errorKey(save.error) !== 'stale' && <Problem reason={save.error} />}
+    {!canEdit && <Problem reason={{ status: 403 }} />}
+    <div className="dialog-actions">
+      <Cancel onClick={cancel} disabled={save.isPending} />
+      <Submit busy={save.isPending} disabled={!canEdit || parentLoading || readingNew || (!!changes && !Object.keys(changes).length)}>
+        {editing ? stale ? team('reapply') : base('save') : t('newIssue')}
+      </Submit>
+    </div>
+  </form>
+}
+
+export default function IssueForm({ initial, editing, close }: FormProps) {
+  const t = useText(issueText)
+  const [projectId, setProjectId] = useState(editing?.project_id ?? initial?.projectId)
+  const [kept, setKept] = useState<Partial<IssueFields>>({})
+  const [dirty, setDirty] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const detail = useProject(projectId)
+  function changeProject(id: string, fields: IssueFields) {
+    const { summary, description, start_date, due_date, points, original_seconds, remaining_seconds, flagged } = fields
+    setKept({ summary, description, start_date, due_date, points, original_seconds, remaining_seconds, flagged })
+    setProjectId(id)
+  }
+  const cancel = () => { if (dirty) setConfirm(true); else close() }
+  return <>
+    <Dialog title={t(editing ? 'editIssue' : 'newIssue')} size="wide" busy={busy} onClose={cancel}>
+      {detail.isPending && <Loading />}
+      {detail.isError && <Problem reason={detail.error} retry={() => void detail.refetch()} />}
+      {detail.data && <Editor project={detail.data} editing={editing} initial={initial} kept={kept}
+        changeProject={changeProject} markDirty={() => setDirty(true)} lock={setBusy} close={close} cancel={cancel} />}
+    </Dialog>
+    {confirm && <Dialog title={t('willClose')} size="small" onClose={() => setConfirm(false)}>
+      <div className="dialog-actions">
+        <button data-focus type="button" className="button plain" onClick={() => setConfirm(false)}>{t('continue')}</button>
+        <button type="button" className="button danger" onClick={close}>
+          <CircleAlert size={16} aria-hidden />{t('discard')}
+        </button>
+      </div>
+    </Dialog>}
+  </>
+}

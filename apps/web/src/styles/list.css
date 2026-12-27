@@ -1,0 +1,80 @@
+.list-view { min-width: 0 }
+.list-toolbar { gap: 9px }
+.list-toolbar .column-chooser { margin-left: auto }
+.list-search { width: min(295px,100%); position: relative }
+.list-search .control { padding: 7px 38px 7px 12px; font-size: .923rem; min-height: 37px }
+.list-search .icon-button { position: absolute; top: 50%; right: 2px; transform: translateY(-50%) }
+.list-filter-menu .dropdown-body { width: 265px; padding: 15px; gap: 12px }
+.filter-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue) }
+.column-chooser .dropdown-body { width: 226px }
+.column-chooser .check:focus-within { background: var(--blue-subtle) }
+.table-scroll {
+  overflow: auto; min-width: 0; max-width: 100%; margin-top: 6px;
+  max-height: max(360px,100dvh - 345px); scrollbar-width: thin; scroll-padding-block: 50px;
+}
+.table-scroll:focus-visible { outline-offset: -2px }
+.issue-table {
+  width: 100%; font-size: .891rem; line-height: 1.4; border-collapse: separate; border-spacing: 0;
+  text-align: left; color: var(--text-secondary);
+}
+.issue-table th {
+  position: sticky; top: 0; z-index: 1; background: var(--aside); font-size: .812rem;
+  font-weight: 560; padding: 0; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+.issue-table th:first-child { border-top-left-radius: var(--radius-sm) }
+.issue-table th:last-child { border-top-right-radius: var(--radius-sm) }
+.issue-table th > button {
+  display: inline-flex; gap: 5px; align-items: center; padding: 10px 11px; width: 100%; font-weight: inherit;
+}
+.issue-table th > button:focus-visible { outline-offset: -3px }
+.issue-table th > button:hover { color: var(--blue) }
+.issue-table td { border-bottom: 1px solid var(--line); padding: 10px 11px; height: 52px; min-width: 120px }
+.issue-table .col-key { min-width: 106px; width: 1% }
+.issue-table .col-summary { min-width: 245px; width: 100%; overflow-wrap: anywhere }
+.issue-table .col-assignee, .issue-table .col-reporter { min-width: 156px }
+.issue-table .col-priority { min-width: 137px }
+.issue-table .col-due { min-width: 114px }
+.issue-table .col-assignee .person, .issue-table .col-reporter .person { gap: 7px; max-width: 196px }
+.issue-table tr:hover td { background: #f9fbfe }
+.issue-table tr:focus-within td { background: #f4f7ff }
+.row-key { display: flex; gap: 8px; align-items: center }
+.row-summary { color: var(--text); font-weight: 500; text-decoration: none }
+.row-key a:hover, .row-summary:hover { color: var(--blue) }
+.cell-view {
+  display: flex; gap: 6px; justify-content: space-between; align-items: center;
+  min-height: 29px; margin-right: -6px;
+}
+.cell-view .priority { white-space: nowrap }
+.cell-editor { display: grid; min-width: 165px; gap: 6px }
+.cell-editor .control { font-size: .89rem; min-height: 34px; padding: 7px }
+.cell-editor .problem { font-size: .825rem }
+.cell-edit.icon-button, .cell-buttons .icon-button {
+  height: 27px; width: 27px; min-width: 27px; min-height: 27px;
+}
+.cell-edit.icon-button { color: var(--muted) }
+.cell-edit:hover { color: var(--blue); background: var(--blue-subtle) }
+.cell-buttons { display: flex; gap: 4px; justify-content: flex-end; align-items: center }
+.cell-buttons .button.compact { min-height: 27px; padding: 5px 7px }
+.inline-conflict {
+  display: grid; gap: 4px; border-radius: var(--radius-sm); color: var(--amber); background: var(--amber-bg);
+  padding: 8px; font-size: .797rem; overflow-wrap: anywhere;
+}
+.list-view .quick-trigger { margin-top: 10px }
+.list-view .quick-form { width: min(600px,100%); margin-top: 12px }
+@media (hover: hover) {
+  .cell-edit { opacity: 0 }
+  .issue-table tr:focus-within .cell-edit, .issue-table tr:hover .cell-edit { opacity: 1 }
+}
+@media (max-width: 700px) {
+  .list-search { width: 100% }
+  .list-search .control, .cell-editor .control { font-size: 16px; min-height: 42px }
+  .list-toolbar { gap: 8px }
+  .list-toolbar .button { font-size: .865rem; padding-inline: 9px }
+  .issue-table .col-summary { min-width: 190px }
+  .issue-table td { padding-inline: 8px }
+  .table-scroll { max-height: max(300px,100dvh - 338px) }
+  .column-chooser .dropdown-body, .list-filter-menu .dropdown-body {
+    position: fixed; top: auto; bottom: 8px; inset-inline: 8px; width: auto; max-width: none;
+    max-height: 72dvh; padding: 12px;
+  }
+}
