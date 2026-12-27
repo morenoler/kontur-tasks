@@ -45,7 +45,7 @@ export async function getBoard(
   const page = (column_id: string) =>
     paging(ctx, secret, 'board/' + id + '/' + board.version, { ...params, column_id })
   const first = page(config[0]!.id)
-  const last = first.position<{ updated_at: string; id: string }>()
+  const last = first.position<{ rank: string | null; key: string; id: string }>()
   // Count only visible records. Build each column from an indexed lateral slice so page size bounds hydration.
   const counts = await tx
     .selectFrom('issues as i')
@@ -57,15 +57,21 @@ export async function getBoard(
     .select(['m.column_id', sql<number>`count(*)::int`.as('total')])
     .execute()
   let cards = issueRows(tx, ctx, scope)
+    .leftJoin('board_ranks as r', (j) =>
+      j.onRef('r.issue_id', '=', 'i.id').on('r.board_id', '=', id).onRef('r.tenant_id', '=', 'i.tenant_id'),
+    )
+    .select('r.rank_value as ordering')
     .innerJoin('board_column_statuses as m', 'm.status_id', 'i.status_id')
     .where('m.board_id', '=', id)
     .where('i.project_id', '=', board.project_id)
     .where(sql<boolean>`m.column_id=col.id`)
   if (last)
-    cards = cards.where(sql<boolean>`(i.updated_at,i.id)<(${last.updated_at}::timestamptz,${last.id}::uuid)`)
+    cards = cards.where(sql<boolean>`(r.rank_value is null,coalesce(r.rank_value,0),i.key collate "C",i.id)>
+       (${last.rank === null}::boolean,coalesce(${last.rank}::bigint,0),${last.key}::text collate "C",${last.id}::uuid)`)
   const slice = cards
-    .orderBy('i.updated_at', 'desc')
-    .orderBy('i.id', 'desc')
+    .orderBy('r.rank_value')
+    .orderBy(sql`i.key collate "C"`)
+    .orderBy('i.id')
     .limit(first.size + 1)
     .as('card')
   const cardsByColumn = await tx
@@ -80,8 +86,9 @@ export async function getBoard(
       config.map((c) => c.id),
     )
     .orderBy('col.position')
-    .orderBy('card.updated_at', 'desc')
-    .orderBy('card.id', 'desc')
+    .orderBy('card.ordering')
+    .orderBy(sql`card.key collate "C"`)
+    .orderBy('card.id')
     .execute()
   return {
     id: board.id,
@@ -90,8 +97,13 @@ export async function getBoard(
     version: Number(board.version),
     columns: config.map((col) => {
       const rows = cardsByColumn.flatMap(({ column_id, ...card }) => (column_id === col.id ? [card] : []))
-      const parts = page(col.id).finish(rows, ({ updated_at, id }) => ({ updated_at, id }))
-      return { ...col, ...parts, count: counts.find((c) => c.column_id === col.id)?.total ?? 0 }
+      const parts = page(col.id).finish(rows, ({ ordering, key, id }) => ({ rank: ordering, key, id }))
+      const data = parts.data.map((row) => {
+        const { ordering, ...card } = row
+        void ordering
+        return card
+      })
+      return { ...col, ...parts, data, count: counts.find((c) => c.column_id === col.id)?.total ?? 0 }
     }),
   }
 }

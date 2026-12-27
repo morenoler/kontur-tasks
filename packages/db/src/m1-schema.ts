@@ -110,6 +110,12 @@ declare module './index.js' {
       kind: Generated<import('../../contracts/src/templates.js').BoardKind>
       layout: Generated<Json>
     }
+    board_ranks: Entity & {
+      board_id: string
+      issue_id: string
+      rank_value: ColumnType<string, Int64, Int64>
+      in_backlog: Generated<boolean>
+    }
     board_columns: Entity & {
       board_id: string
       name: string

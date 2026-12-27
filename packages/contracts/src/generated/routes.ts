@@ -68,6 +68,10 @@ export const routes = {
     "PATCH",
     "/api/v1/tenants/{tenant_id}/limits"
   ],
+  "board.rank": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/boards/{id}/rank"
+  ],
   "board.get": [
     "GET",
     "/api/v1/tenants/{tenant_id}/boards/{id}"

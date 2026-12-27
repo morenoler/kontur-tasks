@@ -44,7 +44,35 @@ const example = {
     },
   ],
 }
+export const rankInput = z.strictObject({
+  issue_id: id,
+  before_issue_id: id.nullable().optional(),
+  in_backlog: z.boolean(),
+})
+export type RankInput = z.infer<typeof rankInput>
+const position = z.strictObject({
+  board_id: id,
+  version,
+  issue_id: id,
+  before_issue_id: id.nullable(),
+  in_backlog: z.boolean(),
+})
+const move = { issue_id: uid, in_backlog: false }
 export const boardOperations: Operation[] = [
+  {
+    id: 'board.rank',
+    method: 'PUT',
+    path: tenant + '/boards/{id}/rank',
+    scope: 'project',
+    summary: 'Переставить карточку на доске без перехода и изменения приоритета',
+    match: true,
+    request: rankInput,
+    response: position,
+    examples: [
+      { body: move, result: { ...move, board_id: uid, version: 2, before_issue_id: null } },
+      errorCase(412, 'STALE_VERSION'),
+    ],
+  },
   {
     id: 'board.get',
     scope: 'project',
