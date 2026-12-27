@@ -1,3 +1,4 @@
+import { validateScreens } from './workflow-fields.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
@@ -99,6 +100,7 @@ export async function validateGraph(
     await availableStatuses(tx),
     new Set(resolutions.map((r) => r.id)),
   )
+  await validateScreens(tx, ctx, scope, draft.graph, errors)
   const used = await tx
     .selectFrom('issues as i')
     .where('i.project_id', 'in', scope.targets)

@@ -10909,6 +10909,9 @@
                       "mentions": {
                         "type": "boolean"
                       },
+                      "workflow": {
+                        "type": "boolean"
+                      },
                       "watching": {
                         "type": "boolean"
                       },
@@ -20963,55 +20966,144 @@
                                     "maxItems": 32,
                                     "type": "array",
                                     "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "op": {
-                                          "type": "string",
-                                          "const": "permission"
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "permission"
+                                            },
+                                            "action": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project.view",
+                                                "project.configure",
+                                                "issue.create",
+                                                "issue.edit",
+                                                "issue.assign",
+                                                "issue.assignable",
+                                                "issue.report_as",
+                                                "issue.transition",
+                                                "issue.resolve",
+                                                "issue.close",
+                                                "issue.link",
+                                                "issue.move",
+                                                "issue.archive",
+                                                "issue.delete",
+                                                "issue.set_security",
+                                                "comment.shared",
+                                                "comment.internal",
+                                                "comment.moderate",
+                                                "file.add",
+                                                "file.moderate",
+                                                "worklog.own",
+                                                "worklog.any",
+                                                "board.manage",
+                                                "board.rank",
+                                                "sprint.manage",
+                                                "release.manage",
+                                                "data.export",
+                                                "automation.manage",
+                                                "audit.read",
+                                                "plan.manage",
+                                                "asset.write",
+                                                "incident.respond"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "action"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "action": {
-                                          "type": "string",
-                                          "enum": [
-                                            "project.view",
-                                            "project.configure",
-                                            "issue.create",
-                                            "issue.edit",
-                                            "issue.assign",
-                                            "issue.assignable",
-                                            "issue.report_as",
-                                            "issue.transition",
-                                            "issue.resolve",
-                                            "issue.close",
-                                            "issue.link",
-                                            "issue.move",
-                                            "issue.archive",
-                                            "issue.delete",
-                                            "issue.set_security",
-                                            "comment.shared",
-                                            "comment.internal",
-                                            "comment.moderate",
-                                            "file.add",
-                                            "file.moderate",
-                                            "worklog.own",
-                                            "worklog.any",
-                                            "board.manage",
-                                            "board.rank",
-                                            "sprint.manage",
-                                            "release.manage",
-                                            "data.export",
-                                            "automation.manage",
-                                            "audit.read",
-                                            "plan.manage",
-                                            "asset.write",
-                                            "incident.respond"
-                                          ]
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "role"
+                                            },
+                                            "role": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project_admin",
+                                                "member",
+                                                "viewer",
+                                                "guest",
+                                                "agent"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "role"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "assigned_to_me"
+                                            }
+                                          },
+                                          "required": [
+                                            "op"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "children_done"
+                                            }
+                                          },
+                                          "required": [
+                                            "op"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "has_field"
+                                            },
+                                            "field": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "assignee_id",
+                                                    "description",
+                                                    "due_date",
+                                                    "start_date",
+                                                    "points",
+                                                    "original_seconds",
+                                                    "remaining_seconds"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "format": "uuid",
+                                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "field"
+                                          ],
+                                          "additionalProperties": false
                                         }
-                                      },
-                                      "required": [
-                                        "op",
-                                        "action"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -21029,25 +21121,121 @@
                                     "const": 1
                                   },
                                   "items": {
-                                    "maxItems": 1,
+                                    "maxItems": 32,
                                     "type": "array",
                                     "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "op": {
-                                          "type": "string",
-                                          "const": "assign"
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "assign"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "enum": [
+                                                "current",
+                                                "reporter"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "to"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "to": {
-                                          "type": "string",
-                                          "const": "current"
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "flag"
+                                            },
+                                            "value": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "set"
+                                            },
+                                            "field_id": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "value": {
+                                              "anyOf": [
+                                                {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "maxLength": 100000
+                                                    },
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "boolean"
+                                                    },
+                                                    {
+                                                      "maxItems": 200,
+                                                      "type": "array",
+                                                      "items": {
+                                                        "type": "string",
+                                                        "format": "uuid",
+                                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                      }
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "field_id",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "notify"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "enum": [
+                                                "reporter",
+                                                "creator",
+                                                "assignee"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "to"
+                                          ],
+                                          "additionalProperties": false
                                         }
-                                      },
-                                      "required": [
-                                        "op",
-                                        "to"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -21071,6 +21259,28 @@
                                       "required"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "fields": {
+                                    "maxItems": 200,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "required": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "required"
+                                      ],
+                                      "additionalProperties": false
+                                    }
                                   }
                                 },
                                 "additionalProperties": false
@@ -21702,55 +21912,144 @@
                                     "maxItems": 32,
                                     "type": "array",
                                     "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "op": {
-                                          "type": "string",
-                                          "const": "permission"
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "permission"
+                                            },
+                                            "action": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project.view",
+                                                "project.configure",
+                                                "issue.create",
+                                                "issue.edit",
+                                                "issue.assign",
+                                                "issue.assignable",
+                                                "issue.report_as",
+                                                "issue.transition",
+                                                "issue.resolve",
+                                                "issue.close",
+                                                "issue.link",
+                                                "issue.move",
+                                                "issue.archive",
+                                                "issue.delete",
+                                                "issue.set_security",
+                                                "comment.shared",
+                                                "comment.internal",
+                                                "comment.moderate",
+                                                "file.add",
+                                                "file.moderate",
+                                                "worklog.own",
+                                                "worklog.any",
+                                                "board.manage",
+                                                "board.rank",
+                                                "sprint.manage",
+                                                "release.manage",
+                                                "data.export",
+                                                "automation.manage",
+                                                "audit.read",
+                                                "plan.manage",
+                                                "asset.write",
+                                                "incident.respond"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "action"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "action": {
-                                          "type": "string",
-                                          "enum": [
-                                            "project.view",
-                                            "project.configure",
-                                            "issue.create",
-                                            "issue.edit",
-                                            "issue.assign",
-                                            "issue.assignable",
-                                            "issue.report_as",
-                                            "issue.transition",
-                                            "issue.resolve",
-                                            "issue.close",
-                                            "issue.link",
-                                            "issue.move",
-                                            "issue.archive",
-                                            "issue.delete",
-                                            "issue.set_security",
-                                            "comment.shared",
-                                            "comment.internal",
-                                            "comment.moderate",
-                                            "file.add",
-                                            "file.moderate",
-                                            "worklog.own",
-                                            "worklog.any",
-                                            "board.manage",
-                                            "board.rank",
-                                            "sprint.manage",
-                                            "release.manage",
-                                            "data.export",
-                                            "automation.manage",
-                                            "audit.read",
-                                            "plan.manage",
-                                            "asset.write",
-                                            "incident.respond"
-                                          ]
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "role"
+                                            },
+                                            "role": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project_admin",
+                                                "member",
+                                                "viewer",
+                                                "guest",
+                                                "agent"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "role"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "assigned_to_me"
+                                            }
+                                          },
+                                          "required": [
+                                            "op"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "children_done"
+                                            }
+                                          },
+                                          "required": [
+                                            "op"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "has_field"
+                                            },
+                                            "field": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "assignee_id",
+                                                    "description",
+                                                    "due_date",
+                                                    "start_date",
+                                                    "points",
+                                                    "original_seconds",
+                                                    "remaining_seconds"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "format": "uuid",
+                                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "field"
+                                          ],
+                                          "additionalProperties": false
                                         }
-                                      },
-                                      "required": [
-                                        "op",
-                                        "action"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -21768,25 +22067,121 @@
                                     "const": 1
                                   },
                                   "items": {
-                                    "maxItems": 1,
+                                    "maxItems": 32,
                                     "type": "array",
                                     "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "op": {
-                                          "type": "string",
-                                          "const": "assign"
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "assign"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "enum": [
+                                                "current",
+                                                "reporter"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "to"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "to": {
-                                          "type": "string",
-                                          "const": "current"
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "flag"
+                                            },
+                                            "value": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "set"
+                                            },
+                                            "field_id": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "value": {
+                                              "anyOf": [
+                                                {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "maxLength": 100000
+                                                    },
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "boolean"
+                                                    },
+                                                    {
+                                                      "maxItems": 200,
+                                                      "type": "array",
+                                                      "items": {
+                                                        "type": "string",
+                                                        "format": "uuid",
+                                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                      }
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "field_id",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "notify"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "enum": [
+                                                "reporter",
+                                                "creator",
+                                                "assignee"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "to"
+                                          ],
+                                          "additionalProperties": false
                                         }
-                                      },
-                                      "required": [
-                                        "op",
-                                        "to"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -21810,6 +22205,28 @@
                                       "required"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "fields": {
+                                    "maxItems": 200,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "required": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "required"
+                                      ],
+                                      "additionalProperties": false
+                                    }
                                   }
                                 },
                                 "additionalProperties": false
@@ -22249,55 +22666,144 @@
                                     "maxItems": 32,
                                     "type": "array",
                                     "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "op": {
-                                          "type": "string",
-                                          "const": "permission"
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "permission"
+                                            },
+                                            "action": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project.view",
+                                                "project.configure",
+                                                "issue.create",
+                                                "issue.edit",
+                                                "issue.assign",
+                                                "issue.assignable",
+                                                "issue.report_as",
+                                                "issue.transition",
+                                                "issue.resolve",
+                                                "issue.close",
+                                                "issue.link",
+                                                "issue.move",
+                                                "issue.archive",
+                                                "issue.delete",
+                                                "issue.set_security",
+                                                "comment.shared",
+                                                "comment.internal",
+                                                "comment.moderate",
+                                                "file.add",
+                                                "file.moderate",
+                                                "worklog.own",
+                                                "worklog.any",
+                                                "board.manage",
+                                                "board.rank",
+                                                "sprint.manage",
+                                                "release.manage",
+                                                "data.export",
+                                                "automation.manage",
+                                                "audit.read",
+                                                "plan.manage",
+                                                "asset.write",
+                                                "incident.respond"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "action"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "action": {
-                                          "type": "string",
-                                          "enum": [
-                                            "project.view",
-                                            "project.configure",
-                                            "issue.create",
-                                            "issue.edit",
-                                            "issue.assign",
-                                            "issue.assignable",
-                                            "issue.report_as",
-                                            "issue.transition",
-                                            "issue.resolve",
-                                            "issue.close",
-                                            "issue.link",
-                                            "issue.move",
-                                            "issue.archive",
-                                            "issue.delete",
-                                            "issue.set_security",
-                                            "comment.shared",
-                                            "comment.internal",
-                                            "comment.moderate",
-                                            "file.add",
-                                            "file.moderate",
-                                            "worklog.own",
-                                            "worklog.any",
-                                            "board.manage",
-                                            "board.rank",
-                                            "sprint.manage",
-                                            "release.manage",
-                                            "data.export",
-                                            "automation.manage",
-                                            "audit.read",
-                                            "plan.manage",
-                                            "asset.write",
-                                            "incident.respond"
-                                          ]
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "role"
+                                            },
+                                            "role": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project_admin",
+                                                "member",
+                                                "viewer",
+                                                "guest",
+                                                "agent"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "role"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "assigned_to_me"
+                                            }
+                                          },
+                                          "required": [
+                                            "op"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "children_done"
+                                            }
+                                          },
+                                          "required": [
+                                            "op"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "has_field"
+                                            },
+                                            "field": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "assignee_id",
+                                                    "description",
+                                                    "due_date",
+                                                    "start_date",
+                                                    "points",
+                                                    "original_seconds",
+                                                    "remaining_seconds"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "format": "uuid",
+                                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "field"
+                                          ],
+                                          "additionalProperties": false
                                         }
-                                      },
-                                      "required": [
-                                        "op",
-                                        "action"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -22315,25 +22821,121 @@
                                     "const": 1
                                   },
                                   "items": {
-                                    "maxItems": 1,
+                                    "maxItems": 32,
                                     "type": "array",
                                     "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "op": {
-                                          "type": "string",
-                                          "const": "assign"
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "assign"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "enum": [
+                                                "current",
+                                                "reporter"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "to"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "to": {
-                                          "type": "string",
-                                          "const": "current"
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "flag"
+                                            },
+                                            "value": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "set"
+                                            },
+                                            "field_id": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "value": {
+                                              "anyOf": [
+                                                {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "maxLength": 100000
+                                                    },
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "boolean"
+                                                    },
+                                                    {
+                                                      "maxItems": 200,
+                                                      "type": "array",
+                                                      "items": {
+                                                        "type": "string",
+                                                        "format": "uuid",
+                                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                      }
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "field_id",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "notify"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "enum": [
+                                                "reporter",
+                                                "creator",
+                                                "assignee"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "to"
+                                          ],
+                                          "additionalProperties": false
                                         }
-                                      },
-                                      "required": [
-                                        "op",
-                                        "to"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -22357,6 +22959,28 @@
                                       "required"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "fields": {
+                                    "maxItems": 200,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "required": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "required"
+                                      ],
+                                      "additionalProperties": false
+                                    }
                                   }
                                 },
                                 "additionalProperties": false
@@ -22748,55 +23372,144 @@
                                   "maxItems": 32,
                                   "type": "array",
                                   "items": {
-                                    "type": "object",
-                                    "properties": {
-                                      "op": {
-                                        "type": "string",
-                                        "const": "permission"
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "op": {
+                                            "type": "string",
+                                            "const": "permission"
+                                          },
+                                          "action": {
+                                            "type": "string",
+                                            "enum": [
+                                              "project.view",
+                                              "project.configure",
+                                              "issue.create",
+                                              "issue.edit",
+                                              "issue.assign",
+                                              "issue.assignable",
+                                              "issue.report_as",
+                                              "issue.transition",
+                                              "issue.resolve",
+                                              "issue.close",
+                                              "issue.link",
+                                              "issue.move",
+                                              "issue.archive",
+                                              "issue.delete",
+                                              "issue.set_security",
+                                              "comment.shared",
+                                              "comment.internal",
+                                              "comment.moderate",
+                                              "file.add",
+                                              "file.moderate",
+                                              "worklog.own",
+                                              "worklog.any",
+                                              "board.manage",
+                                              "board.rank",
+                                              "sprint.manage",
+                                              "release.manage",
+                                              "data.export",
+                                              "automation.manage",
+                                              "audit.read",
+                                              "plan.manage",
+                                              "asset.write",
+                                              "incident.respond"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "op",
+                                          "action"
+                                        ],
+                                        "additionalProperties": false
                                       },
-                                      "action": {
-                                        "type": "string",
-                                        "enum": [
-                                          "project.view",
-                                          "project.configure",
-                                          "issue.create",
-                                          "issue.edit",
-                                          "issue.assign",
-                                          "issue.assignable",
-                                          "issue.report_as",
-                                          "issue.transition",
-                                          "issue.resolve",
-                                          "issue.close",
-                                          "issue.link",
-                                          "issue.move",
-                                          "issue.archive",
-                                          "issue.delete",
-                                          "issue.set_security",
-                                          "comment.shared",
-                                          "comment.internal",
-                                          "comment.moderate",
-                                          "file.add",
-                                          "file.moderate",
-                                          "worklog.own",
-                                          "worklog.any",
-                                          "board.manage",
-                                          "board.rank",
-                                          "sprint.manage",
-                                          "release.manage",
-                                          "data.export",
-                                          "automation.manage",
-                                          "audit.read",
-                                          "plan.manage",
-                                          "asset.write",
-                                          "incident.respond"
-                                        ]
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "op": {
+                                            "type": "string",
+                                            "const": "role"
+                                          },
+                                          "role": {
+                                            "type": "string",
+                                            "enum": [
+                                              "project_admin",
+                                              "member",
+                                              "viewer",
+                                              "guest",
+                                              "agent"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "op",
+                                          "role"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "op": {
+                                            "type": "string",
+                                            "const": "assigned_to_me"
+                                          }
+                                        },
+                                        "required": [
+                                          "op"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "op": {
+                                            "type": "string",
+                                            "const": "children_done"
+                                          }
+                                        },
+                                        "required": [
+                                          "op"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "op": {
+                                            "type": "string",
+                                            "const": "has_field"
+                                          },
+                                          "field": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "assignee_id",
+                                                  "description",
+                                                  "due_date",
+                                                  "start_date",
+                                                  "points",
+                                                  "original_seconds",
+                                                  "remaining_seconds"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "op",
+                                          "field"
+                                        ],
+                                        "additionalProperties": false
                                       }
-                                    },
-                                    "required": [
-                                      "op",
-                                      "action"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                   }
                                 }
                               },
@@ -22814,25 +23527,121 @@
                                   "const": 1
                                 },
                                 "items": {
-                                  "maxItems": 1,
+                                  "maxItems": 32,
                                   "type": "array",
                                   "items": {
-                                    "type": "object",
-                                    "properties": {
-                                      "op": {
-                                        "type": "string",
-                                        "const": "assign"
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "op": {
+                                            "type": "string",
+                                            "const": "assign"
+                                          },
+                                          "to": {
+                                            "type": "string",
+                                            "enum": [
+                                              "current",
+                                              "reporter"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "op",
+                                          "to"
+                                        ],
+                                        "additionalProperties": false
                                       },
-                                      "to": {
-                                        "type": "string",
-                                        "const": "current"
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "op": {
+                                            "type": "string",
+                                            "const": "flag"
+                                          },
+                                          "value": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "op",
+                                          "value"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "op": {
+                                            "type": "string",
+                                            "const": "set"
+                                          },
+                                          "field_id": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          "value": {
+                                            "anyOf": [
+                                              {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "maxLength": 100000
+                                                  },
+                                                  {
+                                                    "type": "number"
+                                                  },
+                                                  {
+                                                    "type": "boolean"
+                                                  },
+                                                  {
+                                                    "maxItems": 200,
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "op",
+                                          "field_id",
+                                          "value"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "op": {
+                                            "type": "string",
+                                            "const": "notify"
+                                          },
+                                          "to": {
+                                            "type": "string",
+                                            "enum": [
+                                              "reporter",
+                                              "creator",
+                                              "assignee"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "op",
+                                          "to"
+                                        ],
+                                        "additionalProperties": false
                                       }
-                                    },
-                                    "required": [
-                                      "op",
-                                      "to"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                   }
                                 }
                               },
@@ -22856,6 +23665,28 @@
                                     "required"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "fields": {
+                                  "maxItems": 200,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "required": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "required"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "additionalProperties": false
@@ -23060,55 +23891,144 @@
                                     "maxItems": 32,
                                     "type": "array",
                                     "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "op": {
-                                          "type": "string",
-                                          "const": "permission"
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "permission"
+                                            },
+                                            "action": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project.view",
+                                                "project.configure",
+                                                "issue.create",
+                                                "issue.edit",
+                                                "issue.assign",
+                                                "issue.assignable",
+                                                "issue.report_as",
+                                                "issue.transition",
+                                                "issue.resolve",
+                                                "issue.close",
+                                                "issue.link",
+                                                "issue.move",
+                                                "issue.archive",
+                                                "issue.delete",
+                                                "issue.set_security",
+                                                "comment.shared",
+                                                "comment.internal",
+                                                "comment.moderate",
+                                                "file.add",
+                                                "file.moderate",
+                                                "worklog.own",
+                                                "worklog.any",
+                                                "board.manage",
+                                                "board.rank",
+                                                "sprint.manage",
+                                                "release.manage",
+                                                "data.export",
+                                                "automation.manage",
+                                                "audit.read",
+                                                "plan.manage",
+                                                "asset.write",
+                                                "incident.respond"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "action"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "action": {
-                                          "type": "string",
-                                          "enum": [
-                                            "project.view",
-                                            "project.configure",
-                                            "issue.create",
-                                            "issue.edit",
-                                            "issue.assign",
-                                            "issue.assignable",
-                                            "issue.report_as",
-                                            "issue.transition",
-                                            "issue.resolve",
-                                            "issue.close",
-                                            "issue.link",
-                                            "issue.move",
-                                            "issue.archive",
-                                            "issue.delete",
-                                            "issue.set_security",
-                                            "comment.shared",
-                                            "comment.internal",
-                                            "comment.moderate",
-                                            "file.add",
-                                            "file.moderate",
-                                            "worklog.own",
-                                            "worklog.any",
-                                            "board.manage",
-                                            "board.rank",
-                                            "sprint.manage",
-                                            "release.manage",
-                                            "data.export",
-                                            "automation.manage",
-                                            "audit.read",
-                                            "plan.manage",
-                                            "asset.write",
-                                            "incident.respond"
-                                          ]
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "role"
+                                            },
+                                            "role": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project_admin",
+                                                "member",
+                                                "viewer",
+                                                "guest",
+                                                "agent"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "role"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "assigned_to_me"
+                                            }
+                                          },
+                                          "required": [
+                                            "op"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "children_done"
+                                            }
+                                          },
+                                          "required": [
+                                            "op"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "has_field"
+                                            },
+                                            "field": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "assignee_id",
+                                                    "description",
+                                                    "due_date",
+                                                    "start_date",
+                                                    "points",
+                                                    "original_seconds",
+                                                    "remaining_seconds"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "format": "uuid",
+                                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "field"
+                                          ],
+                                          "additionalProperties": false
                                         }
-                                      },
-                                      "required": [
-                                        "op",
-                                        "action"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -23126,25 +24046,121 @@
                                     "const": 1
                                   },
                                   "items": {
-                                    "maxItems": 1,
+                                    "maxItems": 32,
                                     "type": "array",
                                     "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "op": {
-                                          "type": "string",
-                                          "const": "assign"
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "assign"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "enum": [
+                                                "current",
+                                                "reporter"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "to"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "to": {
-                                          "type": "string",
-                                          "const": "current"
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "flag"
+                                            },
+                                            "value": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "set"
+                                            },
+                                            "field_id": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "value": {
+                                              "anyOf": [
+                                                {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "maxLength": 100000
+                                                    },
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "boolean"
+                                                    },
+                                                    {
+                                                      "maxItems": 200,
+                                                      "type": "array",
+                                                      "items": {
+                                                        "type": "string",
+                                                        "format": "uuid",
+                                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                      }
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "field_id",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "notify"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "enum": [
+                                                "reporter",
+                                                "creator",
+                                                "assignee"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "to"
+                                          ],
+                                          "additionalProperties": false
                                         }
-                                      },
-                                      "required": [
-                                        "op",
-                                        "to"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -23168,6 +24184,28 @@
                                       "required"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "fields": {
+                                    "maxItems": 200,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "required": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "required"
+                                      ],
+                                      "additionalProperties": false
+                                    }
                                   }
                                 },
                                 "additionalProperties": false
@@ -24090,55 +25128,144 @@
                                     "maxItems": 32,
                                     "type": "array",
                                     "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "op": {
-                                          "type": "string",
-                                          "const": "permission"
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "permission"
+                                            },
+                                            "action": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project.view",
+                                                "project.configure",
+                                                "issue.create",
+                                                "issue.edit",
+                                                "issue.assign",
+                                                "issue.assignable",
+                                                "issue.report_as",
+                                                "issue.transition",
+                                                "issue.resolve",
+                                                "issue.close",
+                                                "issue.link",
+                                                "issue.move",
+                                                "issue.archive",
+                                                "issue.delete",
+                                                "issue.set_security",
+                                                "comment.shared",
+                                                "comment.internal",
+                                                "comment.moderate",
+                                                "file.add",
+                                                "file.moderate",
+                                                "worklog.own",
+                                                "worklog.any",
+                                                "board.manage",
+                                                "board.rank",
+                                                "sprint.manage",
+                                                "release.manage",
+                                                "data.export",
+                                                "automation.manage",
+                                                "audit.read",
+                                                "plan.manage",
+                                                "asset.write",
+                                                "incident.respond"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "action"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "action": {
-                                          "type": "string",
-                                          "enum": [
-                                            "project.view",
-                                            "project.configure",
-                                            "issue.create",
-                                            "issue.edit",
-                                            "issue.assign",
-                                            "issue.assignable",
-                                            "issue.report_as",
-                                            "issue.transition",
-                                            "issue.resolve",
-                                            "issue.close",
-                                            "issue.link",
-                                            "issue.move",
-                                            "issue.archive",
-                                            "issue.delete",
-                                            "issue.set_security",
-                                            "comment.shared",
-                                            "comment.internal",
-                                            "comment.moderate",
-                                            "file.add",
-                                            "file.moderate",
-                                            "worklog.own",
-                                            "worklog.any",
-                                            "board.manage",
-                                            "board.rank",
-                                            "sprint.manage",
-                                            "release.manage",
-                                            "data.export",
-                                            "automation.manage",
-                                            "audit.read",
-                                            "plan.manage",
-                                            "asset.write",
-                                            "incident.respond"
-                                          ]
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "role"
+                                            },
+                                            "role": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project_admin",
+                                                "member",
+                                                "viewer",
+                                                "guest",
+                                                "agent"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "role"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "assigned_to_me"
+                                            }
+                                          },
+                                          "required": [
+                                            "op"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "children_done"
+                                            }
+                                          },
+                                          "required": [
+                                            "op"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "has_field"
+                                            },
+                                            "field": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "assignee_id",
+                                                    "description",
+                                                    "due_date",
+                                                    "start_date",
+                                                    "points",
+                                                    "original_seconds",
+                                                    "remaining_seconds"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "format": "uuid",
+                                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "field"
+                                          ],
+                                          "additionalProperties": false
                                         }
-                                      },
-                                      "required": [
-                                        "op",
-                                        "action"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -24156,25 +25283,121 @@
                                     "const": 1
                                   },
                                   "items": {
-                                    "maxItems": 1,
+                                    "maxItems": 32,
                                     "type": "array",
                                     "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "op": {
-                                          "type": "string",
-                                          "const": "assign"
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "assign"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "enum": [
+                                                "current",
+                                                "reporter"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "to"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "to": {
-                                          "type": "string",
-                                          "const": "current"
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "flag"
+                                            },
+                                            "value": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "set"
+                                            },
+                                            "field_id": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "value": {
+                                              "anyOf": [
+                                                {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "maxLength": 100000
+                                                    },
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "boolean"
+                                                    },
+                                                    {
+                                                      "maxItems": 200,
+                                                      "type": "array",
+                                                      "items": {
+                                                        "type": "string",
+                                                        "format": "uuid",
+                                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                      }
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "field_id",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "notify"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "enum": [
+                                                "reporter",
+                                                "creator",
+                                                "assignee"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "to"
+                                          ],
+                                          "additionalProperties": false
                                         }
-                                      },
-                                      "required": [
-                                        "op",
-                                        "to"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -24198,6 +25421,28 @@
                                       "required"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "fields": {
+                                    "maxItems": 200,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "required": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "required"
+                                      ],
+                                      "additionalProperties": false
+                                    }
                                   }
                                 },
                                 "additionalProperties": false
@@ -24711,55 +25956,144 @@
                                     "maxItems": 32,
                                     "type": "array",
                                     "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "op": {
-                                          "type": "string",
-                                          "const": "permission"
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "permission"
+                                            },
+                                            "action": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project.view",
+                                                "project.configure",
+                                                "issue.create",
+                                                "issue.edit",
+                                                "issue.assign",
+                                                "issue.assignable",
+                                                "issue.report_as",
+                                                "issue.transition",
+                                                "issue.resolve",
+                                                "issue.close",
+                                                "issue.link",
+                                                "issue.move",
+                                                "issue.archive",
+                                                "issue.delete",
+                                                "issue.set_security",
+                                                "comment.shared",
+                                                "comment.internal",
+                                                "comment.moderate",
+                                                "file.add",
+                                                "file.moderate",
+                                                "worklog.own",
+                                                "worklog.any",
+                                                "board.manage",
+                                                "board.rank",
+                                                "sprint.manage",
+                                                "release.manage",
+                                                "data.export",
+                                                "automation.manage",
+                                                "audit.read",
+                                                "plan.manage",
+                                                "asset.write",
+                                                "incident.respond"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "action"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "action": {
-                                          "type": "string",
-                                          "enum": [
-                                            "project.view",
-                                            "project.configure",
-                                            "issue.create",
-                                            "issue.edit",
-                                            "issue.assign",
-                                            "issue.assignable",
-                                            "issue.report_as",
-                                            "issue.transition",
-                                            "issue.resolve",
-                                            "issue.close",
-                                            "issue.link",
-                                            "issue.move",
-                                            "issue.archive",
-                                            "issue.delete",
-                                            "issue.set_security",
-                                            "comment.shared",
-                                            "comment.internal",
-                                            "comment.moderate",
-                                            "file.add",
-                                            "file.moderate",
-                                            "worklog.own",
-                                            "worklog.any",
-                                            "board.manage",
-                                            "board.rank",
-                                            "sprint.manage",
-                                            "release.manage",
-                                            "data.export",
-                                            "automation.manage",
-                                            "audit.read",
-                                            "plan.manage",
-                                            "asset.write",
-                                            "incident.respond"
-                                          ]
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "role"
+                                            },
+                                            "role": {
+                                              "type": "string",
+                                              "enum": [
+                                                "project_admin",
+                                                "member",
+                                                "viewer",
+                                                "guest",
+                                                "agent"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "role"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "assigned_to_me"
+                                            }
+                                          },
+                                          "required": [
+                                            "op"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "children_done"
+                                            }
+                                          },
+                                          "required": [
+                                            "op"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "has_field"
+                                            },
+                                            "field": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "assignee_id",
+                                                    "description",
+                                                    "due_date",
+                                                    "start_date",
+                                                    "points",
+                                                    "original_seconds",
+                                                    "remaining_seconds"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "string",
+                                                  "format": "uuid",
+                                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "field"
+                                          ],
+                                          "additionalProperties": false
                                         }
-                                      },
-                                      "required": [
-                                        "op",
-                                        "action"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -24777,25 +26111,121 @@
                                     "const": 1
                                   },
                                   "items": {
-                                    "maxItems": 1,
+                                    "maxItems": 32,
                                     "type": "array",
                                     "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "op": {
-                                          "type": "string",
-                                          "const": "assign"
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "assign"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "enum": [
+                                                "current",
+                                                "reporter"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "to"
+                                          ],
+                                          "additionalProperties": false
                                         },
-                                        "to": {
-                                          "type": "string",
-                                          "const": "current"
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "flag"
+                                            },
+                                            "value": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "set"
+                                            },
+                                            "field_id": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "value": {
+                                              "anyOf": [
+                                                {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "maxLength": 100000
+                                                    },
+                                                    {
+                                                      "type": "number"
+                                                    },
+                                                    {
+                                                      "type": "boolean"
+                                                    },
+                                                    {
+                                                      "maxItems": 200,
+                                                      "type": "array",
+                                                      "items": {
+                                                        "type": "string",
+                                                        "format": "uuid",
+                                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                      }
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "field_id",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "op": {
+                                              "type": "string",
+                                              "const": "notify"
+                                            },
+                                            "to": {
+                                              "type": "string",
+                                              "enum": [
+                                                "reporter",
+                                                "creator",
+                                                "assignee"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "op",
+                                            "to"
+                                          ],
+                                          "additionalProperties": false
                                         }
-                                      },
-                                      "required": [
-                                        "op",
-                                        "to"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -24819,6 +26249,28 @@
                                       "required"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  "fields": {
+                                    "maxItems": 200,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "required": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "required"
+                                      ],
+                                      "additionalProperties": false
+                                    }
                                   }
                                 },
                                 "additionalProperties": false
@@ -45607,7 +47059,8 @@
                             "type": "string",
                             "enum": [
                               "ASSIGNED",
-                              "MENTIONED"
+                              "MENTIONED",
+                              "WORKFLOW"
                             ]
                           },
                           "version": {
@@ -45998,7 +47451,8 @@
                       "type": "string",
                       "enum": [
                         "ASSIGNED",
-                        "MENTIONED"
+                        "MENTIONED",
+                        "WORKFLOW"
                       ]
                     },
                     "version": {

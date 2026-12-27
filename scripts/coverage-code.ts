@@ -45,6 +45,8 @@ const critical = {
       'workflow-model',
       'workflow-drafts',
       'workflow-validation',
+      'workflow-execution',
+      'workflow-fields',
       'workflow-publish',
       'project-templates',
       'field-admin',

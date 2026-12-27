@@ -2374,6 +2374,7 @@ export interface operations {
                         } | null;
                         sections?: ("home" | "search" | "favorites" | "projects")[];
                         watching?: boolean;
+                        workflow?: boolean;
                     };
                     timezone?: string;
                 };
@@ -3655,27 +3656,62 @@ export interface operations {
                             }[];
                             transitions: {
                                 actions: {
-                                    items: {
+                                    items: ({
                                         /** @constant */
                                         op: "assign";
+                                        /** @enum {string} */
+                                        to: "current" | "reporter";
+                                    } | {
                                         /** @constant */
-                                        to: "current";
-                                    }[];
+                                        op: "flag";
+                                        value: boolean;
+                                    } | {
+                                        /** Format: uuid */
+                                        field_id: string;
+                                        /** @constant */
+                                        op: "set";
+                                        value: (string | number | boolean | string[]) | null;
+                                    } | {
+                                        /** @constant */
+                                        op: "notify";
+                                        /** @enum {string} */
+                                        to: "reporter" | "creator" | "assignee";
+                                    })[];
                                     /** @constant */
                                     version: 1;
                                 };
                                 code: string;
                                 conditions: {
-                                    all: {
+                                    all: ({
                                         /** @enum {string} */
                                         action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
                                         /** @constant */
                                         op: "permission";
-                                    }[];
+                                    } | {
+                                        /** @constant */
+                                        op: "role";
+                                        /** @enum {string} */
+                                        role: "project_admin" | "member" | "viewer" | "guest" | "agent";
+                                    } | {
+                                        /** @constant */
+                                        op: "assigned_to_me";
+                                    } | {
+                                        /** @constant */
+                                        op: "children_done";
+                                    } | {
+                                        field: ("assignee_id" | "description" | "due_date" | "start_date" | "points" | "original_seconds" | "remaining_seconds") | string;
+                                        /** @constant */
+                                        op: "has_field";
+                                    })[];
                                     /** @constant */
                                     version: 1;
                                 };
                                 form: {
+                                    fields?: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        required: boolean;
+                                    }[];
                                     resolution_id?: {
                                         required: boolean;
                                     };
@@ -3802,27 +3838,62 @@ export interface operations {
                         }[];
                         transitions: {
                             actions: {
-                                items: {
+                                items: ({
                                     /** @constant */
                                     op: "assign";
+                                    /** @enum {string} */
+                                    to: "current" | "reporter";
+                                } | {
                                     /** @constant */
-                                    to: "current";
-                                }[];
+                                    op: "flag";
+                                    value: boolean;
+                                } | {
+                                    /** Format: uuid */
+                                    field_id: string;
+                                    /** @constant */
+                                    op: "set";
+                                    value: (string | number | boolean | string[]) | null;
+                                } | {
+                                    /** @constant */
+                                    op: "notify";
+                                    /** @enum {string} */
+                                    to: "reporter" | "creator" | "assignee";
+                                })[];
                                 /** @constant */
                                 version: 1;
                             };
                             code: string;
                             conditions: {
-                                all: {
+                                all: ({
                                     /** @enum {string} */
                                     action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
                                     /** @constant */
                                     op: "permission";
-                                }[];
+                                } | {
+                                    /** @constant */
+                                    op: "role";
+                                    /** @enum {string} */
+                                    role: "project_admin" | "member" | "viewer" | "guest" | "agent";
+                                } | {
+                                    /** @constant */
+                                    op: "assigned_to_me";
+                                } | {
+                                    /** @constant */
+                                    op: "children_done";
+                                } | {
+                                    field: ("assignee_id" | "description" | "due_date" | "start_date" | "points" | "original_seconds" | "remaining_seconds") | string;
+                                    /** @constant */
+                                    op: "has_field";
+                                })[];
                                 /** @constant */
                                 version: 1;
                             };
                             form: {
+                                fields?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    required: boolean;
+                                }[];
                                 resolution_id?: {
                                     required: boolean;
                                 };
@@ -3867,27 +3938,62 @@ export interface operations {
                             }[];
                             transitions: {
                                 actions: {
-                                    items: {
+                                    items: ({
                                         /** @constant */
                                         op: "assign";
+                                        /** @enum {string} */
+                                        to: "current" | "reporter";
+                                    } | {
                                         /** @constant */
-                                        to: "current";
-                                    }[];
+                                        op: "flag";
+                                        value: boolean;
+                                    } | {
+                                        /** Format: uuid */
+                                        field_id: string;
+                                        /** @constant */
+                                        op: "set";
+                                        value: (string | number | boolean | string[]) | null;
+                                    } | {
+                                        /** @constant */
+                                        op: "notify";
+                                        /** @enum {string} */
+                                        to: "reporter" | "creator" | "assignee";
+                                    })[];
                                     /** @constant */
                                     version: 1;
                                 };
                                 code: string;
                                 conditions: {
-                                    all: {
+                                    all: ({
                                         /** @enum {string} */
                                         action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
                                         /** @constant */
                                         op: "permission";
-                                    }[];
+                                    } | {
+                                        /** @constant */
+                                        op: "role";
+                                        /** @enum {string} */
+                                        role: "project_admin" | "member" | "viewer" | "guest" | "agent";
+                                    } | {
+                                        /** @constant */
+                                        op: "assigned_to_me";
+                                    } | {
+                                        /** @constant */
+                                        op: "children_done";
+                                    } | {
+                                        field: ("assignee_id" | "description" | "due_date" | "start_date" | "points" | "original_seconds" | "remaining_seconds") | string;
+                                        /** @constant */
+                                        op: "has_field";
+                                    })[];
                                     /** @constant */
                                     version: 1;
                                 };
                                 form: {
+                                    fields?: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        required: boolean;
+                                    }[];
                                     resolution_id?: {
                                         required: boolean;
                                     };
@@ -4072,27 +4178,62 @@ export interface operations {
                             }[];
                             transitions: {
                                 actions: {
-                                    items: {
+                                    items: ({
                                         /** @constant */
                                         op: "assign";
+                                        /** @enum {string} */
+                                        to: "current" | "reporter";
+                                    } | {
                                         /** @constant */
-                                        to: "current";
-                                    }[];
+                                        op: "flag";
+                                        value: boolean;
+                                    } | {
+                                        /** Format: uuid */
+                                        field_id: string;
+                                        /** @constant */
+                                        op: "set";
+                                        value: (string | number | boolean | string[]) | null;
+                                    } | {
+                                        /** @constant */
+                                        op: "notify";
+                                        /** @enum {string} */
+                                        to: "reporter" | "creator" | "assignee";
+                                    })[];
                                     /** @constant */
                                     version: 1;
                                 };
                                 code: string;
                                 conditions: {
-                                    all: {
+                                    all: ({
                                         /** @enum {string} */
                                         action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
                                         /** @constant */
                                         op: "permission";
-                                    }[];
+                                    } | {
+                                        /** @constant */
+                                        op: "role";
+                                        /** @enum {string} */
+                                        role: "project_admin" | "member" | "viewer" | "guest" | "agent";
+                                    } | {
+                                        /** @constant */
+                                        op: "assigned_to_me";
+                                    } | {
+                                        /** @constant */
+                                        op: "children_done";
+                                    } | {
+                                        field: ("assignee_id" | "description" | "due_date" | "start_date" | "points" | "original_seconds" | "remaining_seconds") | string;
+                                        /** @constant */
+                                        op: "has_field";
+                                    })[];
                                     /** @constant */
                                     version: 1;
                                 };
                                 form: {
+                                    fields?: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        required: boolean;
+                                    }[];
                                     resolution_id?: {
                                         required: boolean;
                                     };
@@ -4284,27 +4425,62 @@ export interface operations {
                             }[];
                             transitions: {
                                 actions: {
-                                    items: {
+                                    items: ({
                                         /** @constant */
                                         op: "assign";
+                                        /** @enum {string} */
+                                        to: "current" | "reporter";
+                                    } | {
                                         /** @constant */
-                                        to: "current";
-                                    }[];
+                                        op: "flag";
+                                        value: boolean;
+                                    } | {
+                                        /** Format: uuid */
+                                        field_id: string;
+                                        /** @constant */
+                                        op: "set";
+                                        value: (string | number | boolean | string[]) | null;
+                                    } | {
+                                        /** @constant */
+                                        op: "notify";
+                                        /** @enum {string} */
+                                        to: "reporter" | "creator" | "assignee";
+                                    })[];
                                     /** @constant */
                                     version: 1;
                                 };
                                 code: string;
                                 conditions: {
-                                    all: {
+                                    all: ({
                                         /** @enum {string} */
                                         action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
                                         /** @constant */
                                         op: "permission";
-                                    }[];
+                                    } | {
+                                        /** @constant */
+                                        op: "role";
+                                        /** @enum {string} */
+                                        role: "project_admin" | "member" | "viewer" | "guest" | "agent";
+                                    } | {
+                                        /** @constant */
+                                        op: "assigned_to_me";
+                                    } | {
+                                        /** @constant */
+                                        op: "children_done";
+                                    } | {
+                                        field: ("assignee_id" | "description" | "due_date" | "start_date" | "points" | "original_seconds" | "remaining_seconds") | string;
+                                        /** @constant */
+                                        op: "has_field";
+                                    })[];
                                     /** @constant */
                                     version: 1;
                                 };
                                 form: {
+                                    fields?: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        required: boolean;
+                                    }[];
                                     resolution_id?: {
                                         required: boolean;
                                     };
@@ -11007,7 +11183,7 @@ export interface operations {
                                 summary: string;
                             };
                             /** @enum {string} */
-                            kind: "ASSIGNED" | "MENTIONED";
+                            kind: "ASSIGNED" | "MENTIONED" | "WORKFLOW";
                             read: boolean;
                             version: number;
                         }[];
@@ -11149,7 +11325,7 @@ export interface operations {
                             summary: string;
                         };
                         /** @enum {string} */
-                        kind: "ASSIGNED" | "MENTIONED";
+                        kind: "ASSIGNED" | "MENTIONED" | "WORKFLOW";
                         read: boolean;
                         version: number;
                     };
@@ -15921,27 +16097,62 @@ export interface operations {
                             }[];
                             transitions: {
                                 actions: {
-                                    items: {
+                                    items: ({
                                         /** @constant */
                                         op: "assign";
+                                        /** @enum {string} */
+                                        to: "current" | "reporter";
+                                    } | {
                                         /** @constant */
-                                        to: "current";
-                                    }[];
+                                        op: "flag";
+                                        value: boolean;
+                                    } | {
+                                        /** Format: uuid */
+                                        field_id: string;
+                                        /** @constant */
+                                        op: "set";
+                                        value: (string | number | boolean | string[]) | null;
+                                    } | {
+                                        /** @constant */
+                                        op: "notify";
+                                        /** @enum {string} */
+                                        to: "reporter" | "creator" | "assignee";
+                                    })[];
                                     /** @constant */
                                     version: 1;
                                 };
                                 code: string;
                                 conditions: {
-                                    all: {
+                                    all: ({
                                         /** @enum {string} */
                                         action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
                                         /** @constant */
                                         op: "permission";
-                                    }[];
+                                    } | {
+                                        /** @constant */
+                                        op: "role";
+                                        /** @enum {string} */
+                                        role: "project_admin" | "member" | "viewer" | "guest" | "agent";
+                                    } | {
+                                        /** @constant */
+                                        op: "assigned_to_me";
+                                    } | {
+                                        /** @constant */
+                                        op: "children_done";
+                                    } | {
+                                        field: ("assignee_id" | "description" | "due_date" | "start_date" | "points" | "original_seconds" | "remaining_seconds") | string;
+                                        /** @constant */
+                                        op: "has_field";
+                                    })[];
                                     /** @constant */
                                     version: 1;
                                 };
                                 form: {
+                                    fields?: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        required: boolean;
+                                    }[];
                                     resolution_id?: {
                                         required: boolean;
                                     };
@@ -16122,27 +16333,62 @@ export interface operations {
                             }[];
                             transitions: {
                                 actions: {
-                                    items: {
+                                    items: ({
                                         /** @constant */
                                         op: "assign";
+                                        /** @enum {string} */
+                                        to: "current" | "reporter";
+                                    } | {
                                         /** @constant */
-                                        to: "current";
-                                    }[];
+                                        op: "flag";
+                                        value: boolean;
+                                    } | {
+                                        /** Format: uuid */
+                                        field_id: string;
+                                        /** @constant */
+                                        op: "set";
+                                        value: (string | number | boolean | string[]) | null;
+                                    } | {
+                                        /** @constant */
+                                        op: "notify";
+                                        /** @enum {string} */
+                                        to: "reporter" | "creator" | "assignee";
+                                    })[];
                                     /** @constant */
                                     version: 1;
                                 };
                                 code: string;
                                 conditions: {
-                                    all: {
+                                    all: ({
                                         /** @enum {string} */
                                         action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
                                         /** @constant */
                                         op: "permission";
-                                    }[];
+                                    } | {
+                                        /** @constant */
+                                        op: "role";
+                                        /** @enum {string} */
+                                        role: "project_admin" | "member" | "viewer" | "guest" | "agent";
+                                    } | {
+                                        /** @constant */
+                                        op: "assigned_to_me";
+                                    } | {
+                                        /** @constant */
+                                        op: "children_done";
+                                    } | {
+                                        field: ("assignee_id" | "description" | "due_date" | "start_date" | "points" | "original_seconds" | "remaining_seconds") | string;
+                                        /** @constant */
+                                        op: "has_field";
+                                    })[];
                                     /** @constant */
                                     version: 1;
                                 };
                                 form: {
+                                    fields?: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        required: boolean;
+                                    }[];
                                     resolution_id?: {
                                         required: boolean;
                                     };

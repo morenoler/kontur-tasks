@@ -36,6 +36,7 @@ const preferences = z.strictObject({
   email: z.boolean().optional(),
   assigned: z.boolean().optional(),
   mentions: z.boolean().optional(),
+  workflow: z.boolean().optional(),
   watching: z.boolean().optional(),
   sections: z
     .array(z.enum(sections))

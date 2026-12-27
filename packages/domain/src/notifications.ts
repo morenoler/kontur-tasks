@@ -1,3 +1,4 @@
+import type { Subject } from './audit.js'
 import type {} from '../../db/src/comments-schema.js'
 import { sql } from 'kysely'
 import type { IssueRef, Person } from '../../contracts/src/types.js'
@@ -5,7 +6,7 @@ import type { Page } from '../../contracts/src/client.js'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
 import { checkVersion, Problem } from './errors.js'
-import { emitEvent } from './events.js'
+import { emitEvent, type StoredEvent } from './events.js'
 import { paging } from './members.js'
 import { commentVisible, internalGrant, issueVisible } from './permissions.js'
 
@@ -13,7 +14,7 @@ export interface NotificationItem {
   id: string
   issue: IssueRef
   actor: Person
-  kind: 'ASSIGNED' | 'MENTIONED'
+  kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW'
   read: boolean
   created_at: string
   version: number
@@ -37,7 +38,7 @@ function mentioned(body: string) {
   return ids
 }
 
-async function signal(tx: Tx, ctx: Context, id: string, version: string) {
+async function signal(tx: Tx, ctx: Subject, id: string, version: string) {
   await emitEvent(tx, {
     tenant_id: ctx.tenant_id,
     actor_id: ctx.user_id,
@@ -51,7 +52,7 @@ async function signal(tx: Tx, ctx: Context, id: string, version: string) {
 
 async function notify(
   tx: Tx,
-  ctx: Context,
+  ctx: Subject,
   issueId: string,
   eventId: string,
   kind: NotificationItem['kind'],
@@ -89,7 +90,7 @@ async function notify(
     .select('target.user_id')
     .where('i.id', '=', issueId)
     .where(
-      sql<boolean>`(recipient.preferences -> ${kind === 'ASSIGNED' ? 'assigned' : 'mentions'}::text) is distinct from 'false'::jsonb`,
+      sql<boolean>`(recipient.preferences -> ${kind === 'ASSIGNED' ? 'assigned' : kind === 'WORKFLOW' ? 'workflow' : 'mentions'}::text) is distinct from 'false'::jsonb`,
     )
     .where(issueVisible(ctx, 'i', true, sql`target.user_id`))
     .$if(internal, (q) => q.where(internalGrant('target')))
@@ -124,6 +125,17 @@ async function notify(
     .returning(['id', 'version'])
     .execute()
   for (const row of rows) await signal(tx, ctx, row.id, row.version)
+}
+
+/** Process a committed transition. Resolve access and preferences at delivery
+ * time, even when a retry runs much later. Assignment takes precedence. */
+export async function workflowNotice(tx: Tx, event: StoredEvent) {
+  if (!event.actor_id || event.aggregate_type !== 'issue' || event.event_type !== 'issue.transitioned')
+    throw new Problem('CONFLICT')
+  const actor = { tenant_id: event.tenant_id, user_id: event.actor_id, trace_id: event.correlation_id }
+  const { assigned, notify: recipients } = event.payload as { assigned: string | null; notify: string[] }
+  if (assigned) await notify(tx, actor, event.aggregate_id, event.id, 'ASSIGNED', new Set([assigned]))
+  await notify(tx, actor, event.aggregate_id, event.id, 'WORKFLOW', new Set(recipients))
 }
 
 export function notifyAssignment(

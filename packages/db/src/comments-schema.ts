@@ -26,7 +26,7 @@ declare module './index.js' {
       actor_id: string
       comment_id: string | null
       channel: Generated<'IN_APP'>
-      kind: 'ASSIGNED' | 'MENTIONED'
+      kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW'
       read: Generated<boolean>
     }
   }

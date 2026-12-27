@@ -184,6 +184,7 @@ export async function recordIssueChange(
   after_data: Diff,
   payload: Diff = {},
   occurredAt?: Date,
+  consumers?: string[],
 ) {
   await tx
     .insertInto('issue_changes')
@@ -198,16 +199,20 @@ export async function recordIssueChange(
       occurred_at: occurredAt ?? sql<Date>`clock_timestamp()`,
     })
     .execute()
-  return emitEvent(tx, {
-    tenant_id: ctx.tenant_id,
-    actor_id: ctx.user_id,
-    aggregate_type: 'issue',
-    aggregate_id: row.id,
-    aggregate_version: row.version,
-    event_type: kind,
-    correlation_id: ctx.trace_id,
-    payload,
-  })
+  return emitEvent(
+    tx,
+    {
+      tenant_id: ctx.tenant_id,
+      actor_id: ctx.user_id,
+      aggregate_type: 'issue',
+      aggregate_id: row.id,
+      aggregate_version: row.version,
+      event_type: kind,
+      correlation_id: ctx.trace_id,
+      payload,
+    },
+    consumers,
+  )
 }
 
 export async function createIssue(

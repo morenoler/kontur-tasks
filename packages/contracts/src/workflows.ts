@@ -15,7 +15,14 @@ const state = z.strictObject({
   initial: z.boolean(),
   column: z.enum(['TODO', 'IN_PROGRESS', 'DONE']),
 })
-export const arcForm = z.strictObject({ resolution_id: z.strictObject({ required: z.boolean() }).optional() })
+export const arcForm = z.strictObject({
+  resolution_id: z.strictObject({ required: z.boolean() }).optional(),
+  fields: z
+    .array(z.strictObject({ id, required: z.boolean() }))
+    .max(200)
+    .refine((items) => new Set(items.map((f) => f.id)).size === items.length)
+    .optional(),
+})
 const transition = z.strictObject({
   code: z.string().regex(/^[A-Z][A-Z0-9_]{0,79}$/),
   name: label,

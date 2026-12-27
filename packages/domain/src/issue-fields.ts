@@ -15,7 +15,7 @@ import { requireIssue, requireProject } from './permissions.js'
 import { normalizedValue } from './field-values.js'
 
 export type FieldScope = { project_id: string; type_id: string; issue_id?: string }
-type Rule = DisplayField & { readable: boolean }
+export type FieldRule = DisplayField & { readable: boolean }
 const action = {
   CREATE: 'issue.create',
   VIEW: 'project.view',
@@ -25,14 +25,14 @@ const action = {
 
 /** Select the winning context before checking the screen. A more specific
  * context without this screen must not fall through to a broader one. */
-async function fieldRules(
+export async function fieldRules(
   tx: Tx,
   ctx: Context,
   scope: FieldScope,
   operation: FieldOperation,
-): Promise<Rule[]> {
+): Promise<FieldRule[]> {
   const { project_id, type_id, issue_id } = scope
-  const result = await sql<Rule>`
+  const result = await sql<FieldRule>`
     SELECT f.id,f.name,f.kind,s.position,s.required,
       (pm.roles && f.read_roles) AS readable,
       (pm.roles && f.write_roles AND ${operation}::text <> 'VIEW') AS writable,
@@ -133,8 +133,9 @@ export async function validateCustom(
   operation: Exclude<FieldOperation, 'VIEW'>,
   input: Record<string, FieldValue> = {},
   errors: ApiFieldError[] = [],
+  configuredRules?: FieldRule[],
 ): Promise<FieldChanges> {
-  const rules = await fieldRules(tx, ctx, scope, operation)
+  const rules = configuredRules ?? (await fieldRules(tx, ctx, scope, operation))
   const diff: FieldChanges = { before: {}, after: {}, values: [] }
   for (const id of Object.keys(input)) {
     const rule = rules.find((r) => r.id === id && r.readable)

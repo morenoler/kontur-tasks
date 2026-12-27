@@ -26,13 +26,13 @@ function Entry({ entry, close }: { entry: NotificationItem; close: () => void })
       onError: (reason) => { if (errorKey(reason) === 'stale') void invalidate('/notifications') },
     })
   }
-  const assignment = entry.kind === 'ASSIGNED'
+  const assignment = entry.kind === 'ASSIGNED', workflow = entry.kind === 'WORKFLOW'
   return <article className={'notification-entry' + (entry.read ? '' : ' unread')}>
     <IssueLink className="notification-link" issueKey={entry.issue.key} onClick={() => { markRead(); close() }}>
       {entry.actor ? <Avatar size="small" name={entry.actor.name} id={entry.actor.id} /> : <Bell size={17} aria-hidden />}
       <span className="notification-body">
-        <span>{entry.actor ? <><strong>{entry.actor.name}</strong> {t(assignment ? 'assigned' : 'mentioned')}</>
-          : t(assignment ? 'assignedBySystem' : 'mentionedBySystem')}</span>
+        <span>{entry.actor ? <><strong>{entry.actor.name}</strong> {t(workflow ? 'workflow' : assignment ? 'assigned' : 'mentioned')}</>
+          : t(workflow ? 'workflowBySystem' : assignment ? 'assignedBySystem' : 'mentionedBySystem')}</span>
         <span>{entry.issue.key} · {entry.issue.summary}</span>
         <time dateTime={entry.created_at}>{formatDate(entry.created_at, locale, session.user.timezone, true)}</time>
       </span>
