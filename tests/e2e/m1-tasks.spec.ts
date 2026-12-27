@@ -228,11 +228,14 @@ test('T04 W1-04 AC-W1-02 B1-03 подзадача наследует проек�
   await expect(form.getByRole('combobox', { name: 'Проект', exact: true })).toBeDisabled()
   await expect(form.locator('[name="parent_id"]')).toHaveValue(issue.key)
   await form.getByLabel('Название', { exact: true }).fill('Подготовить показ')
+  const createChild = form.getByRole('button', { name: 'Создать задачу' })
+  // A key press, unlike a click, does not wait for the type-specific form to finish loading.
+  await expect(createChild).toBeEnabled()
   const [response] = await Promise.all([
     page.waitForResponse(
       (response) => response.request().method() === 'POST' && response.url().endsWith('/issues'),
     ),
-    form.getByRole('button', { name: 'Создать задачу' }).press('Enter'),
+    createChild.press('Enter'),
   ])
   expect(response.status()).toBe(201)
   const child = (await response.json()) as IssueDetail
