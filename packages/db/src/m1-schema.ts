@@ -68,6 +68,7 @@ declare module './index.js' {
       next_number: Version
       scheme_id: string
       permission_scheme_id: string | null
+      default_security_level_id: Generated<string | null>
       settings: Generated<Json>
       archived_at: Date | null
     }
@@ -90,7 +91,7 @@ declare module './index.js' {
       project_id: string
       filter_id: string | null
       name: string
-      kind: Generated<'BASIC'>
+      kind: Generated<import('../../contracts/src/templates.js').BoardKind>
       layout: Generated<Json>
     }
     board_columns: Entity & {

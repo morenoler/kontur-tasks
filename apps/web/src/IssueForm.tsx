@@ -108,6 +108,8 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
     { ...prepareFields(project, session.user.id, initial), ...kept })
   const [typeId, setTypeId] = useState(() => editing?.type_id ?? defaultIssueType(project.types, initial)?.id ?? '')
   const type = project.types.find((value) => value.id === typeId)
+  // A subtask derives its audience from its parent. Omit even an explicit null override.
+  if (isSubtask(type)) baseline.security_level_id = null
   const canRestrict = writable.includes('issue.set_security') && !isSubtask(type)
   const levels = usePages<Person>('/projects/' + project.id + '/available-levels?limit=100', canRestrict)
   const fixedParent = initial?.parent ?? editing?.parent
@@ -374,7 +376,7 @@ export default function IssueForm({ initial, editing, close }: FormProps) {
     <Dialog title={t(editing ? 'editIssue' : 'newIssue')} size="wide" busy={busy} onClose={cancel}>
       {detail.isPending && <Loading />}
       {detail.isError && <Problem reason={detail.error} retry={() => void detail.refetch()} />}
-      {detail.data && <Editor project={detail.data} editing={editing} initial={initial} kept={kept}
+      {detail.data && <Editor key={detail.data.id} project={detail.data} editing={editing} initial={initial} kept={kept}
         changeProject={changeProject} markDirty={() => setDirty(true)} lock={setBusy} close={close} cancel={cancel} />}
     </Dialog>
     {confirm && <Dialog title={t('willClose')} size="small" onClose={() => setConfirm(false)}>

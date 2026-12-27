@@ -8,10 +8,13 @@ import { useNavigate } from 'react-router-dom'
 import type { DictionaryEntry, Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { failure } from './identity'
 import { useLocale, useText } from './locale'
-import { toneIndex } from './organization'
+import { toneIndex, canManageTeam } from './organization'
+import { templates, templateKinds } from '../../../packages/contracts/src/templates'
+import type { SchemeItem } from '../../../packages/contracts/src/projects.js'
 import { projectText } from './project-text'
 import { projectKinds, projectRoute, validProjectKey, validProjectName } from './projects'
-import { Cancel, Dialog, Problem, Submit } from './ui'
+import { Cancel, Dialog, More, Problem, Submit } from './ui'
+import { Loading } from './frame'
 import { useCommand, useInvalidate, usePages, useRefreshAccess, useSite } from './work-context'
 import './styles/projects.css'
 
@@ -59,15 +62,34 @@ export function useCatalogLabel() {
   ), [locale])
 }
 
+export const templateHints = {
+  STANDARD: 'standardHint', CLASSIC: 'classicHint', BLANK: 'blankHint', SCRUM: 'scrumHint',
+  KANBAN: 'kanbanHint', MARKETING: 'marketingHint', RECRUITING: 'recruitingHint', PROCUREMENT: 'procurementHint',
+} as const
+
 function CreateProject({ close }: { close: () => void }) {
   const t = useText(projectText)
-  const { path, notify } = useSite()
+  const { path, notify, tenant } = useSite()
   const navigate = useNavigate()
   const refreshAccess = useRefreshAccess()
   const [name, setName] = useState('')
   const [key, setKey] = useState('')
   const [kind, setKind] = useState<Project['kind']>('SOFTWARE')
   const [template, setTemplate] = useState<ProjectDetail['template']>('STANDARD')
+  const [mode, setMode] = useState<Project['management_mode']>('TEAM')
+  const [schemeId, setSchemeId] = useState('')
+  const admin = canManageTeam(tenant.role)
+  const schemes = usePages<SchemeItem>('/schemes?management_mode=COMPANY&limit=100', admin && mode === 'COMPANY')
+  function chooseScheme(id: string) {
+    const item = schemes.items.find(row => row.id === id)
+    setSchemeId(id)
+    if (item) { setKind(item.kind); setTemplate(item.template) }
+  }
+  function chooseTemplate(value: ProjectDetail['template']) {
+    setTemplate(value)
+    const suggested = templateKinds[value]
+    if (suggested) setKind(suggested)
+  }
   const [checked, setChecked] = useState(false)
   const save = useCommand<Project>(async (project) => {
     await refreshAccess()
@@ -88,7 +110,9 @@ function CreateProject({ close }: { close: () => void }) {
       return
     }
     save.mutate({ path: '/projects', options: {
-      method: 'POST', body: { name: name.trim(), key, kind, template },
+      method: 'POST', body: { name: name.trim(), key, kind, template, ...(admin && mode === 'COMPANY' && {
+        management_mode: mode, scheme_id: schemeId || undefined,
+      }) },
     } })
   }
   return <Dialog title={t('newProject')} onClose={close} busy={save.isPending}>
@@ -107,7 +131,7 @@ function CreateProject({ close }: { close: () => void }) {
           ? <span className="field-error" role="alert">{t(taken ? 'keyTaken' : 'keyInvalid')}</span>
           : <span className="field-hint">{t('keyHint')} {validKey && <strong>{t('keyExample')} · {key}-1</strong>}</span>}
       </label>
-      <fieldset className="kind-options">
+      <fieldset className="kind-options" disabled={!!schemeId}>
         <legend>{t('kind')}</legend>
         <div className="grid-pair">
           {projectKinds.map((value) => {
@@ -122,12 +146,35 @@ function CreateProject({ close }: { close: () => void }) {
         </div>
       </fieldset>
       <label className="field">{t('template')}
-        <select className="control" value={template} onChange={event => setTemplate(event.target.value as ProjectDetail['template'])}>
-          <option value="STANDARD">{t('STANDARD')}</option>
-          <option value="CLASSIC">{t('CLASSIC')}</option>
+        <select className="control" disabled={!!schemeId} value={template}
+          onChange={event => chooseTemplate(event.target.value as ProjectDetail['template'])}>
+          {templates.map(key => <option value={key} key={key}>{t(key)}</option>)}
         </select>
-        <span className="field-hint">{t(template === 'CLASSIC' ? 'classicHint' : 'standardHint')}</span>
+        <span className="field-hint">{t(templateHints[template])}</span>
       </label>
+      {admin && <label className="field">{t('management')}
+        <select className="control" value={mode} onChange={event => {
+          setMode(event.target.value as Project['management_mode'])
+          setSchemeId('')
+        }}>
+          <option value="TEAM">{t('TEAM')}</option>
+          <option value="COMPANY">{t('COMPANY')}</option>
+        </select>
+      </label>}
+      {admin && mode === 'COMPANY' && <>
+        <label className="field">{t('sharedScheme')}
+          <select className="control" value={schemeId} onChange={event => chooseScheme(event.target.value)}>
+            <option value="">{t('newScheme')}</option>
+            {schemes.items.map(item => <option key={item.id} value={item.id}>
+              {item.name} · {t(item.template)} · {t('revision')} {item.revision}
+            </option>)}
+          </select>
+        </label>
+        <p className="field-hint">{t('sharedHint')}</p>
+        {schemes.isPending && <Loading />}
+        {schemes.isError && <Problem reason={schemes.error} retry={() => void schemes.refetch()} />}
+        <More list={schemes} />
+      </>}
       {save.isError && !taken && <Problem reason={save.error} />}
       <div className="dialog-actions">
         <Cancel onClick={close} disabled={save.isPending} />

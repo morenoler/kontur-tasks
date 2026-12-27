@@ -1,3 +1,4 @@
+import { templates, boardKinds } from './templates.js'
 import { z } from 'zod'
 import { projectViews } from './navigation.js'
 import {
@@ -21,12 +22,24 @@ export const projectUser = person.extend({ role: projectRole, assignable: z.bool
 const projectName = z.string().trim().min(1).max(120)
 const projectKey = z.string().regex(/^[A-Z][A-Z0-9]{1,9}$/)
 const kind = z.enum(['SOFTWARE', 'BUSINESS'])
-export const projectTemplate = z.enum(['STANDARD', 'CLASSIC'])
+export const projectTemplate = z.enum(templates)
+export const schemeQuery = pageQuery.extend({ management_mode: z.enum(['TEAM', 'COMPANY']).optional() })
+const schemeItem = z.strictObject({
+  id,
+  name: z.string(),
+  management_mode: z.enum(['TEAM', 'COMPANY']),
+  revision: version,
+  template: projectTemplate,
+  kind,
+})
+export type SchemeItem = z.infer<typeof schemeItem>
 export const newProject = z.strictObject({
   key: projectKey,
   name: projectName,
   kind,
   template: projectTemplate,
+  management_mode: z.enum(['TEAM', 'COMPANY']).optional(),
+  scheme_id: id.optional(),
 })
 const projectView = z.enum(projectViews)
 export const projectNavigation = z.strictObject({
@@ -67,6 +80,10 @@ export const project = access.extend({
 export const projectDetail = project.extend({
   template: projectTemplate,
   template_revision: z.int().positive(),
+  scheme_id: id,
+  scheme_revision: version,
+  default_security_level_id: id.nullable().optional(),
+  board_kind: z.enum(boardKinds),
   can_restore: z.boolean().optional(),
   types: z.array(type),
   priorities: z.array(dictionary),
@@ -97,6 +114,9 @@ const detail = {
   ...sample,
   template: 'STANDARD',
   template_revision: 1,
+  scheme_id: uid,
+  scheme_revision: 1,
+  board_kind: 'BASIC',
   types: [{ id: uid, code: 'BUG', name: 'Ошибка', name_en: 'Bug', level: 0 }],
   priorities: [{ id: uid, code: 'NORMAL', name: 'Обычный', name_en: 'Normal' }],
   statuses: [{ id: uid, code: 'TODO', name: 'Открыта', name_en: 'Open', category: 'TODO' }],
@@ -119,6 +139,35 @@ export const projectQuery = pageQuery.extend({ archived: z.enum(['true', 'false'
 const impact = z.strictObject({ id, version, visible_issues: z.int().nonnegative(), archived: z.boolean() })
 export type ArchiveImpact = z.infer<typeof impact>
 export const projectOperations: Operation[] = [
+  {
+    id: 'scheme.list',
+    method: 'GET',
+    path: tenant + '/schemes',
+    scope: 'administrator',
+    query: schemeQuery,
+    summary: 'Получить доступные схемы проектов и номера ревизий',
+    response: pageOf(schemeItem),
+    examples: [
+      {
+        query: { management_mode: 'COMPANY' },
+        result: {
+          data: [
+            {
+              id: uid,
+              name: 'Подбор',
+              management_mode: 'COMPANY',
+              revision: 1,
+              template: 'RECRUITING',
+              kind: 'BUSINESS',
+            },
+          ],
+          next_cursor: null,
+          has_more: false,
+        },
+      },
+      errorCase(403, 'FORBIDDEN'),
+    ],
+  },
   {
     id: 'project.byKey',
     method: 'GET',

@@ -6,7 +6,7 @@ import { projectViews, safeOrder } from '../../../packages/contracts/src/navigat
 import { Loading } from './frame'
 import { useText, useTitle } from './locale'
 import { ProjectList } from './IssueTable'
-import { Favorite, ProjectMark, useCatalogLabel, useProjectByKey, useProjects } from './project-context'
+import { Favorite, ProjectMark, templateHints, useCatalogLabel, useProjectByKey, useProjects } from './project-context'
 import { projectText } from './project-text'
 import { hasProjectPermission, projectRoute } from './projects'
 import { ProjectSettings, ProjectTeam } from './ProjectSettings'
@@ -95,7 +95,8 @@ function Summary({ project }: { project: ProjectDetail }) {
   return <div className="settings-view">
     <section className="project-section">
       <header><h2>{t('workflow')}</h2><span className="badge">{t(project.template)}</span></header>
-      {project.template === 'CLASSIC' && <p className="small muted">{t('classicHint')}</p>}
+      <p className="small muted">{t(project.management_mode)} · {t('revision')} {project.scheme_revision}</p>
+      {project.scheme_revision === 1 && <p className="small muted">{t(templateHints[project.template])}</p>}
       <div className="workflow-row">
         {project.statuses.map((status, index) => <span className="workflow-step" key={status.id}>
           {project.template === 'STANDARD' && index > 0 && <ArrowRight size={15} aria-hidden />}

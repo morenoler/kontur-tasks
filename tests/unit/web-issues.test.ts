@@ -8,15 +8,15 @@ import {
 } from '../../apps/web/src/issue-model.js'
 import { mentionText, safeMarkdownLink, surround } from '../../apps/web/src/markdown-tools.js'
 
-const type = (code: string, level = 1): IssueType => ({ id: code, name: code, name_en: code, code, level })
-const epic = type('EPIC', 2)
+const type = (code: string, level = 0): IssueType => ({ id: code, name: code, name_en: code, code, level })
+const epic = type('EPIC', 1)
 const story = type('STORY')
 const task = type('TASK')
 const bug = type('BUG')
-const subtask = type('SUBTASK', 0)
+const subtask = type('SUBTASK', -1)
 const allTypes = [epic, story, task, bug, subtask]
 const project: ProjectDetail = {
-  template: 'STANDARD', template_revision: 1,
+  template: 'STANDARD', template_revision: 1, scheme_id: 'own', scheme_revision: 1, board_kind: 'BASIC',
   id: 'one', key: 'SHOP', board_id: 'board', name: 'Магазин', favorite: false, permissions: [],
   kind: 'SOFTWARE', management_mode: 'TEAM', archived_at: null, version: 1, types: allTypes,
   statuses: [], resolutions: [], members: [], settings: {}, priorities: [type('HIGH'), type('NORMAL')],
@@ -54,6 +54,8 @@ test('W1-04 AC-W1-02 подзадача создаётся только у об�
   assert.ok(!allowedParent(child, { ...child, id: 'parent', type: task, project_id: 'two' }))
   assert.equal(defaultIssueType(allTypes), task)
   assert.equal(defaultIssueType([story]), story)
+  assert.equal(defaultIssueType([subtask, story]), story)
+  assert.equal(acceptsParent(type('FOLLOW_UP', -1), type('CANDIDATE')), true)
 })
 
 const status = (code: string, category: Status['category']): Status => ({ ...type(code), category })

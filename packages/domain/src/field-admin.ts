@@ -146,7 +146,13 @@ async function validateDefinition(tx: Tx, ctx: Context, d: FieldDefinition) {
   }
 }
 
-export async function storeDefinition(tx: Tx, ctx: Context, d: FieldDefinition, prior?: FieldDefinition) {
+export async function storeDefinition(
+  tx: Tx,
+  ctx: Context,
+  d: FieldDefinition,
+  prior?: FieldDefinition,
+  provisioning = false,
+) {
   await validateDefinition(tx, ctx, d)
   const tenant_id = ctx.tenant_id
   const { id, options, contexts, version, ...columns } = d
@@ -202,13 +208,15 @@ export async function storeDefinition(tx: Tx, ctx: Context, d: FieldDefinition, 
       )
       .execute()
   }
-  await accessEvent(
-    tx,
-    ctx,
-    'field',
-    { id, version: String(version) },
-    { project_id: d.project_id, kind: d.kind, active: d.active },
-  )
+  // New projects emit a single project.created event. Their membership trigger already changed the access revision.
+  if (!provisioning)
+    await accessEvent(
+      tx,
+      ctx,
+      'field',
+      { id, version: String(version) },
+      { project_id: d.project_id, kind: d.kind, active: d.active },
+    )
   return getDefinition(tx, d.project_id, id)
 }
 

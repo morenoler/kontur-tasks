@@ -13916,6 +13916,326 @@
         }
       }
     },
+    "/api/v1/tenants/{tenant_id}/schemes": {
+      "get": {
+        "operationId": "scheme.list",
+        "summary": "Получить доступные схемы проектов и номера ревизий",
+        "tags": [
+          "scheme"
+        ],
+        "x-scope": "administrator",
+        "x-cases": [
+          {
+            "query": {
+              "management_mode": "COMPANY"
+            },
+            "result": {
+              "data": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "name": "Подбор",
+                  "management_mode": "COMPANY",
+                  "revision": 1,
+                  "template": "RECRUITING",
+                  "kind": "BUSINESS"
+                }
+              ],
+              "next_cursor": null,
+              "has_more": false
+            }
+          },
+          {
+            "status": 403,
+            "result": {
+              "code": "FORBIDDEN",
+              "message": "FORBIDDEN",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          {
+            "name": "management_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TEAM",
+                "COMPANY"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "management_mode": {
+                            "type": "string",
+                            "enum": [
+                              "TEAM",
+                              "COMPANY"
+                            ]
+                          },
+                          "revision": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "template": {
+                            "type": "string",
+                            "enum": [
+                              "STANDARD",
+                              "CLASSIC",
+                              "BLANK",
+                              "SCRUM",
+                              "KANBAN",
+                              "MARKETING",
+                              "RECRUITING",
+                              "PROCUREMENT"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "SOFTWARE",
+                              "BUSINESS"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "management_mode",
+                          "revision",
+                          "template",
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "next_cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "next_cursor",
+                    "has_more"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "data": [
+                        {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "name": "Подбор",
+                          "management_mode": "COMPANY",
+                          "revision": 1,
+                          "template": "RECRUITING",
+                          "kind": "BUSINESS"
+                        }
+                      ],
+                      "next_cursor": null,
+                      "has_more": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "FORBIDDEN",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tenants/{tenant_id}/projects/by-key/{key}": {
       "get": {
         "operationId": "project.byKey",
@@ -13941,6 +14261,9 @@
               ],
               "template": "STANDARD",
               "template_revision": 1,
+              "scheme_id": "00000000-0000-4000-8000-000000000001",
+              "scheme_revision": 1,
+              "board_kind": "BASIC",
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -14110,13 +14433,49 @@
                       "type": "string",
                       "enum": [
                         "STANDARD",
-                        "CLASSIC"
+                        "CLASSIC",
+                        "BLANK",
+                        "SCRUM",
+                        "KANBAN",
+                        "MARKETING",
+                        "RECRUITING",
+                        "PROCUREMENT"
                       ]
                     },
                     "template_revision": {
                       "type": "integer",
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "scheme_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "scheme_revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "default_security_level_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "board_kind": {
+                      "type": "string",
+                      "enum": [
+                        "BASIC",
+                        "SCRUM",
+                        "KANBAN"
+                      ]
                     },
                     "can_restore": {
                       "type": "boolean"
@@ -14345,6 +14704,9 @@
                     "archived_at",
                     "template",
                     "template_revision",
+                    "scheme_id",
+                    "scheme_revision",
+                    "board_kind",
                     "types",
                     "priorities",
                     "statuses",
@@ -14371,6 +14733,9 @@
                       ],
                       "template": "STANDARD",
                       "template_revision": 1,
+                      "scheme_id": "00000000-0000-4000-8000-000000000001",
+                      "scheme_revision": 1,
+                      "board_kind": "BASIC",
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -14760,6 +15125,9 @@
               ],
               "template": "STANDARD",
               "template_revision": 1,
+              "scheme_id": "00000000-0000-4000-8000-000000000001",
+              "scheme_revision": 1,
+              "board_kind": "BASIC",
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -14962,13 +15330,49 @@
                       "type": "string",
                       "enum": [
                         "STANDARD",
-                        "CLASSIC"
+                        "CLASSIC",
+                        "BLANK",
+                        "SCRUM",
+                        "KANBAN",
+                        "MARKETING",
+                        "RECRUITING",
+                        "PROCUREMENT"
                       ]
                     },
                     "template_revision": {
                       "type": "integer",
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "scheme_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "scheme_revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "default_security_level_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "board_kind": {
+                      "type": "string",
+                      "enum": [
+                        "BASIC",
+                        "SCRUM",
+                        "KANBAN"
+                      ]
                     },
                     "can_restore": {
                       "type": "boolean"
@@ -15197,6 +15601,9 @@
                     "archived_at",
                     "template",
                     "template_revision",
+                    "scheme_id",
+                    "scheme_revision",
+                    "board_kind",
                     "types",
                     "priorities",
                     "statuses",
@@ -15223,6 +15630,9 @@
                       ],
                       "template": "STANDARD",
                       "template_revision": 1,
+                      "scheme_id": "00000000-0000-4000-8000-000000000001",
+                      "scheme_revision": 1,
+                      "board_kind": "BASIC",
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -15454,6 +15864,9 @@
               ],
               "template": "STANDARD",
               "template_revision": 1,
+              "scheme_id": "00000000-0000-4000-8000-000000000001",
+              "scheme_revision": 1,
+              "board_kind": "BASIC",
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -15655,13 +16068,49 @@
                       "type": "string",
                       "enum": [
                         "STANDARD",
-                        "CLASSIC"
+                        "CLASSIC",
+                        "BLANK",
+                        "SCRUM",
+                        "KANBAN",
+                        "MARKETING",
+                        "RECRUITING",
+                        "PROCUREMENT"
                       ]
                     },
                     "template_revision": {
                       "type": "integer",
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "scheme_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "scheme_revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "default_security_level_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "board_kind": {
+                      "type": "string",
+                      "enum": [
+                        "BASIC",
+                        "SCRUM",
+                        "KANBAN"
+                      ]
                     },
                     "can_restore": {
                       "type": "boolean"
@@ -15890,6 +16339,9 @@
                     "archived_at",
                     "template",
                     "template_revision",
+                    "scheme_id",
+                    "scheme_revision",
+                    "board_kind",
                     "types",
                     "priorities",
                     "statuses",
@@ -15917,6 +16369,9 @@
                       ],
                       "template": "STANDARD",
                       "template_revision": 1,
+                      "scheme_id": "00000000-0000-4000-8000-000000000001",
+                      "scheme_revision": 1,
+                      "board_kind": "BASIC",
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -16511,6 +16966,9 @@
               ],
               "template": "STANDARD",
               "template_revision": 1,
+              "scheme_id": "00000000-0000-4000-8000-000000000001",
+              "scheme_revision": 1,
+              "board_kind": "BASIC",
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -16630,8 +17088,26 @@
                     "type": "string",
                     "enum": [
                       "STANDARD",
-                      "CLASSIC"
+                      "CLASSIC",
+                      "BLANK",
+                      "SCRUM",
+                      "KANBAN",
+                      "MARKETING",
+                      "RECRUITING",
+                      "PROCUREMENT"
                     ]
+                  },
+                  "management_mode": {
+                    "type": "string",
+                    "enum": [
+                      "TEAM",
+                      "COMPANY"
+                    ]
+                  },
+                  "scheme_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   }
                 },
                 "required": [
@@ -16752,13 +17228,49 @@
                       "type": "string",
                       "enum": [
                         "STANDARD",
-                        "CLASSIC"
+                        "CLASSIC",
+                        "BLANK",
+                        "SCRUM",
+                        "KANBAN",
+                        "MARKETING",
+                        "RECRUITING",
+                        "PROCUREMENT"
                       ]
                     },
                     "template_revision": {
                       "type": "integer",
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "scheme_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "scheme_revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "default_security_level_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "board_kind": {
+                      "type": "string",
+                      "enum": [
+                        "BASIC",
+                        "SCRUM",
+                        "KANBAN"
+                      ]
                     },
                     "can_restore": {
                       "type": "boolean"
@@ -16987,6 +17499,9 @@
                     "archived_at",
                     "template",
                     "template_revision",
+                    "scheme_id",
+                    "scheme_revision",
+                    "board_kind",
                     "types",
                     "priorities",
                     "statuses",
@@ -17014,6 +17529,9 @@
                       ],
                       "template": "STANDARD",
                       "template_revision": 1,
+                      "scheme_id": "00000000-0000-4000-8000-000000000001",
+                      "scheme_revision": 1,
+                      "board_kind": "BASIC",
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -17233,6 +17751,9 @@
               ],
               "template": "STANDARD",
               "template_revision": 1,
+              "scheme_id": "00000000-0000-4000-8000-000000000001",
+              "scheme_revision": 1,
+              "board_kind": "BASIC",
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -17402,13 +17923,49 @@
                       "type": "string",
                       "enum": [
                         "STANDARD",
-                        "CLASSIC"
+                        "CLASSIC",
+                        "BLANK",
+                        "SCRUM",
+                        "KANBAN",
+                        "MARKETING",
+                        "RECRUITING",
+                        "PROCUREMENT"
                       ]
                     },
                     "template_revision": {
                       "type": "integer",
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "scheme_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "scheme_revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "default_security_level_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "board_kind": {
+                      "type": "string",
+                      "enum": [
+                        "BASIC",
+                        "SCRUM",
+                        "KANBAN"
+                      ]
                     },
                     "can_restore": {
                       "type": "boolean"
@@ -17637,6 +18194,9 @@
                     "archived_at",
                     "template",
                     "template_revision",
+                    "scheme_id",
+                    "scheme_revision",
+                    "board_kind",
                     "types",
                     "priorities",
                     "statuses",
@@ -17664,6 +18224,9 @@
                       ],
                       "template": "STANDARD",
                       "template_revision": 1,
+                      "scheme_id": "00000000-0000-4000-8000-000000000001",
+                      "scheme_revision": 1,
+                      "board_kind": "BASIC",
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -17840,6 +18403,9 @@
               ],
               "template": "STANDARD",
               "template_revision": 1,
+              "scheme_id": "00000000-0000-4000-8000-000000000001",
+              "scheme_revision": 1,
+              "board_kind": "BASIC",
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -18097,13 +18663,49 @@
                       "type": "string",
                       "enum": [
                         "STANDARD",
-                        "CLASSIC"
+                        "CLASSIC",
+                        "BLANK",
+                        "SCRUM",
+                        "KANBAN",
+                        "MARKETING",
+                        "RECRUITING",
+                        "PROCUREMENT"
                       ]
                     },
                     "template_revision": {
                       "type": "integer",
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "scheme_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "scheme_revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "default_security_level_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "board_kind": {
+                      "type": "string",
+                      "enum": [
+                        "BASIC",
+                        "SCRUM",
+                        "KANBAN"
+                      ]
                     },
                     "can_restore": {
                       "type": "boolean"
@@ -18332,6 +18934,9 @@
                     "archived_at",
                     "template",
                     "template_revision",
+                    "scheme_id",
+                    "scheme_revision",
+                    "board_kind",
                     "types",
                     "priorities",
                     "statuses",
@@ -18359,6 +18964,9 @@
                       ],
                       "template": "STANDARD",
                       "template_revision": 1,
+                      "scheme_id": "00000000-0000-4000-8000-000000000001",
+                      "scheme_revision": 1,
+                      "board_kind": "BASIC",
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -18611,6 +19219,9 @@
               ],
               "template": "STANDARD",
               "template_revision": 1,
+              "scheme_id": "00000000-0000-4000-8000-000000000001",
+              "scheme_revision": 1,
+              "board_kind": "BASIC",
               "types": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -18873,13 +19484,49 @@
                           "type": "string",
                           "enum": [
                             "STANDARD",
-                            "CLASSIC"
+                            "CLASSIC",
+                            "BLANK",
+                            "SCRUM",
+                            "KANBAN",
+                            "MARKETING",
+                            "RECRUITING",
+                            "PROCUREMENT"
                           ]
                         },
                         "template_revision": {
                           "type": "integer",
                           "exclusiveMinimum": 0,
                           "maximum": 9007199254740991
+                        },
+                        "scheme_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "scheme_revision": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "default_security_level_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "board_kind": {
+                          "type": "string",
+                          "enum": [
+                            "BASIC",
+                            "SCRUM",
+                            "KANBAN"
+                          ]
                         },
                         "can_restore": {
                           "type": "boolean"
@@ -19108,6 +19755,9 @@
                         "archived_at",
                         "template",
                         "template_revision",
+                        "scheme_id",
+                        "scheme_revision",
+                        "board_kind",
                         "types",
                         "priorities",
                         "statuses",
@@ -19190,6 +19840,9 @@
                       ],
                       "template": "STANDARD",
                       "template_revision": 1,
+                      "scheme_id": "00000000-0000-4000-8000-000000000001",
+                      "scheme_revision": 1,
+                      "board_kind": "BASIC",
                       "types": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",

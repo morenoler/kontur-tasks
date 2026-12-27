@@ -42,6 +42,7 @@ const critical = {
     ...domain([
       'transitions',
       'workflow-presets',
+      'project-templates',
       'field-admin',
       'dictionaries',
       'field-migration',

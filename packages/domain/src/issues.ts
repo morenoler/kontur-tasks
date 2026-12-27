@@ -27,7 +27,7 @@ export async function lockProject(tx: Tx, ctx: Context, id: string, exclusive = 
     .executeTakeFirstOrThrow()
   const query = tx
     .selectFrom('projects')
-    .select(['id', 'key', 'next_number', 'archived_at'])
+    .select(['id', 'key', 'next_number', 'archived_at', 'default_security_level_id'])
     .where('id', '=', id)
     .where('tenant_id', '=', ctx.tenant_id)
   const project = await (exclusive ? query.forUpdate() : query.forShare()).executeTakeFirst()
@@ -111,13 +111,14 @@ async function validateFields(
   input: EditIssue,
   inherited: string | null | undefined,
   prior?: Row,
+  useDefault = false,
 ) {
   const start = input.start_date === undefined ? prior?.start_date : input.start_date
   const due = input.due_date === undefined ? prior?.due_date : input.due_date
   if (start && due && start > due) invalid('due_date', 'BEFORE_START')
   if (input.security_level_id !== undefined) {
     if (inherited !== undefined) invalid('security_level_id', 'INHERITED')
-    if (!permissions.includes('issue.set_security')) throw new Problem('FORBIDDEN')
+    if (!useDefault && !permissions.includes('issue.set_security')) throw new Problem('FORBIDDEN')
     if (input.security_level_id) {
       const level = await tx
         .selectFrom('security_levels as l')
@@ -126,6 +127,7 @@ async function validateFields(
         .where('l.project_id', '=', projectId)
         .where(levelVisible(sql`l.id`, sql`${ctx.user_id}::uuid`))
         .executeTakeFirst()
+      if (!level && useDefault) throw new Problem('FORBIDDEN')
       if (!level) invalid('security_level_id', 'UNAVAILABLE')
     }
   }
@@ -220,6 +222,9 @@ export async function createIssue(
   const { permissions } = await requireProject(tx, ctx, projectId, 'issue.create')
   const type = await resolveType(tx, project.id, input.type_id)
   const parentLevel = await validateParent(tx, ctx, project.id, type, input.parent_id)
+  const useDefault =
+    type.level !== -1 && input.security_level_id === undefined && !!project.default_security_level_id
+  if (useDefault) input.security_level_id = project.default_security_level_id
   const priority_id = await validateFields(
     tx,
     ctx,
@@ -227,6 +232,8 @@ export async function createIssue(
     permissions,
     input,
     type.level === -1 ? parentLevel : undefined,
+    undefined,
+    useDefault,
   )
   const custom = await validateCustom(
     tx,

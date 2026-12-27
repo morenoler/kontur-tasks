@@ -74,7 +74,11 @@ export interface Project {
   archived_at: string | null
 }
 export interface ProjectDetail extends Project {
-  template: 'STANDARD' | 'CLASSIC'
+  template: import('./templates.js').ProjectTemplate
+  scheme_id: string
+  scheme_revision: number
+  board_kind: import('./templates.js').BoardKind
+  default_security_level_id?: string | null
   template_revision: number
   can_restore?: boolean
   types: IssueType[]

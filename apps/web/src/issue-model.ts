@@ -36,7 +36,7 @@ export function prepareFields(project: ProjectDetail, userId: string, initial?: 
     summary: initial?.summary ?? '', description: '',
     priority_id: project.priorities.find(({ code }) => code === 'NORMAL')?.id ?? project.priorities[0]?.id ?? '',
     reporter_id: userId, assignee_id: null, parent_id: initial?.parent?.id ?? null,
-    security_level_id: null,
+    security_level_id: initial?.parent ? null : project.default_security_level_id ?? null,
     start_date: null, due_date: null, points: null, original_seconds: null, remaining_seconds: null, flagged: false,
   }
 }
@@ -54,10 +54,10 @@ export function createBody(typeId: string, baseline: IssueFields, draft: IssueFi
   return { ...changedFields(baseline, draft), summary: draft.summary.trim(), type_id: typeId }
 }
 
-export function isEpic(type?: Pick<IssueType, 'code'>) { return type?.code.toUpperCase() === 'EPIC' }
-export function isSubtask(type?: Pick<IssueType, 'code'>) { return type?.code.toUpperCase() === 'SUBTASK' }
+export function isEpic(type?: Pick<IssueType, 'level'>) { return type?.level === 1 }
+export function isSubtask(type?: Pick<IssueType, 'level'>) { return type?.level === -1 }
 
-export function acceptsParent(type: Pick<IssueType, 'code'>, parent: Pick<IssueType, 'code'>) {
+export function acceptsParent(type: Pick<IssueType, 'level'>, parent: Pick<IssueType, 'level'>) {
   if (isEpic(type) || isSubtask(parent)) return false
   return isSubtask(type) ? !isEpic(parent) : isEpic(parent)
 }
@@ -65,7 +65,7 @@ export function acceptsParent(type: Pick<IssueType, 'code'>, parent: Pick<IssueT
 export function defaultIssueType(types: IssueType[], options?: NewIssue) {
   const suitable = options?.parent ? types.filter((type) => acceptsParent(type, options.parent!.type)) : types
   const preferred = (options?.typeCode ?? 'TASK').toUpperCase()
-  return suitable.find((type) => type.code.toUpperCase() === preferred) ?? suitable[0]
+  return suitable.find((type) => type.code.toUpperCase() === preferred) ?? suitable.find(type => type.level === 0) ?? suitable[0]
 }
 
 export function allowedParent(

@@ -3,7 +3,7 @@ import type { Category } from '../../contracts/src/types.js'
 import type { Condition, Assignment } from '../../contracts/src/workflow-rules.js'
 import { Problem } from './errors.js'
 
-interface Preset {
+export interface Preset {
   code: string
   name: string
   name_en: string

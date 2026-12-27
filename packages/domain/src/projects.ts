@@ -2,8 +2,9 @@ import type {} from '../../db/src/m1-schema.js'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { z } from 'zod'
-import { projectNavigation, projectTemplate } from '../../contracts/src/projects.js'
-import { classic, preset } from './workflow-presets.js'
+import { newProject, projectNavigation, projectTemplate } from '../../contracts/src/projects.js'
+import { installForm, prepareScheme, presets, templateSettings } from './project-templates.js'
+import { levelVisible } from './permissions.js'
 import { projectViews, safeOrder, safeView, type ProjectNavigation } from '../../contracts/src/navigation.js'
 import type { MembershipRole, Tx } from '../../db/src/index.js'
 import type { Project, ProjectDetail, ProjectRole, ProjectUser } from '../../contracts/src/types.js'
@@ -21,12 +22,7 @@ const name = z
   .refine(
     (value) => Array.from(value).length >= 1 && Array.from(value).length <= 120 && !/\p{Cc}/u.test(value),
   )
-const creation = z.strictObject({
-  key: z.string().regex(/^[A-Z][A-Z0-9]{1,9}$/),
-  name,
-  kind: z.enum(['SOFTWARE', 'BUSINESS']),
-  template: projectTemplate,
-})
+const creation = newProject.extend({ name })
 const modification = z
   .strictObject({ name: name.optional(), navigation: projectNavigation.optional() })
   .refine((input) => input.name !== undefined || input.navigation !== undefined)
@@ -278,17 +274,7 @@ export async function provisionProject(
   if (!actor) throw new Problem('NOT_FOUND')
   await requireOrganizationAction(tx, { ...ctx, role: actor.role }, 'project.create')
   const stock = await standard(tx, tenant_id, ids)
-  const catalog = template === 'CLASSIC' ? { ...stock, ...(await preset(tx, tenant_id, classic)) } : stock
-  const schema = await tx
-    .insertInto('schemes')
-    .values({ tenant_id, name: title })
-    .returning('id')
-    .executeTakeFirstOrThrow()
-  const revision = await tx
-    .insertInto('scheme_versions')
-    .values({ tenant_id, scheme_id: schema.id, state: 'PUBLISHED' })
-    .returning('id')
-    .executeTakeFirstOrThrow()
+  const catalog = await prepareScheme(tx, { ...ctx, role: actor.role }, checked.data, stock)
   const project = await tx
     .insertInto('projects')
     .values({
@@ -298,7 +284,9 @@ export async function provisionProject(
       name: title,
       kind,
       template,
-      scheme_id: schema.id,
+      scheme_id: catalog.id,
+      management_mode: checked.data.management_mode,
+      settings: templateSettings(template),
     })
     .onConflict((c) => c.columns(['tenant_id', 'key']).doNothing())
     .returning(['id', 'version'])
@@ -320,14 +308,15 @@ export async function provisionProject(
       catalog.types.map((type) => ({
         ...scope,
         type_id: type.id,
-        scheme_version_id: revision.id,
-        workflow_version_id: catalog.workflow_version_id,
+        scheme_version_id: catalog.revision_id,
+        workflow_version_id: type.workflow_version_id,
       })),
     )
     .execute()
+  await installForm(tx, ctx, project.id, template, catalog.types)
   const board = await tx
     .insertInto('boards')
-    .values({ ...scope, name: title })
+    .values({ ...scope, name: title, kind: presets[template].board })
     .returning('id')
     .executeTakeFirstOrThrow()
   const columnRows = await tx
@@ -360,7 +349,16 @@ export async function provisionProject(
     project.id,
     project.version,
     'project.created',
-    { key, kind, template, role: 'project_admin', initial_team: initialTeam },
+    {
+      key,
+      kind,
+      template,
+      template_revision: 1,
+      management_mode: checked.data.management_mode ?? 'TEAM',
+      scheme_id: catalog.id,
+      role: 'project_admin',
+      initial_team: initialTeam,
+    },
     ctx.user_id,
   )
   return getProject(tx, ctx, project.id)
@@ -489,7 +487,20 @@ export async function getProjectByKey(tx: Tx, ctx: Context, key: string) {
 
 export async function getProject(tx: Tx, ctx: Context, id: string): Promise<ProjectDetail> {
   const row = await projectRows(tx, ctx, false)
-    .select(['p.template', 'p.template_revision'])
+    .innerJoin('scheme_versions as sv', 'sv.scheme_id', 'p.scheme_id')
+    .where('sv.state', '=', 'PUBLISHED')
+    .select([
+      'p.template',
+      'p.template_revision',
+      'p.scheme_id',
+      'sv.revision as scheme_revision',
+      'b.kind as board_kind',
+      sql<
+        string | null
+      >`case when ${levelVisible(sql`p.default_security_level_id`, sql`${ctx.user_id}::uuid`)} then p.default_security_level_id end`.as(
+        'default_security_level_id',
+      ),
+    ])
     .where('p.id', '=', id)
     .executeTakeFirst()
   if (!row) throw new Problem('NOT_FOUND')
@@ -526,6 +537,10 @@ export async function getProject(tx: Tx, ctx: Context, id: string): Promise<Proj
     ...project,
     template: projectTemplate.parse(row.template),
     template_revision: row.template_revision,
+    scheme_id: row.scheme_id,
+    scheme_revision: row.scheme_revision,
+    board_kind: row.board_kind,
+    ...(row.default_security_level_id && { default_security_level_id: row.default_security_level_id }),
     ...(row.archived_at && { can_restore: permissionsFor(row).includes('project.configure') }),
     settings: row.settings,
     types: typeRows,

@@ -19,8 +19,12 @@ import {
 } from '../../../packages/domain/src/projects.js'
 import { changeFavorite, rememberProject, requireSubject } from '../../../packages/domain/src/favorites.js'
 import type { Routes, TenantContext } from './http.js'
+import { listSchemes } from '../../../packages/domain/src/project-templates.js'
 
 export function registerProjects(routes: Routes) {
+  routes.tenant('scheme.list', ({ tx, actor, secret, query }) =>
+    listSchemes(tx, actor, secret, query as z.infer<typeof schemas.schemeQuery>),
+  )
   const configure = ({ tx, actor, params }: TenantContext) =>
     requireProject(tx, actor, params.id!, 'project.configure')
   routes.tenant('project.list', ({ tx, actor, query, secret }) =>

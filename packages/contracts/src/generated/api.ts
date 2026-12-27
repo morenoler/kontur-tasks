@@ -1025,6 +1025,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants/{tenant_id}/schemes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Получить доступные схемы проектов и номера ревизий */
+        get: operations["scheme.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/{tenant_id}/search": {
         parameters: {
             query?: never;
@@ -9870,9 +9887,13 @@ export interface operations {
                     key: string;
                     /** @enum {string} */
                     kind: "SOFTWARE" | "BUSINESS";
-                    name: string;
                     /** @enum {string} */
-                    template: "STANDARD" | "CLASSIC";
+                    management_mode?: "TEAM" | "COMPANY";
+                    name: string;
+                    /** Format: uuid */
+                    scheme_id?: string;
+                    /** @enum {string} */
+                    template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT";
                 };
             };
         };
@@ -9890,7 +9911,10 @@ export interface operations {
                         archived_at: string | null;
                         /** Format: uuid */
                         board_id: string;
+                        /** @enum {string} */
+                        board_kind: "BASIC" | "SCRUM" | "KANBAN";
                         can_restore?: boolean;
+                        default_security_level_id?: string | null;
                         direct_members?: {
                             assignable: boolean;
                             /** Format: uuid */
@@ -9931,6 +9955,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** Format: uuid */
+                        scheme_id: string;
+                        scheme_revision: number;
                         settings: {
                             [key: string]: unknown;
                         };
@@ -9946,7 +9973,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT";
                         template_revision: number;
                         types: {
                             code: string;
@@ -10087,7 +10114,10 @@ export interface operations {
                         archived_at: string | null;
                         /** Format: uuid */
                         board_id: string;
+                        /** @enum {string} */
+                        board_kind: "BASIC" | "SCRUM" | "KANBAN";
                         can_restore?: boolean;
+                        default_security_level_id?: string | null;
                         direct_members?: {
                             assignable: boolean;
                             /** Format: uuid */
@@ -10128,6 +10158,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** Format: uuid */
+                        scheme_id: string;
+                        scheme_revision: number;
                         settings: {
                             [key: string]: unknown;
                         };
@@ -10143,7 +10176,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT";
                         template_revision: number;
                         types: {
                             code: string;
@@ -10264,7 +10297,10 @@ export interface operations {
                         archived_at: string | null;
                         /** Format: uuid */
                         board_id: string;
+                        /** @enum {string} */
+                        board_kind: "BASIC" | "SCRUM" | "KANBAN";
                         can_restore?: boolean;
+                        default_security_level_id?: string | null;
                         direct_members?: {
                             assignable: boolean;
                             /** Format: uuid */
@@ -10305,6 +10341,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** Format: uuid */
+                        scheme_id: string;
+                        scheme_revision: number;
                         settings: {
                             [key: string]: unknown;
                         };
@@ -10320,7 +10359,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT";
                         template_revision: number;
                         types: {
                             code: string;
@@ -10593,7 +10632,10 @@ export interface operations {
                         archived_at: string | null;
                         /** Format: uuid */
                         board_id: string;
+                        /** @enum {string} */
+                        board_kind: "BASIC" | "SCRUM" | "KANBAN";
                         can_restore?: boolean;
+                        default_security_level_id?: string | null;
                         direct_members?: {
                             assignable: boolean;
                             /** Format: uuid */
@@ -10634,6 +10676,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** Format: uuid */
+                        scheme_id: string;
+                        scheme_revision: number;
                         settings: {
                             [key: string]: unknown;
                         };
@@ -10649,7 +10694,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT";
                         template_revision: number;
                         types: {
                             code: string;
@@ -12460,7 +12505,10 @@ export interface operations {
                         archived_at: string | null;
                         /** Format: uuid */
                         board_id: string;
+                        /** @enum {string} */
+                        board_kind: "BASIC" | "SCRUM" | "KANBAN";
                         can_restore?: boolean;
+                        default_security_level_id?: string | null;
                         direct_members?: {
                             assignable: boolean;
                             /** Format: uuid */
@@ -12501,6 +12549,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** Format: uuid */
+                        scheme_id: string;
+                        scheme_revision: number;
                         settings: {
                             [key: string]: unknown;
                         };
@@ -12516,7 +12567,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT";
                         template_revision: number;
                         types: {
                             code: string;
@@ -13025,7 +13076,10 @@ export interface operations {
                         archived_at: string | null;
                         /** Format: uuid */
                         board_id: string;
+                        /** @enum {string} */
+                        board_kind: "BASIC" | "SCRUM" | "KANBAN";
                         can_restore?: boolean;
+                        default_security_level_id?: string | null;
                         direct_members?: {
                             assignable: boolean;
                             /** Format: uuid */
@@ -13066,6 +13120,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** Format: uuid */
+                        scheme_id: string;
+                        scheme_revision: number;
                         settings: {
                             [key: string]: unknown;
                         };
@@ -13081,7 +13138,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT";
                         template_revision: number;
                         types: {
                             code: string;
@@ -13528,7 +13585,10 @@ export interface operations {
                         archived_at: string | null;
                         /** Format: uuid */
                         board_id: string;
+                        /** @enum {string} */
+                        board_kind: "BASIC" | "SCRUM" | "KANBAN";
                         can_restore?: boolean;
+                        default_security_level_id?: string | null;
                         direct_members?: {
                             assignable: boolean;
                             /** Format: uuid */
@@ -13569,6 +13629,9 @@ export interface operations {
                             name: string;
                             name_en: string;
                         }[];
+                        /** Format: uuid */
+                        scheme_id: string;
+                        scheme_revision: number;
                         settings: {
                             [key: string]: unknown;
                         };
@@ -13584,7 +13647,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT";
                         template_revision: number;
                         types: {
                             code: string;
@@ -13627,6 +13690,131 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "scheme.list": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                management_mode?: "TEAM" | "COMPANY";
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "SOFTWARE" | "BUSINESS";
+                            /** @enum {string} */
+                            management_mode: "TEAM" | "COMPANY";
+                            name: string;
+                            revision: number;
+                            /** @enum {string} */
+                            template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT";
+                        }[];
+                        has_more: boolean;
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

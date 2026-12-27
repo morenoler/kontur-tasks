@@ -152,6 +152,10 @@ export const routes = {
     "GET",
     "/api/v1/tenants/{tenant_id}/audit"
   ],
+  "scheme.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/schemes"
+  ],
   "project.byKey": [
     "GET",
     "/api/v1/tenants/{tenant_id}/projects/by-key/{key}"

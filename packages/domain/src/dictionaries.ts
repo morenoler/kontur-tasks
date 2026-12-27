@@ -15,6 +15,7 @@ import { lockAccess } from './access.js'
 import { paging } from './members.js'
 import { audit } from './audit.js'
 import { emitEvent } from './events.js'
+import { statusCodes, typeCodes } from './project-templates.js'
 
 const tables = {
   types: 'issue_types',
@@ -30,8 +31,8 @@ const references = {
 } as const
 // Reserve template codes even when no project has installed the templates yet.
 const builtIn: Record<CatalogKind, readonly string[]> = {
-  types: ['BUG', 'TASK', 'STORY', 'SUBTASK', 'EPIC'],
-  statuses: ['TODO', 'DOING', 'REVIEW', 'DONE', 'OPEN', 'IN_PROGRESS', 'RESOLVED', 'REOPENED', 'CLOSED'],
+  types: ['BUG', 'TASK', 'STORY', 'SUBTASK', 'EPIC', ...typeCodes],
+  statuses: ['TODO', 'DOING', 'REVIEW', 'DONE', ...statusCodes],
   priorities: ['LOW', 'NORMAL', 'HIGH', 'CRITICAL'],
   resolutions: ['FIXED', 'DUPLICATE', 'WONT_DO'],
 }

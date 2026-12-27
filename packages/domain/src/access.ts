@@ -252,7 +252,12 @@ export async function saveLevel(
       .where('project_id', '=', project_id)
       .where('security_level_id', '=', target.id)
       .executeTakeFirst()
-    if (inUse) throw new Problem('CONFLICT')
+    const defaultLevel = await tx
+      .selectFrom('projects')
+      .select('id')
+      .where('default_security_level_id', '=', target.id)
+      .executeTakeFirst()
+    if (inUse || defaultLevel) throw new Problem('CONFLICT')
   }
   if (members) await validateSubjects(tx, members, 'members')
   const row = await (
