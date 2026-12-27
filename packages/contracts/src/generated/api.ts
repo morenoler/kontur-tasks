@@ -214,10 +214,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Добавить проект или задачу в избранное */
+        /** Добавить в избранное проект, задачу, доску или фильтр */
         put: operations["favorites.add"];
         post?: never;
-        /** Убрать проект или задачу из избранного */
+        /** Убрать из избранного проект, задачу, доску или фильтр */
         delete: operations["favorites.remove"];
         options?: never;
         head?: never;
@@ -2350,6 +2350,7 @@ export interface operations {
                                 name_en: string;
                             }[];
                         }[];
+                        favorite: boolean;
                         /** Format: uuid */
                         id: string;
                         name: string;
@@ -3115,6 +3116,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated")[];
+                            favorite: boolean;
                             /** Format: uuid */
                             id: string;
                             jql: string;
@@ -3247,6 +3249,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated")[];
+                        favorite: boolean;
                         /** Format: uuid */
                         id: string;
                         jql: string;
@@ -3382,6 +3385,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated")[];
+                        favorite: boolean;
                         /** Format: uuid */
                         id: string;
                         jql: string;
@@ -3631,6 +3635,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated")[];
+                        favorite: boolean;
                         /** Format: uuid */
                         id: string;
                         jql: string;
@@ -4288,7 +4293,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        discussions: {
+                            /** Format: date-time */
+                            commented_at: string;
+                            /** Format: uuid */
+                            id: string;
+                            key: string;
+                            summary: string;
+                        }[];
                         favorites: {
+                            boards: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                project_key: string;
+                            }[];
+                            filters: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
                             issues: {
                                 /** Format: uuid */
                                 id: string;
@@ -4366,6 +4390,12 @@ export interface operations {
                             updated_at: string;
                             version: number;
                         }[];
+                        recent_issues: {
+                            /** Format: uuid */
+                            id: string;
+                            key: string;
+                            summary: string;
+                        }[];
                         recent_projects: {
                             archived_at: string | null;
                             /** Format: uuid */
@@ -4383,6 +4413,12 @@ export interface operations {
                             /** @enum {string} */
                             start_view?: "summary" | "board" | "list";
                             version: number;
+                        }[];
+                        recommendations: {
+                            /** Format: uuid */
+                            id: string;
+                            key: string;
+                            summary: string;
                         }[];
                     };
                 };

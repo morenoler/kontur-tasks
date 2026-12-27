@@ -72,14 +72,14 @@ export const newFilter = z.strictObject({
   jql,
   columns: fields.min(1),
 })
-const filter = newFilter.extend({ id, version, owner_id: id })
+const filter = newFilter.extend({ id, version, owner_id: id, favorite: z.boolean() })
 const path = tenant + '/filters'
 const item = path + '/{id}'
 const scope = 'organization'
 const query = 'project = SHOP AND statusCategory != Done ORDER BY due ASC'
 const cols = ['key', 'summary', 'due', 'assignee']
 const values = { name: 'Магазин в работе', jql: query, columns: cols }
-const example = { ...values, id: uid, version: 1, owner_id: uid }
+const example = { ...values, id: uid, version: 1, owner_id: uid, favorite: false }
 const page = (...data: unknown[]) => ({ data, has_more: false, next_cursor: null })
 const missing = errorCase(404, 'NOT_FOUND')
 export const searchOperations: Operation[] = [

@@ -29,12 +29,14 @@ export function ProjectMark({ project, size = 'regular' }: {
 }
 
 export function Favorite({ item, kind }: {
-  item: { id: string; favorite: boolean }; kind: 'project' | 'issue'
+  item: { id: string; favorite: boolean }; kind: 'project' | 'issue' | 'board' | 'filter'
 }) {
   const t = useText(projectText)
   const invalidate = useInvalidate()
-  const save = useCommand(async () => { await invalidate('/home', '/projects', '/issues') })
-  const title = t(item.favorite ? 'removeFavorite' : 'addFavorite')
+  const save = useCommand(async () => { await invalidate('/home', '/' + kind + 's') })
+  const title = kind === 'board' ? t(item.favorite ? 'unstarBoard' : 'starBoard')
+    : kind === 'filter' ? t(item.favorite ? 'unstarFilter' : 'starFilter')
+    : t(item.favorite ? 'removeFavorite' : 'addFavorite')
   return <>
     <button className={'icon-button favorite-button' + (item.favorite ? ' starred' : '')}
       type="button" aria-label={title} aria-pressed={item.favorite} title={title} disabled={save.isPending}

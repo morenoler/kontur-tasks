@@ -2,7 +2,7 @@ import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
 import type { Home, Issue, IssueDetail, IssueLink, IssueRef } from '../../contracts/src/types.js'
-import { issueVisible, permissionsFor } from './permissions.js'
+import { commentVisible, issueVisible, permissionsFor, projectVisible } from './permissions.js'
 import { projectRows, projectDTO } from './projects.js'
 import { Problem } from './errors.js'
 
@@ -250,9 +250,65 @@ export async function getHome(tx: Tx, ctx: Context): Promise<Home> {
     .orderBy('i.id')
     .limit(100)
     .execute()
+  const boardStars = await tx
+    .selectFrom('favorites as f')
+    .innerJoin('boards as b', 'b.id', 'f.board_id')
+    .innerJoin('projects as p', 'p.id', 'b.project_id')
+    .select(['b.id', 'b.name', 'p.key as project_key'])
+    .where('f.user_id', '=', ctx.user_id)
+    .where(projectVisible(ctx, 'p', true))
+    .orderBy('f.created_at', 'desc')
+    .orderBy('b.id')
+    .limit(100)
+    .execute()
+  const filterStars = await tx
+    .selectFrom('favorites as f')
+    .innerJoin('filters as saved', 'saved.id', 'f.filter_id')
+    .select(['saved.id', 'saved.name'])
+    .where('f.user_id', '=', ctx.user_id)
+    .where('saved.owner_id', '=', ctx.user_id)
+    .orderBy('f.created_at', 'desc')
+    .orderBy('saved.id')
+    .limit(100)
+    .execute()
+
+  const cards = tx.selectFrom('issues as i').select(['i.id', 'i.key', 'i.summary']).where(issueVisible(ctx))
+  const history = await cards
+    .innerJoin('recent_items as ri', 'ri.issue_id', 'i.id')
+    .where('ri.user_id', '=', ctx.user_id)
+    .orderBy('ri.viewed_at', 'desc')
+    .orderBy('i.id')
+    .limit(10)
+    .execute()
+  const recommendations = await cards
+    .where('i.updated_at', '>=', sql<Date>`now() - interval '30 days'`)
+    .orderBy('i.updated_at', 'desc')
+    .orderBy('i.id')
+    .limit(5)
+    .execute()
+  // Aggregate only *visible* comments. An internal reply must not push a
+  // thread to the top of the feed for somebody who cannot read the reply.
+  const discussions = await cards
+    .innerJoin('comments as c', 'c.issue_id', 'i.id')
+    .select(sql<Date>`max(c.created_at)`.as('at'))
+    .where('c.deleted_at', 'is', null)
+    .where(commentVisible(ctx))
+    .groupBy('i.id')
+    .orderBy('at', 'desc')
+    .orderBy('i.id')
+    .limit(5)
+    .execute()
   return {
     issues,
     recent_projects: recent.map(projectDTO),
-    favorites: { projects: projects.map(projectDTO), issues: favorites },
+    recent_issues: history,
+    recommendations,
+    discussions: discussions.map(({ at, ...item }) => ({ ...item, commented_at: at.toISOString() })),
+    favorites: {
+      projects: projects.map(projectDTO),
+      issues: favorites,
+      boards: boardStars,
+      filters: filterStars,
+    },
   }
 }

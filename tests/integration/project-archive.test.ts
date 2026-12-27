@@ -100,6 +100,9 @@ test('B2-06 B1-05 A3-04: archive blocks writes, removes active projections and p
   assert.deepEqual((await ivan.send('/notifications')).json().data, [])
   const home = (await ivan.send('/home')).json()
   assert.deepEqual(home.issues, [])
+  assert.deepEqual(home.recent_issues, [])
+  assert.deepEqual(home.recommendations, [])
+  assert.deepEqual(home.discussions, [])
   assert.deepEqual(home.favorites.projects, [])
   assert.deepEqual(home.favorites.issues, [])
   const search = await ivan.send('/search', {

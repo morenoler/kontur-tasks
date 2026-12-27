@@ -147,7 +147,15 @@ export interface Transition {
 export interface Home {
   issues: Issue[]
   recent_projects: Project[]
-  favorites: { projects: Project[]; issues: IssueRef[] }
+  recent_issues: IssueRef[]
+  recommendations: IssueRef[]
+  discussions: (IssueRef & { commented_at: string })[]
+  favorites: {
+    projects: Project[]
+    issues: IssueRef[]
+    boards: { id: string; name: string; project_key: string }[]
+    filters: { id: string; name: string }[]
+  }
 }
 export interface AuditEntry {
   id: string

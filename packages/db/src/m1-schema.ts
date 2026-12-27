@@ -84,7 +84,7 @@ declare module './index.js' {
       workflow_version_id: string
       active: Generated<boolean>
     }
-    favorites: Bookmark
+    favorites: Bookmark & { board_id: Generated<string | null>; filter_id: Generated<string | null> }
     recent_items: Bookmark & { viewed_at: Generated<Date> }
     boards: Entity & {
       project_id: string

@@ -18,6 +18,10 @@ export async function getBoard(
     .selectFrom('boards as b')
     .innerJoin('projects as p', 'p.id', 'b.project_id')
     .select(['b.id', 'b.name', 'b.project_id', 'b.version', 'p.archived_at'])
+    .select(
+      sql<boolean>`exists(select 1 from public.favorites f where f.tenant_id=b.tenant_id
+      and f.board_id=b.id and f.user_id=${ctx.user_id}::uuid)`.as('favorite'),
+    )
     .where('b.id', '=', id)
     .where(projectVisible(ctx, 'p'))
     .executeTakeFirst()
@@ -81,6 +85,7 @@ export async function getBoard(
     .execute()
   return {
     id: board.id,
+    favorite: board.favorite,
     name: board.name,
     version: Number(board.version),
     columns: config.map((col) => {

@@ -7,7 +7,7 @@ import { Loading } from './frame'
 import { ColumnChooser, IssueTable } from './IssueTable'
 import { common, useText, useTitle } from './locale'
 import { canReadTeam, errorKey } from './organization'
-import { useCatalogLabel, useProject, useProjects } from './project-context'
+import { Favorite, useCatalogLabel, useProject, useProjects } from './project-context'
 import type { SavedFilter } from './read-models'
 import {
   allIssues, buildFilter, emptyClause, fields, operations, parseBasic, splitOrder, visibleColumns,
@@ -202,7 +202,7 @@ function FilterDialog({ source, removing, jql, selected, close, done, reload }: 
   const [name, setName] = useState(source?.name ?? '')
   const [copy, setCopy] = useState(false)
   const save = useCommand<SavedFilter | undefined>(async (response) => {
-    await invalidate('/filters')
+    await invalidate('/filters', '/home')
     close()
     notify(t(removing ? 'removed' : 'saved'))
     done(response)
@@ -280,6 +280,7 @@ export default function SearchPage() {
         </button>
         {saved && <button type="button" className="icon-button" onClick={() => setDialog('delete')}
           aria-label={t('filterDelete')} title={t('filterDelete')}><Trash2 size={16} aria-hidden /></button>}
+        {saved && <Favorite kind="filter" item={saved} />}
         <ColumnChooser selected={selected} onChange={(items) => {
           const next = new URLSearchParams(params)
           next.set('columns', items.join(','))

@@ -120,8 +120,24 @@ export const transition = z.strictObject({
 const home = z.strictObject({
   issues: z.array(issue),
   recent_projects: z.array(project),
-  favorites: z.strictObject({ projects: z.array(project), issues: z.array(issueRef) }),
+  recent_issues: z.array(issueRef),
+  recommendations: z.array(issueRef),
+  discussions: z.array(issueRef.extend({ commented_at: dateTime })),
+  favorites: z.strictObject({
+    projects: z.array(project),
+    issues: z.array(issueRef),
+    boards: z.array(z.strictObject({ id, name: z.string(), project_key: z.string() })),
+    filters: z.array(z.strictObject({ id, name: z.string() })),
+  }),
 })
+const emptyHome = {
+  issues: [],
+  recent_projects: [],
+  recent_issues: [],
+  recommendations: [],
+  discussions: [],
+  favorites: { projects: [], issues: [], boards: [], filters: [] },
+}
 const when = '2027-01-12T10:00:00Z'
 const who = { id: uid, name: 'Анна' }
 export const exampleIssue = {
@@ -202,10 +218,7 @@ export const issueOperations: Operation[] = [
     path: tenant + '/home',
     summary: 'Моя работа и избранное',
     response: home,
-    examples: [
-      { result: { issues: [], recent_projects: [], favorites: { projects: [], issues: [] } } },
-      { result: { issues: [exampleIssue], recent_projects: [], favorites: { projects: [], issues: [] } } },
-    ],
+    examples: [{ result: emptyHome }, { result: { ...emptyHome, issues: [exampleIssue] } }],
   },
   {
     id: 'issue.create',

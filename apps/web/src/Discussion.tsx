@@ -73,7 +73,7 @@ function Composer({ issue, project, parent, editing, current, close }: EditorPro
     setChecked(false)
     close?.()
     notify(t(editing ? 'updated' : 'posted'))
-    await invalidate('/issues/', '/notifications')
+    await invalidate('/issues/', '/notifications', '/home')
   })
   const stale = Boolean(editing && current && current.version !== editing.version)
   const valid = validComment(body)
@@ -143,7 +143,7 @@ function RemoveComment({ issue, comment, close }: {
   const remove = useCommand<void>(async () => {
     close()
     notify(t('deleted'))
-    await invalidate('/issues/')
+    await invalidate('/issues/', '/notifications', '/home')
   })
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

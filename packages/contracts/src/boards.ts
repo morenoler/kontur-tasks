@@ -19,8 +19,15 @@ const column = pageOf(issue).extend({
   count: z.int().nonnegative(),
   statuses: z.array(status),
 })
-const board = z.strictObject({ id, version, name: z.string(), columns: z.array(column) })
+const board = z.strictObject({
+  id,
+  version,
+  name: z.string(),
+  favorite: z.boolean(),
+  columns: z.array(column),
+})
 const example = {
+  favorite: false,
   id: uid,
   version: 1,
   name: 'Витрина',

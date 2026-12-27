@@ -23,7 +23,7 @@ export function registerIssues(routes: Routes) {
   for (const id of ['issue.get', 'issue.byKey'])
     routes.tenant(id, async ({ tx, actor, params }) => {
       const result = await getIssue(tx, actor, params.key ? { key: params.key } : { id: params.id! })
-      if (!result.archived_at) await rememberProject(tx, actor, result.project_id)
+      if (!result.archived_at) await rememberProject(tx, actor, result.project_id, result.id)
       return result
     })
   routes.tenant(

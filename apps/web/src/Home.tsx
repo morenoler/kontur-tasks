@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, CalendarDays, Check, ChevronDown, CircleCheckBig, Plus, Star } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, ChevronDown, CircleCheckBig, Columns3, Filter, History, MessageSquare, Plus, Star, TimerReset } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Home as HomeData, Issue, IssueRef, Project } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
@@ -11,7 +11,7 @@ import { useLocale, useText, useTitle } from './locale'
 import { Favorite, useProjects } from './project-context'
 import { projectText } from './project-text'
 import { CreateProjectButton, NoProjects, ProjectCard } from './ProjectPages'
-import { hasProjectPermission } from './projects'
+import { formatDate, hasProjectPermission, projectRoute } from './projects'
 import { searchText } from './search-text'
 import { teamText } from './team-text'
 import { Blank, Dropdown, Problem } from './ui'
@@ -69,10 +69,51 @@ function Assigned({ items, filtered, reset }: { items: Issue[]; filtered: boolea
   </table>
 }
 
-function Favorites({ items }: { items: IssueRef[] }) {
+function Activity({ home }: { home: HomeData }) {
+  const t = useText(projectText)
+  const { locale } = useLocale()
+  const { session } = useSite()
+  const groups = [
+    ['recentlyOpened', History, home.recent_issues],
+    ['discussions', MessageSquare, home.discussions],
+    ['recommendations', TimerReset, home.recommendations],
+  ] as const
+  return <div className="home-activity">
+    {groups.map(([name, Icon, entries]) => <section key={name} aria-label={t(name)}>
+      <h2><Icon size={17} aria-hidden />{t(name)}</h2>
+      {name === 'recommendations' && <p className="small muted">{t('recommendedFrom')}</p>}
+      {!entries.length && <p className="small muted">{t('noActivity')}</p>}
+      {entries.map((item: IssueRef & { commented_at?: string }) =>
+        <IssueLink key={item.id} issueKey={item.key} title={item.summary} className="activity-item">
+          <span className="issue-key">{item.key}</span>
+          {item.commented_at && <time className="muted" dateTime={item.commented_at}>
+            {formatDate(item.commented_at, locale, session.user.timezone, true)}
+          </time>}
+          <span className="truncate">{item.summary}</span>
+        </IssueLink>)}
+    </section>)}
+  </div>
+}
+
+function Favorites({ data }: { data: HomeData['favorites'] }) {
   const t = useText(projectText)
   const { path } = useSite()
-  return items.length ? <div className="home-pinned">{items.map((issue) => (
+  const { issues, boards, filters } = data
+  return issues.length || boards.length || filters.length || data.projects.length ? <div className="home-pinned">
+    {boards.map(board => <div key={board.id} className="pinned-row">
+      <Link className="home-issue" to={path(projectRoute({key: board.project_key, board_id: board.id}, 'board'))}>
+        <Columns3 size={16} aria-hidden /><span className="issue-key">{board.project_key}</span>
+        <span className="home-summary">{board.name}</span>
+      </Link>
+      <Favorite item={{ id: board.id, favorite: true }} kind="board" />
+    </div>)}
+    {filters.map(filter => <div key={filter.id} className="pinned-row">
+      <Link className="home-issue" to={path('/search?filter_id=' + encodeURIComponent(filter.id))}>
+        <Filter size={16} aria-hidden /><span className="home-summary">{filter.name}</span>
+      </Link>
+      <Favorite item={{ id: filter.id, favorite: true }} kind="filter" />
+    </div>)}
+    {issues.map((issue) => (
     <div className="pinned-row" key={issue.id}>
       <IssueLink className="home-issue" issueKey={issue.key}>
         <span className="issue-key">{issue.key}</span><span className="home-summary">{issue.summary}</span>
@@ -99,7 +140,8 @@ export default function Home() {
   const date = new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-GB', {
     day: 'numeric', month: 'long', weekday: 'long', timeZone: session.user.timezone,
   }).format(new Date())
-  const home = useQuery({ queryKey: [...key, '/home'], queryFn: ({ signal }) => api.request<HomeData>('/home', { signal }) })
+  const home = useQuery({ queryKey: [...key, '/home'], refetchOnMount: 'always',
+    queryFn: ({ signal }) => api.request<HomeData>('/home', { signal }) })
   useTitle(team('greeting'))
   const items = home.data?.issues ?? []
   const active = period === 'all' ? items : items.filter((issue) =>
@@ -119,7 +161,7 @@ export default function Home() {
     {(home.isPending || catalog.isPending) && <Loading />}
     {home.isError && <Problem reason={home.error} retry={() => void home.refetch()} />}
     {catalog.isError && <Problem reason={catalog.error} retry={() => void catalog.refetch()} />}
-    {catalog.isSuccess && (!catalog.items.length ? <NoProjects /> : <>
+    {catalog.isSuccess && (!catalog.items.length && !(starred && favorites?.filters.length) ? <NoProjects /> : <>
       {!home.isPending && featured.length > 0 && <ProjectStrip projects={featured}
         title={projects(starred ? 'favorites' : recent.length ? 'recent' : 'projects')} />}
       {home.isSuccess && <section className="home-work">
@@ -144,9 +186,10 @@ export default function Home() {
             ))}
           </Dropdown>}
         </div>
-        {starred ? <Favorites items={favorites?.issues ?? []} /> :
+        {starred ? <Favorites data={home.data.favorites} /> :
           <Assigned items={active} filtered={period !== 'all'} reset={() => showDue('all')} />}
       </section>}
+      {home.isSuccess && !starred && <Activity home={home.data} />}
     </>)}
   </div>
 }

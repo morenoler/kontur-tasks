@@ -16,7 +16,7 @@ import { IssueLink, useIssues } from './issue-context'
 import { issueText } from './issue-text'
 import { Due, Priority, QuickCreate, StatusBadge, TypeIcon } from './IssueParts'
 import { useLocale, useText } from './locale'
-import { useCatalogLabel } from './project-context'
+import { Favorite, useCatalogLabel } from './project-context'
 import { hasProjectPermission } from './projects'
 import type { Board as BoardData, BoardColumn as ColumnData } from './read-models'
 import { searchText } from './search-text'
@@ -256,6 +256,7 @@ export default function Board({ project }: { project: ProjectDetail }) {
           </label>
         </>}
       </Dropdown>
+      {board.isSuccess && !project.archived_at && <Favorite kind="board" item={board.data} />}
       {filtered && <button type="button" className="icon-button" title={t('reset')} aria-label={t('reset')}
         onClick={() => setParams({ board_id: boardId }, { replace: true })}><X size={16} aria-hidden /></button>}
     </div>

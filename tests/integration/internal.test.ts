@@ -67,6 +67,11 @@ test('B1-05 W2-01 X1-07 A3-06: internal notes, mentions and live signals follow 
   assert.equal((await ivan.send(url, edit('Чужой текст'))).statusCode, 403)
   assert.equal((await elena.send(url, edit('Невидимый текст'))).statusCode, 404)
   assert.equal((await elena.send(comments, note('Прямая отправка'))).statusCode, 403)
+  assert.deepEqual((await elena.send('/home')).json().discussions, [])
+  const feed = (await ivan.send('/home')).json().discussions
+  assert.equal(feed.length, 1)
+  assert.equal(feed[0].id, issue.id)
+  assert.equal(JSON.stringify(feed).includes(privateText), false)
   assert.deepEqual((await elena.send(comments + '?limit=1')).json(), {
     data: [],
     has_more: false,

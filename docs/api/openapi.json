@@ -6006,6 +6006,7 @@
               "column_id": "00000000-0000-4000-8000-000000000001"
             },
             "result": {
+              "favorite": false,
               "id": "00000000-0000-4000-8000-000000000001",
               "version": 1,
               "name": "Витрина",
@@ -6167,6 +6168,9 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "favorite": {
+                      "type": "boolean"
                     },
                     "columns": {
                       "type": "array",
@@ -6502,6 +6506,7 @@
                     "id",
                     "version",
                     "name",
+                    "favorite",
                     "columns"
                   ],
                   "additionalProperties": false
@@ -6509,6 +6514,7 @@
                 "examples": {
                   "case1": {
                     "value": {
+                      "favorite": false,
                       "id": "00000000-0000-4000-8000-000000000001",
                       "version": 1,
                       "name": "Витрина",
@@ -7330,7 +7336,8 @@
                   ],
                   "id": "00000000-0000-4000-8000-000000000001",
                   "version": 1,
-                  "owner_id": "00000000-0000-4000-8000-000000000001"
+                  "owner_id": "00000000-0000-4000-8000-000000000001",
+                  "favorite": false
                 }
               ],
               "has_more": false,
@@ -7450,6 +7457,9 @@
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "favorite": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -7458,7 +7468,8 @@
                           "columns",
                           "id",
                           "version",
-                          "owner_id"
+                          "owner_id",
+                          "favorite"
                         ],
                         "additionalProperties": false
                       }
@@ -7495,7 +7506,8 @@
                           ],
                           "id": "00000000-0000-4000-8000-000000000001",
                           "version": 1,
-                          "owner_id": "00000000-0000-4000-8000-000000000001"
+                          "owner_id": "00000000-0000-4000-8000-000000000001",
+                          "favorite": false
                         }
                       ],
                       "has_more": false,
@@ -7658,7 +7670,8 @@
               ],
               "id": "00000000-0000-4000-8000-000000000001",
               "version": 1,
-              "owner_id": "00000000-0000-4000-8000-000000000001"
+              "owner_id": "00000000-0000-4000-8000-000000000001",
+              "favorite": false
             }
           },
           {
@@ -7850,6 +7863,9 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "favorite": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -7858,7 +7874,8 @@
                     "columns",
                     "id",
                     "version",
-                    "owner_id"
+                    "owner_id",
+                    "favorite"
                   ],
                   "additionalProperties": false
                 },
@@ -7875,7 +7892,8 @@
                       ],
                       "id": "00000000-0000-4000-8000-000000000001",
                       "version": 1,
-                      "owner_id": "00000000-0000-4000-8000-000000000001"
+                      "owner_id": "00000000-0000-4000-8000-000000000001",
+                      "favorite": false
                     }
                   }
                 }
@@ -8049,7 +8067,8 @@
               ],
               "id": "00000000-0000-4000-8000-000000000001",
               "version": 1,
-              "owner_id": "00000000-0000-4000-8000-000000000001"
+              "owner_id": "00000000-0000-4000-8000-000000000001",
+              "favorite": false
             }
           },
           {
@@ -8155,6 +8174,9 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "favorite": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -8163,7 +8185,8 @@
                     "columns",
                     "id",
                     "version",
-                    "owner_id"
+                    "owner_id",
+                    "favorite"
                   ],
                   "additionalProperties": false
                 },
@@ -8180,7 +8203,8 @@
                       ],
                       "id": "00000000-0000-4000-8000-000000000001",
                       "version": 1,
-                      "owner_id": "00000000-0000-4000-8000-000000000001"
+                      "owner_id": "00000000-0000-4000-8000-000000000001",
+                      "favorite": false
                     }
                   }
                 }
@@ -8311,7 +8335,8 @@
               ],
               "id": "00000000-0000-4000-8000-000000000001",
               "version": 2,
-              "owner_id": "00000000-0000-4000-8000-000000000001"
+              "owner_id": "00000000-0000-4000-8000-000000000001",
+              "favorite": false
             }
           },
           {
@@ -8503,6 +8528,9 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "favorite": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -8511,7 +8539,8 @@
                     "columns",
                     "id",
                     "version",
-                    "owner_id"
+                    "owner_id",
+                    "favorite"
                   ],
                   "additionalProperties": false
                 },
@@ -8528,7 +8557,8 @@
                       ],
                       "id": "00000000-0000-4000-8000-000000000001",
                       "version": 2,
-                      "owner_id": "00000000-0000-4000-8000-000000000001"
+                      "owner_id": "00000000-0000-4000-8000-000000000001",
+                      "favorite": false
                     }
                   }
                 }
@@ -19468,7 +19498,7 @@
     "/api/v1/tenants/{tenant_id}/favorites/{kind}/{id}": {
       "put": {
         "operationId": "favorites.add",
-        "summary": "Добавить проект или задачу в избранное",
+        "summary": "Добавить в избранное проект, задачу, доску или фильтр",
         "tags": [
           "favorites"
         ],
@@ -19700,7 +19730,7 @@
       },
       "delete": {
         "operationId": "favorites.remove",
-        "summary": "Убрать проект или задачу из избранного",
+        "summary": "Убрать из избранного проект, задачу, доску или фильтр",
         "tags": [
           "favorites"
         ],
@@ -20508,9 +20538,14 @@
             "result": {
               "issues": [],
               "recent_projects": [],
+              "recent_issues": [],
+              "recommendations": [],
+              "discussions": [],
               "favorites": {
                 "projects": [],
-                "issues": []
+                "issues": [],
+                "boards": [],
+                "filters": []
               }
             }
           },
@@ -20557,9 +20592,14 @@
                 }
               ],
               "recent_projects": [],
+              "recent_issues": [],
+              "recommendations": [],
+              "discussions": [],
               "favorites": {
                 "projects": [],
-                "issues": []
+                "issues": [],
+                "boards": [],
+                "filters": []
               }
             }
           }
@@ -20931,6 +20971,90 @@
                         "additionalProperties": false
                       }
                     },
+                    "recent_issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key",
+                          "summary"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "recommendations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key",
+                          "summary"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "discussions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "commented_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key",
+                          "summary",
+                          "commented_at"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "favorites": {
                       "type": "object",
                       "properties": {
@@ -21047,11 +21171,59 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "boards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "project_key": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "project_key"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "filters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
                         "projects",
-                        "issues"
+                        "issues",
+                        "boards",
+                        "filters"
                       ],
                       "additionalProperties": false
                     }
@@ -21059,6 +21231,9 @@
                   "required": [
                     "issues",
                     "recent_projects",
+                    "recent_issues",
+                    "recommendations",
+                    "discussions",
                     "favorites"
                   ],
                   "additionalProperties": false
@@ -21068,9 +21243,14 @@
                     "value": {
                       "issues": [],
                       "recent_projects": [],
+                      "recent_issues": [],
+                      "recommendations": [],
+                      "discussions": [],
                       "favorites": {
                         "projects": [],
-                        "issues": []
+                        "issues": [],
+                        "boards": [],
+                        "filters": []
                       }
                     }
                   },
@@ -21117,9 +21297,14 @@
                         }
                       ],
                       "recent_projects": [],
+                      "recent_issues": [],
+                      "recommendations": [],
+                      "discussions": [],
                       "favorites": {
                         "projects": [],
-                        "issues": []
+                        "issues": [],
+                        "boards": [],
+                        "filters": []
                       }
                     }
                   }

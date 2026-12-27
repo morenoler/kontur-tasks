@@ -15,6 +15,7 @@ export interface BoardColumn extends Page<Issue> {
 
 export interface Board {
   id: string
+  favorite: boolean
   name: string
   version: number
   columns: BoardColumn[]
@@ -22,6 +23,7 @@ export interface Board {
 
 export interface SavedFilter {
   id: string
+  favorite: boolean
   name: string
   jql: string
   columns: string[]

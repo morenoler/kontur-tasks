@@ -35,11 +35,12 @@ export interface Filter extends FilterInput {
   id: string
   owner_id: string
   version: number
+  favorite: boolean
 }
 
-function present(row: Selectable<FilterRecord>): Filter {
+function present(row: Selectable<FilterRecord> & { favorite?: boolean }): Filter {
   const { id, owner_id, name, jql, columns, version } = row
-  return { id, owner_id, name, jql, columns, version: Number(version) }
+  return { id, owner_id, name, jql, columns, version: Number(version), favorite: row.favorite ?? false }
 }
 
 async function validated(tx: Tx, ctx: Context, data: FilterInput): Promise<FilterInput> {
@@ -55,6 +56,10 @@ function owned(tx: Tx, ctx: Context) {
   return tx
     .selectFrom('filters')
     .selectAll()
+    .select(
+      sql<boolean>`exists(select 1 from public.favorites f where f.tenant_id=filters.tenant_id
+      and f.filter_id=filters.id and f.user_id=${ctx.user_id}::uuid)`.as('favorite'),
+    )
     .where('tenant_id', '=', ctx.tenant_id)
     .where('owner_id', '=', ctx.user_id)
 }
@@ -148,7 +153,7 @@ export async function updateFilter(
     .where('tenant_id', '=', ctx.tenant_id)
     .returningAll()
     .executeTakeFirstOrThrow()
-  const filter = present(row)
+  const filter = present({ ...row, favorite: current.favorite })
   await record(tx, ctx, 'updated', filter)
   return filter
 }
