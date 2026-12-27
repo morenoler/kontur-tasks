@@ -281,11 +281,28 @@
       "package": "T00"
     },
     {
-      "state": "review",
+      "state": "passed",
       "acceptance": [
         "AC-Q1-01"
       ],
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/integration/health.test.ts",
+          "name": "Q1-01 AC-Q1-01: an active query fails safely if PostgreSQL disconnects a leased client"
+        },
+        {
+          "file": "tests/integration/health.test.ts",
+          "name": "Q1-01 Q1-05 AC-Q1-01: clean boot, migration twice, live process during database outage and automatic recovery"
+        },
+        {
+          "file": "tests/unit/environment.test.ts",
+          "name": "A2-01 Q1-01: pinned local services and private reproducible environment, including copied example"
+        },
+        {
+          "file": "tests/unit/environment.test.ts",
+          "name": "Q1-01: initialization rejects an unsafe test database and incomplete mail credentials"
+        }
+      ],
       "implementation_files": [
         "apps/api/src/server.ts",
         "packages/adapters/src/config.ts",
@@ -294,8 +311,14 @@
         "compose.yaml",
         "packages/db/src/index.ts"
       ],
-      "revision": null,
-      "evidence": [],
+      "revision": "9b0c69ce28da9e0e69292b83fbbaae0e9e11da18",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00fix.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:40:33.425Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q1-01",
       "kind": "requirement",
@@ -563,9 +586,18 @@
       "package": "T00"
     },
     {
-      "state": "review",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
+      "tests": [
+        {
+          "file": "tests/integration/health.test.ts",
+          "name": "Q1-01 AC-Q1-01: an active query fails safely if PostgreSQL disconnects a leased client"
+        },
+        {
+          "file": "tests/integration/health.test.ts",
+          "name": "Q1-01 Q1-05 AC-Q1-01: clean boot, migration twice, live process during database outage and automatic recovery"
+        }
+      ],
       "implementation_files": [
         "apps/api/src/server.ts",
         "packages/adapters/src/config.ts",
@@ -574,8 +606,14 @@
         "compose.yaml",
         "packages/db/src/index.ts"
       ],
-      "revision": null,
-      "evidence": [],
+      "revision": "9b0c69ce28da9e0e69292b83fbbaae0e9e11da18",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00fix.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:40:33.425Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-Q1-01",
       "kind": "check",

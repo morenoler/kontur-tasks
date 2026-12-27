@@ -19,6 +19,7 @@ pnpm env:init --profile test
 ~~~sh
 docker compose up -d --wait
 pnpm db:migrate
+pnpm db:seed --fixture smoke
 pnpm dev
 ~~~
 
@@ -29,10 +30,15 @@ pnpm dev
 ~~~powershell
 pnpm db:local start
 pnpm db:migrate
+pnpm db:seed --fixture smoke
 pnpm dev
 ~~~
 
 `db:local` и Compose используют один порт, выберите один способ запуска. Локальный кластер PostgreSQL 17 хранит данные в `.local/pgdata` и слушает 127.0.0.1 на порту 55432. При первом запуске из каталога с кириллицей инициализатор временно назначает свободную букву папке проекта. В рабочем режиме эта привязка уже снята. Останавливайте кластер через `pnpm db:local stop`. Для разработки без SMTP задайте `MAIL_MODE=file`. На этом этапе локальный режим даёт доступ к веб-клиенту, API и БД. Внешние адаптеры требуют отдельно запущенных сервисов.
+
+## Учётные записи
+
+Локальный набор smoke создаёт две организации и сгенерированные профили. Данные для входа хранятся только в `.local/dev-accounts.json` на этой машине. В рабочей среде создайте первого владельца интерактивной командой `pnpm admin:create`. Подробнее в [инструкции администратора](docs/runbooks/accounts.md).
 
 ## Контроль
 
@@ -61,4 +67,3 @@ pnpm coverage:spec --check
 - [Логи и метрики](docs/runbooks/observability.md)
 - [Архитектурные решения](docs/decisions/0001-runtime.md)
 - [Пакеты работ и критерии приёмки](docs/runbooks/implementation.md)
-
