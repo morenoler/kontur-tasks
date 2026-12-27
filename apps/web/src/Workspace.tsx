@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import {ListChecks} from 'lucide-react'
 import {
   BookOpen, Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
 } from 'lucide-react'
@@ -31,6 +32,7 @@ import './styles/workspace.css'
 const SearchPage = lazy(() => import('./SearchPage'))
 const IssueCard = lazy(() => import('./IssueCard'))
 const Catalogs = lazy(() => import('./Catalogs'))
+const Jobs = lazy(() => import('./Jobs'))
 const Groups = lazy(() => import('./AccessSettings').then(({ Groups }) => ({ default: Groups })))
 const Audit = lazy(() => import('./Audit'))
 const Commands = lazy(() => import('./Commands'))
@@ -158,6 +160,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         {order.map(section => <Fragment key={section}>{navigation[section]}</Fragment>)}
       </div>
       <div className="nav-block nav-footer">
+        {canReadTeam(tenant.role) && <NavLink className="nav-link" title={t('jobs')}
+          to={path('/admin/jobs')} onClick={onNavigate}>
+          <ListChecks size={18} aria-hidden /><span>{t('jobs')}</span>
+        </NavLink>}
         {canReadTeam(tenant.role) && <NavLink className="nav-link" title={t('people')}
           to={path('/admin/members')} onClick={onNavigate}>
           <Users size={18} aria-hidden /><span>{t('people')}</span>
@@ -219,6 +225,7 @@ function Shell() {
           <Route path="p/:key/:view" element={<ProjectPage />} />
           <Route path="admin/groups" element={<Groups />} />
           <Route path="admin/catalogs" element={<Catalogs />} />
+          <Route path="admin/jobs" element={<Jobs />} />
           <Route path="admin/audit" element={<Audit />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="admin/members" element={<Members />} />

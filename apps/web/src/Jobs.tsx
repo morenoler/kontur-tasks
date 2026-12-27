@@ -1,0 +1,335 @@
+import { useState } from 'react'
+import {
+  CheckCircle2,
+  Clock3,
+  Download,
+  FileSpreadsheet,
+  GitBranch,
+  RefreshCw,
+  RotateCw,
+  StopCircle,
+} from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import type { Accepted, Job } from '../../../packages/contracts/src/jobs.js'
+import type { Project } from '../../../packages/contracts/src/types.js'
+import { Loading } from './frame'
+import { useLocale, useText, useTitle } from './locale'
+import { useSite, usePages, useInvalidate, useCommand } from './work-context'
+import { Blank, Cancel, Dialog, More, Problem, Submit } from './ui'
+import { formatDate } from './projects'
+import { teamText } from './team-text'
+import { searchText } from './search-text'
+import type { Column } from './search-model'
+import './styles/jobs.css'
+
+const labels = {
+  export: ['Экспорт CSV', 'Export CSV'],
+  prepare: ['Подготовить файл', 'Prepare file'],
+  delimiter: ['Разделитель', 'Delimiter'],
+  comma: ['Запятая', 'Comma'],
+  semicolon: ['Точка с запятой', 'Semicolon'],
+  tab: ['Табуляция', 'Tab'],
+  exportHint: [
+    'В файл попадут только доступные задачи из проектов с правом на экспорт. Ссылка действует 15 минут.',
+    'The file includes visible issues in projects you can export. The link lasts 15 minutes.',
+  ],
+  refresh: ['Обновить', 'Refresh'],
+  empty: ['Фоновых заданий пока нет', 'No background jobs yet'],
+  hint: [
+    'Здесь можно отследить публикацию процесса или подготовку файла из поиска.',
+    'Track a workflow publication or a search export here.',
+  ],
+  WORKFLOW: ['Публикация процесса', 'Workflow publication'],
+  EXPORT: ['Выгрузка CSV', 'CSV export'],
+  QUEUED: ['В очереди', 'Queued'],
+  RUNNING: ['Выполняется', 'In progress'],
+  FAILED: ['Ошибка', 'Failed'],
+  SUCCEEDED: ['Выполнено', 'Complete'],
+  CANCELLED: ['Отменено', 'Cancelled'],
+  PARTIAL: ['Выполнено частично', 'Partially complete'],
+  PREPARE: ['Подготовка данных', 'Preparing data'],
+  SWITCH: ['Переключение схемы', 'Switching workflow'],
+  FINISHED: ['Обработка завершена', 'Processing finished'],
+  errors: ['Ошибок', 'Errors'],
+  progress: ['Ход выполнения', 'Progress'],
+  download: ['Скачать CSV', 'Download CSV'],
+  expired: [
+    'Ссылка недоступна. Подготовьте новую выгрузку из поиска.',
+    'Link unavailable. Create a new export in search.',
+  ],
+  valid: ['Доступно до', 'Available until'],
+  cancel: ['Отменить задание', 'Cancel job'],
+  retry: ['Продолжить', 'Resume'],
+  cancelHint: [
+    'Задание остановится до следующей порции. Отменённая публикация сохранит исходную схему.',
+    'The job stops before the next batch. Cancelling publication keeps the original workflow.',
+  ],
+  forbidden: [
+    'Состав прав изменился. Проверьте доступ и запустите новое задание.',
+    'Permissions changed. Check access and create a new job.',
+  ],
+  stale: [
+    'Процесс изменился. Проверьте актуальную ревизию в настройках проекта.',
+    'The workflow changed. Review the current version in project settings.',
+  ],
+  failed: [
+    'Операция прервана. Можно продолжить с последней сохранённой позиции.',
+    'The job was interrupted. You can resume at the last checkpoint.',
+  ],
+} as const
+
+export function ExportControl({ jql, selected }: { jql: string; selected: Column[] }) {
+  const t = useText(labels)
+  const names = useText(searchText)
+  const [open, setOpen] = useState(false)
+  const [delimiter, setDelimiter] = useState(';')
+  const { path } = useSite()
+  const navigate = useNavigate()
+  const invalidate = useInvalidate()
+  const access = usePages<Project>('/projects?permission=data.export&limit=1')
+  const start = useCommand<Accepted>(async (job) => {
+    await invalidate('/jobs')
+    setOpen(false)
+    navigate(path('/admin/jobs?job=' + job.job_id))
+  })
+  if (!access.items.length) return null
+  return (
+    <>
+      <button
+        type="button"
+        className="button compact"
+        onClick={() => {
+          start.reset()
+          setOpen(true)
+        }}
+      >
+        <Download size={16} aria-hidden />
+        {t('export')}
+      </button>
+      {open && (
+        <Dialog title={t('export')} busy={start.isPending} onClose={() => setOpen(false)}>
+          <form
+            className="dialog-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!start.isPending)
+                start.mutate({
+                  path: '/exports',
+                  options: { method: 'POST', body: { format: 'CSV', jql, columns: selected, delimiter } },
+                })
+            }}
+          >
+            <code className="filter-query">{jql}</code>
+            <div className="export-columns">
+              {selected.map((key) => (
+                <span key={key} className="badge">
+                  {names(key)}
+                </span>
+              ))}
+            </div>
+            <label className="field">
+              {t('delimiter')}
+              <select
+                className="control"
+                data-focus
+                value={delimiter}
+                onChange={(e) => setDelimiter(e.target.value)}
+              >
+                <option value=";">{t('semicolon')}</option>
+                <option value=",">{t('comma')}</option>
+                <option value={'\t'}>{t('tab')}</option>
+              </select>
+            </label>
+            <p className="small muted">{t('exportHint')}</p>
+            {start.isError && <Problem reason={start.error} />}
+            <div className="dialog-actions">
+              <Cancel onClick={() => setOpen(false)} disabled={start.isPending} />
+              <Submit busy={start.isPending} icon={FileSpreadsheet}>
+                {t('prepare')}
+              </Submit>
+            </div>
+          </form>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+const pending = (job: Job) => job.state === 'QUEUED' || job.state === 'RUNNING'
+function JobRow({ item, current }: { item: Job; current: boolean }) {
+  const t = useText(labels)
+  const { session } = useSite()
+  const { locale } = useLocale()
+  const [confirm, setConfirm] = useState<Job>()
+  const invalidate = useInvalidate()
+  const change = useCommand<Job>(async () => {
+    setConfirm(undefined)
+    await invalidate('/jobs', '/projects', '/schemes/', '/drafts/')
+  })
+  const command = (row: Job, action: 'cancel' | 'retry') => {
+    if (!change.isPending)
+      change.mutate({
+        path: '/jobs/' + row.id + '/' + action,
+        options: { method: 'POST', body: {}, version: row.version },
+      })
+  }
+  const active = pending(item)
+  const Icon = item.kind === 'EXPORT' ? FileSpreadsheet : GitBranch
+  const failure =
+    item.error_code === 'FORBIDDEN'
+      ? 'forbidden'
+      : item.error_code === 'WORKFLOW_CHANGED'
+        ? 'stale'
+        : 'failed'
+  const title = t(item.kind) + ' · ' + item.id.slice(0, 8)
+  const date = (v: string) => formatDate(v, locale, session.user.timezone, true)
+  return (
+    <li className="job-row" aria-current={current ? 'true' : undefined}>
+      <span className="job-icon">
+        <Icon size={20} aria-hidden />
+      </span>
+      <div className="job-main">
+        <div className="job-detail">
+          <strong>{t(item.kind)}</strong>
+          <span className={'job-badge job-' + item.state} role="status">
+            {item.state === 'SUCCEEDED' && <CheckCircle2 size={13} aria-hidden />}
+            {t(item.state)}
+          </span>
+        </div>
+        <div className="small muted">
+          <time dateTime={item.created_at}>{date(item.created_at)}</time> · {item.id.slice(0, 8)}
+        </div>
+        {active && (
+          <div className="job-progress">
+            <progress value={item.progress} max={100} aria-label={t('progress')} />
+            <span>
+              {item.progress}% · {t(item.phase)}
+            </span>
+          </div>
+        )}
+        {item.error_count > 0 && (
+          <p className="small">
+            {t('errors')} · {item.error_count}. {t(failure)}
+          </p>
+        )}
+        {item.kind === 'EXPORT' && item.state === 'SUCCEEDED' && (
+          <p className="small muted">
+            {item.result_expires_at ? t('valid') + ' ' + date(item.result_expires_at) : t('expired')}
+          </p>
+        )}
+      </div>
+      <div className="job-actions">
+        {active && (
+          <button
+            type="button"
+            className="button compact"
+            onClick={() => {
+              change.reset()
+              setConfirm(item)
+            }}
+          >
+            <StopCircle size={16} aria-hidden />
+            {t('cancel')}
+          </button>
+        )}
+        {item.state === 'FAILED' && failure === 'failed' && (
+          <button
+            className="button compact"
+            type="button"
+            disabled={change.isPending}
+            onClick={() => command(item, 'retry')}
+          >
+            <RotateCw size={16} aria-hidden />
+            {t('retry')}
+          </button>
+        )}
+        {item.result_url && (
+          <a className="button compact" href={item.result_url} download>
+            <Download size={16} aria-hidden />
+            {t('download')}
+          </a>
+        )}
+      </div>
+      {change.isError && !confirm && <Problem reason={change.error} />}
+      {confirm && (
+        <Dialog
+          title={t('cancel')}
+          size="small"
+          busy={change.isPending}
+          onClose={() => setConfirm(undefined)}
+        >
+          <form
+            className="dialog-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              command(confirm, 'cancel')
+            }}
+          >
+            <strong>{title}</strong>
+            <p>{t('cancelHint')}</p>
+            {change.isError && <Problem reason={change.error} />}
+            <div className="dialog-actions">
+              <Cancel onClick={() => setConfirm(undefined)} disabled={change.isPending} />
+              <Submit busy={change.isPending} danger>
+                {t('cancel')}
+              </Submit>
+            </div>
+          </form>
+        </Dialog>
+      )}
+    </li>
+  )
+}
+
+export default function Jobs() {
+  const t = useText(labels)
+  const team = useText(teamText)
+  const search = useText(searchText)
+  const { path } = useSite()
+  const [params] = useSearchParams()
+  const selected = params.get('job')
+  const rows = usePages<Job>('/jobs?limit=30', true, (items) => {
+    if (items.some(pending)) return 1300
+    const next = Math.min(
+      ...items.map((j) => (j.result_expires_at ? Date.parse(j.result_expires_at) : Infinity)),
+    )
+    return Number.isFinite(next) ? Math.max(1000, next - Date.now() + 100) : false
+  })
+  useTitle(team('jobs'))
+  return (
+    <section className="page jobs-page">
+      <header className="page-head">
+        <h1>{team('jobs')}</h1>
+        <button
+          type="button"
+          className="button compact"
+          onClick={() => void rows.refetch()}
+          disabled={rows.isFetching}
+        >
+          <RefreshCw size={16} aria-hidden className={rows.isFetching ? 'spin' : ''} />
+          {t('refresh')}
+        </button>
+      </header>
+      {rows.isPending ? (
+        <Loading />
+      ) : rows.isError ? (
+        <Problem reason={rows.error} retry={() => void rows.refetch()} />
+      ) : !rows.items.length ? (
+        <Blank title={t('empty')} icon={Clock3} hint={t('hint')}>
+          <Link className="button compact" to={path('/search')}>
+            {search('search')}
+          </Link>
+        </Blank>
+      ) : (
+        <>
+          <ul className="job-list">
+            {rows.items.map((item) => (
+              <JobRow key={item.id} item={item} current={item.id === selected} />
+            ))}
+          </ul>
+          <More list={rows} />
+        </>
+      )}
+    </section>
+  )
+}

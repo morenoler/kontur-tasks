@@ -12,6 +12,7 @@ export const teamText = {
   people: ['Участники', 'Members'],
   groups: ['Группы', 'Groups'],
   catalogs: ['Справочники', 'Catalogs'],
+  jobs: ['Фоновые задания', 'Background jobs'],
   audit: ['Журнал аудита', 'Audit log'],
   leave: ['Покинуть организацию', 'Leave organization'],
   leaveHint: ['Вы потеряете доступ ко всем проектам этой организации. Изменится одно членство. Ваша учётная запись, авторство задач и история действий сохранятся.', 'You will lose access to every project in this organization. This affects one membership. Your account, authorship, and activity history will be kept.'],

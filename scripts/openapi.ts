@@ -187,7 +187,7 @@ export async function publish(check = false) {
     JSON.stringify(
       Object.fromEntries(
         operations
-          .filter((o) => o.path.startsWith('/api/v1/') && !o.format)
+          .filter((o) => o.path.startsWith('/api/v1/') && (!o.format || o.format === 'text/csv'))
           .map((o) => [o.id, [o.method, o.path]]),
       ),
       null,

@@ -13,9 +13,9 @@ export const commandsText = {
   use: ['Сочетания клавиш не действуют во время ввода текста.', 'Shortcuts are inactive while typing.'],
 } as const
 
-export type Section = 'members' | 'groups' | 'catalogs' | 'audit'
+export type Section = 'members' | 'groups' | 'catalogs' | 'audit' | 'jobs'
 export function sectionAllowed(section: Section, role: TenantRole) {
-  return section === 'members' ? canReadTeam(role) : canManageTeam(role)
+  return section === 'members' || section === 'jobs' ? canReadTeam(role) : canManageTeam(role)
 }
 
 export function commandMatch(value: string, query: string) {

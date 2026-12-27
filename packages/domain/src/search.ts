@@ -269,6 +269,36 @@ type Result = {
   keys: (string | null)[]
 }
 
+export async function searchPlan(tx: Tx, ctx: Context, jql: string, fields: SearchField[], instant: string) {
+  const query = await prepareSearch(tx, ctx, jql)
+  const today = dateAt(instant, ctx.timezone)
+  const predicate = compile(query.where, {
+    resolved: query.resolved,
+    user: ctx.user_id,
+    today,
+    midnight: dateRange(today, today, ctx.timezone).start,
+  })
+  const needed = new Set<SearchField>([
+    ...fields,
+    ...query.order.map((item) => item.field),
+    ...query.clauses.map((item) => item.field),
+  ])
+  const terms = query.order.map(
+    ({ field, direction }) =>
+      sql`${sortColumns[field]} ${direction === 'ASC' ? sql`ASC` : sql`DESC`} NULLS LAST`,
+  )
+  return { query, predicate, terms, needed }
+}
+export function projectedFields(ctx: Context, fields: SearchField[]) {
+  return { projection: project(fields), sources: joins(ctx, new Set(fields)) }
+}
+export async function selectedIssues(tx: Tx, ctx: Context, jql: string, instant: string) {
+  const { predicate, terms, needed } = await searchPlan(tx, ctx, jql, [], instant)
+  return sql`SELECT i.id,i.tenant_id,i.project_id,i.version,row_number() over(order by ${sql.join(terms)},i.id) as position
+    FROM public.issues i ${joins(ctx, needed)}
+    WHERE ${issueVisible(ctx)} AND (${predicate})`
+}
+
 export async function searchIssues(
   tx: Tx,
   ctx: Context,
@@ -290,26 +320,9 @@ export async function searchIssues(
     if (!parsed.success) throw new Problem('CURSOR_INVALID')
     position = parsed.data
   }
-  const query = await prepareSearch(tx, ctx, input.jql)
-  if (position && position.keys.length !== query.order.length) throw new Problem('CURSOR_INVALID')
   const instant = position?.instant ?? now.toISOString()
-  const today = dateAt(instant, ctx.timezone)
-  const predicate = compile(query.where, {
-    resolved: query.resolved,
-    user: ctx.user_id,
-    today,
-    midnight: dateRange(today, today, ctx.timezone).start,
-  })
-
-  const needed = new Set<SearchField>([
-    ...fields,
-    ...query.order.map((item) => item.field),
-    ...query.clauses.map((item) => item.field),
-  ])
-  const terms = query.order.map(
-    ({ field, direction }) =>
-      sql`${sortColumns[field]} ${direction === 'ASC' ? sql`ASC` : sql`DESC`} NULLS LAST`,
-  )
+  const { query, predicate, terms, needed } = await searchPlan(tx, ctx, input.jql, fields, instant)
+  if (position && position.keys.length !== query.order.length) throw new Problem('CURSOR_INVALID')
   // Use database text for opaque sort positions to preserve all PostgreSQL timestamp microseconds.
   const keyParts = query.order.map(({ field }) => sql`(${sortColumns[field]})::text`)
   const { rows } = await sql<Result>`

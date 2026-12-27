@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { search } from './search.js'
 import {
   id,
   tenant,
@@ -12,6 +13,13 @@ import {
 } from './base.js'
 export const accepted = z.strictObject({ job_id: id, status_url: z.string() })
 export type Accepted = z.infer<typeof accepted>
+export const csvExport = z.strictObject({
+  format: z.literal('CSV'),
+  jql: search.shape.jql,
+  columns: search.shape.fields.min(1).refine((fields) => new Set(fields).size === fields.length),
+  delimiter: z.enum([',', ';', '\t']).optional(),
+})
+export type CsvExport = z.infer<typeof csvExport>
 const job = z.strictObject({
   id,
   version,
@@ -45,6 +53,34 @@ const base = tenant + '/jobs',
   path = base + '/{id}',
   empty = z.strictObject({})
 export const jobOperations: Operation[] = [
+  {
+    id: 'export.create',
+    method: 'POST',
+    path: tenant + '/exports',
+    scope: 'organization',
+    summary: 'Подготовить выбранные столбцы результатов поиска в CSV',
+    request: csvExport,
+    status: 202,
+    response: accepted,
+    examples: [
+      {
+        body: { format: 'CSV', jql: 'project = SHOP', columns: ['key', 'summary'] },
+        result: { job_id: uid, status_url: '/api/v1/tenants/' + uid + '/jobs/' + uid },
+      },
+      errorCase(403, 'FORBIDDEN'),
+    ],
+  },
+  {
+    id: 'job.result',
+    method: 'GET',
+    path: path + '/result',
+    scope: 'organization',
+    summary: 'Скачать результат в течение пятнадцати минут',
+    format: 'text/csv',
+    response: z.string(),
+    errors: [409, 410],
+    examples: [{ result: '"key","summary"\r\n"SHOP-1","Корзина"\r\n' }, errorCase(410, 'LINK_EXPIRED')],
+  },
   {
     id: 'job.list',
     method: 'GET',

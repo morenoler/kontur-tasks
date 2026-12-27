@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Member } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
+import {ExportControl} from './Jobs'
 import { ColumnChooser, IssueTable } from './IssueTable'
 import { common, useText, useTitle } from './locale'
 import { canReadTeam, errorKey } from './organization'
@@ -281,6 +282,7 @@ export default function SearchPage() {
         {saved && <button type="button" className="icon-button" onClick={() => setDialog('delete')}
           aria-label={t('filterDelete')} title={t('filterDelete')}><Trash2 size={16} aria-hidden /></button>}
         {saved && <Favorite kind="filter" item={saved} />}
+        <ExportControl jql={jql} selected={selected}/>
         <ColumnChooser selected={selected} onChange={(items) => {
           const next = new URLSearchParams(params)
           next.set('columns', items.join(','))

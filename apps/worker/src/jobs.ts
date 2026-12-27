@@ -7,6 +7,7 @@ import { clearStaging, jobEvent, jobChange, pending } from '../../../packages/do
 import { readDraft, schemeScope } from '../../../packages/domain/src/workflow-model.js'
 import { checkDraft } from '../../../packages/domain/src/workflow-drafts.js'
 import { publish } from '../../../packages/domain/src/workflow-publish.js'
+import { prepareExport, expireExports } from '../../../packages/domain/src/exports.js'
 
 type Checkpoint = Updateable<DB['jobs']>
 async function advanceWorkflow(tx: Tx, ctx: Context, job: StoredJob, limit: number): Promise<Checkpoint> {
@@ -61,6 +62,7 @@ async function advanceWorkflow(tx: Tx, ctx: Context, job: StoredJob, limit: numb
 }
 
 async function processOne(tx: Tx, tenant_id: string, limit: number) {
+  await expireExports(tx)
   const candidate = await tx
     .selectFrom('jobs')
     .select(['id', 'phase', 'version'])
@@ -97,8 +99,8 @@ async function processOne(tx: Tx, tenant_id: string, limit: number) {
   try {
     const ctx = await activeContext(tx, subject)
     if (ctx.access_revision !== job.access_revision) throw new Problem('FORBIDDEN')
-    if (job.kind !== 'WORKFLOW') throw new Problem('VALIDATION_ERROR')
-    change = await advanceWorkflow(tx, ctx, job, limit)
+    change =
+      job.kind === 'EXPORT' ? await prepareExport(tx, ctx, job) : await advanceWorkflow(tx, ctx, job, limit)
   } catch (error) {
     // Never commit a partial atomic migration. Report only a stable error code,
     // not SQL, issue data or the contents of the draft.

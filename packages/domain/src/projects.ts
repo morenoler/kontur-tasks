@@ -416,12 +416,16 @@ export async function listProjects(
   tx: Tx,
   ctx: Context,
   secret: string,
-  params: { limit?: number; cursor?: string; archived?: 'true' | 'false' } = {},
+  params: { limit?: number; cursor?: string; archived?: 'true' | 'false'; permission?: 'data.export' } = {},
 ) {
   const page = paging(ctx, secret, 'projects', params)
   const last = page.position<{ name: string; id: string }>()
   const archive = params.archived === 'true'
   let rows = projectRows(tx, ctx, !archive)
+  if (params.permission)
+    rows = rows.where(
+      sql<boolean>`pm.role<>'guest' and 'data.export'=any(pm.allows) and not ('data.export'=any(pm.denies)) and p.archived_at is null`,
+    )
   if (archive) rows = rows.where('p.archived_at', 'is not', null)
   if (last) rows = rows.where(sql<boolean>`(p.name,p.id)>(${last.name},${last.id}::uuid)`)
   const data = await rows

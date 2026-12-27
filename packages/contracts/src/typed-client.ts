@@ -4,7 +4,9 @@ import { request, type RequestOptions } from './client.js'
 type JsonContent<T> = T extends { content: { 'application/json': infer D } } ? D : void
 type Input<Op> = Op extends { requestBody: infer Body } ? JsonContent<Body> : undefined
 type ResponseAt<Op, Status extends number> = Op extends { responses: Record<Status, infer Response> }
-  ? JsonContent<Response>
+  ? Response extends { content: { 'text/csv': infer Csv } }
+    ? Csv
+    : JsonContent<Response>
   : never
 type Output<Op> = ResponseAt<Op, 200> | ResponseAt<Op, 201> | ResponseAt<Op, 202> | ResponseAt<Op, 204>
 export type RequestBody<Name extends keyof operations> = Input<operations[Name]>
@@ -39,5 +41,9 @@ export function invoke<N extends Name>(name: N, opts: Options<N>): Promise<Respo
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined) search.set(key, String(value))
   }
-  return request<ResponseBody<N>>(path + (search.size ? '?' + search.toString() : ''), { ...options, method })
+  return request<ResponseBody<N>>(path + (search.size ? '?' + search.toString() : ''), {
+    ...options,
+    method,
+    ...(name === 'job.result' && { headers: { Accept: 'text/csv, application/json', ...options.headers } }),
+  })
 }

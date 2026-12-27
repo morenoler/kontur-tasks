@@ -1,0 +1,97 @@
+.jobs-page {
+  max-width: 1040px;
+}
+.jobs-page .page-head,
+.export-columns,
+.job-detail,
+.job-actions,
+.job-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.job-list {
+  list-style: none;
+  margin: 20px 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.job-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  padding: 18px 10px;
+}
+.job-row[aria-current] {
+  background: var(--aside);
+  box-shadow: inset 3px 0 var(--blue);
+}
+.job-icon {
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+  background: var(--blue-subtle);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius);
+}
+.job-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.job-main p {
+  margin: 0;
+}
+.job-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  background: var(--subtle);
+}
+.job-RUNNING {
+  color: var(--blue-strong);
+  background: var(--blue-subtle);
+}
+.job-SUCCEEDED {
+  color: var(--green);
+  background: var(--green-bg);
+}
+.job-FAILED {
+  color: var(--red);
+  background: var(--red-bg);
+}
+.job-progress {
+  font-size: 0.85rem;
+}
+.job-progress progress {
+  width: 150px;
+  max-width: 100%;
+  accent-color: var(--blue);
+}
+.job-actions {
+  align-self: center;
+}
+.job-row > .problem {
+  grid-column: 2/-1;
+}
+@media (max-width: 720px) {
+  .job-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .job-actions {
+    grid-column: 2;
+  }
+  .job-actions:empty {
+    display: none;
+  }
+}

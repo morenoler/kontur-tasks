@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { asMember } from '../../packages/domain/src/context.js'
 import { setLimits } from '../../packages/domain/src/rate-limits.js'
 import { drainOnce } from '../../apps/worker/src/delivery.js'
+import { runJobBatch } from '../../apps/worker/src/jobs.js'
 import { randomBytes } from 'node:crypto'
 import { mkdtemp, readdir, rename, rmdir, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -55,6 +56,7 @@ export async function startM0(staticRoot?: string) {
         await rename(staging, join(directory, id + '.json'))
       })
       if (!stopping) await drainOnce(cluster.db)
+      if (!stopping) await runJobBatch(cluster.db)
       if (!stopping) await delay(150)
     }
   }

@@ -5,6 +5,7 @@ import type { DB } from './index.js'
 type Row = { id: Generated<string>; tenant_id: string }
 declare module './index.js' {
   interface DB {
+    export_items: Row & { job_id: string; issue_id: string; expected_version: string; position: string }
     jobs: Row & {
       version: ColumnType<string, string | undefined, string>
       created_at: Generated<Date>

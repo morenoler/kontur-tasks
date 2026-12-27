@@ -135,7 +135,10 @@ const archived = {
   can_restore: true,
   permissions: ['project.view'],
 }
-export const projectQuery = pageQuery.extend({ archived: z.enum(['true', 'false']).optional() })
+export const projectQuery = pageQuery.extend({
+  archived: z.enum(['true', 'false']).optional(),
+  permission: z.literal('data.export').optional(),
+})
 const impact = z.strictObject({ id, version, visible_issues: z.int().nonnegative(), archived: z.boolean() })
 export type ArchiveImpact = z.infer<typeof impact>
 export const projectOperations: Operation[] = [

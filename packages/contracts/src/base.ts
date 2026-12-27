@@ -29,7 +29,7 @@ export interface Operation {
   status?: number
   match?: boolean
   read?: boolean
-  format?: 'text/plain' | 'text/event-stream' | 'application/octet-stream'
+  format?: 'text/plain' | 'text/event-stream' | 'application/octet-stream' | 'text/csv'
   examples: [Example, Example]
   errors?: number[]
 }

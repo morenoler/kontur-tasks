@@ -65,6 +65,7 @@ export default function Commands({ panel, setPanel, close }: Props) {
     { label: team('profile'), icon: UserRound, action: go('/profile') },
   )
   const sections = [
+    ['jobs',team('jobs'),List],
     ['members', team('people'), Users], ['groups', team('groups'), UsersRound], ['catalogs', team('catalogs'), BookOpen], ['audit', team('audit'), History],
   ] as const
   for (const [section, label, icon] of sections) {

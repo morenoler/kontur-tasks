@@ -66,6 +66,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     redirect: 'error',
   })
   const raw = await response.text()
+  if (response.ok && /^text\/csv(?:\s*;|$)/i.test(response.headers.get('content-type') ?? '')) return raw as T
   let data: unknown
   if (raw) {
     try {
