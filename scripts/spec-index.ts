@@ -31,7 +31,10 @@ export const progress = z.strictObject({
   acceptance: list,
   tests: z.array(linkedTest),
   implementation_files: list,
-  revision: z.string().regex(/^[0-9a-f]{7,64}$/i).nullable(),
+  revision: z
+    .string()
+    .regex(/^[0-9a-f]{7,64}$/i)
+    .nullable(),
   evidence: z.array(evidence),
   open_questions: list,
 })
@@ -72,8 +75,10 @@ export function loadSpec(source: string): Spec {
       invariant(/^M\d$/.test(milestone), `Неизвестный этап ${milestone}`)
       for (const code of codes) {
         invariant(!indexed.has(code), `R2: повторный код ${code}`)
-        invariant(ids.get(code) === milestone && code.startsWith('AC-') === (kind === 'checks'),
-          `R2: неверный этап или тип ${code}`)
+        invariant(
+          ids.get(code) === milestone && code.startsWith('AC-') === (kind === 'checks'),
+          `R2: неверный этап или тип ${code}`,
+        )
         indexed.add(code)
       }
     }
@@ -88,8 +93,10 @@ export function loadSpec(source: string): Spec {
   }
   for (const [pkg, plan] of Object.entries(spec.packages)) {
     const row = table.get(pkg)
-    invariant(row && row.stage === plan.stage && row.needs.join() === plan.needs.join(),
-      `R2: граф пакета ${pkg} расходится с Q3`)
+    invariant(
+      row && row.stage === plan.stage && row.needs.join() === plan.needs.join(),
+      `R2: граф пакета ${pkg} расходится с Q3`,
+    )
     for (const dep of plan.needs) {
       // Packages are numbered in topological order, starting at T00.
       const parent = spec.packages[dep]
@@ -97,8 +104,10 @@ export function loadSpec(source: string): Spec {
     }
     for (const kind of ['requirements', 'checks'] as const) {
       for (const id of plan[kind]) {
-        invariant(spec[kind][plan.stage]?.includes(id) && !assigned.has(id),
-          `${pkg}: некорректное назначение ${id}`)
+        invariant(
+          spec[kind][plan.stage]?.includes(id) && !assigned.has(id),
+          `${pkg}: некорректное назначение ${id}`,
+        )
         assigned.add(id)
       }
     }
@@ -136,13 +145,23 @@ export function testIds(name: string): string[] {
 
 function assertFile(root: string, file: string) {
   const parts = file.split('/')
-  invariant(!file.includes('\\') && !file.includes(':') && !isAbsolute(file)
-    && !parts.some((part) => ['', '.', '..', '.local', '.git', 'node_modules', 'dist'].includes(part)
-      || (part !== '.env.example' && /^\.env(?:\.|$)/.test(part))), `Недопустимый путь ${file}`)
+  invariant(
+    !file.includes('\\') &&
+      !file.includes(':') &&
+      !isAbsolute(file) &&
+      !parts.some(
+        (part) =>
+          ['', '.', '..', '.local', '.git', 'node_modules', 'dist'].includes(part) ||
+          (part !== '.env.example' && /^\.env(?:\.|$)/.test(part)),
+      ),
+    `Недопустимый путь ${file}`,
+  )
   const absolute = realpathSync(resolve(root, file))
   const local = relative(root, absolute)
-  invariant(!isAbsolute(local) && !local.startsWith('..' + sep) && statSync(absolute).isFile(),
-    `Файл недоступен в проекте: ${file}`)
+  invariant(
+    !isAbsolute(local) && !local.startsWith('..' + sep) && statSync(absolute).isFile(),
+    `Файл недоступен в проекте: ${file}`,
+  )
 }
 
 export function validateCoverage(spec: Spec, input: unknown, cwd = process.cwd()): Coverage {
@@ -156,24 +175,39 @@ export function validateCoverage(spec: Spec, input: unknown, cwd = process.cwd()
   for (const item of coverage.entries) {
     const id = item.requirement
     const base = expected.get(id)
-    invariant(!seen.has(id) && base?.package === item.package && base.kind === item.kind
-      && base.milestone === item.milestone, `${id}: код, тип, пакет или этап расходятся с R2`)
+    invariant(
+      !seen.has(id) &&
+        base?.package === item.package &&
+        base.kind === item.kind &&
+        base.milestone === item.milestone,
+      `${id}: код, тип, пакет или этап расходятся с R2`,
+    )
     seen.add(id)
     for (const ref of item.acceptance) {
-      invariant(base.kind === 'requirement' && expected.get(ref)?.kind === 'check',
-        `${id}: несуществующий сценарий ${ref}`)
+      invariant(
+        base.kind === 'requirement' && expected.get(ref)?.kind === 'check',
+        `${id}: несуществующий сценарий ${ref}`,
+      )
     }
-    if (item.state === 'blocked') invariant(item.open_questions.length >= 2,
-      `${id}: для blocked укажите причину и следующее действие`)
+    if (item.state === 'blocked')
+      invariant(item.open_questions.length >= 2, `${id}: для blocked укажите причину и следующее действие`)
     if (item.state === 'passed') {
-      invariant(item.tests.length && item.implementation_files.length && item.revision &&
-        item.evidence.length && item.evidence.every((e) => e.exit_code === 0) && !item.open_questions.length,
-      `${id}: для passed нужны тест, файлы, ревизия, успешный протокол и отсутствие блокеров`)
+      invariant(
+        item.tests.length &&
+          item.implementation_files.length &&
+          item.revision &&
+          item.evidence.length &&
+          item.evidence.every((e) => e.exit_code === 0) &&
+          !item.open_questions.length,
+        `${id}: для passed нужны тест, файлы, ревизия, успешный протокол и отсутствие блокеров`,
+      )
     }
     for (const test of item.tests) {
       const codes = testIds(test.name)
-      invariant(/^tests\/.+\.(?:test|spec)\.[cm]?[jt]sx?$/.test(test.file) && codes.includes(id),
-        `${id}: нет кода в имени теста или неверный путь ${test.file}`)
+      invariant(
+        /^tests\/.+\.(?:test|spec)\.[cm]?[jt]sx?$/.test(test.file) && codes.includes(id),
+        `${id}: нет кода в имени теста или неверный путь ${test.file}`,
+      )
       for (const code of codes) invariant(expected.has(code), `${id}: неизвестный код теста ${code}`)
       files.add(test.file)
     }

@@ -1,0 +1,166 @@
+export type TenantRole = 'owner' | 'admin' | 'member' | 'guest' | 'customer'
+export type ProjectRole = 'project_admin' | 'member' | 'viewer' | 'guest' | 'agent'
+export type Category = 'TODO' | 'IN_PROGRESS' | 'DONE'
+export interface Person {
+  id: string
+  name: string
+}
+export interface Profile extends Person {
+  email: string
+  locale: 'ru' | 'en'
+  timezone: string
+  preferences: Record<string, unknown>
+  version: number
+}
+export interface Tenant {
+  id: string
+  slug: string
+  name: string
+  role: TenantRole
+  timezone: string
+  access_revision: number
+}
+export interface Me {
+  user: Profile
+  tenants: Tenant[]
+  csrf_token: string
+}
+export interface Member {
+  id: string
+  user_id: string
+  name: string
+  email: string
+  role: TenantRole
+  state: 'ACTIVE' | 'DISABLED'
+  version: number
+}
+export interface Invitation {
+  id: string
+  email: string
+  roles: string[]
+  project_id: string | null
+  expires_at: string
+  version: number
+}
+export interface DictionaryEntry {
+  id: string
+  name: string
+  code: string
+  name_en: string
+}
+export interface Status extends DictionaryEntry {
+  category: Category
+}
+export interface IssueType extends DictionaryEntry {
+  level: number
+}
+export interface ProjectUser extends Person {
+  role: ProjectRole
+  assignable: boolean
+}
+export interface Project {
+  id: string
+  key: string
+  name: string
+  kind: 'SOFTWARE' | 'BUSINESS'
+  management_mode: 'TEAM' | 'COMPANY'
+  board_id: string
+  version: number
+  permissions: string[]
+  favorite: boolean
+  archived_at: string | null
+}
+export interface ProjectDetail extends Project {
+  types: IssueType[]
+  priorities: DictionaryEntry[]
+  statuses: Status[]
+  resolutions: DictionaryEntry[]
+  members: ProjectUser[]
+  settings: Record<string, unknown>
+}
+export interface IssueRef {
+  id: string
+  key: string
+  summary: string
+}
+export interface Issue extends IssueRef {
+  version: number
+  project_id: string
+  type_id: string
+  type: IssueType
+  status_id: string
+  status: Status
+  priority_id: string
+  priority: DictionaryEntry
+  assignee_id: string | null
+  assignee: Person | null
+  due_date: string | null
+  flagged: boolean
+  parent_id: string | null
+  labels: string[]
+  points: number | null
+  updated_at: string
+}
+export interface IssueDetail extends Issue {
+  description: string
+  creator: Person
+  reporter: Person
+  reporter_id: string
+  resolution_id: string | null
+  resolution: DictionaryEntry | null
+  resolved_at: string | null
+  parent: IssueRef | null
+  children: IssueRef[]
+  permissions: string[]
+  start_date: string | null
+  created_at: string
+  favorite: boolean
+  original_seconds: number | null
+  remaining_seconds: number | null
+}
+export interface Transition {
+  id: string
+  code: string
+  name: string
+  name_en: string
+  to_status: Status
+  fields: { resolution_id?: { required: boolean; options: DictionaryEntry[] } }
+  workflow_version_id: string
+}
+export interface Home {
+  issues: Issue[]
+  recent_projects: Project[]
+  favorites: { projects: Project[]; issues: IssueRef[] }
+}
+export interface AuditEntry {
+  id: string
+  actor_id: string | null
+  action: string
+  target_id: string | null
+  target_type: string
+  outcome: 'SUCCESS' | 'DENIED' | 'ERROR'
+  trace_id: string
+  occurred_at: string
+  changes: Record<string, unknown>
+}
+export interface IssueComment {
+  id: string
+  issue_id: string
+  parent_id: string | null
+  version: number
+  author: Person
+  body: string
+  visibility: 'SHARED' | 'INTERNAL'
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+}
+export interface HistoryEntry {
+  id: string
+  issue_id: string
+  actor: Person
+  version: number
+  action: string
+  occurred_at: string
+  changes: Record<string, { from: unknown; to: unknown }>
+}

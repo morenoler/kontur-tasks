@@ -46,11 +46,13 @@ test('Q3-02: the node:test reporter exports successful cases with project-relati
     file,
   )
   assert.equal(result.status, 0, result.stderr)
-  const run = z.strictObject({
-    success: z.literal(true),
-    finished_at: z.iso.datetime(),
-    tests: z.array(linkedTest).length(1),
-  }).parse(JSON.parse(result.stdout))
+  const run = z
+    .strictObject({
+      success: z.literal(true),
+      finished_at: z.iso.datetime(),
+      tests: z.array(linkedTest).length(1),
+    })
+    .parse(JSON.parse(result.stdout))
   assert.equal(run.tests[0]?.file, file)
   assert.match(run.tests[0]!.name, /^Q3-02 AC-Q3-01/)
 })
@@ -59,8 +61,13 @@ test('Q3-01 Q3-04 Q3-05 AC-Q3-01: handover includes ownership, workflow and mand
   const guide = readFileSync('docs/runbooks/implementation.md', 'utf8')
   const history = readFileSync('docs/progress.md', 'utf8')
   for (const reference of [
-    'packages/contracts', 'docs/coverage.json', 'docs/progress.md', 'docs/spec.md',
-    'pnpm coverage:spec --summary', 'pnpm coverage:spec --package T00', 'pnpm coverage:spec --through M1',
+    'packages/contracts',
+    'docs/coverage.json',
+    'docs/progress.md',
+    'docs/spec.md',
+    'pnpm coverage:spec --summary',
+    'pnpm coverage:spec --package T00',
+    'pnpm coverage:spec --through M1',
   ]) {
     assert.ok(guide.includes(reference), reference)
   }
@@ -70,8 +77,15 @@ test('Q3-01 Q3-04 Q3-05 AC-Q3-01: handover includes ownership, workflow and mand
   const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
   let previous = -1
   for (const command of [
-    'env:init --profile test', 'db:migrate', 'lint', 'typecheck',
-    'test:unit', 'test:integration', 'test:contract', 'build', 'coverage:spec --check',
+    'env:init --profile test',
+    'db:migrate',
+    'lint',
+    'typecheck',
+    'test:unit',
+    'test:integration',
+    'test:contract',
+    'build',
+    'coverage:spec --check',
   ]) {
     const index = commands.findIndex((step) => step.run === 'pnpm ' + command)
     assert.ok(index > previous, command)

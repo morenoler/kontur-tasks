@@ -1,6 +1,13 @@
 import { z } from 'zod'
 import {
-  type Coverage, type Entry, type Spec, linkedTest, progress, states, testIds, validateCoverage,
+  type Coverage,
+  type Entry,
+  type Spec,
+  linkedTest,
+  progress,
+  states,
+  testIds,
+  validateCoverage,
 } from './spec-index.js'
 
 type Scope = { through?: string; package?: string }
@@ -38,9 +45,12 @@ export function summarize(spec: Spec, rows: Entry[]) {
     requirements: counts(rows.filter((row) => row.kind === 'requirement')),
     checks: counts(rows.filter((row) => row.kind === 'check')),
     packages: {
-      passed: available.size - pending.size, total: available.size,
+      passed: available.size - pending.size,
+      total: available.size,
     },
-    states: Object.fromEntries(states.map((state) => [state, rows.filter((row) => row.state === state).length])),
+    states: Object.fromEntries(
+      states.map((state) => [state, rows.filter((row) => row.state === state).length]),
+    ),
     next: [...pending].filter((pkg) => spec.packages[pkg]!.needs.every((dep) => !pending.has(dep))),
   }
 }
@@ -58,7 +68,10 @@ const patchSchema = progress.partial().extend({
 const updateSchema = z.array(patchSchema).min(1)
 
 export function applyUpdates(
-  spec: Spec, input: Coverage, edits: unknown, readReport: (file: string) => unknown,
+  spec: Spec,
+  input: Coverage,
+  edits: unknown,
+  readReport: (file: string) => unknown,
 ): Coverage {
   const patchList = updateSchema.parse(edits)
   const result = structuredClone(input)
@@ -67,7 +80,8 @@ export function applyUpdates(
   const reports = new Map<string, z.infer<typeof nodeReport>>()
   for (const { ids, report, command, ...fields } of patchList) {
     if (Boolean(report) !== Boolean(command)) throw new Error('Укажите report и command вместе')
-    if (report && (fields.tests || fields.evidence)) throw new Error('Используйте report либо tests и evidence')
+    if (report && (fields.tests || fields.evidence))
+      throw new Error('Используйте report либо tests и evidence')
     if (fields.state === 'passed' && !(fields.revision && (report || (fields.tests && fields.evidence)))) {
       throw new Error(`${ids.join(', ')}: нужны ревизия и новый протокол проверок`)
     }
@@ -90,8 +104,11 @@ export function applyUpdates(
         if (!row.tests.length) throw new Error(`${id}: нет успешного теста в ${report}`)
         row.evidence = [{ command, exit_code: 0, finished_at: run.finished_at }]
         if (row.kind === 'requirement' && !fields.acceptance) {
-          row.acceptance = [...new Set(row.tests.flatMap((test) => testIds(test.name))
-            .filter((code) => code.startsWith('AC-')))]
+          row.acceptance = [
+            ...new Set(
+              row.tests.flatMap((test) => testIds(test.name)).filter((code) => code.startsWith('AC-')),
+            ),
+          ]
         }
       }
     }

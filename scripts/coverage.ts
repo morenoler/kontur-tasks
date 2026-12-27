@@ -71,22 +71,32 @@ function main() {
   const pending = entries.filter((row) => row.state !== 'passed')
   const complete = pending.length === 0
   if (flags.json) {
-    console.log(JSON.stringify({
-      spec_version: spec.spec_version,
-      ...stats,
-      complete,
-      pending: pending.map(({ requirement, package: pkg, state, open_questions }) =>
-        ({ requirement, package: pkg, state, open_questions })),
-    }))
+    console.log(
+      JSON.stringify({
+        spec_version: spec.spec_version,
+        ...stats,
+        complete,
+        pending: pending.map(({ requirement, package: pkg, state, open_questions }) => ({
+          requirement,
+          package: pkg,
+          state,
+          open_questions,
+        })),
+      }),
+    )
   } else {
     const { requirements, checks, packages, next } = stats
     const format = (values: typeof requirements) =>
       `${values.passed}/${values.total} (${values.percent ?? '—'}%)`
     console.log(`ТЗ ${spec.spec_version} · ${entries.length} записей · реестр корректен`)
-    console.log(`Требования ${format(requirements)} · Приёмки ${format(checks)} · Пакеты ${packages.passed}/${packages.total}`)
+    console.log(
+      `Требования ${format(requirements)} · Приёмки ${format(checks)} · Пакеты ${packages.passed}/${packages.total}`,
+    )
     for (const id of next) {
       const plan = spec.packages[id]!
-      console.log(`Далее ${id} (${plan.stage}) · зависимости ${plan.needs.join(', ') || 'нет'} · разделы ${plan.related_sections.join(', ')}`)
+      console.log(
+        `Далее ${id} (${plan.stage}) · зависимости ${plan.needs.join(', ') || 'нет'} · разделы ${plan.related_sections.join(', ')}`,
+      )
     }
     const show = scoped ? pending : pending.filter((row) => row.state === 'blocked')
     for (const row of show) {

@@ -82,9 +82,15 @@ test('Q3-03 Q3-05: failed, skipped and unrelated tests cannot close a requiremen
   }
   assert.throws(() => applyUpdates(spec, original, [{ ...update, ids: ['Q3-98'] }], readReport), /Q3-98/)
   assert.throws(() => applyUpdates(spec, original, [{ ...update, revision: '' }], readReport))
-  assert.throws(() => applyUpdates(spec, original, [{ ...update, implementation_files: ['../other.txt'] }], readReport))
-  assert.throws(() => applyUpdates(spec, original, [{ ...update, implementation_files: ['C:/other.txt'] }], readReport))
-  assert.throws(() => applyUpdates(spec, original, [{ ...update, implementation_files: ['.env'] }], readReport))
+  assert.throws(() =>
+    applyUpdates(spec, original, [{ ...update, implementation_files: ['../other.txt'] }], readReport),
+  )
+  assert.throws(() =>
+    applyUpdates(spec, original, [{ ...update, implementation_files: ['C:/other.txt'] }], readReport),
+  )
+  assert.throws(() =>
+    applyUpdates(spec, original, [{ ...update, implementation_files: ['.env'] }], readReport),
+  )
 })
 
 test('Q3-03: a bulk edit is atomic, blocked needs context and re-opening changes progress', () => {
@@ -95,9 +101,12 @@ test('Q3-03: a bulk edit is atomic, blocked needs context and re-opening changes
   assert.ok(original.entries.every((entry) => entry.state === 'todo'))
   assert.throws(() => applyUpdates(spec, original, [draft, draft], readReport))
   assert.throws(() => applyUpdates(spec, original, [block], readReport))
-  const blocked = applyUpdates(spec, original, [
-    { ...block, open_questions: ['Нет подключения', 'Получить тестовую конфигурацию'] },
-  ], readReport)
+  const blocked = applyUpdates(
+    spec,
+    original,
+    [{ ...block, open_questions: ['Нет подключения', 'Получить тестовую конфигурацию'] }],
+    readReport,
+  )
   assert.equal(blocked.entries.find((e) => e.requirement === 'Q3-03')!.state, 'blocked')
   const complete = applyUpdates(spec, original, [update], readReport)
   const reopened = applyUpdates(spec, complete, [{ ids: ['Q3-02'], state: 'review' }], readReport)

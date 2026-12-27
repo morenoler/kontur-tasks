@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  compareDecimal, dateAt, dateRange, eventInstant, inInterval, money, points, scheduledInstant,
-  workDate, workSeconds,
+  compareDecimal,
+  dateAt,
+  dateRange,
+  eventInstant,
+  inInterval,
+  money,
+  points,
+  scheduledInstant,
+  workDate,
+  workSeconds,
 } from '../../packages/domain/src/time.js'
 
 test('A2-05: RFC 3339 events retain precise instants, work dates retain calendar values', () => {
@@ -34,10 +42,12 @@ test('A2-05: calendar form boundaries are inclusive, instants and membership use
   assert.throws(() => inInterval(start, end, start), RangeError)
   assert.throws(() => dateRange('2024-03-11', '2024-03-10', 'UTC'), RangeError)
   assert.deepEqual(dateRange('2024-11-03', '2024-11-03', 'America/New_York'), {
-    start: '2024-11-03T04:00:00Z', end: '2024-11-04T05:00:00Z',
+    start: '2024-11-03T04:00:00Z',
+    end: '2024-11-04T05:00:00Z',
   })
   assert.deepEqual(dateRange('2011-12-30', '2011-12-30', 'Pacific/Apia'), {
-    start: '2011-12-30T10:00:00Z', end: '2011-12-30T10:00:00Z',
+    start: '2011-12-30T10:00:00Z',
+    end: '2011-12-30T10:00:00Z',
   })
 })
 

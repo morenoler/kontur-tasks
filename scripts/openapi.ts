@@ -1,0 +1,196 @@
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { z } from 'zod'
+import openapiTS, { astToString } from 'openapi-typescript'
+import {
+  operations,
+  hasCommandKey,
+  errorSchema,
+  successStatus,
+  type Operation,
+} from '../packages/contracts/src/catalog.js'
+
+function schema(value: z.ZodType, io: 'input' | 'output' = 'output') {
+  const output = z.toJSONSchema(value, { target: 'draft-2020-12', io })
+  delete output.$schema
+  return output
+}
+const json = 'application/json'
+const descriptions: Record<number, string> = {
+  200: 'OK',
+  201: 'Created',
+  202: 'Accepted',
+  204: 'No Content',
+  400: 'Bad request',
+  401: 'Unauthenticated',
+  403: 'Forbidden',
+  404: 'Not found',
+  409: 'Conflict',
+  410: 'Expired',
+  412: 'Stale version',
+  413: 'Payload too large',
+  422: 'Validation error',
+  428: 'Precondition required',
+  429: 'Rate limited',
+  500: 'Internal error',
+  503: 'Unavailable',
+}
+export function generateSpec() {
+  const paths: Record<string, Record<string, unknown>> = {}
+  const ids = new Set<string>()
+  for (const op of operations) {
+    const path = (paths[op.path] ??= {})
+    const method = op.method.toLowerCase()
+    if (ids.has(op.id) || path[method]) throw new Error('Duplicate operation: ' + op.id)
+    ids.add(op.id)
+    path[method] = operationDoc(op)
+  }
+  return {
+    openapi: '3.1.0',
+    info: {
+      title: 'Контур задач',
+      version: '1.0.0',
+      description:
+        'Даты работы передаются без зоны. События содержат время RFC 3339. Версия ресурса дублируется в ETag.',
+    },
+    servers: [{ url: '/' }],
+    paths,
+    components: {
+      schemas: { Problem: schema(errorSchema) },
+      securitySchemes: {
+        session: { type: 'apiKey', in: 'cookie', name: 'kontur_session' },
+        metrics: { type: 'http', scheme: 'bearer' },
+      },
+    },
+  }
+}
+
+function operationDoc(op: Operation) {
+  const ok = successStatus(op)
+  const parameters: Record<string, unknown>[] = []
+  for (const match of op.path.matchAll(/\{([a-z_]+)\}/g)) {
+    const name = match[1]!
+    parameters.push({
+      name,
+      in: 'path',
+      required: true,
+      schema: { type: 'string', ...(name === 'id' || name.endsWith('_id') ? { format: 'uuid' } : {}) },
+    })
+  }
+  if (op.query) {
+    const query = schema(op.query, 'input')
+    for (const [name, value] of Object.entries(query.properties ?? {})) {
+      parameters.push({ name, in: 'query', required: query.required?.includes(name) ?? false, schema: value })
+    }
+  }
+  function header(name: string, required = true) {
+    parameters.push({ name, in: 'header', required, schema: { type: 'string' } })
+  }
+  if (op.method !== 'GET') {
+    header('Origin')
+    if (op.scope !== 'public') header('X-CSRF-Token', op.scope !== 'optional_identity')
+    if (hasCommandKey(op)) header('Idempotency-Key')
+    if (op.match) header('If-Match')
+  }
+  const responses: Record<string, unknown> = {}
+  const examples = (status: number) =>
+    Object.fromEntries(
+      op.examples.flatMap((e, i) =>
+        (e.status ?? ok) === status && e.result !== undefined
+          ? [['case' + (i + 1), { value: e.result }]]
+          : [],
+      ),
+    )
+  const headers: Record<string, unknown> = { 'X-Request-Id': { schema: { type: 'string', format: 'uuid' } } }
+  if (ok === 201) headers.Location = { schema: { type: 'string' } }
+  if (op.response && schema(op.response).properties?.version) headers.ETag = { schema: { type: 'string' } }
+  responses[ok] = {
+    description: descriptions[ok],
+    headers,
+    ...(op.response
+      ? { content: { [op.format ?? json]: { schema: schema(op.response), examples: examples(ok) } } }
+      : {}),
+  }
+  const errors = new Set([
+    400,
+    404,
+    429,
+    500,
+    503,
+    ...(op.scope !== 'public' ? [401, 403] : []),
+    ...(op.method === 'GET' ? [] : [403, 409, 413, 422]),
+    ...(op.query ? [409, 422] : []),
+    ...(hasCommandKey(op) ? [428] : []),
+    ...(op.match ? [412] : []),
+    ...(op.errors ?? []),
+    ...op.examples.map((e) => e.status ?? ok).filter((status) => status >= 400),
+  ])
+  for (const status of [...errors].sort()) {
+    responses[status] = {
+      description: descriptions[status],
+      ...([429, 503].includes(status) ? { headers: { 'Retry-After': { schema: { type: 'integer' } } } } : {}),
+      content: { [json]: { schema: { $ref: '#/components/schemas/Problem' }, examples: examples(status) } },
+    }
+  }
+  return {
+    operationId: op.id,
+    summary: op.summary,
+    tags: [op.id.split('.')[0]],
+    'x-scope': op.scope,
+    'x-cases': op.examples,
+    security:
+      op.scope === 'public'
+        ? []
+        : op.scope === 'metrics'
+          ? [{ metrics: [] }]
+          : op.scope === 'optional_identity'
+            ? [{}, { session: [] }]
+            : [{ session: [] }],
+    parameters,
+    ...(op.request
+      ? {
+          requestBody: {
+            required: true,
+            content: {
+              [json]: {
+                schema: schema(op.request, 'input'),
+                examples: Object.fromEntries(
+                  op.examples.flatMap((e, i) =>
+                    e.body === undefined ? [] : [['case' + (i + 1), { value: e.body }]],
+                  ),
+                ),
+              },
+            },
+          },
+        }
+      : {}),
+    responses,
+  }
+}
+
+export async function publish(check = false) {
+  const doc = generateSpec()
+  const file = 'docs/api/openapi.json'
+  const types = 'packages/contracts/src/generated/api.ts'
+  const source = JSON.stringify(doc, null, 2) + '\n'
+  const ast = await openapiTS(source, { alphabetize: true })
+  const client = '// Generated by pnpm openapi. Do not edit.\n' + astToString(ast)
+  if (check) {
+    for (const [name, expected] of [
+      [file, source],
+      [types, client],
+    ] as const) {
+      if (readFileSync(name, 'utf8').replaceAll('\r\n', '\n') !== expected)
+        throw new Error('Outdated file: ' + name + '. Run pnpm openapi')
+    }
+  } else {
+    mkdirSync('docs/api', { recursive: true })
+    mkdirSync('packages/contracts/src/generated', { recursive: true })
+    writeFileSync(file, source)
+    writeFileSync(types, client)
+  }
+  console.log(operations.length + ' API operations checked')
+}
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url)
+  await publish(process.argv.includes('--check'))

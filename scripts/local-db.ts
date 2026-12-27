@@ -38,7 +38,7 @@ function initialize(args: string[]) {
   } finally {
     process.chdir(root)
     if (spawnSync(subst, [letter, '/d'], { windowsHide: true }).status !== 0)
-      throw new Error('Could not unmap ' + letter)
+      process.emitWarning('Could not unmap ' + letter)
   }
 }
 if (operation !== 'start') {
