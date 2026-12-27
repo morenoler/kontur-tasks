@@ -70,15 +70,16 @@ function PeoplePicker({ selected, add }: { selected: ProjectUser[]; add: (person
   const t = useText(projectText)
   const [query, setQuery] = useState('')
   const search = useDebounced(query.trim())
+  const waiting = search !== query.trim()
   const people = usePages<Member>('/members' + (search ? '?q=' + encodeURIComponent(search) : ''))
   const existing = new Set(selected.map(({ id }) => id))
   const available = people.items.filter((member) => member.state === 'ACTIVE' &&
     memberRoles(member).length > 0 && !existing.has(member.user_id))
   return <div className="picker-section">
     <SearchBox value={query} onChange={setQuery} label={t('peopleSearch')} clear={t('clearSearch')} />
-    {people.isPending && <Loading />}
-    {people.isError && <Problem reason={people.error} retry={() => void people.refetch()} />}
-    {people.isSuccess && <div className="picker-list">
+    {(waiting || people.isPending) && <Loading />}
+    {!waiting && people.isError && <Problem reason={people.error} retry={() => void people.refetch()} />}
+    {!waiting && people.isSuccess && <div className="picker-list">
       {available.map((person) => <button type="button" className="picker-row" key={person.id}
         onClick={() => add(asProjectMember(person))}>
         <Avatar name={person.name} id={person.user_id} size="small" />
