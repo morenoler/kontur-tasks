@@ -172,9 +172,11 @@ export class Routes {
                   ? '/api/v1/tenants/' + tenant_id + '/issues'
                   : op.id === 'comment.create'
                     ? '/api/v1/tenants/' + tenant_id + '/comments'
-                    : op.id === 'security.create'
-                      ? '/api/v1/tenants/' + tenant_id + '/security-levels'
-                      : path) +
+                    : op.id === 'workflowDraft.create'
+                      ? '/api/v1/tenants/' + tenant_id + '/drafts'
+                      : op.id === 'security.create'
+                        ? '/api/v1/tenants/' + tenant_id + '/security-levels'
+                        : path) +
                 '/' +
                 data.id
               : undefined

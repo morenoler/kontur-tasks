@@ -57,7 +57,22 @@ declare module './index.js' {
       management_mode: Generated<Mode>
       active: Generated<boolean>
     }
-    scheme_versions: Published & { scheme_id: string }
+    scheme_versions: Published & {
+      scheme_id: string
+      graph: Generated<import('../../contracts/src/workflows.js').WorkflowGraph | null>
+    }
+    workflow_drafts: Entity & {
+      author_id: string
+      base_id: string
+      project_id: string | null
+      state: Generated<'DRAFT' | 'PUBLISHED' | 'DISCARDED'>
+      graph: import('../../contracts/src/workflows.js').WorkflowGraph
+      replacements: ColumnType<
+        import('../../contracts/src/workflows.js').WorkflowDraft['replacements'],
+        string | undefined,
+        string
+      >
+    }
     projects: Entity & {
       key: string
       name: string

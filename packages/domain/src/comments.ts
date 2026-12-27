@@ -313,7 +313,12 @@ export async function getHistory(
     .where(issueVisible(ctx, 'i', false))
     .where((eb) =>
       eb.or([
-        eb('h.kind', 'in', ['issue.created', 'issue.updated', 'issue.transitioned']),
+        eb('h.kind', 'in', [
+          'issue.created',
+          'issue.updated',
+          'issue.transitioned',
+          'issue.workflow_changed',
+        ]),
         eb('linked.id', 'is not', null),
       ]),
     )

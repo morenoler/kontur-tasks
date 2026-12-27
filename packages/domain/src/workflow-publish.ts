@@ -1,0 +1,210 @@
+import { sql } from 'kysely'
+import type { Tx } from '../../db/src/index.js'
+import type { WorkflowDraft, WorkflowGraph } from '../../contracts/src/workflows.js'
+import type { Context } from './context.js'
+import { Problem } from './errors.js'
+import { projectEvent } from './projects.js'
+import { getScheme, type Scope } from './workflow-model.js'
+
+async function install(tx: Tx, tenant_id: string, scope: Scope, graph: WorkflowGraph) {
+  let id = scope.id,
+    revision = scope.revision + 1
+  const management_mode = scope.local_only ? 'TEAM' : scope.management_mode
+  const name = scope.local_only ? scope.projects[0]!.name : scope.name
+  if (scope.local_only) {
+    const own = await tx
+      .insertInto('schemes')
+      .values({ tenant_id, name, management_mode })
+      .returning('id')
+      .executeTakeFirstOrThrow()
+    id = own.id
+    revision = 1
+  } else {
+    await tx
+      .updateTable('scheme_versions')
+      .set({ state: 'RETIRED' })
+      .where('id', '=', scope.base_id)
+      .execute()
+    await tx
+      .updateTable('schemes')
+      .set({ version: sql<string>`version+1`, updated_at: sql<Date>`clock_timestamp()` })
+      .where('id', '=', id)
+      .execute()
+  }
+  const scheme = await tx
+    .insertInto('scheme_versions')
+    .values({ tenant_id, scheme_id: id, state: 'PUBLISHED', revision, graph })
+    .returning('id')
+    .executeTakeFirstOrThrow()
+  // Give every edited scheme an independent workflow. Catalog workflows stay
+  // published for other schemes and for future projects from the template.
+  const code = 'WF_' + id.replaceAll('-', '').toUpperCase()
+  let workflow = await tx.selectFrom('workflows').where('code', '=', code).select('id').executeTakeFirst()
+  if (!workflow)
+    workflow = await tx
+      .insertInto('workflows')
+      .values({ tenant_id, code, name, name_en: name })
+      .returning('id')
+      .executeTakeFirstOrThrow()
+  else
+    await tx
+      .updateTable('workflow_versions')
+      .set({ state: 'RETIRED' })
+      .where('workflow_id', '=', workflow.id)
+      .where('state', '=', 'PUBLISHED')
+      .execute()
+  const version = await tx
+    .insertInto('workflow_versions')
+    .values({
+      tenant_id,
+      workflow_id: workflow.id,
+      revision,
+      state: 'PUBLISHED',
+      initial_status_id: graph.states.find((s) => s.initial)!.status_id,
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow()
+  await tx
+    .insertInto('transitions')
+    .values(
+      graph.transitions.map((tr, position) => ({
+        ...tr,
+        position,
+        tenant_id,
+        workflow_version_id: version.id,
+      })),
+    )
+    .execute()
+  return {
+    scheme_id: id,
+    management_mode,
+    revision,
+    scheme_version_id: scheme.id,
+    workflow_version_id: version.id,
+  }
+}
+
+async function remapBoard(tx: Tx, tenant_id: string, project_id: string, graph: WorkflowGraph) {
+  const board = await tx
+    .updateTable('boards')
+    .set({ version: sql<string>`version+1`, updated_at: sql<Date>`clock_timestamp()` })
+    .where('project_id', '=', project_id)
+    .returning('id')
+    .executeTakeFirstOrThrow()
+  const board_id = board.id
+  const columns = await tx
+    .selectFrom('board_columns')
+    .select(['id', 'position'])
+    .where('board_id', '=', board_id)
+    .orderBy('position')
+    .execute()
+  if (columns.length < 3) throw new Problem('CONFLICT')
+  const targets = { TODO: columns[0]!, IN_PROGRESS: columns[1]!, DONE: columns.at(-1)! }
+  await tx.deleteFrom('board_column_statuses').where('board_id', '=', board_id).execute()
+  await tx
+    .insertInto('board_column_statuses')
+    .values(
+      graph.states.map((s) => ({
+        tenant_id,
+        board_id,
+        status_id: s.status_id,
+        column_id: targets[s.column].id,
+      })),
+    )
+    .execute()
+}
+
+// One set-based change writes every version, history row, event and delivery.
+// A failure at any point aborts the same transaction as the revision switch.
+// Visibility limits the preview. The write must move the entire scheme,
+// including protected cards, and return no issue-level data to the editor.
+async function migrate(tx: Tx, ctx: Context, scope: Scope, draft: WorkflowDraft, workflow: string) {
+  await sql`with mapping as (
+   select * from jsonb_to_recordset(${JSON.stringify(draft.replacements)}::jsonb)
+    as m(from_status_id uuid,to_status_id uuid,resolution_id uuid)
+ ), old as materialized (
+   select i.id,i.status_id,i.workflow_version_id,i.resolution_id,i.resolved_at,
+      coalesce(m.to_status_id,i.status_id) as target,m.resolution_id as replacement,
+      s.category='DONE' as done
+   from public.issues i left join mapping m on m.from_status_id=i.status_id
+   join public.statuses s on s.tenant_id=i.tenant_id and s.id=coalesce(m.to_status_id,i.status_id)
+   where i.tenant_id=${ctx.tenant_id}::uuid and i.project_id=any(${scope.targets}::uuid[])
+ ), changed as (
+   update public.issues i set
+     workflow_version_id=${workflow}::uuid,status_id=o.target,version=i.version+1,updated_at=statement_timestamp(),
+     resolution_id=case when o.done then coalesce(o.replacement,o.resolution_id) end,
+     resolved_at=case when o.done then coalesce(o.resolved_at,statement_timestamp()) end
+   from old o where i.id=o.id and i.tenant_id=${ctx.tenant_id}::uuid
+   returning i.id,i.tenant_id,i.project_id,i.version,i.updated_at,
+     jsonb_build_object('workflow_version_id',o.workflow_version_id,'status_id',o.status_id,'resolution_id',o.resolution_id,'resolved_at',o.resolved_at) as before_data,
+     jsonb_build_object('workflow_version_id',i.workflow_version_id,'status_id',i.status_id,'resolution_id',i.resolution_id,'resolved_at',i.resolved_at) as after_data
+ ), history as (
+   insert into public.issue_changes(tenant_id,issue_id,issue_version,actor_id,kind,before_data,after_data,occurred_at)
+   select tenant_id,id,version,${ctx.user_id}::uuid,'issue.workflow_changed',before_data,after_data,updated_at from changed
+ ), events as (
+   insert into public.outbox_events(tenant_id,aggregate_type,aggregate_id,aggregate_version,actor_id,correlation_id,event_type,payload,occurred_at)
+   select tenant_id,'issue',id,version,${ctx.user_id}::uuid,${ctx.trace_id}::uuid,'issue.workflow_changed',
+     jsonb_build_object('project_id',project_id),updated_at from changed
+   returning id,tenant_id
+ )
+ insert into public.deliveries(tenant_id,event_id,consumer) select tenant_id,id,'journal' from events`.execute(
+    tx,
+  )
+}
+
+export async function publish(tx: Tx, ctx: Context, scope: Scope, draft: WorkflowDraft) {
+  const tenant_id = ctx.tenant_id
+  const { scheme_id, scheme_version_id, revision, workflow_version_id, management_mode } = await install(
+    tx,
+    tenant_id,
+    scope,
+    draft.graph,
+  )
+  await tx
+    .updateTable('scheme_bindings')
+    .set({ active: false })
+    .where('project_id', 'in', scope.targets)
+    .where('active', '=', true)
+    .execute()
+  for (const project of scope.projects) {
+    const project_id = project.id
+    await tx
+      .insertInto('scheme_bindings')
+      .values(
+        project.types.map((t) => ({
+          tenant_id,
+          project_id,
+          type_id: t.id,
+          scheme_version_id,
+          workflow_version_id,
+        })),
+      )
+      .execute()
+    await remapBoard(tx, tenant_id, project_id, draft.graph)
+    const row = await tx
+      .updateTable('projects')
+      .set({
+        scheme_id,
+        management_mode,
+        version: sql<string>`version+1`,
+        updated_at: sql<Date>`clock_timestamp()`,
+      })
+      .where('id', '=', project_id)
+      .returning('version')
+      .executeTakeFirstOrThrow()
+    await projectEvent(tx, ctx, project_id, row.version, 'project.workflow_published', {
+      scheme_id,
+      revision,
+      workflow_version_id,
+      previous_revision: scope.revision,
+      draft_id: draft.id,
+    })
+  }
+  await migrate(tx, ctx, scope, draft, workflow_version_id)
+  await tx
+    .updateTable('workflow_drafts')
+    .set({ state: 'PUBLISHED', version: sql<string>`version+1`, updated_at: sql<Date>`clock_timestamp()` })
+    .where('id', '=', draft.id)
+    .execute()
+  return getScheme(tx, ctx, scheme_id)
+}

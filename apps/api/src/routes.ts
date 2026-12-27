@@ -6,6 +6,7 @@ import { registerSearch } from './search.js'
 import { registerDiscussion } from './discussion.js'
 import { registerIssues } from './issues.js'
 import { registerProjects } from './projects.js'
+import { registerWorkflows } from './workflows.js'
 import type { FastifyInstance } from 'fastify'
 import { operations } from '../../../packages/contracts/src/catalog.js'
 import { Routes } from './http.js'
@@ -17,6 +18,7 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   registerIdentity(routes)
   registerAccess(routes)
   registerProjects(routes)
+  registerWorkflows(routes)
   registerFields(routes)
   registerLimits(routes)
   registerBoards(routes)

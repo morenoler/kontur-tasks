@@ -198,6 +198,7 @@ function available(tx: Tx, ctx: Context) {
       's.management_mode',
       'v.revision',
       'v.id as revision_id',
+      'v.graph',
       'p.template',
       'p.kind',
       'p.id as project_id',
@@ -252,7 +253,10 @@ async function shared(tx: Tx, ctx: Context, input: Input) {
     .select(['s.id', 's.category'])
     .execute()
   if (!types.length || !statuses.length) throw new Problem('CONFLICT')
-  return { id: scheme.id, revision_id: scheme.revision_id, types, statuses }
+  // Newly attached boards must follow the published column mapping even
+  // when an open status was placed in a different non-final column.
+  const layout = scheme.graph?.states.map((s) => ({ id: s.status_id, category: s.column })) ?? statuses
+  return { id: scheme.id, revision_id: scheme.revision_id, types, statuses: layout }
 }
 
 export async function prepareScheme(tx: Tx, ctx: Context, input: Input, stock: Stock) {

@@ -204,6 +204,34 @@ export const routes = {
     "DELETE",
     "/api/v1/tenants/{tenant_id}/favorites/{kind}/{id}"
   ],
+  "scheme.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/schemes/{id}"
+  ],
+  "workflowDraft.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/schemes/{id}/drafts"
+  ],
+  "workflowDraft.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/drafts/{id}"
+  ],
+  "workflowDraft.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/drafts/{id}"
+  ],
+  "workflowDraft.validate": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/drafts/{id}/validate"
+  ],
+  "workflowDraft.discard": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/drafts/{id}/discard"
+  ],
+  "workflowDraft.publish": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/drafts/{id}/publish"
+  ],
   "project.archivedIssues": [
     "GET",
     "/api/v1/tenants/{tenant_id}/projects/{id}/archived-issues"

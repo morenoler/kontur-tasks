@@ -42,6 +42,10 @@ const critical = {
     ...domain([
       'transitions',
       'workflow-presets',
+      'workflow-model',
+      'workflow-drafts',
+      'workflow-validation',
+      'workflow-publish',
       'project-templates',
       'field-admin',
       'dictionaries',
@@ -50,6 +54,7 @@ const critical = {
       'issue-fields',
     ]),
     'apps/api/src/fields.ts',
+    'apps/api/src/workflows.ts',
   ],
   W4: [...domain(['jql', 'search', 'filters']), 'apps/api/src/search.ts'],
 }
