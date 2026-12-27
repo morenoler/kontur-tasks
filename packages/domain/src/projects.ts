@@ -2,7 +2,13 @@ import type {} from '../../db/src/m1-schema.js'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { z } from 'zod'
-import { newProject, projectNavigation, projectTemplate } from '../../contracts/src/projects.js'
+import { readRules, type NotificationRules } from '../../contracts/src/notification-rules.js'
+import {
+  newProject,
+  projectNavigation,
+  projectTemplate,
+  notificationRules,
+} from '../../contracts/src/projects.js'
 import { installForm, prepareScheme, presets, templateSettings } from './project-templates.js'
 import { levelVisible } from './permissions.js'
 import { projectViews, safeOrder, safeView, type ProjectNavigation } from '../../contracts/src/navigation.js'
@@ -24,8 +30,15 @@ const name = z
   )
 const creation = newProject.extend({ name })
 const modification = z
-  .strictObject({ name: name.optional(), navigation: projectNavigation.optional() })
-  .refine((input) => input.name !== undefined || input.navigation !== undefined)
+  .strictObject({
+    name: name.optional(),
+    navigation: projectNavigation.optional(),
+    notifications: notificationRules.optional(),
+  })
+  .refine(
+    (input) =>
+      input.name !== undefined || input.navigation !== undefined || input.notifications !== undefined,
+  )
 const assignment = z.strictObject({
   user_id: z.uuid().transform((value) => value.toLowerCase()),
   role: z.enum(['project_admin', 'member', 'viewer', 'guest']),
@@ -577,15 +590,24 @@ export async function editProject(
   ctx: Context,
   id: string,
   version: number,
-  input: { name?: string; navigation?: ProjectNavigation },
+  input: { name?: string; navigation?: ProjectNavigation; notifications?: NotificationRules },
 ): Promise<ProjectDetail> {
   const current = await configurable(tx, ctx, id, version)
   const checked = modification.safeParse(input)
   if (!checked.success) throw new Problem('VALIDATION_ERROR')
-  const { name: title, navigation } = checked.data
+  const { name: title, navigation, notifications } = checked.data
   const changes: Record<string, unknown> = {}
   const tabs = safeOrder(current.settings.tabs, projectViews)
   const start_view = safeView(current.settings.start_view)
+  const settings: Record<string, unknown> = { ...current.settings, ...navigation }
+  if (notifications) {
+    const from = readRules(current.settings.notifications),
+      to = readRules(notifications)
+    if (JSON.stringify(from) !== JSON.stringify(to)) {
+      changes.notifications = { from, to }
+      settings.notifications = to
+    }
+  }
   if (title && title !== current.name) changes.name = { from: current.name, to: title }
   if (
     navigation &&
@@ -597,7 +619,7 @@ export async function editProject(
       .updateTable('projects')
       .set({
         name: title ?? current.name,
-        settings: navigation ? { ...current.settings, ...navigation } : current.settings,
+        settings,
         version: sql<string>`version+1`,
         updated_at: new Date(),
       })

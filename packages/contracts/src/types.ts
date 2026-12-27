@@ -139,6 +139,9 @@ export interface IssueDetail extends Issue {
   start_date: string | null
   created_at: string
   favorite: boolean
+  watching: boolean
+  voted: boolean
+  vote_count: number
   original_seconds: number | null
   remaining_seconds: number | null
 }

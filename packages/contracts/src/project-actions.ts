@@ -12,6 +12,8 @@ export const projectActions = [
   'issue.resolve',
   'issue.close',
   'issue.link',
+  'issue.watch',
+  'issue.vote',
   'issue.move',
   'issue.archive',
   'issue.delete',

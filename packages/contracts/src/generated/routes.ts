@@ -264,6 +264,14 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/jobs/{id}/retry"
   ],
+  "issue.watch": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/watch"
+  ],
+  "issue.vote": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/vote"
+  ],
   "project.archivedIssues": [
     "GET",
     "/api/v1/tenants/{tenant_id}/projects/{id}/archived-issues"

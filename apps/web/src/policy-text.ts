@@ -11,6 +11,8 @@ export const actionLabels = {
   'issue.transition': ['Переводить задачи', 'Transition issues'],
   'issue.resolve': ['Задавать резолюцию', 'Resolve issues'],
   'issue.close': ['Закрывать задачи', 'Close issues'],
+  'issue.watch': ['Наблюдать за задачами', 'Watch issues'],
+  'issue.vote': ['Голосовать за задачи', 'Vote on issues'],
   'issue.link': ['Связывать задачи', 'Link issues'],
   'issue.move': ['Переносить задачи', 'Move issues'],
   'issue.archive': ['Архивировать задачи', 'Archive issues'],

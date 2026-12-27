@@ -296,7 +296,7 @@ test('B1-03 AC-B1-01 active role grants, assignment rights and hidden tenant or 
   })
   await run(smoke.elena, async (tx, ctx) => {
     const grant = await requireIssue(tx, ctx, issueId)
-    assert.deepEqual(grant.permissions, ['project.view'])
+    assert.deepEqual(grant.permissions, ['project.view', 'issue.watch'])
     await assert.rejects(requireIssue(tx, ctx, issueId, 'issue.edit'), { code: 'FORBIDDEN', status: 403 })
     await assert.rejects(effectivePermissions(tx, ctx, { project_id: north, user_id: smoke.ivan }), {
       code: 'FORBIDDEN',

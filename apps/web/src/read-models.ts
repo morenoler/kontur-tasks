@@ -51,7 +51,7 @@ export interface NotificationItem {
   id: string
   issue: IssueRef
   actor: Person
-  kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL'
+  kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL' | 'PARTICIPATING' | 'WATCHING'
   read: boolean
   created_at: string
   version: number

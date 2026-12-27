@@ -96,6 +96,9 @@ export const issueDetail = issue.extend({
   start_date: date,
   created_at: dateTime,
   favorite: z.boolean(),
+  watching: z.boolean(),
+  voted: z.boolean(),
+  vote_count: z.int().nonnegative(),
   original_seconds: seconds,
   remaining_seconds: seconds,
 })
@@ -186,6 +189,9 @@ const detail = {
   start_date: null,
   created_at: when,
   favorite: false,
+  watching: false,
+  voted: false,
+  vote_count: 0,
   original_seconds: null,
   remaining_seconds: null,
 }
@@ -203,7 +209,18 @@ const scope = 'issue'
 const missing = errorCase(404, 'NOT_FOUND')
 const peer = { id: '00000000-0000-4000-8000-000000000002', key: 'PAY-7', summary: 'Проверить платёж' }
 const empty = { data: [], has_more: false, next_cursor: null }
+const toggle = z.strictObject({ enabled: z.boolean() })
 export const issueOperations: Operation[] = [
+  ...(['watch', 'vote'] as const).map((action): Operation => ({
+    id: 'issue.' + action,
+    scope,
+    method: 'PUT',
+    path: path + '/' + action,
+    summary: action === 'watch' ? 'Изменить подписку на задачу' : 'Изменить голос за задачу',
+    request: toggle,
+    response: toggle,
+    examples: [{ body: { enabled: true }, result: { enabled: true } }, missing],
+  })),
   {
     id: 'project.archivedIssues',
     method: 'GET',

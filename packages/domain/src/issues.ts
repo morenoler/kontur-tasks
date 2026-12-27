@@ -2,6 +2,7 @@ import { startApprovals } from './approval-rounds.js'
 import { validateCustom, saveCustom } from './issue-fields.js'
 import { invalidateAccess, lockAccess } from './access.js'
 import { audit } from './audit.js'
+import { forAudience } from './notification-audience.js'
 import { notifyAssignment, notifyMentions } from './notifications.js'
 import type { z } from 'zod'
 import { sql, type Selectable } from 'kysely'
@@ -49,6 +50,20 @@ export async function lockIssue(
   version?: number,
   exclusive = false,
 ) {
+  const locked = await lockAccessibleIssue(tx, ctx, id, action, exclusive)
+  checkVersion(locked.row.version, version)
+  return locked
+}
+
+// Relations lock their parent but guard their own state independently from
+// the editable issue version.
+export async function lockAccessibleIssue(
+  tx: Tx,
+  ctx: Context,
+  id: string,
+  action: string,
+  exclusive = false,
+) {
   const initial = await requireIssue(tx, ctx, id, action)
   await lockProject(tx, ctx, initial.project_id, exclusive)
   const row = await tx
@@ -61,7 +76,6 @@ export async function lockIssue(
   if (!row) throw new Problem('NOT_FOUND')
   if (row.project_id !== initial.project_id) throw new Problem('CONFLICT')
   const grant = await requireIssue(tx, ctx, id, action)
-  checkVersion(row.version, version)
   return { row, grant }
 }
 
@@ -200,6 +214,9 @@ export async function recordIssueChange(
       occurred_at: occurredAt ?? sql<Date>`clock_timestamp()`,
     })
     .execute()
+  const delivery = occurredAt
+    ? { payload, consumers }
+    : await forAudience(tx, ctx, row.id, kind, payload, consumers)
   return emitEvent(
     tx,
     {
@@ -210,9 +227,9 @@ export async function recordIssueChange(
       aggregate_version: row.version,
       event_type: kind,
       correlation_id: ctx.trace_id,
-      payload,
+      payload: delivery.payload,
     },
-    consumers,
+    delivery.consumers,
   )
 }
 

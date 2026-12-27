@@ -19,13 +19,15 @@ const member = [
   'issue.resolve',
   'issue.close',
   'issue.link',
+  'issue.watch',
+  'issue.vote',
   'comment.shared',
   'file.add',
   'worklog.own',
   'board.rank',
 ]
 const grants: Record<ProjectRole, readonly string[]> = {
-  viewer: ['project.view'],
+  viewer: ['project.view', 'issue.watch'],
   guest: ['project.view', 'comment.shared'],
   member,
   project_admin: [

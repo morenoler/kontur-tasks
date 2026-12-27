@@ -166,6 +166,15 @@ export async function getIssue(
       sql<IssueRef | null>`case when parent.id is not null then jsonb_build_object('id',parent.id,'key',parent.key,'summary',parent.summary) end`.as(
         'parent',
       ),
+      sql<boolean>`exists(select 1 from public.issue_watchers w where w.tenant_id=i.tenant_id and w.issue_id=i.id and w.user_id=${ctx.user_id}::uuid)`.as(
+        'watching',
+      ),
+      sql<boolean>`exists(select 1 from public.issue_votes v where v.tenant_id=i.tenant_id and v.issue_id=i.id and v.user_id=${ctx.user_id}::uuid)`.as(
+        'voted',
+      ),
+      sql<number>`(select count(*)::int from public.issue_votes v where v.tenant_id=i.tenant_id and v.issue_id=i.id)`.as(
+        'vote_count',
+      ),
       sql<boolean>`exists(select 1 from public.favorites f where f.tenant_id=i.tenant_id and f.issue_id=i.id and f.user_id=${ctx.user_id}::uuid)`.as(
         'favorite',
       ),

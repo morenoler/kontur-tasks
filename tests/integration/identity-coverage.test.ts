@@ -43,7 +43,7 @@ test('B1-01 B1-03: reject incompatible invitation roles and require the matching
   assert.equal(joined.statusCode, 200)
   const project = await pavel.send('/projects/' + project_id)
   assert.equal(project.statusCode, 200)
-  assert.deepEqual(project.json<ProjectDetail>().permissions, ['project.view'])
+  assert.deepEqual(project.json<ProjectDetail>().permissions, ['project.view', 'issue.watch'])
   assert.equal((await pavel.send(accept, post({ token }))).statusCode, 410)
 })
 

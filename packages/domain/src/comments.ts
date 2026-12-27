@@ -6,6 +6,7 @@ import type { Page } from '../../contracts/src/client.js'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
 import { checkVersion, invalid, Problem } from './errors.js'
+import { forAudience } from './notification-audience.js'
 import { emitEvent } from './events.js'
 import { paging } from './members.js'
 import { notifyMentions } from './notifications.js'
@@ -103,16 +104,22 @@ export async function getComments(
 }
 
 async function changed(tx: Tx, ctx: Context, row: CommentRow, action: 'created' | 'updated' | 'deleted') {
-  const event = await emitEvent(tx, {
-    tenant_id: ctx.tenant_id,
-    actor_id: ctx.user_id,
-    aggregate_type: 'comment',
-    aggregate_id: row.id,
-    aggregate_version: row.version,
-    event_type: 'comment.' + action,
-    correlation_id: ctx.trace_id,
-    payload: { issue_id: row.issue_id, visibility: row.visibility, parent_id: row.parent_id },
-  })
+  const payload = { issue_id: row.issue_id, visibility: row.visibility, parent_id: row.parent_id }
+  const delivery = await forAudience(tx, ctx, row.issue_id, 'comment.' + action, payload)
+  const event = await emitEvent(
+    tx,
+    {
+      tenant_id: ctx.tenant_id,
+      actor_id: ctx.user_id,
+      aggregate_type: 'comment',
+      aggregate_id: row.id,
+      aggregate_version: row.version,
+      event_type: 'comment.' + action,
+      correlation_id: ctx.trace_id,
+      payload: delivery.payload,
+    },
+    delivery.consumers,
+  )
   if (action !== 'deleted') await notifyMentions(tx, ctx, row.issue_id, event, row.body)
 }
 

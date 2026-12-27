@@ -30,6 +30,8 @@ function Entry({ entry, close }: { entry: NotificationItem; close: () => void })
     ASSIGNED: ['assigned', 'assignedBySystem'],
     MENTIONED: ['mentioned', 'mentionedBySystem'],
     WORKFLOW: ['workflow', 'workflowBySystem'],
+    WATCHING:['watching','watchingBySystem'],
+    PARTICIPATING:['participating','participatingBySystem'],
     APPROVAL: ['approval', 'approvalBySystem'],
   } as const)[entry.kind]
   return <article className={'notification-entry' + (entry.read ? '' : ' unread')}>

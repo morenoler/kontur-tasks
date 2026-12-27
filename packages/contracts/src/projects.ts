@@ -1,5 +1,6 @@
 import { templates, boardKinds } from './templates.js'
 import { z } from 'zod'
+import { notificationEvents, recipientGroups } from './notification-rules.js'
 import { projectViews } from './navigation.js'
 import {
   id,
@@ -49,9 +50,22 @@ export const projectNavigation = z.strictObject({
     .refine((tabs) => new Set(tabs).size === tabs.length),
   start_view: projectView,
 })
+export const notificationRules = z.partialRecord(
+  z.enum(notificationEvents),
+  z
+    .array(z.enum(recipientGroups))
+    .max(recipientGroups.length)
+    .refine((groups) => new Set(groups).size === groups.length),
+)
 export const projectPatch = z
-  .strictObject({ name: projectName.optional(), navigation: projectNavigation.optional() })
-  .refine((data) => data.name !== undefined || data.navigation !== undefined)
+  .strictObject({
+    name: projectName.optional(),
+    navigation: projectNavigation.optional(),
+    notifications: notificationRules.optional(),
+  })
+  .refine(
+    (data) => data.name !== undefined || data.navigation !== undefined || data.notifications !== undefined,
+  )
 export const assignments = z.strictObject({
   members: z
     .array(z.strictObject({ user_id: id, role: projectRole }))

@@ -10,10 +10,18 @@ import { getIssue, getHome } from '../../../packages/domain/src/issue-read.js'
 import { addIssueLink, removeIssueLink, type LinkInput } from '../../../packages/domain/src/links.js'
 import { listTransitions, transitionIssue } from '../../../packages/domain/src/transitions.js'
 import { requireIssue, requireProject } from '../../../packages/domain/src/permissions.js'
+import { setParticipation } from '../../../packages/domain/src/participation.js'
 import { rememberProject } from '../../../packages/domain/src/favorites.js'
 import type { Routes } from './http.js'
 
 export function registerIssues(routes: Routes) {
+  for (const action of ['issue.watch', 'issue.vote'] as const)
+    routes.tenant(
+      action,
+      ({ tx, actor, params, body }) =>
+        setParticipation(tx, actor, params.id!, action, (body as { enabled: boolean }).enabled),
+      ({ tx, actor, params }) => requireIssue(tx, actor, params.id!, action),
+    )
   routes.tenant('home.get', ({ tx, actor }) => getHome(tx, actor))
   routes.tenant(
     'issue.create',

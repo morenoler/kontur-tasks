@@ -4465,6 +4465,8 @@
                               "issue.resolve",
                               "issue.close",
                               "issue.link",
+                              "issue.watch",
+                              "issue.vote",
                               "issue.move",
                               "issue.archive",
                               "issue.delete",
@@ -4922,6 +4924,8 @@
                             "issue.resolve",
                             "issue.close",
                             "issue.link",
+                            "issue.watch",
+                            "issue.vote",
                             "issue.move",
                             "issue.archive",
                             "issue.delete",
@@ -5140,6 +5144,8 @@
                               "issue.resolve",
                               "issue.close",
                               "issue.link",
+                              "issue.watch",
+                              "issue.vote",
                               "issue.move",
                               "issue.archive",
                               "issue.delete",
@@ -10916,6 +10922,9 @@
                         "type": "boolean"
                       },
                       "watching": {
+                        "type": "boolean"
+                      },
+                      "participating": {
                         "type": "boolean"
                       },
                       "sections": {
@@ -18572,6 +18581,35 @@
                       "start_view"
                     ],
                     "additionalProperties": false
+                  },
+                  "notifications": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "CREATED",
+                        "UPDATED",
+                        "TRANSITIONED",
+                        "COMMENTED",
+                        "LINKED",
+                        "WORKLOGGED",
+                        "ATTACHED"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "ASSIGNEE",
+                          "REPORTER",
+                          "CREATOR",
+                          "PARTICIPANTS",
+                          "APPROVERS"
+                        ]
+                      }
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -21071,6 +21109,8 @@
                                                 "issue.resolve",
                                                 "issue.close",
                                                 "issue.link",
+                                                "issue.watch",
+                                                "issue.vote",
                                                 "issue.move",
                                                 "issue.archive",
                                                 "issue.delete",
@@ -22210,6 +22250,8 @@
                                                 "issue.resolve",
                                                 "issue.close",
                                                 "issue.link",
+                                                "issue.watch",
+                                                "issue.vote",
                                                 "issue.move",
                                                 "issue.archive",
                                                 "issue.delete",
@@ -23043,6 +23085,8 @@
                                                 "issue.resolve",
                                                 "issue.close",
                                                 "issue.link",
+                                                "issue.watch",
+                                                "issue.vote",
                                                 "issue.move",
                                                 "issue.archive",
                                                 "issue.delete",
@@ -23828,6 +23872,8 @@
                                               "issue.resolve",
                                               "issue.close",
                                               "issue.link",
+                                              "issue.watch",
+                                              "issue.vote",
                                               "issue.move",
                                               "issue.archive",
                                               "issue.delete",
@@ -24426,6 +24472,8 @@
                                                 "issue.resolve",
                                                 "issue.close",
                                                 "issue.link",
+                                                "issue.watch",
+                                                "issue.vote",
                                                 "issue.move",
                                                 "issue.archive",
                                                 "issue.delete",
@@ -25742,6 +25790,8 @@
                                                 "issue.resolve",
                                                 "issue.close",
                                                 "issue.link",
+                                                "issue.watch",
+                                                "issue.vote",
                                                 "issue.move",
                                                 "issue.archive",
                                                 "issue.delete",
@@ -26650,6 +26700,8 @@
                                                 "issue.resolve",
                                                 "issue.close",
                                                 "issue.link",
+                                                "issue.watch",
+                                                "issue.vote",
                                                 "issue.move",
                                                 "issue.archive",
                                                 "issue.delete",
@@ -30423,6 +30475,570 @@
         }
       }
     },
+    "/api/v1/tenants/{tenant_id}/issues/{id}/watch": {
+      "put": {
+        "operationId": "issue.watch",
+        "summary": "Изменить подписку на задачу",
+        "tags": [
+          "issue"
+        ],
+        "x-scope": "issue",
+        "x-cases": [
+          {
+            "body": {
+              "enabled": true
+            },
+            "result": {
+              "enabled": true
+            }
+          },
+          {
+            "status": 404,
+            "result": {
+              "code": "NOT_FOUND",
+              "message": "NOT_FOUND",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ],
+                "additionalProperties": false
+              },
+              "examples": {
+                "case1": {
+                  "value": {
+                    "enabled": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "enabled"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "enabled": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "NOT_FOUND",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/issues/{id}/vote": {
+      "put": {
+        "operationId": "issue.vote",
+        "summary": "Изменить голос за задачу",
+        "tags": [
+          "issue"
+        ],
+        "x-scope": "issue",
+        "x-cases": [
+          {
+            "body": {
+              "enabled": true
+            },
+            "result": {
+              "enabled": true
+            }
+          },
+          {
+            "status": 404,
+            "result": {
+              "code": "NOT_FOUND",
+              "message": "NOT_FOUND",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ],
+                "additionalProperties": false
+              },
+              "examples": {
+                "case1": {
+                  "value": {
+                    "enabled": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "enabled"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "enabled": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "NOT_FOUND",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tenants/{tenant_id}/projects/{id}/archived-issues": {
       "get": {
         "operationId": "project.archivedIssues",
@@ -31947,6 +32563,9 @@
               "start_date": null,
               "created_at": "2027-01-12T10:00:00Z",
               "favorite": false,
+              "watching": false,
+              "voted": false,
+              "vote_count": 0,
               "original_seconds": null,
               "remaining_seconds": null
             }
@@ -32849,6 +33468,17 @@
                     "favorite": {
                       "type": "boolean"
                     },
+                    "watching": {
+                      "type": "boolean"
+                    },
+                    "voted": {
+                      "type": "boolean"
+                    },
+                    "vote_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "original_seconds": {
                       "anyOf": [
                         {
@@ -32912,6 +33542,9 @@
                     "start_date",
                     "created_at",
                     "favorite",
+                    "watching",
+                    "voted",
+                    "vote_count",
                     "original_seconds",
                     "remaining_seconds"
                   ],
@@ -32984,6 +33617,9 @@
                       "start_date": null,
                       "created_at": "2027-01-12T10:00:00Z",
                       "favorite": false,
+                      "watching": false,
+                      "voted": false,
+                      "vote_count": 0,
                       "original_seconds": null,
                       "remaining_seconds": null
                     }
@@ -33213,6 +33849,9 @@
               "start_date": null,
               "created_at": "2027-01-12T10:00:00Z",
               "favorite": false,
+              "watching": false,
+              "voted": false,
+              "vote_count": 0,
               "original_seconds": null,
               "remaining_seconds": null
             }
@@ -33902,6 +34541,17 @@
                     "favorite": {
                       "type": "boolean"
                     },
+                    "watching": {
+                      "type": "boolean"
+                    },
+                    "voted": {
+                      "type": "boolean"
+                    },
+                    "vote_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "original_seconds": {
                       "anyOf": [
                         {
@@ -33965,6 +34615,9 @@
                     "start_date",
                     "created_at",
                     "favorite",
+                    "watching",
+                    "voted",
+                    "vote_count",
                     "original_seconds",
                     "remaining_seconds"
                   ],
@@ -34037,6 +34690,9 @@
                       "start_date": null,
                       "created_at": "2027-01-12T10:00:00Z",
                       "favorite": false,
+                      "watching": false,
+                      "voted": false,
+                      "vote_count": 0,
                       "original_seconds": null,
                       "remaining_seconds": null
                     }
@@ -34223,6 +34879,9 @@
               "start_date": null,
               "created_at": "2027-01-12T10:00:00Z",
               "favorite": false,
+              "watching": false,
+              "voted": false,
+              "vote_count": 0,
               "original_seconds": null,
               "remaining_seconds": null
             }
@@ -35118,6 +35777,17 @@
                     "favorite": {
                       "type": "boolean"
                     },
+                    "watching": {
+                      "type": "boolean"
+                    },
+                    "voted": {
+                      "type": "boolean"
+                    },
+                    "vote_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "original_seconds": {
                       "anyOf": [
                         {
@@ -35181,6 +35851,9 @@
                     "start_date",
                     "created_at",
                     "favorite",
+                    "watching",
+                    "voted",
+                    "vote_count",
                     "original_seconds",
                     "remaining_seconds"
                   ],
@@ -35253,6 +35926,9 @@
                       "start_date": null,
                       "created_at": "2027-01-12T10:00:00Z",
                       "favorite": false,
+                      "watching": false,
+                      "voted": false,
+                      "vote_count": 0,
                       "original_seconds": null,
                       "remaining_seconds": null
                     }
@@ -35493,6 +36169,9 @@
               "start_date": null,
               "created_at": "2027-01-12T10:00:00Z",
               "favorite": false,
+              "watching": false,
+              "voted": false,
+              "vote_count": 0,
               "original_seconds": null,
               "remaining_seconds": null
             }
@@ -36181,6 +36860,17 @@
                     "favorite": {
                       "type": "boolean"
                     },
+                    "watching": {
+                      "type": "boolean"
+                    },
+                    "voted": {
+                      "type": "boolean"
+                    },
+                    "vote_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "original_seconds": {
                       "anyOf": [
                         {
@@ -36244,6 +36934,9 @@
                     "start_date",
                     "created_at",
                     "favorite",
+                    "watching",
+                    "voted",
+                    "vote_count",
                     "original_seconds",
                     "remaining_seconds"
                   ],
@@ -36316,6 +37009,9 @@
                       "start_date": null,
                       "created_at": "2027-01-12T10:00:00Z",
                       "favorite": false,
+                      "watching": false,
+                      "voted": false,
+                      "vote_count": 0,
                       "original_seconds": null,
                       "remaining_seconds": null
                     }
@@ -37615,6 +38311,9 @@
               "start_date": null,
               "created_at": "2027-01-12T10:00:00Z",
               "favorite": false,
+              "watching": false,
+              "voted": false,
+              "vote_count": 0,
               "original_seconds": null,
               "remaining_seconds": null
             }
@@ -38419,6 +39118,17 @@
                     "favorite": {
                       "type": "boolean"
                     },
+                    "watching": {
+                      "type": "boolean"
+                    },
+                    "voted": {
+                      "type": "boolean"
+                    },
+                    "vote_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "original_seconds": {
                       "anyOf": [
                         {
@@ -38482,6 +39192,9 @@
                     "start_date",
                     "created_at",
                     "favorite",
+                    "watching",
+                    "voted",
+                    "vote_count",
                     "original_seconds",
                     "remaining_seconds"
                   ],
@@ -38554,6 +39267,9 @@
                       "start_date": null,
                       "created_at": "2027-01-12T10:00:00Z",
                       "favorite": false,
+                      "watching": false,
+                      "voted": false,
+                      "vote_count": 0,
                       "original_seconds": null,
                       "remaining_seconds": null
                     }
@@ -48792,7 +49508,9 @@
                               "ASSIGNED",
                               "MENTIONED",
                               "WORKFLOW",
-                              "APPROVAL"
+                              "APPROVAL",
+                              "PARTICIPATING",
+                              "WATCHING"
                             ]
                           },
                           "version": {
@@ -49185,7 +49903,9 @@
                         "ASSIGNED",
                         "MENTIONED",
                         "WORKFLOW",
-                        "APPROVAL"
+                        "APPROVAL",
+                        "PARTICIPATING",
+                        "WATCHING"
                       ]
                     },
                     "version": {

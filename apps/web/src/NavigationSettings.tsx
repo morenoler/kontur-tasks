@@ -21,6 +21,8 @@ const copy = {
   alerts: ['Уведомления в приложении', 'In-app notifications'],
   assigned: ['Назначение задачи', 'Issue assigned to me'],
   mentions: ['Упоминание в обсуждении', 'Mention in a discussion'],
+  watching: ['Изменения задач под наблюдением', 'Changes to watched issues'],
+  participating: ['События по правилам проекта', 'Project notification rules'],
   approvals: ['Приглашение к согласованию', 'Approval requests'],
   workflow: ['Изменение статуса по правилу процесса', 'Workflow status change'],
   quiet: ['Тихие часы', 'Quiet hours'],
@@ -67,6 +69,7 @@ function preferences(user: Profile) {
   return {
     sections: safeOrder(data.sections, sections), assigned: data.assigned !== false, mentions: data.mentions !== false,
     workflow: data.workflow !== false, approvals: data.approvals !== false,
+    watching:data.watching!==false,participating:data.participating!==false,
     quiet_hours: hours ? { start: hours.start, end: hours.end } : null,
   }
 }
@@ -111,7 +114,7 @@ function PersonalDialog({ close }: { close: () => void }) {
         change={sections => setDraft({ ...draft, sections })} />
       <fieldset className="alert-settings">
         <legend>{t('alerts')}</legend>
-        {(['assigned', 'mentions', 'workflow', 'approvals'] as const).map(field => <label key={field}>
+        {(['assigned', 'mentions', 'workflow', 'approvals', 'watching', 'participating'] as const).map(field => <label key={field}>
           <input type="checkbox" checked={draft[field]} onChange={event => setDraft({ ...draft, [field]: event.target.checked })} />
           {t(field)}
         </label>)}

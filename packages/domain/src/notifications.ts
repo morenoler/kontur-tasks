@@ -1,3 +1,4 @@
+import { currentAudience } from './notification-audience.js'
 import type { Subject } from './audit.js'
 import type {} from '../../db/src/comments-schema.js'
 import { sql } from 'kysely'
@@ -14,7 +15,7 @@ export interface NotificationItem {
   id: string
   issue: IssueRef
   actor: Person
-  kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL'
+  kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL' | 'PARTICIPATING' | 'WATCHING'
   read: boolean
   created_at: string
   version: number
@@ -50,6 +51,17 @@ async function signal(tx: Tx, ctx: Subject, id: string, version: string) {
   })
 }
 
+const preference = {
+  ASSIGNED: 'assigned',
+  MENTIONED: 'mentions',
+  WORKFLOW: 'workflow',
+  APPROVAL: 'approvals',
+  WATCHING: 'watching',
+  PARTICIPATING: 'participating',
+} as const
+// A concurrent or retried worker may find a lower-priority reason for the
+// same event. Keep one inbox item and preserve its read status.
+const priority = sql`ARRAY['WATCHING','PARTICIPATING','WORKFLOW','MENTIONED','ASSIGNED','APPROVAL']::text[]`
 async function notify(
   tx: Tx,
   ctx: Subject,
@@ -98,9 +110,7 @@ async function notify(
     .innerJoin('users as recipient', 'recipient.id', 'target.user_id')
     .select('target.user_id')
     .where('i.id', '=', issueId)
-    .where(
-      sql<boolean>`(recipient.preferences -> ${kind === 'ASSIGNED' ? 'assigned' : kind === 'WORKFLOW' ? 'workflow' : kind === 'APPROVAL' ? 'approvals' : 'mentions'}::text) is distinct from 'false'::jsonb`,
-    )
+    .where(sql<boolean>`(recipient.preferences -> ${preference[kind]}::text) is distinct from 'false'::jsonb`)
     .where(issueVisible(ctx, 'i', true, sql`target.user_id`))
     .$if(internal, (q) => q.where(internalGrant('target')))
     .where('target.user_id', 'in', [...ids])
@@ -125,11 +135,13 @@ async function notify(
       c
         .columns(['tenant_id', 'event_id', 'user_id', 'channel'])
         .doUpdateSet({
-          kind: 'ASSIGNED',
+          kind: sql<NotificationItem['kind']>`excluded.kind`,
           version: sql<string>`notifications.version+1`,
           updated_at: sql<Date>`clock_timestamp()`,
         })
-        .where(sql<boolean>`notifications.kind='MENTIONED' AND excluded.kind='ASSIGNED'`),
+        .where(
+          sql<boolean>`array_position(${priority},excluded.kind)>array_position(${priority},notifications.kind)`,
+        ),
     )
     .returning(['id', 'version'])
     .execute()
@@ -145,6 +157,15 @@ export async function workflowNotice(tx: Tx, event: StoredEvent) {
   const { assigned, notify: recipients } = event.payload as { assigned: string | null; notify: string[] }
   if (assigned) await notify(tx, actor, event.aggregate_id, event.id, 'ASSIGNED', new Set([assigned]))
   await notify(tx, actor, event.aggregate_id, event.id, 'WORKFLOW', new Set(recipients))
+}
+
+export async function audienceNotice(tx: Tx, event: StoredEvent) {
+  if (!event.actor_id || !event.payload.audience) throw new Problem('CONFLICT')
+  const issueId = event.aggregate_type === 'issue' ? event.aggregate_id : String(event.payload.issue_id)
+  const actor = { tenant_id: event.tenant_id, user_id: event.actor_id, trace_id: event.correlation_id }
+  const { participating, watching } = await currentAudience(tx, actor, event, issueId)
+  await notify(tx, actor, issueId, event.id, 'PARTICIPATING', participating)
+  await notify(tx, actor, issueId, event.id, 'WATCHING', watching)
 }
 
 export async function approvalNotice(tx: Tx, event: StoredEvent) {
