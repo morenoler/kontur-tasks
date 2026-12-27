@@ -89,6 +89,6 @@ export const projectText = {
   reset: ['Сбросить', 'Reset'],
   since: ['С даты', 'From'],
   through: ['По дату', 'Through'],
-  orderDate: ['Начало периода не может быть позже его окончания.', 'The start must come before the end.'],
+  orderDate: ['Начало периода должно быть раньше окончания.', 'The start must be before the end.'],
   invalidId: ['Укажите корректный UUID.', 'Enter a valid UUID.'],
 } as const

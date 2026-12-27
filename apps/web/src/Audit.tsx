@@ -86,7 +86,7 @@ export default function Audit() {
     }
     const from = result.get('from')
     const to = result.get('to')
-    if (from && to && Temporal.Instant.compare(from, to) > 0) { setIssue('orderDate'); return }
+    if (from && to && Temporal.Instant.compare(from, to) >= 0) { setIssue('orderDate'); return }
     setIssue(null)
     setValues(result)
   }
