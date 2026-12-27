@@ -1,3 +1,5 @@
+import { boardOperations } from './boards.js'
+import { searchOperations } from './search.js'
 import { discussionOperations } from './discussion.js'
 import { issueOperations } from './issues.js'
 import { projectOperations } from './projects.js'
@@ -5,6 +7,8 @@ import { common, type Operation } from './base.js'
 import { identityOperations } from './identity.js'
 export * from './base.js'
 export const operations: Operation[] = [
+  ...boardOperations,
+  ...searchOperations,
   ...common,
   ...identityOperations,
   ...projectOperations,

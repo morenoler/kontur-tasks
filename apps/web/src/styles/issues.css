@@ -78,7 +78,6 @@
 .issue-drawer .dialog-head h2 { min-width: 0; flex: 1 }
 .issue-toolbar { display: flex; width: 100%; gap: 6px; align-items: center }
 .issue-toolbar > .issue-key { font-size: .935rem; color: var(--text-secondary); margin-inline: 3px 4px; font-weight: 570 }
-.issue-toolbar > .icon-button:last-child { margin-left: auto }
 .issue-toolbar .favorite-button { margin-right: auto }
 .issue-subhead { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .87rem; min-width: 0 }
 .issue-subhead > a { color: inherit; max-width: 45%; text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
@@ -114,7 +113,7 @@
   flex-wrap: wrap; gap: 4px 12px; margin-bottom: 10px;
 }
 .related-issues > header h3 { margin: 0 }
-.related-issues > header button { margin-right: -6px }
+.related-issues > header button { margin-right: 0 }
 .related-link {
   display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px; align-items: center;
   border-top: 1px solid var(--line); padding: 10px 4px; color: var(--text);

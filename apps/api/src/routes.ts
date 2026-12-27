@@ -1,3 +1,5 @@
+import { registerBoards } from './boards.js'
+import { registerSearch } from './search.js'
 import { registerDiscussion } from './discussion.js'
 import { registerIssues } from './issues.js'
 import { registerProjects } from './projects.js'
@@ -11,6 +13,8 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   const routes = new Routes(router, services)
   registerIdentity(routes)
   registerProjects(routes)
+  registerBoards(routes)
+  registerSearch(routes)
   registerDiscussion(routes)
   registerIssues(routes)
   for (const op of operations) {

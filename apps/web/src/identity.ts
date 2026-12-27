@@ -1,3 +1,5 @@
+import type { ApiFieldError } from '../../../packages/contracts/src/client.js'
+
 export type { Profile as Account, Tenant, Me as Session } from '../../../packages/contracts/src/types.js'
 
 export interface AuthOptions {
@@ -7,7 +9,7 @@ export interface AuthOptions {
 export interface Failure {
   code?: string
   status?: number
-  errors?: { field: string; code: string; message?: string }[]
+  errors?: ApiFieldError[]
   trace_id?: string
 }
 

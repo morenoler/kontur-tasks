@@ -29,7 +29,7 @@ const accounts = [
   { id: smoke.owner, name: 'Владелец', email: 'owner@north.test' },
   { id: smoke.pavel, name: 'Павел', email: 'pavel@south.test' },
 ]
-const memberships: { id: string; tenant_id: string; user_id: string; role: MembershipRole }[] = [
+const smokeMembers: { id: string; tenant_id: string; user_id: string; role: MembershipRole }[] = [
   { id: 'd1000000-0000-4000-8000-000000000001', tenant_id: smoke.north, user_id: smoke.owner, role: 'owner' },
   { id: 'd1000000-0000-4000-8000-000000000002', tenant_id: smoke.north, user_id: smoke.anna, role: 'admin' },
   { id: 'd1000000-0000-4000-8000-000000000003', tenant_id: smoke.north, user_id: smoke.ivan, role: 'member' },
@@ -55,12 +55,24 @@ const memberships: { id: string; tenant_id: string; user_id: string; role: Membe
 ]
 
 export const credentialsFile = '.local/dev-accounts.json'
+export const searchCredentialsFile = '.local/search-accounts.json'
 
-async function saveAccounts(values: { email: string; password: string }[]) {
+// Each fixture owns a distinct set of membership IDs. Checking these under the seed lock
+// prevents concurrent smoke and search initializers from sharing the same mutable SHOP project.
+const fixtures = {
+  smoke: { file: credentialsFile, memberships: smokeMembers },
+  search: {
+    file: searchCredentialsFile,
+    memberships: smokeMembers.map((row) => ({ ...row, id: row.id.replace(/^d1/, 'd2') })),
+  },
+} as const
+type Fixture = keyof typeof fixtures
+
+async function saveAccounts(file: string, values: { email: string; password: string }[]) {
   await mkdir('.local', { recursive: true, mode: 0o700 })
   if (!(await lstat('.local')).isDirectory()) throw new Error('Expected a local directory')
   // An existing file or symlink aborts the transaction instead of overwriting credentials.
-  await writeFile(credentialsFile, JSON.stringify({ accounts: values }, null, 2) + '\n', {
+  await writeFile(file, JSON.stringify({ accounts: values }, null, 2) + '\n', {
     encoding: 'utf8',
     mode: 0o600,
     flag: 'wx',
@@ -89,7 +101,8 @@ async function scope(tx: Tx, tenantId: string) {
   await sql`SELECT set_config('app.tenant_id', ${tenantId}::uuid::text, true)`.execute(tx)
 }
 
-async function alreadySeeded(tx: Tx) {
+async function alreadySeeded(tx: Tx, fixture: Fixture) {
+  const { memberships } = fixtures[fixture]
   const prepared = await tx
     .selectFrom('tenants')
     .select(['id', 'slug'])
@@ -108,8 +121,12 @@ async function alreadySeeded(tx: Tx) {
       accounts.map((a) => a.id),
     )
     .execute()
-  if (!prepared.length && !users.length) return false
-  const conflict = new Error('Existing records conflict with the smoke fixture')
+  const conflict = new Error('Existing records conflict with the ' + fixture + ' fixture')
+  if (!prepared.length && !users.length) {
+    if (fixture === 'search' && (await tx.selectFrom('tenants').select('id').executeTakeFirst()))
+      throw conflict
+    return false
+  }
   if (!accounts.every((a) => users.some((u) => u.id === a.id && u.email === a.email))) throw conflict
   for (const tenant of tenants) {
     if (!prepared.some((t) => t.id === tenant.id && t.slug === tenant.slug)) throw conflict
@@ -130,8 +147,14 @@ async function alreadySeeded(tx: Tx) {
   return true
 }
 
-export async function seedSmoke(db: Db, config: Config, password?: string): Promise<void> {
+export async function seedSmoke(
+  db: Db,
+  config: Config,
+  password?: string,
+  fixture: Fixture = 'smoke',
+): Promise<void> {
   const target = checkTarget(config, password)
+  const { file, memberships } = fixtures[fixture]
   await db.transaction().execute(async (tx) => {
     const connection = await sql<{ database: string; login: string }>`
       SELECT current_database() AS database, current_user AS login
@@ -140,7 +163,7 @@ export async function seedSmoke(db: Db, config: Config, password?: string): Prom
       throw new Error('Seed connection does not match the configured database')
     }
     await sql`SELECT pg_advisory_xact_lock(47001, 1)`.execute(tx)
-    if (await alreadySeeded(tx)) return
+    if (await alreadySeeded(tx, fixture)) return
 
     // The smoke fixture may coexist with unrelated local records. Unique constraints reject collisions.
     await tx.insertInto('tenants').values(tenants).execute()
@@ -165,6 +188,6 @@ export async function seedSmoke(db: Db, config: Config, password?: string): Prom
         .values(memberships.filter((m) => m.tenant_id === tenant.id))
         .execute()
     }
-    if (credentials.length) await saveAccounts(credentials)
+    if (credentials.length) await saveAccounts(file, credentials)
   })
 }

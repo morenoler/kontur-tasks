@@ -1,0 +1,115 @@
+.view-board { height: 100%; padding-bottom: 20px; min-height: 580px }
+.board { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0 }
+.board-toolbar { gap: 9px; margin-bottom: 18px }
+.board-toolbar .searchbox { width: min(250px,100%); margin-right: 5px }
+.board-toolbar .button { font-size: .902rem; min-height: 37px }
+.board-toolbar .button.mine {
+  --btn-bg: var(--blue-subtle); --btn-border: #b7c8fb; --btn-hover: #e0e8ff; --btn-text: var(--blue-strong);
+}
+.board-columns {
+  flex: 1; display: grid; align-items: stretch; grid-auto-flow: column;
+  grid-auto-columns: minmax(286px,1fr); grid-template-rows: minmax(0,1fr);
+  min-height: 0; width: 100%; gap: 17px; padding: 1px 1px 5px;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
+}
+.board-columns:focus-visible { outline-offset: 0 }
+.board-column {
+  --dot: #75839b;
+  --column: #f3f5f9;
+  position: relative; display: flex; flex-direction: column;
+  min-height: 0; min-width: 0; padding: 0; border-radius: 12px;
+  border: 1px solid transparent; background: var(--column);
+  transition: background .15s, border-color .15s;
+}
+.board-column.tone-IN_PROGRESS { --dot: #4774e2; --column: #f1f5fb }
+.board-column.tone-DONE { --dot: #2aa57b; --column: #f1f6f5 }
+.board-column-head {
+  min-height: 54px; flex: none; display: flex; align-items: center;
+  gap: 9px; padding: 12px 16px;
+}
+.column-dot { width: 9px; height: 9px; border-radius: 3px; background: var(--dot); flex: none }
+.board-column-head h2 { font-size: .975rem; font-weight: 610; line-height: 1.4; letter-spacing: -.015em }
+.column-count {
+  display: inline-flex; gap: 5px; align-items: center; justify-content: center;
+  border-radius: 6px; min-width: 21px; height: 21px; padding: 2px 6px;
+  background: #dce3eeaa; font-size: .79rem; font-weight: 570; color: var(--text-secondary);
+}
+.column-scroll {
+  display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin;
+  scrollbar-color: #bfc9d9 transparent; overflow-y: auto; overscroll-behavior-y: contain;
+  flex: 1; padding: 1px 10px 12px; scroll-padding-block: 8px;
+}
+.column-scroll > * { flex: none }
+.column-scroll:focus-visible { outline-offset: -3px; border-radius: 10px }
+.column-empty {
+  padding: 26px 8px; text-align: center; font-size: .908rem; font-weight: 450;
+  color: var(--muted); border-radius: 10px; border: 1px dashed #cbd4df;
+}
+.board-card {
+  position: relative; display: flex; flex-direction: column; align-items: stretch;
+  background: var(--surface); padding: 13px 15px 14px; border-radius: 10px;
+  box-shadow: 0 1px 3px #14244109, 0 1px 1px #14244105;
+  border: 1px solid #e0e6ed; transition: box-shadow .15s, border-color .15s, opacity .15s;
+}
+.board-card:hover, .board-card:focus-within { border-color: #bdcbe1; box-shadow: 0 3px 8px #2b3c5a0e }
+.board-card.movable { cursor: grab; -webkit-user-select: none; user-select: none }
+.board-card.movable:active { cursor: grabbing }
+.board-card.dragging { opacity: .46; border: 1px dashed #839be0; box-shadow: none }
+.board-card-head { display: flex; min-height: 24px; align-items: center; gap: 8px }
+.board-card .issue-key { font-weight: 500; font-size: .827rem }
+.board-card .card-options {
+  margin-left: auto; margin-block: -2px; margin-right: -6px;
+  min-height: 28px; min-width: 28px; width: 28px; height: 28px;
+}
+.board-card .card-options:hover { color: var(--blue); background: var(--blue-subtle) }
+.card-title {
+  color: var(--text); font-size: .982rem; font-weight: 530; line-height: 1.46;
+  margin-top: 7px; overflow-wrap: anywhere; display: block; -webkit-user-drag: none;
+}
+a.card-title:hover { text-decoration: none; color: var(--blue) }
+.board-card-status { margin-top: 11px }
+.board-card-status .status-badge { font-size: .758rem; padding: 3px 7px }
+.board-card-details { display: flex; align-items: center; flex-wrap: wrap; gap: 11px; margin-top: 14px; min-height: 28px }
+.board-card-details .due { color: var(--muted); font-size: .823rem; font-weight: 450 }
+.board-card-details .due.overdue { color: var(--red); background: var(--red-bg); padding: 3px 7px; border-radius: 6px }
+.card-person { display: inline-flex; align-items: center; margin-left: auto }
+.empty-avatar {
+  display: inline-grid; place-items: center; color: var(--muted); border: 1px dashed #b4c0d0;
+  width: 27px; height: 27px; border-radius: 50%;
+}
+.column-scroll .quick-trigger { color: var(--muted); font-size: .89rem; padding-block: 9px; margin-top: -3px }
+.column-scroll .quick-trigger:hover { color: var(--text); background: #dfe6f2 }
+.board-column.target-available { border-color: #afc0f1; background: #edf2ff }
+.board-column.target-available.is-over { border-color: var(--focus); background: #e4ecff; box-shadow: inset 0 0 0 1px var(--focus) }
+.board-column.target-blocked .board-card { opacity: .65 }
+.board-column.target-blocked.is-over { border-color: #d99a97 }
+.drop-message {
+  position: absolute; z-index: 1; top: 45px; left: 10px; right: 10px;
+  display: flex; align-items: center; justify-content: center; pointer-events: none;
+  padding: 9px 10px; border-radius: var(--radius-sm); color: var(--blue-strong);
+  font-size: .856rem; font-weight: 530; background: var(--blue-subtle); box-shadow: var(--shadow-sm);
+}
+.target-blocked .drop-message { color: var(--red); background: var(--red-bg) }
+.moving-label {
+  display: inline-flex; align-items: center; gap: 7px; margin-top: 8px;
+  font-size: .818rem; font-weight: 510; color: var(--blue);
+}
+.board-card[aria-busy="true"] { border-color: #afc0f1 }
+.board-overlay { cursor: grabbing; box-shadow: var(--shadow-lg); transform: rotate(1.8deg); border-color: #b5c6e7 }
+
+@media (max-width: 1140px) {
+  .board-columns { gap: 12px; grid-auto-columns: minmax(258px,1fr) }
+  .column-scroll { padding-inline: 8px }
+  .board-card { padding: 12px 13px }
+  .board-column-head { padding-inline: 14px }
+}
+@media (max-width: 700px) {
+  .board-columns { grid-auto-columns: min(85vw,326px); scroll-snap-type: x proximity; gap: 12px }
+  .board-column { scroll-snap-align: start }
+  .board-toolbar { margin-bottom: 13px; gap: 7px }
+  .board-toolbar .searchbox { width: 100%; margin-right: 0 }
+  .board-toolbar .button { padding-inline: 9px; font-size: .867rem }
+  .board-card .card-options { width: 33px; height: 33px; margin-block: -4px }
+  .column-scroll { overscroll-behavior-y: auto }
+  .view-board { min-height: 645px; padding-bottom: 11px }
+}

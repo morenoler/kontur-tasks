@@ -1,5 +1,5 @@
-import { ArrowRight, ChevronRight, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2 } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2 } from 'lucide-react'
+import { lazy, useState } from 'react'
 import { Link, NavLink, useParams } from 'react-router-dom'
 import type { Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
@@ -11,6 +11,8 @@ import { hasProjectPermission, projectRoute } from './projects'
 import { ProjectSettings, ProjectTeam } from './ProjectSettings'
 import { Avatar, Blank, More, Problem, SearchBox } from './ui'
 import { useSite } from './work-context'
+
+const Board = lazy(() => import('./Board'))
 
 export function CreateProjectButton() {
   const { create } = useProjects()
@@ -33,7 +35,7 @@ export function ProjectCard({ project }: { project: Project }) {
       <Favorite item={project} kind="project" />
     </div>
     <div className="project-card-links">
-      <Link to={path(projectRoute(project))}>{t('summary')}<ChevronRight size={14} aria-hidden /></Link>
+      <Link to={path(projectRoute(project, 'board'))}><Columns3 size={15} aria-hidden />{t('board')}</Link>
       <Link to={path(projectRoute(project, 'list'))}>
         <List size={15} aria-hidden />{t('list')}
       </Link>
@@ -111,6 +113,7 @@ export function ProjectPage() {
   const configure = hasProjectPermission(project, 'project.configure')
   const sections = [
     { view: 'summary', icon: PanelsTopLeft },
+    { view: 'board', icon: Columns3 },
     { view: 'list', icon: List },
     ...(configure ? [{ view: 'settings', icon: Settings2 } as const] : []),
   ] as const
@@ -134,6 +137,7 @@ export function ProjectPage() {
       ))}
     </nav>
     {view === 'summary' ? <Summary project={project} />
+      : view === 'board' ? <Board project={project} />
       : view === 'list' ? <ProjectList project={project} />
       : view === 'settings' && configure ? <ProjectSettings project={project} />
       : <Problem reason={{ status: view === 'settings' ? 403 : 404 }} />}

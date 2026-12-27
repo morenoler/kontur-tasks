@@ -87,6 +87,7 @@ declare module './index.js' {
     recent_items: Bookmark & { viewed_at: Generated<Date> }
     boards: Entity & {
       project_id: string
+      filter_id: string | null
       name: string
       kind: Generated<'BASIC'>
       layout: Generated<Json>

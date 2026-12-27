@@ -65,7 +65,7 @@ html:has(dialog[open]) { overflow: hidden }
   gap: 8px; background: var(--surface); padding: 19px 0 18px;
 }
 .dialog-head h2 { overflow-wrap: anywhere }
-.dialog-head .icon-button { margin-right: -6px }
+.dialog-head > .icon-button { margin-right: -6px }
 .dialog-form, .form-stack { display: flex; flex-direction: column; gap: 17px; min-width: 0 }
 .dialog-actions {
   position: sticky; bottom: 0; z-index: 3; background: var(--surface);

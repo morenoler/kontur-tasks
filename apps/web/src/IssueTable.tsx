@@ -209,7 +209,11 @@ export function IssueTable({ query, selected, onSort, project, reset }: TablePro
     const { status, errors } = failure(results.error)
     return <Problem reason={results.error} retry={status === 422 ? undefined : () => void results.refetch()}>
       {status === 422 ? <div>{t('queryError')}
-        {errors?.map((error, index) => <p key={index}>{error.message ?? (error.field + ' · ' + error.code)}</p>)}
+        {errors?.map((error, index) => <p key={index}>
+          {error.message ?? (error.field + ' · ' + error.code)}
+          {typeof error.position === 'number' && <> · {t('position')} {error.position}</>}
+          {error.expected && <> · {t('expected')} {error.expected}</>}
+        </p>)}
       </div> : undefined}
     </Problem>
   }
