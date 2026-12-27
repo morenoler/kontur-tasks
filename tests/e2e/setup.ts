@@ -1,0 +1,83 @@
+import { randomBytes } from 'node:crypto'
+import { mkdtemp, readdir, rename, rmdir, unlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { createServer } from '../../apps/api/src/server.js'
+import { drainAccountMail } from '../../apps/worker/src/account-mail.js'
+import { Telemetry } from '../../packages/adapters/src/observability.js'
+import { seedSmoke } from '../../packages/db/src/seed.js'
+import { temporaryDatabase } from '../fixtures/database.js'
+
+/** One real HTTP service, a private database and a mail sink per test run. */
+export async function startM0() {
+  const cluster = await temporaryDatabase()
+  const config = { ...cluster.config, API_HOST: '127.0.0.1', demo: false, MAIL_MODE: 'file' as const }
+  let server: Awaited<ReturnType<typeof createServer>> | undefined
+  let mailbox: string | undefined
+  let stopping = false
+  let mailPump: Promise<void> | undefined
+  let mailFailed = false
+
+  async function close() {
+    stopping = true
+    try {
+      await mailPump
+      await server?.app.close()
+    } finally {
+      try {
+        await cluster.close()
+      } finally {
+        if (mailbox) {
+          for (const name of await readdir(mailbox)) {
+            if (/^[0-9a-f-]{36}\.(json|pending)$/.test(name)) await unlink(join(mailbox, name))
+          }
+          await rmdir(mailbox)
+        }
+      }
+    }
+    if (mailFailed) throw new Error('The local test mail worker stopped unexpectedly')
+  }
+
+  async function deliverMail(directory: string) {
+    while (!stopping) {
+      await drainAccountMail(cluster.db, config, async ({ id, to, text }) => {
+        if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('Unexpected message ID')
+        const link = text.split(/\r?\n/).find((line) => line.startsWith(config.WEB_ORIGIN + '/'))
+        if (!link || !/^\/(?:invite|reset)$/.test(new URL(link).pathname))
+          throw new Error('Missing local action link')
+        const staging = join(directory, id + '.pending')
+        await writeFile(staging, JSON.stringify({ to, link }), { flag: 'wx', mode: 0o600 })
+        await rename(staging, join(directory, id + '.json'))
+      })
+      if (!stopping) await delay(150)
+    }
+  }
+
+  try {
+    const password = randomBytes(24).toString('base64url')
+    await seedSmoke(cluster.db, config, password)
+    mailbox = await mkdtemp(join(tmpdir(), 'kontur-e2e-mail-'))
+    server = await createServer({ config, db: cluster.db, telemetry: new Telemetry(() => {}) })
+    // Let the OS choose and bind the port atomically before accepting any browser traffic.
+    await server.app.listen(0, config.API_HOST)
+    const address = server.server.server.address()
+    if (!address || typeof address === 'string') throw new Error('No TCP address')
+    config.API_PORT = address.port
+    config.WEB_ORIGIN = `http://127.0.0.1:${address.port}`
+    mailPump = deliverMail(mailbox).catch(() => {
+      mailFailed = true
+    })
+    return {
+      environment: {
+        KONTUR_E2E_ORIGIN: config.WEB_ORIGIN,
+        KONTUR_E2E_PASSWORD: password,
+        KONTUR_E2E_MAILBOX: mailbox,
+      },
+      close,
+    }
+  } catch (error) {
+    await close()
+    throw error
+  }
+}

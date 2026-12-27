@@ -54,5 +54,14 @@ jobs:
       - run: pnpm test:unit
       - run: pnpm test:integration
       - run: pnpm test:contract
+      - name: Choose Chromium for browser checks
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null; then
+            echo "PLAYWRIGHT_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            pnpm exec playwright install --with-deps chromium
+          fi
+      - run: pnpm test:e2e --milestone M0
       - run: pnpm build
       - run: pnpm coverage:spec --check
