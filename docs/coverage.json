@@ -3712,12 +3712,76 @@
       "package": "T07"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/export.test.ts",
+          "name": "A3-07 W5-03 B1-04: export selected columns only, escape CSV formulas and separators, recheck session and grant on every download"
+        },
+        {
+          "file": "tests/integration/export.test.ts",
+          "name": "A3-07 W5-03: expired snapshots and changed issue visibility block old links, cancelled exports have no result"
+        },
+        {
+          "file": "tests/integration/jobs.test.ts",
+          "name": "A3-07 B1-04: access changes stop preparation without exposing results or allowing an unauthorized retry"
+        },
+        {
+          "file": "tests/integration/jobs.test.ts",
+          "name": "A3-07 B3-04 B2-06: queued workflow is private and cancellable, blocks archive and commits only in the switch phase"
+        },
+        {
+          "file": "tests/integration/jobs.test.ts",
+          "name": "A3-07 B3-04: 501 issues automatically stage in multiple batches and can be cancelled just before the switch"
+        },
+        {
+          "file": "tests/integration/jobs.test.ts",
+          "name": "A3-07 B3-04: failed atomic migration keeps the previous revision, unlocks editing and retries from its checkpoint"
+        },
+        {
+          "file": "tests/unit/csv.test.ts",
+          "name": "A3-07 W5-03: typed client distinguishes CSV output from a JSON problem on the same URL"
+        },
+        {
+          "file": "tests/e2e/m2-jobs.spec.ts",
+          "name": "A3-07 W5-03 B1-04 выгрузка CSV из поиска, фоновое задание, выбранные столбцы и защищённая ссылка"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/022_jobs.sql",
+        "packages/db/migrations/023_csv_exports.sql",
+        "apps/api/src/jobs.ts",
+        "packages/domain/src/job-store.ts",
+        "packages/domain/src/exports.ts",
+        "packages/domain/src/workflow-drafts.ts",
+        "packages/contracts/src/jobs.ts",
+        "apps/worker/src/jobs.ts",
+        "apps/web/src/Jobs.tsx"
+      ],
+      "revision": "d6e9bc3034f6bf3858d445e9ce3089347bbaf615",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T20:40:42.723Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T20:38:36.372Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T20:40:58.558Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T20:43:03.691Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A3-07",
       "kind": "requirement",
