@@ -98,10 +98,8 @@ export function catalogVisible(
     )`
   } else if (kind === 'status') {
     applicable = sql`AND EXISTS (
-      SELECT 1 FROM public.boards acl_board
-      JOIN public.board_column_statuses acl_mapping ON acl_mapping.tenant_id = acl_board.tenant_id
-        AND acl_mapping.board_id = acl_board.id
-      WHERE acl_board.tenant_id = acl_catalog.tenant_id AND acl_board.project_id = acl_catalog.id
+      SELECT 1 FROM public.project_statuses acl_mapping
+      WHERE acl_mapping.tenant_id = acl_catalog.tenant_id AND acl_mapping.project_id = acl_catalog.id
         AND acl_mapping.status_id = ${entry}.id
     )`
   }

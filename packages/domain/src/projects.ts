@@ -333,7 +333,13 @@ export async function provisionProject(
   await installForm(tx, ctx, project.id, template, catalog.types)
   const board = await tx
     .insertInto('boards')
-    .values({ ...scope, name: title, kind: presets[template].board })
+    .values({
+      ...scope,
+      home_project_id: project.id,
+      is_primary: true,
+      name: title,
+      kind: presets[template].board,
+    })
     .returning('id')
     .executeTakeFirstOrThrow()
   const columnRows = await tx
@@ -384,7 +390,8 @@ export async function provisionProject(
 export function projectRows(tx: Tx, ctx: Context, activeOnly: boolean) {
   return tx
     .selectFrom('projects as p')
-    .innerJoin('boards as b', 'b.project_id', 'p.id')
+    .innerJoin('boards as b', 'b.home_project_id', 'p.id')
+    .where('b.is_primary', '=', true)
     .innerJoin('project_access as pm', 'pm.project_id', 'p.id')
     .where('pm.user_id', '=', ctx.user_id)
     .where('p.tenant_id', '=', ctx.tenant_id)
@@ -537,10 +544,10 @@ export async function getProject(tx: Tx, ctx: Context, id: string): Promise<Proj
     .orderBy('t.id')
     .execute()
   const statusRows = await tx
-    .selectFrom('board_column_statuses as b')
+    .selectFrom('project_statuses as b')
     .innerJoin('statuses as s', 's.id', 'b.status_id')
     .select(['s.id', 's.code', 's.name', 's.name_en', 's.category'])
-    .where('b.board_id', '=', row.board_id)
+    .where('b.project_id', '=', id)
     .where('s.active', '=', true)
     .orderBy('s.position')
     .orderBy('s.id')

@@ -1,3 +1,4 @@
+import { boardFilterVisible } from './board-source.js'
 import { screenFields } from './issue-fields.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
@@ -277,7 +278,8 @@ export async function getHome(tx: Tx, ctx: Context): Promise<Home> {
   const boardStars = await tx
     .selectFrom('favorites as f')
     .innerJoin('boards as b', 'b.id', 'f.board_id')
-    .innerJoin('projects as p', 'p.id', 'b.project_id')
+    .innerJoin('projects as p', 'p.id', 'b.home_project_id')
+    .where(boardFilterVisible(ctx))
     .select(['b.id', 'b.name', 'p.key as project_key'])
     .where('f.user_id', '=', ctx.user_id)
     .where(projectVisible(ctx, 'p', true))

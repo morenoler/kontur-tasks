@@ -2,6 +2,7 @@ import type { Tx } from '../../db/src/index.js'
 import { sql } from 'kysely'
 import type { Context } from './context.js'
 import { decodeCursor, encodeCursor } from './pagination.js'
+import { boardFilterVisible } from './board-source.js'
 import { commentVisible, issueVisible, projectVisible } from './permissions.js'
 import { Problem } from './errors.js'
 
@@ -126,6 +127,15 @@ export async function readSignals(
     .leftJoin('approvals as a', (j) =>
       j.onRef('a.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'approval'),
     )
+    .leftJoin('boards as b', (j) =>
+      j
+        .onRef('b.id', '=', 'j.aggregate_id')
+        .on('j.aggregate_type', '=', 'board')
+        .on(boardFilterVisible(ctx))
+        .on(
+          sql<boolean>`exists(select from public.projects bp where bp.id=b.home_project_id and ${projectVisible(ctx, 'bp', true)})`,
+        ),
+    )
     .leftJoin('projects as p', (j) =>
       j.onRef('p.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'project').on(projectVisible(ctx)),
     )
@@ -143,6 +153,7 @@ export async function readSignals(
       'j.aggregate_id',
       'j.aggregate_version',
       'p.id as project',
+      'b.id as board',
       'i.id as issue',
       'i.version as issue_version',
       'n.id as notification',
@@ -157,7 +168,8 @@ export async function readSignals(
     const position = { offset: row.position, revision: ctx.access_revision }
     result.position = position
     let type: string | undefined
-    if (row.project) type = 'project.updated'
+    if (row.board) type = 'board.updated'
+    else if (row.project) type = 'project.updated'
     else if (row.issue) {
       if (row.notification)
         type = row.event_type === 'notification.created' ? 'notification.created' : 'notification.updated'

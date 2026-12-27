@@ -103,8 +103,14 @@ declare module './index.js' {
     }
     favorites: Bookmark & { board_id: Generated<string | null>; filter_id: Generated<string | null> }
     recent_items: Bookmark & { viewed_at: Generated<Date> }
+    project_statuses: { tenant_id: string; project_id: string; status_id: string }
     boards: Entity & {
-      project_id: string
+      home_project_id: string
+      is_primary: Generated<boolean>
+      follows_workflow: Generated<boolean>
+      parallel_sprints: Generated<boolean>
+      estimate_unit: Generated<'POINTS' | 'SECONDS' | 'COUNT'>
+      project_id: string | null
       filter_id: string | null
       name: string
       kind: Generated<import('../../contracts/src/templates.js').BoardKind>
@@ -116,7 +122,11 @@ declare module './index.js' {
       rank_value: ColumnType<string, Int64, Int64>
       in_backlog: Generated<boolean>
     }
+    board_quick_filters: Entity & { board_id: string; name: string; query: string; position: number }
     board_columns: Entity & {
+      wip_min: Generated<number | null>
+      wip_max: Generated<number | null>
+      include_subtasks: Generated<boolean>
       board_id: string
       name: string
       name_en: string

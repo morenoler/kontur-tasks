@@ -49,8 +49,7 @@ function applied(kind: CatalogKind, project?: string) {
     return sql`and exists(select from public.scheme_bindings b where b.tenant_id=c.tenant_id
    and b.project_id=${project}::uuid and b.type_id=c.id and b.active)`
   if (kind === 'statuses')
-    return sql`and exists(select from public.boards b join public.board_column_statuses m
-   on m.tenant_id=b.tenant_id and m.board_id=b.id where b.tenant_id=c.tenant_id and b.project_id=${project}::uuid and m.status_id=c.id)`
+    return sql`and exists(select from public.project_statuses m where m.tenant_id=c.tenant_id and m.project_id=${project}::uuid and m.status_id=c.id)`
   return sql``
 }
 function shape(kind: CatalogKind) {

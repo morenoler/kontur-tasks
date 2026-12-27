@@ -334,12 +334,16 @@ test('W4-05 A3-02 A3-03: private filters protect ownership, versions, linked boa
     run((tx, ctx) => deleteFilter(tx, ctx, filter.id, 1)),
     { code: 'STALE_VERSION' },
   )
-  await withTenant(db, smoke.north, (tx) => sql`UPDATE boards SET filter_id=${filter.id}::uuid`.execute(tx))
+  await withTenant(db, smoke.north, (tx) =>
+    sql`UPDATE boards SET project_id=NULL,filter_id=${filter.id}::uuid`.execute(tx),
+  )
   await assert.rejects(
     run((tx, ctx) => deleteFilter(tx, ctx, filter.id, 2)),
     { code: 'CONFLICT' },
   )
-  await withTenant(db, smoke.north, (tx) => sql`UPDATE boards SET filter_id=NULL`.execute(tx))
+  await withTenant(db, smoke.north, (tx) =>
+    sql`UPDATE boards SET project_id=home_project_id,filter_id=NULL`.execute(tx),
+  )
   await run((tx, ctx) => deleteFilter(tx, ctx, filter.id, 2))
   await assert.rejects(
     run((tx, ctx) => getFilter(tx, ctx, filter.id)),

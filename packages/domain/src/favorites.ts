@@ -1,3 +1,4 @@
+import { requireBoard } from './board-source.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
@@ -9,16 +10,7 @@ import type {} from './filters.js'
 export async function requireSubject(tx: Tx, ctx: Context, kind: string, id: string) {
   if (kind === 'project') return requireProject(tx, ctx, id)
   if (kind === 'issue') return requireIssue(tx, ctx, id)
-  if (kind === 'board') {
-    const board = await tx
-      .selectFrom('boards')
-      .select('project_id')
-      .where('tenant_id', '=', ctx.tenant_id)
-      .where('id', '=', id)
-      .executeTakeFirst()
-    if (!board) throw new Problem('NOT_FOUND')
-    return requireProject(tx, ctx, board.project_id)
-  }
+  if (kind === 'board') return requireBoard(tx, ctx, id)
   if (kind === 'filter') {
     const filter = await tx
       .selectFrom('filters')

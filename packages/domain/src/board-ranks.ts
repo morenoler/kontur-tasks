@@ -1,20 +1,15 @@
+import { requireBoard, boardSource } from './board-source.js'
 import { sql, type RawBuilder } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { RankInput } from '../../contracts/src/boards.js'
 import type { Context } from './context.js'
 import { checkVersion, invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
-import { issueVisible, requireIssue, requireProject } from './permissions.js'
+import { issueVisible, requireIssue } from './permissions.js'
 import { lockProject } from './issues.js'
 
 export async function authorizeRank(tx: Tx, ctx: Context, id: string, input: RankInput) {
-  const board = await tx
-    .selectFrom('boards')
-    .select(['project_id', 'filter_id'])
-    .where('id', '=', id)
-    .executeTakeFirst()
-  if (!board || board.filter_id) throw new Problem('NOT_FOUND')
-  await requireProject(tx, ctx, board.project_id, 'board.rank')
+  const board = await requireBoard(tx, ctx, id, 'board.rank')
   await requireIssue(tx, ctx, input.issue_id, 'board.rank')
   if (input.before_issue_id) await requireIssue(tx, ctx, input.before_issue_id)
   return board
@@ -73,7 +68,7 @@ async function between(tx: Tx, id: string, input: RankInput) {
 
 export async function rankIssue(tx: Tx, ctx: Context, id: string, input: RankInput, expected?: number) {
   const initial = await authorizeRank(tx, ctx, id, input)
-  await lockProject(tx, ctx, initial.project_id)
+  await lockProject(tx, ctx, initial.home_project_id)
   const board = await tx
     .selectFrom('boards')
     .selectAll()
@@ -86,7 +81,8 @@ export async function rankIssue(tx: Tx, ctx: Context, id: string, input: RankInp
   const before_issue_id = input.before_issue_id ?? null
   if (issue_id === before_issue_id) invalid('before_issue_id', 'SELF')
   if (in_backlog && (board.kind !== 'KANBAN' || !board.layout.backlog)) invalid('in_backlog', 'UNAVAILABLE')
-  const selection = sql<boolean>`i.project_id=${board.project_id}::uuid and exists(
+  const source = await boardSource(tx, ctx, board, new Date().toISOString())
+  const selection = sql<boolean>`(${source.contains}) and exists(
   select from public.board_column_statuses m where m.tenant_id=i.tenant_id
    and m.board_id=${id}::uuid and m.status_id=i.status_id)`
   const ids = before_issue_id ? [issue_id, before_issue_id] : [issue_id]

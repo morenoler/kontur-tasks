@@ -89,33 +89,49 @@ async function install(tx: Tx, tenant_id: string, scope: Scope, graph: WorkflowG
 }
 
 async function remapBoard(tx: Tx, tenant_id: string, project_id: string, graph: WorkflowGraph) {
-  const board = await tx
-    .updateTable('boards')
-    .set({ version: sql<string>`version+1`, updated_at: sql<Date>`clock_timestamp()` })
+  const boards = await tx
+    .selectFrom('boards')
+    .select(['id', 'follows_workflow'])
     .where('project_id', '=', project_id)
-    .returning('id')
-    .executeTakeFirstOrThrow()
-  const board_id = board.id
-  const columns = await tx
-    .selectFrom('board_columns')
-    .select(['id', 'position'])
-    .where('board_id', '=', board_id)
-    .orderBy('position')
+    .orderBy('id')
+    .forUpdate()
     .execute()
-  if (columns.length < 3) throw new Problem('CONFLICT')
-  const targets = { TODO: columns[0]!, IN_PROGRESS: columns[1]!, DONE: columns.at(-1)! }
-  await tx.deleteFrom('board_column_statuses').where('board_id', '=', board_id).execute()
-  await tx
-    .insertInto('board_column_statuses')
-    .values(
-      graph.states.map((s) => ({
-        tenant_id,
-        board_id,
-        status_id: s.status_id,
-        column_id: targets[s.column].id,
-      })),
-    )
-    .execute()
+  for (const { id: board_id, follows_workflow } of boards) {
+    const columns = await tx
+      .selectFrom('board_columns')
+      .select(['id', 'position'])
+      .where('board_id', '=', board_id)
+      .orderBy('position')
+      .execute()
+    if (columns.length < 2) throw new Problem('CONFLICT')
+    const last = columns.at(-1)!.id
+    const targets = { TODO: columns[0]!.id, IN_PROGRESS: columns[columns.length > 2 ? 1 : 0]!.id, DONE: last }
+    const previous = await tx
+      .selectFrom('board_column_statuses')
+      .select(['column_id', 'status_id'])
+      .where('board_id', '=', board_id)
+      .execute()
+    const assigned = new Map(previous.map((m) => [m.status_id, m.column_id]))
+    // Defaults follow the graph. On a customized board preserve deliberate
+    // omissions, and put all terminal states in the last column.
+    const mappings = graph.states.flatMap((s) => {
+      const column_id = follows_workflow
+        ? targets[s.column]
+        : s.column === 'DONE'
+          ? last
+          : assigned.get(s.status_id)
+      return column_id && (column_id !== last || s.column === 'DONE')
+        ? [{ tenant_id, board_id, status_id: s.status_id, column_id }]
+        : []
+    })
+    await tx.deleteFrom('board_column_statuses').where('board_id', '=', board_id).execute()
+    if (mappings.length) await tx.insertInto('board_column_statuses').values(mappings).execute()
+    await tx
+      .updateTable('boards')
+      .set({ version: sql<string>`version+1`, updated_at: new Date() })
+      .where('id', '=', board_id)
+      .execute()
+  }
 }
 
 // One set-based change writes every version, history row, event and delivery.
