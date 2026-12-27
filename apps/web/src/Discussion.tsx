@@ -43,10 +43,11 @@ interface EditorProps extends Context {
   parent?: IssueComment
   editing?: IssueComment
   current?: IssueComment
+  onEdited?: (saved: IssueComment) => void
   close?: () => void
 }
 
-function Composer({ issue, project, parent, editing, current, close }: EditorProps) {
+function Composer({ issue, project, parent, editing, current, close, onEdited }: EditorProps) {
   const t = useText(discussionText)
   const base = useText(common)
   const team = useText(teamText)
@@ -66,7 +67,8 @@ function Composer({ issue, project, parent, editing, current, close }: EditorPro
   const [internal, setInternal] = useState(forced || (restored?.internal ?? false))
   const [stored, setStored] = useState<boolean | undefined>(restored ? true : undefined)
   const [checked, setChecked] = useState(false)
-  const save = useCommand<IssueComment>(async () => {
+  const save = useCommand<IssueComment>(async (saved) => {
+    if (editing) onEdited?.(saved)
     storeDraft(key, { text: '', internal: false })
     setBody('')
     setStored(undefined)
@@ -134,12 +136,15 @@ function Composer({ issue, project, parent, editing, current, close }: EditorPro
   </form>
 }
 
-function RemoveComment({ issue, comment, close }: {
+function RemoveComment({ issue, comment: current, close }: {
   issue: IssueDetail; comment: IssueComment; close: () => void
 }) {
   const t = useText(discussionText)
   const { notify } = useSite()
   const invalidate = useInvalidate()
+  // Never apply an existing confirmation to text changed in another tab.
+  const [comment] = useState(current)
+  const stale = current.version !== comment.version
   const remove = useCommand<void>(async () => {
     close()
     notify(t('deleted'))
@@ -147,7 +152,7 @@ function RemoveComment({ issue, comment, close }: {
   })
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (remove.isPending) return
+    if (remove.isPending || stale) return
     remove.mutate({ path: '/comments/' + comment.id, options: { method: 'DELETE', version: comment.version } }, {
       onError: (reason) => { if (errorKey(reason) === 'stale') void invalidate('/issues/' + issue.id + '/comments') },
     })
@@ -157,22 +162,26 @@ function RemoveComment({ issue, comment, close }: {
       <strong>{issue.key} · {comment.author.name}</strong>
       <div className="removal-preview">{comment.body}</div>
       <div className="note warning">{t('confirmRemove')}</div>
-      {remove.isError && <Problem reason={remove.error} />}
+      {stale ? <Problem reason={{ status: 412 }} /> : remove.isError && <Problem reason={remove.error} />}
       <div className="dialog-actions">
         <Cancel onClick={close} disabled={remove.isPending} />
-        <Submit danger busy={remove.isPending}>{t('remove')}</Submit>
+        <Submit danger busy={remove.isPending} disabled={stale}>{t('remove')}</Submit>
       </div>
     </form>
   </Dialog>
 }
 
-function Comment({ issue, project, comment, root }: Context & { comment: IssueComment; root?: IssueComment }) {
+function Comment({ issue, project, comment: incoming, root }: Context & { comment: IssueComment; root?: IssueComment }) {
   const t = useText(discussionText)
   const base = useText(common)
   const { session } = useSite()
   const { locale } = useLocale()
   const [mode, setMode] = useState<'reply' | 'remove'>()
   const [editing, setEditing] = useState<IssueComment>()
+  // The PATCH response is authoritative before the list refetch finishes.
+  // A newer version delivered from a second tab always takes precedence.
+  const [saved, setSaved] = useState<IssueComment>()
+  const comment = saved?.id === incoming.id && saved.version > incoming.version ? saved : incoming
   const canEdit = mayEditComment(comment, session.user.id, issue.permissions)
   const internal = comment.visibility === 'INTERNAL'
   const canReply = issue.permissions.includes('comment.internal') || (!internal && issue.permissions.includes('comment.shared'))
@@ -188,7 +197,7 @@ function Comment({ issue, project, comment, root }: Context & { comment: IssueCo
         {internal && <span className="badge amber"><LockKeyhole size={12} aria-hidden />{t('internal')}</span>}
       </header>
       {comment.deleted_at ? <p className="muted small">{t('deleted')}</p>
-        : editing && canEdit ? <Composer issue={issue} project={project} editing={editing} current={comment} close={cancel} />
+        : editing && canEdit ? <Composer issue={issue} project={project} editing={editing} current={comment} onEdited={setSaved} close={cancel} />
         : <>
           <Markdown>{comment.body}</Markdown>
           <div className="comment-tools">

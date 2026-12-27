@@ -166,7 +166,9 @@ test('T04 A3-04 W1-03 AC-A3-01 новая версия не стирает вв�
   await field.fill('Новая обложка заказа')
   await expect(form.getByRole('button', { name: 'Сохранить', exact: true })).toBeEnabled()
   let release!: () => void
-  const pending = new Promise<void>((resolve) => { release = resolve })
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
   await page.route('**/configuration?**', async (route) => {
     await pending
     await route.continue()
@@ -460,7 +462,9 @@ test('T05 W2-01 W2-02 A3-06 X1-07 AC-W2-01 личный черновик, упо
   }
 })
 
-test('T06 W3-01 AC-W3-01 A3-06 назначение из строки обновляет одну карточку на открытой доске', async ({ page }) => {
+test('T06 W3-01 AC-W3-01 A3-06 назначение из строки обновляет одну карточку на открытой доске', async ({
+  page,
+}) => {
   const { call, create, key, ivan } = await setup(page, 'ASSIGN')
   const issue = await create('Разобрать возврат')
   const board = await page.context().newPage()
@@ -616,4 +620,48 @@ test('W2-01 B2-05 выбор упоминания не перехватывае�
   expect(await send.evaluate((button) => document.activeElement === button)).toBe(true)
   await page.keyboard.press('Enter')
   await expect(page.locator('.thread .mention')).toHaveText('Иван')
+})
+
+test('T05 W2-01 A3-04 после правки комментария удаление использует подтверждённую версию даже при задержке списка', async ({
+  page,
+}) => {
+  const { call, create } = await setup(page, 'SLOW')
+  const issue = await create('Доставка')
+  const path = '/issues/' + issue.id + '/comments'
+  const comment = await call<IssueComment>(path, 'POST', { body: 'Первая версия', visibility: 'SHARED' })
+  await page.goto('/t/north/i/' + issue.key)
+  const thread = page.locator('.thread > .comment')
+  await thread.getByRole('button', { name: 'Изменить комментарий' }).click()
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**' + path + '*', async (route) => {
+    if (route.request().method() === 'GET') await gate
+    await route.continue().catch(() => {})
+  })
+  try {
+    await thread.getByRole('textbox').fill('Вторая версия')
+    const [saved] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().endsWith('/comments/' + comment.id) && r.request().method() === 'PATCH',
+      ),
+      thread.getByRole('button', { name: 'Сохранить', exact: true }).press('Enter'),
+    ])
+    expect(saved.status()).toBe(200)
+    await thread.getByRole('button', { name: 'Удалить комментарий' }).press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Удалить комментарий' })
+    await expect(dialog.locator('.removal-preview')).toHaveText('Вторая версия', { timeout: 2000 })
+    const [removed] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().endsWith('/comments/' + comment.id) && r.request().method() === 'DELETE',
+      ),
+      dialog.getByRole('button', { name: 'Удалить комментарий' }).press('Enter'),
+    ])
+    expect(removed.request().headers()['if-match']).toBe('"2"')
+    expect(removed.status()).toBe(204)
+  } finally {
+    release()
+  }
+  await expect(thread).toContainText('Комментарий удалён')
 })
