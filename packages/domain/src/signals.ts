@@ -117,6 +117,12 @@ export async function readSignals(
           sql<boolean>`(j.aggregate_type='issue_vote' OR (j.aggregate_type='issue_watch' AND interaction.actor_id=${ctx.user_id}::uuid))`,
         ),
     )
+    .leftJoin('attachments as file', (j) =>
+      j.onRef('file.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'attachment')
+        .on(sql<boolean>`(file.uploader_id=${ctx.user_id}::uuid OR (file.state='READY' AND j.event_type IN ('attachment.ready','attachment.removed')))
+        AND (file.comment_id IS NULL OR EXISTS (SELECT 1 FROM public.comments fc WHERE fc.id=file.comment_id
+          AND fc.tenant_id=file.tenant_id AND fc.deleted_at IS NULL AND ${commentVisible(ctx, 'fc')}))`),
+    )
     .leftJoin('approvals as a', (j) =>
       j.onRef('a.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'approval'),
     )
@@ -126,7 +132,7 @@ export async function readSignals(
     .leftJoin('issues as i', (j) =>
       j
         .on(
-          sql<boolean>`i.id = case when j.aggregate_type='issue' then j.aggregate_id else coalesce(c.issue_id,n.issue_id,a.issue_id,(interaction.payload->>'issue_id')::uuid) end`,
+          sql<boolean>`i.id = case when j.aggregate_type='issue' then j.aggregate_id else coalesce(c.issue_id,n.issue_id,a.issue_id,file.issue_id,(interaction.payload->>'issue_id')::uuid) end`,
         )
         .on(issueVisible(ctx)),
     )
@@ -156,14 +162,15 @@ export async function readSignals(
       if (row.notification)
         type = row.event_type === 'notification.created' ? 'notification.created' : 'notification.updated'
       else if (row.comment) type = 'comment.changed'
-      else if (['approval', 'issue_watch', 'issue_vote'].includes(row.aggregate_type)) type = 'issue.updated'
+      else if (['approval', 'issue_watch', 'issue_vote', 'attachment'].includes(row.aggregate_type))
+        type = 'issue.updated'
       else if (row.aggregate_type === 'issue')
         type = row.event_type === 'issue.created' ? 'issue.created' : 'issue.updated'
     }
     if (type)
       result.messages.push({
         position,
-        signal: ['approval', 'issue_watch', 'issue_vote'].includes(row.aggregate_type)
+        signal: ['approval', 'issue_watch', 'issue_vote', 'attachment'].includes(row.aggregate_type)
           ? { type, id: row.issue!, version: Number(row.issue_version) }
           : { type, id: row.aggregate_id, version: Number(row.aggregate_version) },
       })

@@ -161,8 +161,8 @@ function operationDoc(op: Operation) {
           requestBody: {
             required: true,
             content: {
-              [json]: {
-                schema: schema(op.request, 'input'),
+              [op.requestFormat ?? json]: {
+                schema: op.requestFormat ? { type: 'string', format: 'binary' } : schema(op.request, 'input'),
                 examples: Object.fromEntries(
                   op.examples.flatMap((e, i) =>
                     e.body === undefined ? [] : [['case' + (i + 1), { value: e.body }]],
@@ -187,7 +187,11 @@ export async function publish(check = false) {
     JSON.stringify(
       Object.fromEntries(
         operations
-          .filter((o) => o.path.startsWith('/api/v1/') && (!o.format || o.format === 'text/csv'))
+          .filter(
+            (o) =>
+              o.path.startsWith('/api/v1/') &&
+              (!o.format || o.format === 'text/csv' || o.format === 'application/octet-stream'),
+          )
           .map((o) => [o.id, [o.method, o.path]]),
       ),
       null,

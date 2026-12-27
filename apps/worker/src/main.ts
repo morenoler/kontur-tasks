@@ -1,3 +1,6 @@
+import { processFiles } from './files.js'
+import { privateStore } from '../../../packages/adapters/src/objects.js'
+import { clamScanner } from '../../../packages/adapters/src/clamav.js'
 import { createMailer } from '../../../packages/adapters/src/mail.js'
 import { drainAccountMail } from './account-mail.js'
 import { drainOnce } from './delivery.js'
@@ -12,6 +15,8 @@ const stop = () => abort.abort()
 process.once('SIGINT', stop)
 process.once('SIGTERM', stop)
 const send = createMailer(config)
+const store = privateStore(config),
+  scan = clamScanner(config)
 let ready: boolean | undefined
 try {
   while (!abort.signal.aborted) {
@@ -33,7 +38,8 @@ try {
         const done =
           (await drainOnce(db, { signal: abort.signal })) +
           (await drainAccountMail(db, config, send)) +
-          (await runJobBatch(db, { signal: abort.signal }))
+          (await runJobBatch(db, { signal: abort.signal })) +
+          (await processFiles(db, store, scan, abort.signal))
         pause = done > 0 ? 50 : 750
       } catch {
         if (!abort.signal.aborted)
@@ -50,5 +56,6 @@ try {
     await wait(pause, undefined, { signal: abort.signal }).catch(() => undefined)
   }
 } finally {
+  store.close()
   await db.destroy()
 }

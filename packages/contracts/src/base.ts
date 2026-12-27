@@ -23,6 +23,7 @@ export interface Operation {
   summary: string
   scope: Scope
   request?: z.ZodType
+  requestFormat?: 'application/octet-stream'
   query?: z.ZodObject
   response?: z.ZodType
   accepted?: z.ZodType

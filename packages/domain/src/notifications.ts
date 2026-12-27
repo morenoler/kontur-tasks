@@ -81,11 +81,23 @@ async function notify(
   if (!source) throw new Problem('NOT_FOUND')
   let comment_id: string | null = null
   let internal = false
-  if (source.aggregate_type === 'comment') {
+  if (source.aggregate_type === 'attachment') {
+    const ref = await tx
+      .selectFrom('attachments')
+      .select('comment_id')
+      .where('id', '=', source.aggregate_id)
+      .where('issue_id', '=', issueId)
+      .where('state', '=', 'READY')
+      .where('deleted_at', 'is', null)
+      .executeTakeFirst()
+    if (!ref) return
+    comment_id = ref.comment_id
+  }
+  if (source.aggregate_type === 'comment' || comment_id) {
     const comment = await tx
       .selectFrom('comments')
       .select(['id', 'visibility'])
-      .where('id', '=', source.aggregate_id)
+      .where('id', '=', comment_id ?? source.aggregate_id)
       .where('issue_id', '=', issueId)
       .where('deleted_at', 'is', null)
       .executeTakeFirst()
@@ -101,7 +113,10 @@ async function notify(
       .where('state', '=', 'OPEN')
       .executeTakeFirst()
     if (!round) return
-  } else if (source.aggregate_type !== 'issue' || source.aggregate_id !== issueId)
+  } else if (
+    source.aggregate_type !== 'attachment' &&
+    (source.aggregate_type !== 'issue' || source.aggregate_id !== issueId)
+  )
     throw new Problem('CONFLICT')
   // Project access for each recipient is independent from the author's access.
   const allowed = await tx

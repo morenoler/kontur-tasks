@@ -48,8 +48,11 @@ export class Browser {
       ...(options.body === undefined
         ? {}
         : {
-            payload: JSON.stringify(options.body),
-            headers: { ...headers, 'content-type': 'application/json' },
+            payload: Buffer.isBuffer(options.body) ? options.body : JSON.stringify(options.body),
+            headers: {
+              ...headers,
+              'content-type': Buffer.isBuffer(options.body) ? 'application/octet-stream' : 'application/json',
+            },
           }),
     })
     const set = response.headers['set-cookie']
@@ -69,13 +72,20 @@ export class Browser {
     return this
   }
 }
-export async function apiFixture(t: TestContext, options: { demo?: boolean; seed?: boolean } = {}) {
+export async function apiFixture(
+  t: TestContext,
+  options: { demo?: boolean; seed?: boolean; objects?: boolean } = {},
+) {
   const cluster = await temporaryDatabase()
   t.after(cluster.close)
   const password = randomBytes(20).toString('base64url')
   if (options.seed !== false) await seedSmoke(cluster.db, cluster.config, password)
   const logs: string[] = []
-  const config = { ...cluster.config, demo: options.demo ?? false }
+  const storage = options.objects
+    ? await (await import('./objects.js')).temporaryObjects(cluster.config)
+    : undefined
+  if (storage) t.after(storage.close)
+  const config = { ...(storage?.config ?? cluster.config), demo: options.demo ?? false }
   const { app, server } = await createServer({
     ...cluster,
     config,

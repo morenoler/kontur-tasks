@@ -183,6 +183,7 @@ export interface AuditEntry {
   changes: Record<string, unknown>
 }
 export interface IssueComment {
+  attachment_count?: number
   id: string
   issue_id: string
   parent_id: string | null

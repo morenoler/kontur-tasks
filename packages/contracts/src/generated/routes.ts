@@ -240,6 +240,34 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/approvals/{id}/votes"
   ],
+  "attachment.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/attachments"
+  ],
+  "attachment.reserve": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/attachments"
+  ],
+  "attachment.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/attachments/{id}"
+  ],
+  "attachment.upload": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/attachments/{id}/content"
+  ],
+  "attachment.complete": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/attachments/{id}/complete"
+  ],
+  "attachment.content": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/attachments/{id}/content"
+  ],
+  "attachment.remove": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/attachments/{id}"
+  ],
   "export.create": [
     "POST",
     "/api/v1/tenants/{tenant_id}/exports"

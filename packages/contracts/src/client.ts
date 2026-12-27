@@ -52,7 +52,9 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     if (opts.csrfToken) headers.set('X-CSRF-Token', opts.csrfToken)
   }
   const form = opts.body instanceof FormData
-  if (opts.body !== undefined && !form) headers.set('Content-Type', 'application/json')
+  const binary = opts.body instanceof Blob
+  if (opts.body !== undefined && !form)
+    headers.set('Content-Type', binary ? 'application/octet-stream' : 'application/json')
   const response = await fetch(path, {
     method,
     headers,
@@ -61,10 +63,12 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     mode: 'same-origin',
     referrerPolicy: 'origin',
     credentials: 'same-origin',
-    body: form ? (opts.body as FormData) : JSON.stringify(opts.body),
+    body: form || binary ? (opts.body as FormData | Blob) : JSON.stringify(opts.body),
     cache: 'no-store',
     redirect: 'error',
   })
+  if (response.ok && /^application\/octet-stream(?:\s*;|$)/i.test(response.headers.get('content-type') ?? ''))
+    return (await response.blob()) as T
   const raw = await response.text()
   if (response.ok && /^text\/csv(?:\s*;|$)/i.test(response.headers.get('content-type') ?? '')) return raw as T
   let data: unknown

@@ -16,8 +16,7 @@ const events: Record<string, NotificationEvent> = {
   'comment.created': 'COMMENTED',
   'comment.updated': 'COMMENTED',
   'issue.worklogged': 'WORKLOGGED',
-  'issue.attached': 'ATTACHED',
-  'issue.detached': 'ATTACHED',
+  'attachment.ready': 'ATTACHED',
 }
 
 // Compute a bounded set from actual relationships first. Authorization is

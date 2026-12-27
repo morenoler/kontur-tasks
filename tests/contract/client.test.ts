@@ -41,3 +41,22 @@ test('A3-01 A3-02 A3-03 A3-05: generated client fills URL, method, version, csrf
   )
   assert.equal(fetch.mock.callCount(), 2)
 })
+
+test('A3-01 W2-03: generated upload and download use raw binary bodies, headers and validators', async (t) => {
+  const params = { tenant_id: randomUUID(), id: randomUUID() }
+  const data = new Blob([new Uint8Array([0, 1, 2, 255])])
+  t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init: RequestInit) => {
+    const headers = new Headers(init.headers)
+    if (init.method === 'PUT') {
+      assert.equal(headers.get('Content-Type'), 'application/octet-stream')
+      assert.equal(headers.get('If-Match'), '"1"')
+      assert.equal(init.body, data)
+      return new Response(null, { status: 204 })
+    }
+    assert.match(headers.get('Accept') ?? '', /octet-stream/)
+    return new Response(data, { headers: { 'Content-Type': 'application/octet-stream' } })
+  })
+  await invoke('attachment.upload', { params, body: data, version: 1 })
+  const result = await invoke('attachment.content', { params })
+  assert.deepEqual(await result.arrayBuffer(), await data.arrayBuffer())
+})

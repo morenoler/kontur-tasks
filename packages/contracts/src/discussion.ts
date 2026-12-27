@@ -21,6 +21,7 @@ const text = z
 const visibility = z.enum(['SHARED', 'INTERNAL'])
 export const newComment = z.strictObject({ body: text, visibility, parent_id: id.nullable().optional() })
 const comment = z.strictObject({
+  attachment_count: z.int().positive().optional(),
   id,
   issue_id: id,
   parent_id: id.nullable(),

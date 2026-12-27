@@ -6,6 +6,7 @@ import type { Page } from '../../contracts/src/client.js'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
 import { checkVersion, invalid, Problem } from './errors.js'
+import { detachCommentFiles } from './attachment-events.js'
 import { forAudience } from './notification-audience.js'
 import { emitEvent } from './events.js'
 import { paging } from './members.js'
@@ -43,6 +44,9 @@ function visibleComments(tx: Tx, ctx: Context) {
       'c.body',
       'c.visibility',
       'c.updated_at',
+      sql<number>`(select count(*)::int from public.attachments att where att.tenant_id=c.tenant_id and att.comment_id=c.id and att.deleted_at IS NULL and (att.state='READY' or att.uploader_id=${ctx.user_id}::uuid))`.as(
+        'attachment_count',
+      ),
       'c.deleted_at',
       sql<string>`to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.as('created_at'),
     ])
@@ -59,6 +63,7 @@ function comment(row: CommentRow): IssueComment {
     version: Number(row.version),
     author: { id: row.author_id, name: row.name },
     body: row.deleted_at ? '' : row.body,
+    ...(row.attachment_count && !row.deleted_at && { attachment_count: row.attachment_count }),
     visibility: row.visibility,
     created_at: row.created_at,
     updated_at: row.updated_at.toISOString(),
@@ -198,6 +203,7 @@ export async function deleteComment(tx: Tx, ctx: Context, id: string, version?: 
     .set({ body: '', deleted_at: now, updated_at: now, version: sql<string>`version+1` })
     .where('id', '=', id)
     .execute()
+  await detachCommentFiles(tx, ctx, id)
   await changed(tx, ctx, await requireComment(tx, ctx, id, false), 'deleted')
 }
 
