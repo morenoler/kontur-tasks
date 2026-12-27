@@ -65,7 +65,7 @@ async function main() {
       )
     }
     const { startM0 } = await import('../tests/e2e/setup.js')
-    const run = await startM0(site)
+    const run = await startM0(site, values.milestone === 'M2')
     try {
       // Error-context accessibility dumps can include the value of a masked password field.
       const env: NodeJS.ProcessEnv = {

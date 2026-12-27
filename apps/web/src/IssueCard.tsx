@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CustomDetails, FieldText } from './CustomFields'
 import type { FieldValue } from '../../../packages/contracts/src/fields.js'
+import { Attachments } from './Attachments'
 import { IssueParticipation } from './IssueParticipation'
 import type { HistoryEntry, IssueDetail, Person, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
@@ -192,6 +193,7 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
           <h3>{t('description')}</h3>
           {issue.description ? <Markdown>{issue.description}</Markdown> : <p className="muted small">{t('noDescription')}</p>}
         </section>
+        <Attachments issue={issue} key={'files-'+issue.id} />
         <ApprovalPanel issue={issue} key={'approvals-' + issue.id} />
         <RelatedIssues issue={issue} />
         <LinkedIssues issue={issue} key={'links-' + issue.id} />
