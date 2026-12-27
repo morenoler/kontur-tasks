@@ -20,7 +20,7 @@ import {
 import { useSearch } from './search-query'
 import { searchText } from './search-text'
 import { teamText } from './team-text'
-import { Avatar, Blank, Dropdown, More, Problem } from './ui'
+import { Avatar, Blank, Dropdown, More, Problem, requireConfirmation } from './ui'
 import { useCommand, useSite } from './work-context'
 import './styles/list.css'
 
@@ -57,7 +57,7 @@ function InputCell({ field, row, project, close }: {
   const dictionary = field === 'assignee' || field === 'priority'
   const details = useProject(dictionary ? project.id : undefined)
   const valid = field !== 'summary' || validSummary(value)
-  const blocked = stale && (latest.isFetching || !latest.data || latest.data.version === version)
+  const blocked = stale && (latest.isFetching || latest.isError || !latest.data || latest.data.version === version)
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (save.isPending || blocked) return
@@ -75,7 +75,9 @@ function InputCell({ field, row, project, close }: {
     onChange: (event: FormEvent<HTMLInputElement | HTMLSelectElement>) => setValue(event.currentTarget.value),
   }
   return <form className="cell-editor" onSubmit={submit}
+    onKeyDownCapture={stale ? requireConfirmation : undefined}
     onKeyDown={(event) => {
+      if (event.nativeEvent.isComposing) return
       if (event.key === 'Escape' && !save.isPending) { event.preventDefault(); close() }
       if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault()

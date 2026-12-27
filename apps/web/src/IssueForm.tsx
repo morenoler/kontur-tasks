@@ -17,7 +17,7 @@ import { errorKey } from './organization'
 import { useCatalogLabel, useProject, useProjects } from './project-context'
 import { hasProjectPermission } from './projects'
 import { teamText } from './team-text'
-import { Cancel, Dialog, More, Problem, Submit } from './ui'
+import { Cancel, Dialog, More, Problem, Submit, requireConfirmation } from './ui'
 import { useCommand, useDebounced, useSite } from './work-context'
 
 interface FormProps {
@@ -192,7 +192,8 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
     })
   }
   if (denied) return <Problem reason={current.error} />
-  return <form className="dialog-form issue-form" onSubmit={submit} noValidate onChangeCapture={markDirty}>
+  return <form className="dialog-form issue-form" onSubmit={submit} noValidate onChangeCapture={markDirty}
+    onKeyDownCapture={stale ? requireConfirmation : undefined}>
     {stale && editing && latest && <Conflict before={editing} now={latest} draft={draft} project={project} />}
     {readingNew && <Problem reason={save.error} retry={() => void current.refetch()} />}
     <div className="grid-pair">

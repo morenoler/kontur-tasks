@@ -10,7 +10,7 @@ import { mentionText } from './markdown-tools'
 import { errorKey } from './organization'
 import { formatDate } from './projects'
 import { teamText } from './team-text'
-import { Avatar, Cancel, Dialog, Dropdown, More, Problem, SearchBox, Submit } from './ui'
+import { Avatar, Cancel, Dialog, Dropdown, More, Problem, SearchBox, Submit, requireConfirmation } from './ui'
 import { useCommand, useInvalidate, usePages, useSite } from './work-context'
 import './styles/discussion.css'
 
@@ -98,7 +98,8 @@ function Composer({ issue, project, parent, editing, current, close }: EditorPro
   }
   function onSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); submit() }
   if (forbidden) return <Problem reason={{ status: 403 }} />
-  return <form className="composer" onSubmit={onSubmit}>
+  return <form className="composer" onSubmit={onSubmit}
+    onKeyDownCapture={stale ? requireConfirmation : undefined}>
     {stale && current && <div className="conflict" role="alert">
       <strong>{t('conflict')}</strong><Markdown>{current.body}</Markdown>
     </div>}

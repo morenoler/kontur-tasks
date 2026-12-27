@@ -12,7 +12,7 @@ import {
 } from './projects'
 import type { MembershipPreview } from './read-models'
 import { teamText } from './team-text'
-import { Avatar, Blank, Cancel, Dialog, More, Problem, SearchBox, Submit } from './ui'
+import { Avatar, Blank, Cancel, Dialog, More, Problem, SearchBox, Submit, requireConfirmation } from './ui'
 import { useCommand, useDebounced, useInvalidate, usePages, useRefreshAccess, useSite } from './work-context'
 
 function RenameProject({ project, close }: { project: ProjectDetail; close: () => void }) {
@@ -42,7 +42,8 @@ function RenameProject({ project, close }: { project: ProjectDetail; close: () =
   }
 
   return <Dialog title={t('editProject')} onClose={close} busy={save.isPending}>
-    <form className="dialog-form" onSubmit={submit} noValidate>
+    <form className="dialog-form" onSubmit={submit} noValidate
+      onKeyDownCapture={stale ? requireConfirmation : undefined}>
       {stale && <>
         <Problem reason={{ status: 412 }} retry={project.version === initial.version ? reload : undefined} />
         <p className="small">{team('staleCurrent')} · <strong>{project.name}</strong></p>

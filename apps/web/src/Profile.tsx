@@ -8,7 +8,7 @@ import { common, useText, useTitle, type Locale } from './locale'
 import { canLeaveOrganization, errorKey, knownTimezone } from './organization'
 import { useIdentity } from './session'
 import { teamText } from './team-text'
-import { Avatar, Cancel, Dialog, Problem, Submit } from './ui'
+import { Avatar, Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
 import { useCommand, useSite } from './work-context'
 
 function EditProfile({ close }: { close: () => void }) {
@@ -50,7 +50,8 @@ function EditProfile({ close }: { close: () => void }) {
     if (changed && !mutation.isPending) mutation.mutate()
   }
   return <Dialog title={t('profileEdit')} onClose={close} busy={mutation.isPending}>
-    <form className="dialog-form" onSubmit={submit} noValidate>
+    <form className="dialog-form" onSubmit={submit} noValidate
+      onKeyDownCapture={stale ? requireConfirmation : undefined}>
       {stale && <>
         <Problem reason={{ status: 412 }} />
         <div className="bordered small">

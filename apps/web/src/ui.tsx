@@ -1,6 +1,6 @@
 import { AlertCircle, ChevronDown, CircleSlash, Inbox, LoaderCircle, RotateCw, Search, X, type LucideIcon } from 'lucide-react'
 import {
-  useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode,
+  useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode,
 } from 'react'
 import { failure } from './identity'
 import { common, useText } from './locale'
@@ -12,6 +12,23 @@ export function Avatar({ name, id = name, size = 'regular' }: {
   name: string; id?: string; size?: 'tiny' | 'small' | 'regular' | 'large' | 'huge'
 }) {
   return <span aria-hidden className={`avatar avatar-${size} tone-${toneIndex(id)}`}>{initials(name) || '–'}</span>
+}
+
+// A live update can turn Save into Apply to latest while the user is typing.
+// Keep the shortcut useful, but don't let it silently accept the new revision.
+export function requireConfirmation(event: ReactKeyboardEvent<HTMLFormElement>) {
+  if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.defaultPrevented) return
+  const field = event.target
+  if (field instanceof HTMLButtonElement && field.type === 'submit' && event.repeat) {
+    event.preventDefault()
+    return
+  }
+  const shortcut = field instanceof HTMLTextAreaElement && (event.ctrlKey || event.metaKey)
+  const inlineSelect = field instanceof HTMLSelectElement && event.currentTarget.classList.contains('cell-editor')
+  if (!(field instanceof HTMLInputElement || inlineSelect || shortcut)) return
+  event.preventDefault()
+  event.stopPropagation()
+  event.currentTarget.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus()
 }
 
 export function Submit({ busy, disabled, children, danger = false, icon: Icon }: {

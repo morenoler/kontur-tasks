@@ -15,7 +15,7 @@ import {
 } from './search-model'
 import { searchText } from './search-text'
 import { teamText } from './team-text'
-import { Blank, Cancel, Dialog, Dropdown, More, Problem, Submit } from './ui'
+import { Blank, Cancel, Dialog, Dropdown, More, Problem, Submit, requireConfirmation } from './ui'
 import { useCommand, useInvalidate, usePages, useSite } from './work-context'
 import './styles/search.css'
 
@@ -221,7 +221,8 @@ function FilterDialog({ source, removing, jql, selected, close, done, reload }: 
     }, { onError: (reason) => { if (errorKey(reason) === 'stale') reload() } })
   }
   return <Dialog size="small" title={t(title)} onClose={close} busy={save.isPending}>
-    <form className="dialog-form" onSubmit={submit}>
+    <form className="dialog-form" onSubmit={submit}
+      onKeyDownCapture={stale ? requireConfirmation : undefined}>
       {stale && <div className="conflict" role="alert">
         <strong>{team('staleCurrent')} · {source.name}</strong><code>{source.jql}</code>
         <span>{source.columns.join(', ')}</span>

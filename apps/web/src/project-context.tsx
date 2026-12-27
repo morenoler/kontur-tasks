@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import {
-  Aperture, Boxes, BriefcaseBusiness, Check, CodeXml, Compass, Gem, Layers3, LoaderCircle, Orbit, Plus,
+  Aperture, Boxes, BriefcaseBusiness, Check, Code2, Compass, Gem, Layers3, LoaderCircle, Orbit, Plus,
   ShoppingBag, Star, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
@@ -109,7 +109,7 @@ function CreateProject({ close }: { close: () => void }) {
         <div className="grid-pair">
           {projectKinds.map((value) => {
             const software = value === 'SOFTWARE'
-            const Icon = software ? CodeXml : BriefcaseBusiness
+            const Icon = software ? Code2 : BriefcaseBusiness
             return <label className="kind-option" key={value}>
               <input className="sr-only" type="radio" name="kind" checked={kind === value} onChange={() => setKind(value)} />
               <span><Icon size={18} aria-hidden />{t(value)}{kind === value && <Check size={15} aria-hidden />}</span>

@@ -181,6 +181,10 @@ test('T04 A3-04 W1-03 AC-A3-01 новая версия не стирает вв�
     })
   await expect(form.locator('.conflict')).toContainText(remote.description)
   await expect(field).toHaveValue('Новая обложка заказа')
+  // Enter in the input must not turn the stale draft into a confirmed overwrite.
+  await field.press('Enter')
+  await expect(form.getByRole('button', { name: 'Применить к новой версии' })).toBeFocused()
+  expect((await call<IssueDetail>('/issues/' + issue.id)).version).toBe(remote.version)
   await capture(page, 'conflict')
   const [response] = await Promise.all([
     page.waitForResponse(
@@ -437,6 +441,65 @@ test('T05 W2-01 W2-02 A3-06 X1-07 AC-W2-01 личный черновик, упо
   } finally {
     await colleague.close()
   }
+})
+
+test('T06 W3-01 AC-W3-01 A3-06 назначение из строки обновляет одну карточку на открытой доске', async ({ page }) => {
+  const { call, create, key, ivan } = await setup(page, 'ASSIGN')
+  const issue = await create('Разобрать возврат')
+  const board = await page.context().newPage()
+  try {
+    const path = '/t/north/p/' + key
+    await board.goto(path + '/board')
+    const card = board.locator('[data-card-key="' + issue.key + '"]')
+    await expect(card.locator('.card-person')).toHaveAttribute('title', 'Анна')
+    await page.goto(path + '/list')
+    const row = page.getByRole('row').filter({ hasText: issue.key })
+    const edit = row.getByRole('button', { name: 'Изменить · Исполнитель · ' + issue.key })
+    const field = row.getByRole('combobox', { name: 'Исполнитель' })
+    const writes: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'PATCH' && request.url().endsWith('/issues/' + issue.id))
+        writes.push(request.url())
+    })
+    await edit.press('Enter')
+    await field.selectOption(ivan.user_id)
+    await field.press('Escape')
+    await expect(edit).toBeFocused()
+    await expect(row.locator('.col-assignee')).toContainText('Анна')
+    expect(writes).toHaveLength(0)
+    await edit.press('Enter')
+    await field.selectOption(ivan.user_id)
+    await field.press('Enter')
+    await expect(row.locator('.col-assignee .person')).toContainText('Иван')
+    await expect(card.locator('.card-person')).toHaveAttribute('title', 'Иван')
+    await expect(card).toHaveCount(1)
+    expect(writes).toHaveLength(1)
+    expect(await call('/issues/' + issue.id)).toMatchObject({ assignee_id: ivan.user_id, version: 2 })
+  } finally {
+    await board.close()
+  }
+})
+
+test('W3-01 B2-05 A3-04 конфликт в ячейке требует явного подтверждения правки', async ({ page }) => {
+  const { call, create, key } = await setup(page, 'MERGE')
+  const issue = await create('Исходное название')
+  await page.goto('/t/north/p/' + key + '/list')
+  const row = page.getByRole('row').filter({ hasText: issue.key })
+  await row.getByRole('button', { name: 'Изменить · Название · ' + issue.key }).press('Enter')
+  const field = row.getByRole('textbox', { name: 'Название' })
+  const confirm = row.getByRole('button', { name: 'Применить к новой версии' })
+  await field.fill('Локальная правка')
+  const path = '/issues/' + issue.id
+  const remote = await call<IssueDetail>(path, 'PATCH', { summary: 'Согласовано коллегой' }, issue.version)
+  await expect(row.getByRole('alert')).toContainText(remote.summary)
+  await expect(confirm).toBeEnabled()
+  await field.press('Enter')
+  await expect(confirm).toBeFocused()
+  await expect(field).toHaveValue('Локальная правка')
+  expect((await call<IssueDetail>(path)).version).toBe(remote.version)
+  await confirm.press('Enter')
+  await expect(row.locator('.row-summary')).toHaveText('Локальная правка')
+  expect((await call<IssueDetail>(path)).version).toBe(remote.version + 1)
 })
 
 test('T06 W3-01 W4-01 B2-03 B2-06 список, правка в ячейке, поиск по ключу и избранное', async ({ page }) => {
