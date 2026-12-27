@@ -1,0 +1,11 @@
+.local
+dist
+node_modules
+pnpm-lock.yaml
+docs/spec.md
+docs/coverage.json
+docs/api
+packages/contracts/src/generated
+reports
+playwright-report
+test-results
