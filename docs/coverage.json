@@ -4720,12 +4720,83 @@
       "package": "T09"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/navigation.test.ts",
+          "name": "B2-04 W2-04: personal order, local quiet hours, notification opt-out and partial changes persist per user"
+        },
+        {
+          "file": "tests/integration/participation.test.ts",
+          "name": "B1-05 W2-04: internal remarks and restricted linked issues never leak via watchers or participants"
+        },
+        {
+          "file": "tests/integration/participation.test.ts",
+          "name": "W2-04 X1-07: project audience, participation, mentions and watchers merge per visible event"
+        },
+        {
+          "file": "tests/integration/participation.test.ts",
+          "name": "W2-04: independent unique votes and private watches, no task edit or stale count on retry"
+        },
+        {
+          "file": "tests/integration/participation.test.ts",
+          "name": "W2-04: no retroactive subscription, muted or cancelled deliveries, and deleted comment recheck"
+        },
+        {
+          "file": "tests/integration/participation.test.ts",
+          "name": "X1-07 W2-04: assignment wins over overlapping project rules, disabling one reason retains another"
+        },
+        {
+          "file": "tests/integration/workflow-rules.test.ts",
+          "name": "B3-03 W2-04: delayed delivery uses current preferences and access, and never substitutes a different recipient"
+        },
+        {
+          "file": "tests/e2e/m2-participation.spec.ts",
+          "name": "W2-04 X1-07: наблюдение, счётчик голосов в другом сеансе и сообщение без перезагрузки"
+        },
+        {
+          "file": "tests/e2e/m2-participation.spec.ts",
+          "name": "W2-04 X1-07: настройка получателей по событию и уведомление автора задачи"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/026_participation.sql",
+        "packages/domain/src/participation.ts",
+        "packages/domain/src/notification-audience.ts",
+        "packages/domain/src/notifications.ts",
+        "packages/domain/src/signals.ts",
+        "packages/contracts/src/notification-rules.ts",
+        "apps/api/src/issues.ts",
+        "apps/web/src/IssueParticipation.tsx",
+        "apps/web/src/ProjectNotifications.tsx",
+        "apps/web/src/Notifications.tsx",
+        "apps/web/src/NavigationSettings.tsx",
+        "apps/web/src/Discussion.tsx"
+      ],
+      "revision": "d67b88c8e5ea528f8631f6a8d067b5b0928c005b",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:38:26.674Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:37:00.325Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:40:11.165Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T21:43:09.356Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W2-04",
       "kind": "requirement",
