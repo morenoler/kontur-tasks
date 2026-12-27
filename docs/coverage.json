@@ -3845,12 +3845,105 @@
       "package": "T08"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-B1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/home.test.ts",
+          "name": "B2-04 B1-05 AC-B1-02: recent cards, recommendations and latest discussions recheck issue and comment visibility"
+        },
+        {
+          "file": "tests/integration/home.test.ts",
+          "name": "B2-04 B2-06 B1-05: board and filter bookmarks stay personal and respect archival, ownership and deletion"
+        },
+        {
+          "file": "tests/integration/navigation.test.ts",
+          "name": "B2-04 B2-06 A3-04: start tab and view ordering are versioned, shared and project-admin only"
+        },
+        {
+          "file": "tests/integration/navigation.test.ts",
+          "name": "B2-04 W2-04: personal order, local quiet hours, notification opt-out and partial changes persist per user"
+        },
+        {
+          "file": "tests/unit/web-commands.test.ts",
+          "name": "B2-04 command visibility follows project actions, archival state and tenant role"
+        },
+        {
+          "file": "tests/unit/web-commands.test.ts",
+          "name": "B2-04 shortcuts preserve composition and alternative modifier combinations"
+        },
+        {
+          "file": "tests/e2e/m2-commands.spec.ts",
+          "name": "B2-04 палитра команд, помощь, повторная проверка прав и свободный ввод"
+        },
+        {
+          "file": "tests/e2e/m2-commands.spec.ts",
+          "name": "B2-04 участник без прав управления не видит закрытые команды"
+        },
+        {
+          "file": "tests/e2e/m2-home.spec.ts",
+          "name": "B2-04 B2-06 недавние карточки, обсуждения и личное избранное для доски и фильтра"
+        },
+        {
+          "file": "tests/e2e/m2-navigation.spec.ts",
+          "name": "B2-04 стартовая вкладка и порядок разделов проекта сохраняются после перезагрузки"
+        },
+        {
+          "file": "tests/e2e/m2-navigation.spec.ts",
+          "name": "B2-04 тихие часы, уведомления и порядок личного меню"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/018_home_bookmarks.sql",
+        "packages/contracts/src/navigation.ts",
+        "packages/contracts/src/identity.ts",
+        "packages/contracts/src/projects.ts",
+        "packages/domain/src/session.ts",
+        "packages/domain/src/notifications.ts",
+        "packages/domain/src/projects.ts",
+        "packages/domain/src/issue-read.ts",
+        "packages/domain/src/favorites.ts",
+        "packages/domain/src/filters.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/projects.ts",
+        "apps/api/src/issues.ts",
+        "apps/web/src/Commands.tsx",
+        "apps/web/src/GlobalSearch.tsx",
+        "apps/web/src/command-model.ts",
+        "apps/web/src/NavigationSettings.tsx",
+        "apps/web/src/Workspace.tsx",
+        "apps/web/src/Home.tsx",
+        "apps/web/src/Profile.tsx",
+        "apps/web/src/SearchPage.tsx",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/project-context.tsx",
+        "apps/web/src/ProjectPages.tsx"
+      ],
+      "revision": "eadcf2ba054d6ba7e68210581082959b72952a10",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:23:40.069Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:22:32.156Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:23:55.451Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:25:12.071Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B2-04",
       "kind": "requirement",
