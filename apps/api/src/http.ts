@@ -172,15 +172,17 @@ export class Routes {
             op.status === 201 && data && typeof data === 'object' && 'id' in data
               ? (op.id === 'issue.create'
                   ? '/api/v1/tenants/' + tenant_id + '/issues'
-                  : op.id === 'attachment.reserve'
-                    ? '/api/v1/tenants/' + tenant_id + '/attachments'
-                    : op.id === 'comment.create'
-                      ? '/api/v1/tenants/' + tenant_id + '/comments'
-                      : op.id === 'workflowDraft.create'
-                        ? '/api/v1/tenants/' + tenant_id + '/drafts'
-                        : op.id === 'security.create'
-                          ? '/api/v1/tenants/' + tenant_id + '/security-levels'
-                          : path) +
+                  : op.id === 'worklog.create'
+                    ? '/api/v1/tenants/' + tenant_id + '/worklogs'
+                    : op.id === 'attachment.reserve'
+                      ? '/api/v1/tenants/' + tenant_id + '/attachments'
+                      : op.id === 'comment.create'
+                        ? '/api/v1/tenants/' + tenant_id + '/comments'
+                        : op.id === 'workflowDraft.create'
+                          ? '/api/v1/tenants/' + tenant_id + '/drafts'
+                          : op.id === 'security.create'
+                            ? '/api/v1/tenants/' + tenant_id + '/security-levels'
+                            : path) +
                 '/' +
                 data.id
               : undefined
@@ -195,7 +197,7 @@ export class Routes {
             method: op.method,
             path,
             key: ctx.key,
-            body: ctx.body,
+            body: op.query ? { body: ctx.body, query: ctx.query } : ctx.body,
             version: ctx.version,
             access_revision: actor.access_revision,
           },

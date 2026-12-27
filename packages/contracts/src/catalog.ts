@@ -5,6 +5,7 @@ import { accessOperations } from './access.js'
 import { limitOperations } from './limits.js'
 import { boardOperations } from './boards.js'
 import { searchOperations } from './search.js'
+import { worklogOperations } from './worklogs.js'
 import { discussionOperations } from './discussion.js'
 import { issueOperations } from './issues.js'
 import { projectOperations } from './projects.js'
@@ -32,6 +33,7 @@ export const operations: Operation[] = [
   ...fieldOperations,
   ...catalogOperations,
   ...discussionOperations,
+  ...worklogOperations,
 ]
 export const hasCommandKey = (op: Operation) =>
   op.method !== 'GET' &&

@@ -316,6 +316,7 @@ const digested = new Set([
   'attachments',
   'attachment_objects',
   'attachment_holds',
+  'worklogs',
 ])
 function digest(value: unknown) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex')

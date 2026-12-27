@@ -99,6 +99,7 @@ export const issueDetail = issue.extend({
   watching: z.boolean(),
   voted: z.boolean(),
   vote_count: z.int().nonnegative(),
+  spent_seconds: z.int().nonnegative(),
   original_seconds: seconds,
   remaining_seconds: seconds,
 })
@@ -194,6 +195,7 @@ const detail = {
   vote_count: 0,
   original_seconds: null,
   remaining_seconds: null,
+  spent_seconds: 0,
 }
 const start = {
   id: uid,

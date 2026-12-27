@@ -281,6 +281,7 @@ const publicFields = [
   'points',
   'original_seconds',
   'remaining_seconds',
+  'spent_seconds',
   'labels',
   'parent_id',
   'workflow_version_id',
@@ -329,6 +330,7 @@ export async function getHistory(
         eb('h.kind', 'in', [
           'issue.created',
           'issue.updated',
+          'issue.worklogged',
           'issue.transitioned',
           'issue.workflow_changed',
         ]),

@@ -244,7 +244,7 @@ test('B1-04 B1-05 X3-01: group and level administration checks subjects, conflic
   })
 })
 
-test('B1-05 A2-03 A3-03: active groups, level edits and parent changes are immediate, isolated and versioned', async (t) => {
+test('B1-05 AC-W1-04 A2-03 A3-03: active groups, level edits and parent changes are immediate, isolated and versioned', async (t) => {
   const { anna, ivan, elena, group, level, detail, restricted, db } = await setup(t)
   const root = (await anna.send(issues, post(restricted))).json()
   const other = (await anna.send(issues, post(task))).json()
@@ -268,12 +268,22 @@ test('B1-05 A2-03 A3-03: active groups, level edits and parent changes are immed
   const bind = await anna.send(path, patch({ parent_id: other.id }))
   assert.equal(bind.statusCode, 200)
   assert.equal(bind.json().security_level_id, null)
+  const visibleInSearch = async () => {
+    const res = await elena.send('/search', {
+      ...post({ jql: 'project = SHOP', fields: ['summary'] }),
+      noKey: true,
+    })
+    assert.equal(res.statusCode, 200, res.body)
+    return res.json().data.some((item: { id: string }) => item.id === child.id)
+  }
+  assert.equal(await visibleInSearch(), true)
   assert.equal((await elena.send(path)).statusCode, 200)
   assert.equal(
     (await anna.send('/issues/' + other.id, patch({ security_level_id: level.id }))).statusCode,
     200,
   )
   assert.equal((await ivan.send(path)).statusCode, 404)
+  assert.equal(await visibleInSearch(), false)
   await withTenant(db, smoke.north, async (tx) => {
     const row = await tx
       .selectFrom('issues')
@@ -302,4 +312,30 @@ test('B1-05 A2-03 A3-03: active groups, level edits and parent changes are immed
   assert.equal((await elena.send(path)).statusCode, 200)
   assert.equal((await ivan.send(path)).statusCode, 404)
   assert.equal((await anna.send(levelPath)).json().version, 2)
+})
+
+test('W2-05 B1-05 A3-04: withdrawing issue access hides time notes and blocks replay of an earlier write', async (t) => {
+  const { anna, ivan, restricted, group } = await setup(t)
+  const task = await anna.send(issues, post(restricted))
+  const path = '/issues/' + task.json().id + '/worklogs'
+  const cmd = {
+    ...post({
+      seconds: 600,
+      note: 'Закрытые детали',
+      started_at: new Date().toISOString(),
+      remaining_mode: 'KEEP',
+    }),
+    version: 1,
+  }
+  const saved = await ivan.send(path, cmd)
+  assert.equal(saved.statusCode, 201, saved.body)
+  assert.equal((await ivan.send(path)).json().data[0].note, 'Закрытые детали')
+  assert.equal((await anna.send('/groups/' + group.id, patch({ user_ids: [] }))).statusCode, 200)
+  assert.equal((await ivan.send(path)).statusCode, 404)
+  assert.equal((await ivan.send(path, cmd)).statusCode, 404)
+  assert.equal(
+    (await ivan.send('/worklogs/' + saved.json().id, patch({ seconds: 1, remaining_mode: 'AUTO' })))
+      .statusCode,
+    404,
+  )
 })

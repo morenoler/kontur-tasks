@@ -150,6 +150,9 @@ export async function getIssue(
       'i.reporter_id',
       'i.creator_id',
       'i.remaining_seconds',
+      sql<number>`(SELECT coalesce(sum(w.seconds),0)::float8 FROM public.worklogs w WHERE w.tenant_id=i.tenant_id AND w.issue_id=i.id AND w.deleted_at IS NULL)`.as(
+        'spent_seconds',
+      ),
       'i.original_seconds',
       'creator.name as creator_name',
       'reporter.name as reporter_name',

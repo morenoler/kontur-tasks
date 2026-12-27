@@ -431,5 +431,21 @@ export const routes = {
   "notification.read": [
     "PATCH",
     "/api/v1/tenants/{tenant_id}/notifications/{id}"
+  ],
+  "worklog.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/worklogs"
+  ],
+  "worklog.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/worklogs"
+  ],
+  "worklog.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/worklogs/{id}"
+  ],
+  "worklog.remove": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/worklogs/{id}"
   ]
 } as const
