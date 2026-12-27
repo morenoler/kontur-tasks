@@ -104,12 +104,14 @@ test('T04 W1-01 W1-02 W1-03 B2-05 AC-B2-01 Q2-02 создание, безопа�
     .fill('**Оплата**\n\n[тест](javascript:alert(1)) <script>document.body.remove()</script>')
   await form.locator('select[name="assignee_id"]').selectOption(ivan.user_id)
   await form.locator('input[name="due_date"]').fill('2027-01-15')
+  const submit = form.getByRole('button', { name: 'Создать задачу' })
+  await expect(submit).toBeEnabled()
   await capture(page, 'create-issue')
   const [response] = await Promise.all([
     page.waitForResponse(
       (result) => result.request().method() === 'POST' && result.url().endsWith('/issues'),
     ),
-    form.getByRole('button', { name: 'Создать задачу' }).press('Enter'),
+    submit.press('Enter'),
   ])
   expect(response.status()).toBe(201)
   const issue = (await response.json()) as IssueDetail
