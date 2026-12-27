@@ -2,6 +2,7 @@ import { ArrowRight, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Loading } from './frame'
+import { commandKey } from './command-model'
 import { editableTarget, IssueLink } from './issue-context'
 import { issueRoute, validKey } from './issue-model'
 import { TypeIcon } from './IssueParts'
@@ -76,7 +77,7 @@ function SearchField({ mobile, close }: { mobile?: boolean; close?: () => void }
     <form className="searchbox" role="search" onSubmit={submit}>
       <Search size={17} aria-hidden />
       <input className="control" type="search" ref={input} autoFocus={mobile} data-focus={mobile}
-        aria-label={t('quickSearch')} placeholder={t('searchPlaceholder')} aria-keyshortcuts="/ Control+k Meta+k"
+        aria-label={t('quickSearch')} placeholder={t('searchPlaceholder')} aria-keyshortcuts="/"
         value={query} autoComplete="off" onFocus={() => setFocused(true)}
         onChange={(event) => { setFocused(true); setQuery(event.target.value) }} />
       {!query && !mobile && <kbd>/</kbd>}
@@ -117,7 +118,7 @@ export function GlobalSearch() {
   useEffect(() => {
     function keyboard(event: globalThis.KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || editableTarget(event.target) || document.querySelector('dialog[open]')) return
-      if (event.key !== '/' && !(event.code === 'KeyK' && (event.ctrlKey || event.metaKey))) return
+      if (commandKey(event) !== 'search' || event.repeat) return
       event.preventDefault()
       const desktop = ref.current?.querySelector('input')
       if (desktop?.offsetWidth) desktop.focus()

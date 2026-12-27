@@ -1,0 +1,174 @@
+import {
+  Columns3, FolderOpen, History, House, Keyboard, List, PanelsTopLeft, Plus, Search,
+  Settings2, Star, UserRound, Users, UsersRound, type LucideIcon,
+} from 'lucide-react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useMatch, useNavigate } from 'react-router-dom'
+import { commandMatch, commandsText, commandTarget, sectionAllowed, type Section } from './command-model'
+import { useIssues } from './issue-context'
+import { issueText } from './issue-text'
+import { useText } from './locale'
+import { useProjects } from './project-context'
+import { projectText } from './project-text'
+import { hasProjectPermission, projectRoute } from './projects'
+import { searchText } from './search-text'
+import { useIdentity } from './session'
+import { teamText } from './team-text'
+import { Dialog, More, Problem } from './ui'
+import { useInvalidate, useSite } from './work-context'
+import './styles/commands.css'
+
+type Props = { panel: 'palette' | 'help'; setPanel: (panel: 'help' | 'palette') => void; close: () => void }
+type Entry = {
+  label: string
+  icon: LucideIcon
+  action: () => void
+  scope?: { projectId: string; permission: string } | { section: Section } | { organization: string }
+  detail?: string
+  keys?: string
+}
+
+export default function Commands({ panel, setPanel, close }: Props) {
+  const t = useText(commandsText)
+  const team = useText(teamText)
+  const projects = useText(projectText)
+  const issues = useText(issueText)
+  const search = useText(searchText)
+  const { tenant, session, path, api } = useSite()
+  const { refresh } = useIdentity()
+  const invalidate = useInvalidate()
+  const catalog = useProjects()
+  const { create } = useIssues()
+  const match = useMatch('/t/:slug/p/:key/:view')
+  const target = commandTarget(catalog.items, match?.params.key)
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
+  const [index, setIndex] = useState(0)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<unknown>()
+  const active = useRef<AbortController | null>(null)
+  const id = useId()
+  const go = (route: string) => () => navigate(path(route))
+  const entries: Entry[] = []
+  if (target && create) entries.push({
+    label: issues('newIssue'), icon: Plus, keys: 'C', action: () => create({ projectId: target.id }),
+    scope: { projectId: target.id, permission: 'issue.create' },
+  })
+  if (catalog.create) entries.push({
+    label: projects('newProject'), icon: Plus, action: catalog.create, scope: { organization: 'project.create' },
+  })
+  entries.push(
+    { label: team('greeting'), icon: House, action: go('/home') },
+    { label: search('search'), icon: Search, action: go('/search') },
+    { label: projects('favorites'), icon: Star, action: go('/home?tab=favorites') },
+    { label: projects('allProjects'), icon: FolderOpen, action: go('/projects') },
+    { label: team('profile'), icon: UserRound, action: go('/profile') },
+  )
+  const sections = [
+    ['members', team('people'), Users], ['groups', team('groups'), UsersRound], ['audit', team('audit'), History],
+  ] as const
+  for (const [section, label, icon] of sections) {
+    if (sectionAllowed(section, tenant.role)) entries.push({
+      label, icon, scope: { section }, action: go('/admin/' + section),
+    })
+  }
+  entries.push({ label: t('help'), icon: Keyboard, keys: '?', action: () => setPanel('help') })
+  const views = [['summary', PanelsTopLeft], ['board', Columns3], ['list', List], ['settings', Settings2]] as const
+  for (const project of catalog.items) {
+    for (const [view, icon] of views) {
+      const permission = view === 'settings' ? 'project.configure' : 'project.view'
+      if (!hasProjectPermission(project, permission)) continue
+      entries.push({
+        label: projects(view), detail: project.key + ' · ' + project.name, icon,
+        action: go(projectRoute(project, view)), scope: { projectId: project.id, permission },
+      })
+    }
+  }
+  const choices = entries.filter(item => commandMatch(item.label + ' ' + (item.detail ?? ''), query))
+  const selected = Math.max(0, Math.min(choices.length - 1, index))
+  const optionId = id + '-' + selected
+  useEffect(() => () => active.current?.abort(), [])
+  useEffect(() => { document.getElementById(optionId)?.scrollIntoView({ block: 'nearest' }) }, [optionId, query])
+
+  async function execute(entry?: Entry) {
+    if (!entry || active.current) return
+    const request = new AbortController()
+    active.current = request
+    setPending(true)
+    setError(undefined)
+    try {
+      const scope = entry.scope
+      let allowed = true
+      if (scope && !('section' in scope)) {
+        const project = 'projectId' in scope
+        const url = project ? '/permissions?project_id=' + scope.projectId : '/organization/permissions'
+        const result = await api.request<{ permissions: string[] }>(url, { signal: request.signal })
+        allowed = result.permissions.includes(project ? scope.permission : scope.organization)
+      } else if (scope) {
+        const latest = await refresh()
+        const current = latest?.tenants.find(item => item.id === tenant.id)
+        allowed = !!current && latest?.user.id === session.user.id && sectionAllowed(scope.section, current.role)
+      }
+      if (request.signal.aborted) return
+      if (!allowed) {
+        void invalidate('/projects', '/organization/permissions')
+        setError({ status: 403 })
+        return
+      }
+      close()
+      entry.action()
+    } catch (reason) {
+      if (!request.signal.aborted) setError(reason)
+    } finally {
+      active.current = null
+      if (!request.signal.aborted) setPending(false)
+    }
+  }
+
+  function keys(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      if (!event.repeat) void execute(choices[selected])
+    } else if (choices.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault()
+      setIndex((selected + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length)
+    }
+  }
+
+  if (panel === 'help') return <Dialog key="help" title={t('help')} onClose={close}>
+    <div className="shortcut-list">
+      <p className="small muted">{t('use')}</p>
+      {[[t('palette'), 'Ctrl + K / ⌘ K'], [search('quickSearch'), '/'], [t('help'), '?'],
+        ...(create ? [[issues('newIssue'), 'C']] : []), [t('dismiss'), 'Esc']].map(([label, key]) =>
+          <div key={key}><span>{label}</span><kbd>{key}</kbd></div>)}
+      <button className="button" type="button" onClick={() => setPanel('palette')}>{t('palette')}</button>
+    </div>
+  </Dialog>
+
+  return <Dialog key="palette" title={t('palette')} onClose={close} className="command-dialog">
+    <div className="searchbox">
+      <Search size={17} aria-hidden />
+      <input type="text" role="combobox" autoComplete="off" data-focus className="control"
+        placeholder={t('find')} aria-label={t('find')} aria-expanded aria-controls={id}
+        aria-autocomplete="list" aria-activedescendant={choices.length ? optionId : undefined}
+        onKeyDown={keys} value={query} onChange={event => { setQuery(event.target.value); setIndex(0); setError(undefined) }} />
+    </div>
+    {!!error && <Problem reason={error} />}
+    <div className="command-options" id={id} role="listbox" aria-label={t('palette')} aria-busy={pending}>
+      {choices.map(({ label, detail, icon: Icon, keys }, i) => <button type="button" role="option"
+        key={label + (detail ?? '')} id={id + '-' + i} aria-selected={i === selected} tabIndex={-1} disabled={pending}
+        onMouseDown={event => event.preventDefault()} onClick={() => void execute(choices[i])}>
+        <Icon aria-hidden size={17} /><span>{label}</span>
+        {detail && <span className="truncate muted" title={detail}>{detail}</span>}
+        {keys && <kbd>{keys}</kbd>}
+      </button>)}
+    </div>
+    {!choices.length && <p className="muted small" role="status">{t('none')}</p>}
+    {catalog.isError && <Problem reason={catalog.error} retry={() => void catalog.refetch()} />}
+    <More list={catalog} />
+    <div className="command-hints small muted">
+      <span><kbd>↑ ↓</kbd> {t('choose')}</span><span><kbd>Enter</kbd> {t('run')}</span>
+    </div>
+  </Dialog>
+}

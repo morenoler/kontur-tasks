@@ -12,7 +12,7 @@ import { issueText } from './issue-text'
 import { common, useText } from './locale'
 import { useProjects } from './project-context'
 import { projectText } from './project-text'
-import { hasProjectPermission } from './projects'
+import { commandTarget } from './command-model'
 import { Dialog } from './ui'
 import { useInvalidate, useSite } from './work-context'
 import './styles/issues.css'
@@ -38,7 +38,9 @@ interface Actions {
 const IssueContext = createContext<Actions | null>(null)
 
 export function editableTarget(target: EventTarget | null) {
-  return target instanceof Element && Boolean(target.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]'))
+  return target instanceof Element && Boolean(target.closest(
+    'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"],[role="combobox"],[role="searchbox"]',
+  ))
 }
 
 export function IssueProvider({ children }: { children: ReactNode }) {
@@ -49,8 +51,7 @@ export function IssueProvider({ children }: { children: ReactNode }) {
   const [moving, setMoving] = useState<MoveRequest>()
   const match = useMatch('/t/:slug/p/:key/:view')
   const active = match?.params.key?.toUpperCase()
-  const allowed = useMemo(() => items.filter((item) => hasProjectPermission(item, 'issue.create')), [items])
-  const preferred = allowed.find(({ key }) => key === active)?.id ?? allowed[0]?.id
+  const preferred = commandTarget(items, active)?.id
   const create = useCallback((request?: NewIssue) => {
     setCreating({ projectId: preferred, ...request })
   }, [preferred])
@@ -60,7 +61,7 @@ export function IssueProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     function keyboard(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+      if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
           editableTarget(event.target) || document.querySelector('dialog[open]')) return
       if (event.code === 'KeyC' && actions.create) {
         event.preventDefault()

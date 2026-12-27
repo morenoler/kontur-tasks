@@ -1,13 +1,14 @@
 import { useMutation } from '@tanstack/react-query'
 import {
-  Building2, Check, ChevronsUpDown, Folders, History, House, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
+  Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
 } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { commandKey, commandsText } from './command-model'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { LanguageSwitch, Loading, Logo } from './frame'
 import { tenantUrl, type Session, type Tenant } from './identity'
 import { useText } from './locale'
-import { CreateButton, IssueProvider, issueBackground } from './issue-context'
+import { CreateButton, editableTarget, IssueProvider, issueBackground } from './issue-context'
 import { GlobalSearch } from './GlobalSearch'
 import Home from './Home'
 import { searchText } from './search-text'
@@ -30,6 +31,7 @@ const SearchPage = lazy(() => import('./SearchPage'))
 const IssueCard = lazy(() => import('./IssueCard'))
 const Groups = lazy(() => import('./AccessSettings').then(({ Groups }) => ({ default: Groups })))
 const Audit = lazy(() => import('./Audit'))
+const Commands = lazy(() => import('./Commands'))
 
 function OrganizationSwitch({ onNavigate }: { onNavigate?: () => void }) {
   const { session, tenant } = useSite()
@@ -60,7 +62,20 @@ function AccountMenu() {
   const { logout } = useIdentity()
   const t = useText(teamText)
   const leave = useMutation({ mutationFn: logout })
-  return <Dropdown buttonClass="account-toggle" label={t('profile') + ' · ' + user.name}
+  const text = useText(commandsText)
+  const [panel, setPanel] = useState<'palette' | 'help'>()
+  useEffect(() => {
+    function keyboard(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || editableTarget(event.target) || document.querySelector('dialog[open]')) return
+      const key = commandKey(event)
+      if (key !== 'palette' && key !== 'help') return
+      event.preventDefault()
+      setPanel(key)
+    }
+    window.addEventListener('keydown', keyboard)
+    return () => window.removeEventListener('keydown', keyboard)
+  }, [])
+  return <><Dropdown buttonClass="account-toggle" label={t('profile') + ' · ' + user.name}
     className="account-menu" trigger={<Avatar name={user.name} id={user.id} />}>
     {(close) => <>
       <div className="person-copy account-details">
@@ -71,12 +86,21 @@ function AccountMenu() {
       <Link to={path('/profile')} className="menu-item" onClick={close}>
         <UserRound size={16} aria-hidden />{t('profile')}
       </Link>
+      <button type="button" className="menu-item" aria-keyshortcuts="Control+k Meta+k" onClick={() => { close(); setPanel('palette') }}>
+        <Command size={16} aria-hidden />{text('palette')}
+      </button>
+      <button type="button" className="menu-item" aria-keyshortcuts="?" onClick={() => { close(); setPanel('help') }}>
+        <Keyboard size={16} aria-hidden />{text('help')}
+      </button>
       <button className="menu-item" type="button" disabled={leave.isPending} onClick={() => leave.mutate()}>
         <LogOut size={16} aria-hidden />{t('logout')}
       </button>
       {leave.isError && <Problem reason={leave.error} />}
     </>}
   </Dropdown>
+  {panel && <Suspense fallback={<Dialog title={text(panel)} onClose={() => setPanel(undefined)}><Loading /></Dialog>}>
+    <Commands panel={panel} setPanel={setPanel} close={() => setPanel(undefined)} />
+  </Suspense>}</>
 }
 
 function ProjectNav({ onNavigate }: { onNavigate?: () => void }) {
