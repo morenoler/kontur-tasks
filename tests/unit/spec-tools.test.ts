@@ -95,3 +95,16 @@ test('Q3-01 Q3-04 Q3-05 AC-Q3-01: handover includes ownership, workflow and mand
   assert.match(ci.jobs.verify.services.postgres.image, /^postgres:17\.\d+-bookworm@sha256:[a-f0-9]{64}$/)
   assert.ok(ci.jobs.verify.env.POSTGRES_DB.endsWith('_test'))
 })
+
+test('Q1-08: CI measures server coverage and exercises each supported browser on both core journeys', () => {
+  const workflow = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
+  const steps = z.array(z.object({ run: z.string().optional() })).parse(workflow.jobs.verify.steps)
+  const commands = steps.flatMap((step) => step.run ? [step.run] : [])
+  assert.ok(commands.includes('pnpm coverage:code'))
+  for (const browser of ['chromium', 'firefox', 'webkit']) {
+    for (const milestone of ['M0', 'M1']) {
+      const command = 'pnpm test:e2e --milestone ' + milestone + ' --browser ' + browser + ' --reuse-build'
+      assert.ok(commands.indexOf(command) > commands.indexOf('pnpm build'), command)
+    }
+  }
+})
