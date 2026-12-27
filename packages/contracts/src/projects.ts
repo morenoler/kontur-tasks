@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { projectViews } from './navigation.js'
 import {
   id,
   version,
@@ -26,7 +27,17 @@ export const newProject = z.strictObject({
   kind,
   template: z.literal('STANDARD'),
 })
-export const projectPatch = z.strictObject({ name: projectName })
+const projectView = z.enum(projectViews)
+export const projectNavigation = z.strictObject({
+  tabs: z
+    .array(projectView)
+    .length(projectViews.length)
+    .refine((tabs) => new Set(tabs).size === tabs.length),
+  start_view: projectView,
+})
+export const projectPatch = z
+  .strictObject({ name: projectName.optional(), navigation: projectNavigation.optional() })
+  .refine((data) => data.name !== undefined || data.navigation !== undefined)
 export const assignments = z.strictObject({
   members: z
     .array(z.strictObject({ user_id: id, role: projectRole }))
@@ -47,6 +58,7 @@ export const project = access.extend({
   kind,
   management_mode: z.enum(['TEAM', 'COMPANY']),
   board_id: id,
+  start_view: projectView.optional(),
   version,
   favorite: z.boolean(),
   archived_at: dateTime.nullable(),
@@ -187,7 +199,7 @@ export const projectOperations: Operation[] = [
     method: 'PATCH',
     path: path + '/{id}',
     scope,
-    summary: 'Изменить название проекта',
+    summary: 'Изменить название, порядок вкладок или начальную вкладку проекта',
     request: projectPatch,
     response: projectDetail,
     match: true,

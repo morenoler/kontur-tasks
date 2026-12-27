@@ -10,6 +10,7 @@ import { useIdentity } from './session'
 import { teamText } from './team-text'
 import { Avatar, Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
 import { useCommand, useSite } from './work-context'
+import { PersonalPreferences } from './NavigationSettings'
 
 function EditProfile({ close }: { close: () => void }) {
   const { api, session: { user }, notify } = useSite()
@@ -161,6 +162,7 @@ export function ProfilePage() {
         <dt>{t('timezone')}</dt><dd>{user.timezone}</dd>
       </dl>
     </div>
+    <PersonalPreferences />
     <section className="profile-organizations">
       <h2>{t('organization')}</h2>
       {tenants.map((org) => <Link className="org-row" to={tenantUrl(org.slug)} key={org.id}>

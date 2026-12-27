@@ -642,7 +642,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Изменить название проекта */
+        /** Изменить название, порядок вкладок или начальную вкладку проекта */
         patch: operations["project.edit"];
         trace?: never;
     };
@@ -1956,6 +1956,12 @@ export interface operations {
                         /** @enum {string} */
                         language?: "ru" | "en";
                         mentions?: boolean;
+                        quiet_hours?: {
+                            end: string;
+                            start: string;
+                        } | null;
+                        sections?: ("home" | "search" | "favorites" | "projects")[];
+                        watching?: boolean;
                     };
                     timezone?: string;
                 };
@@ -4303,6 +4309,8 @@ export interface operations {
                                 management_mode: "TEAM" | "COMPANY";
                                 name: string;
                                 permissions: string[];
+                                /** @enum {string} */
+                                start_view?: "summary" | "board" | "list";
                                 version: number;
                             }[];
                         };
@@ -4372,6 +4380,8 @@ export interface operations {
                             management_mode: "TEAM" | "COMPANY";
                             name: string;
                             permissions: string[];
+                            /** @enum {string} */
+                            start_view?: "summary" | "board" | "list";
                             version: number;
                         }[];
                     };
@@ -8136,6 +8146,8 @@ export interface operations {
                             management_mode: "TEAM" | "COMPANY";
                             name: string;
                             permissions: string[];
+                            /** @enum {string} */
+                            start_view?: "summary" | "board" | "list";
                             version: number;
                         }[];
                         has_more: boolean;
@@ -8311,6 +8323,8 @@ export interface operations {
                         settings: {
                             [key: string]: unknown;
                         };
+                        /** @enum {string} */
+                        start_view?: "summary" | "board" | "list";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -8503,6 +8517,8 @@ export interface operations {
                         settings: {
                             [key: string]: unknown;
                         };
+                        /** @enum {string} */
+                        start_view?: "summary" | "board" | "list";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -8609,7 +8625,12 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    name: string;
+                    name?: string;
+                    navigation?: {
+                        /** @enum {string} */
+                        start_view: "summary" | "board" | "list";
+                        tabs: ("summary" | "board" | "list")[];
+                    };
                 };
             };
         };
@@ -8670,6 +8691,8 @@ export interface operations {
                         settings: {
                             [key: string]: unknown;
                         };
+                        /** @enum {string} */
+                        start_view?: "summary" | "board" | "list";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -8994,6 +9017,8 @@ export interface operations {
                         settings: {
                             [key: string]: unknown;
                         };
+                        /** @enum {string} */
+                        start_view?: "summary" | "board" | "list";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -9858,6 +9883,8 @@ export interface operations {
                         settings: {
                             [key: string]: unknown;
                         };
+                        /** @enum {string} */
+                        start_view?: "summary" | "board" | "list";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -10418,6 +10445,8 @@ export interface operations {
                         settings: {
                             [key: string]: unknown;
                         };
+                        /** @enum {string} */
+                        start_view?: "summary" | "board" | "list";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -10916,6 +10945,8 @@ export interface operations {
                         settings: {
                             [key: string]: unknown;
                         };
+                        /** @enum {string} */
+                        start_view?: "summary" | "board" | "list";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";

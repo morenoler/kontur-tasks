@@ -10879,6 +10879,48 @@
                       "mentions": {
                         "type": "boolean"
                       },
+                      "watching": {
+                        "type": "boolean"
+                      },
+                      "sections": {
+                        "minItems": 4,
+                        "maxItems": 4,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "home",
+                            "search",
+                            "favorites",
+                            "projects"
+                          ]
+                        }
+                      },
+                      "quiet_hours": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "start": {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              "end": {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              }
+                            },
+                            "required": [
+                              "start",
+                              "end"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "language": {
                         "type": "string",
                         "enum": [
@@ -14004,6 +14046,14 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "start_view": {
+                      "type": "string",
+                      "enum": [
+                        "summary",
+                        "board",
+                        "list"
+                      ]
+                    },
                     "version": {
                       "type": "integer",
                       "exclusiveMinimum": 0,
@@ -14830,6 +14880,14 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "start_view": {
+                      "type": "string",
+                      "enum": [
+                        "summary",
+                        "board",
+                        "list"
+                      ]
+                    },
                     "version": {
                       "type": "integer",
                       "exclusiveMinimum": 0,
@@ -15497,6 +15555,14 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "start_view": {
+                      "type": "string",
+                      "enum": [
+                        "summary",
+                        "board",
+                        "list"
+                      ]
+                    },
                     "version": {
                       "type": "integer",
                       "exclusiveMinimum": 0,
@@ -16119,6 +16185,14 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "start_view": {
+                            "type": "string",
+                            "enum": [
+                              "summary",
+                              "board",
+                              "list"
+                            ]
+                          },
                           "version": {
                             "type": "integer",
                             "exclusiveMinimum": 0,
@@ -16556,6 +16630,14 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "start_view": {
+                      "type": "string",
+                      "enum": [
+                        "summary",
+                        "board",
+                        "list"
+                      ]
                     },
                     "version": {
                       "type": "integer",
@@ -17181,6 +17263,14 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "start_view": {
+                      "type": "string",
+                      "enum": [
+                        "summary",
+                        "board",
+                        "list"
+                      ]
+                    },
                     "version": {
                       "type": "integer",
                       "exclusiveMinimum": 0,
@@ -17601,7 +17691,7 @@
       },
       "patch": {
         "operationId": "project.edit",
-        "summary": "Изменить название проекта",
+        "summary": "Изменить название, порядок вкладок или начальную вкладку проекта",
         "tags": [
           "project"
         ],
@@ -17745,11 +17835,39 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120
+                  },
+                  "navigation": {
+                    "type": "object",
+                    "properties": {
+                      "tabs": {
+                        "minItems": 3,
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "summary",
+                            "board",
+                            "list"
+                          ]
+                        }
+                      },
+                      "start_view": {
+                        "type": "string",
+                        "enum": [
+                          "summary",
+                          "board",
+                          "list"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "tabs",
+                      "start_view"
+                    ],
+                    "additionalProperties": false
                   }
                 },
-                "required": [
-                  "name"
-                ],
                 "additionalProperties": false
               },
               "examples": {
@@ -17821,6 +17939,14 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "start_view": {
+                      "type": "string",
+                      "enum": [
+                        "summary",
+                        "board",
+                        "list"
+                      ]
                     },
                     "version": {
                       "type": "integer",
@@ -18571,6 +18697,14 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "start_view": {
+                          "type": "string",
+                          "enum": [
+                            "summary",
+                            "board",
+                            "list"
+                          ]
                         },
                         "version": {
                           "type": "integer",
@@ -20753,6 +20887,14 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "start_view": {
+                            "type": "string",
+                            "enum": [
+                              "summary",
+                              "board",
+                              "list"
+                            ]
+                          },
                           "version": {
                             "type": "integer",
                             "exclusiveMinimum": 0,
@@ -20835,6 +20977,14 @@
                                 "type": "string",
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "start_view": {
+                                "type": "string",
+                                "enum": [
+                                  "summary",
+                                  "board",
+                                  "list"
+                                ]
                               },
                               "version": {
                                 "type": "integer",

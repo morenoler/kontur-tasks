@@ -7,6 +7,7 @@ import { common, useText } from './locale'
 import { errorKey } from './organization'
 import { projectText } from './project-text'
 import { ArchiveAction } from './ProjectArchive'
+import { ProjectTabs } from './NavigationSettings'
 import {
   asProjectMember, latestWithDraft, memberDifferences, memberRoles, membershipBody, validProjectName,
   type RoleDifference,
@@ -251,6 +252,7 @@ export function ProjectSettings({ project }: { project: ProjectDetail }) {
         <dt>{t('workflow')}</dt><dd>{t('defaultWorkflow')}</dd>
       </dl>
     </section>
+    <ProjectTabs project={project} />
     <ProjectTeam project={project} editable />
     <PermissionSettings project={project} />
     <LevelSettings project={project} />

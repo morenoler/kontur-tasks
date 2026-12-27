@@ -2,6 +2,7 @@ import { Archive, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, S
 import { lazy, useState } from 'react'
 import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom'
 import type { Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
+import { projectViews, safeOrder } from '../../../packages/contracts/src/navigation'
 import { Loading } from './frame'
 import { useText, useTitle } from './locale'
 import { ProjectList } from './IssueTable'
@@ -122,10 +123,9 @@ export function ProjectPage() {
   if (reason) return <div className="page"><Problem reason={reason} retry={retry} /></div>
   if (!project) return <div className="page"><Loading /></div>
   const configure = hasProjectPermission(project, 'project.configure')
+  const icons = { summary: PanelsTopLeft, board: Columns3, list: List }
   const sections = [
-    { view: 'summary', icon: PanelsTopLeft },
-    { view: 'board', icon: Columns3 },
-    { view: 'list', icon: List },
+    ...safeOrder(project.settings.tabs, projectViews).map(view => ({ view, icon: icons[view] })),
     ...(configure ? [{ view: 'settings', icon: Settings2 } as const] : []),
   ] as const
   return <div className={'page project-page view-' + view}>

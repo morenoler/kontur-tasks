@@ -85,8 +85,12 @@ async function notify(
   const allowed = await tx
     .selectFrom('issues as i')
     .innerJoin('project_access as target', 'target.project_id', 'i.project_id')
+    .innerJoin('users as recipient', 'recipient.id', 'target.user_id')
     .select('target.user_id')
     .where('i.id', '=', issueId)
+    .where(
+      sql<boolean>`(recipient.preferences -> ${kind === 'ASSIGNED' ? 'assigned' : 'mentions'}::text) is distinct from 'false'::jsonb`,
+    )
     .where(issueVisible(ctx, 'i', true, sql`target.user_id`))
     .$if(internal, (q) => q.where(internalGrant('target')))
     .where('target.user_id', 'in', [...ids])

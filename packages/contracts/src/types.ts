@@ -66,6 +66,7 @@ export interface Project {
   name: string
   kind: 'SOFTWARE' | 'BUSINESS'
   management_mode: 'TEAM' | 'COMPANY'
+  start_view?: import('./navigation.js').ProjectView
   board_id: string
   version: number
   permissions: string[]

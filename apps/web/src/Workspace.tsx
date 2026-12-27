@@ -2,7 +2,8 @@ import { useMutation } from '@tanstack/react-query'
 import {
   Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
+import { sections, safeOrder } from '../../../packages/contracts/src/navigation'
 import { commandKey, commandsText } from './command-model'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { LanguageSwitch, Loading, Logo } from './frame'
@@ -128,29 +129,33 @@ function ProjectNav({ onNavigate }: { onNavigate?: () => void }) {
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const t = useText(teamText)
-  const { path, tenant } = useSite()
+  const { path, tenant, session: { user } } = useSite()
   const p = useText(projectText)
   const search = useText(searchText)
   const location = useLocation()
   const home = location.pathname === path('/home')
   const favorites = home && new URLSearchParams(location.search).get('tab') === 'favorites'
+  const order = safeOrder(user.preferences.sections, sections)
+  const navigation = {
+    home: <Link className="nav-link" aria-current={home && !favorites ? 'page' : undefined}
+      to={path('/home')} title={t('greeting')} onClick={onNavigate}>
+      <House size={18} aria-hidden /><span>{t('greeting')}</span>
+    </Link>,
+    search: <NavLink className="nav-link" to={path('/search')} title={search('search')} onClick={onNavigate}>
+      <Search size={18} aria-hidden /><span>{search('search')}</span>
+    </NavLink>,
+    favorites: <Link className="nav-link" aria-current={favorites ? 'page' : undefined}
+      to={path('/home?tab=favorites')} title={p('favorites')} onClick={onNavigate}>
+      <Star size={18} aria-hidden /><span>{p('favorites')}</span>
+    </Link>,
+    projects: <ProjectNav onNavigate={onNavigate} />,
+  }
   return <>
     <OrganizationSwitch onNavigate={onNavigate} />
     <nav className="side-nav" aria-label={t('nav')}>
       <div className="nav-block">
-        <Link className="nav-link" aria-current={home && !favorites ? 'page' : undefined}
-          to={path('/home')} title={t('greeting')} onClick={onNavigate}>
-          <House size={18} aria-hidden /><span>{t('greeting')}</span>
-        </Link>
-        <NavLink className="nav-link" to={path('/search')} title={search('search')} onClick={onNavigate}>
-          <Search size={18} aria-hidden /><span>{search('search')}</span>
-        </NavLink>
-        <Link className="nav-link" aria-current={favorites ? 'page' : undefined}
-          to={path('/home?tab=favorites')} title={p('favorites')} onClick={onNavigate}>
-          <Star size={18} aria-hidden /><span>{p('favorites')}</span>
-        </Link>
+        {order.map(section => <Fragment key={section}>{navigation[section]}</Fragment>)}
       </div>
-      <ProjectNav onNavigate={onNavigate} />
       <div className="nav-block nav-footer">
         {canReadTeam(tenant.role) && <NavLink className="nav-link" title={t('people')}
           to={path('/admin/members')} onClick={onNavigate}>

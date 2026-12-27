@@ -2,6 +2,8 @@ import type {} from '../../db/src/m1-schema.js'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { z } from 'zod'
+import { projectNavigation } from '../../contracts/src/projects.js'
+import { projectViews, safeOrder, safeView, type ProjectNavigation } from '../../contracts/src/navigation.js'
 import type { MembershipRole, Tx } from '../../db/src/index.js'
 import type { Project, ProjectDetail, ProjectRole, ProjectUser } from '../../contracts/src/types.js'
 import { audit } from './audit.js'
@@ -24,7 +26,8 @@ const creation = z.strictObject({
   kind: z.enum(['SOFTWARE', 'BUSINESS']),
   template: z.literal('STANDARD'),
 })
-const modification = z.strictObject({ name: name.optional() })
+const modification = z.strictObject({ name: name.optional(), navigation: projectNavigation.optional() })
+  .refine((input) => input.name !== undefined || input.navigation !== undefined)
 const assignment = z.strictObject({
   user_id: z.uuid().transform((value) => value.toLowerCase()),
   role: z.enum(['project_admin', 'member', 'viewer', 'guest']),
@@ -374,6 +377,7 @@ export function projectRows(tx: Tx, ctx: Context, activeOnly: boolean) {
       'p.name',
       'p.kind',
       'p.management_mode',
+      'p.settings',
       'b.id as board_id',
       'p.version',
       'p.archived_at',
@@ -389,6 +393,7 @@ type ProjectRow = Omit<Project, 'permissions' | 'archived_at' | 'version'> &
   ProjectGrant & {
     version: string
     archived_at: Date | null
+    settings: Record<string, unknown>
   }
 export function projectDTO(row: ProjectRow): Project {
   return {
@@ -397,6 +402,7 @@ export function projectDTO(row: ProjectRow): Project {
     name: row.name,
     kind: row.kind,
     management_mode: row.management_mode,
+    start_view: safeView(row.settings.start_view),
     board_id: row.board_id,
     favorite: row.favorite,
     version: Number(row.version),
@@ -479,7 +485,7 @@ export async function getProjectByKey(tx: Tx, ctx: Context, key: string) {
 }
 
 export async function getProject(tx: Tx, ctx: Context, id: string): Promise<ProjectDetail> {
-  const row = await projectRows(tx, ctx, false).select('p.settings').where('p.id', '=', id).executeTakeFirst()
+  const row = await projectRows(tx, ctx, false).where('p.id', '=', id).executeTakeFirst()
   if (!row) throw new Problem('NOT_FOUND')
   const typeRows = await tx
     .selectFrom('scheme_bindings as b')
@@ -530,7 +536,7 @@ async function configurable(tx: Tx, ctx: Context, id: string, version: number) {
   const grant = await requireProject(tx, ctx, id, 'project.configure')
   const current = await tx
     .selectFrom('projects')
-    .select(['name', 'version', 'archived_at'])
+    .select(['name', 'settings', 'version', 'archived_at'])
     .where('id', '=', grant.id)
     .forNoKeyUpdate()
     .executeTakeFirstOrThrow()
@@ -544,26 +550,31 @@ export async function editProject(
   ctx: Context,
   id: string,
   version: number,
-  input: { name?: string },
+  input: { name?: string; navigation?: ProjectNavigation },
 ): Promise<ProjectDetail> {
   const current = await configurable(tx, ctx, id, version)
   const checked = modification.safeParse(input)
   if (!checked.success) throw new Problem('VALIDATION_ERROR')
-  const title = checked.data.name
-  if (title && title !== current.name) {
+  const { name: title, navigation } = checked.data
+  const changes: Record<string, unknown> = {}
+  const tabs = safeOrder(current.settings.tabs, projectViews)
+  const start_view = safeView(current.settings.start_view)
+  if (title && title !== current.name) changes.name = { from: current.name, to: title }
+  if (navigation && (navigation.start_view !== start_view || navigation.tabs.some((tab, i) => tab !== tabs[i])))
+    changes.navigation = { from: { tabs, start_view }, to: navigation }
+  if (Object.keys(changes).length) {
     const changed = await tx
       .updateTable('projects')
       .set({
-        name: title,
+        name: title ?? current.name,
+        settings: navigation ? { ...current.settings, ...navigation } : current.settings,
         version: sql<string>`version+1`,
         updated_at: new Date(),
       })
       .where('id', '=', id)
       .returning('version')
       .executeTakeFirstOrThrow()
-    await projectEvent(tx, ctx, id, changed.version, 'project.updated', {
-      name: { from: current.name, to: title },
-    })
+    await projectEvent(tx, ctx, id, changed.version, 'project.updated', changes)
   }
   return getProject(tx, ctx, id)
 }
