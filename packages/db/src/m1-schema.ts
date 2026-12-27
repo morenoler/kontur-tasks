@@ -1,0 +1,153 @@
+import type { ColumnType, Generated, GeneratedAlways } from 'kysely'
+import type {} from './index.js'
+
+type Int64 = string | number | bigint
+type Version = ColumnType<string, Int64 | undefined, Int64>
+type OptionalInt64 = ColumnType<string | null, Int64 | null | undefined, Int64 | null>
+type Json = Record<string, unknown>
+type Entity = {
+  tenant_id: string
+  id: Generated<string>
+  version: Version
+  created_at: Generated<Date>
+  updated_at: Generated<Date>
+}
+type Dictionary = Entity & {
+  code: string
+  name: string
+  name_en: string
+  position: number
+  active: Generated<boolean>
+}
+type Published = Entity & {
+  revision: Generated<number>
+  state: 'DRAFT' | 'PUBLISHED' | 'RETIRED'
+}
+type Mode = 'TEAM' | 'COMPANY'
+type ProjectRole = 'project_admin' | 'member' | 'viewer' | 'guest' | 'agent'
+type Bookmark = Entity & {
+  user_id: string
+  project_id: string | null
+  issue_id: string | null
+}
+
+declare module './index.js' {
+  interface DB {
+    issue_types: Dictionary & { level: number; parent_levels: Generated<number[]> }
+    priorities: Dictionary
+    resolutions: Dictionary
+    statuses: Dictionary & { category: 'TODO' | 'IN_PROGRESS' | 'DONE' }
+    workflows: Omit<Dictionary, 'position'>
+    workflow_versions: Published & { workflow_id: string; initial_status_id: string }
+    transitions: Entity & {
+      workflow_version_id: string
+      code: string
+      name: string
+      name_en: string
+      position: number
+      from_status_id: string
+      to_status_id: string
+      conditions: Generated<Json>
+      validators: Generated<Json>
+      form: Generated<Json>
+      actions: Generated<Json>
+    }
+    schemes: Entity & {
+      name: string
+      management_mode: Generated<Mode>
+      active: Generated<boolean>
+    }
+    scheme_versions: Published & { scheme_id: string }
+    projects: Entity & {
+      key: string
+      name: string
+      kind: 'SOFTWARE' | 'BUSINESS'
+      management_mode: Generated<Mode>
+      template: Generated<string>
+      template_revision: Generated<number>
+      next_number: Version
+      scheme_id: string
+      settings: Generated<Json>
+      archived_at: Date | null
+    }
+    project_members: Entity & {
+      project_id: string
+      user_id: string
+      role: ProjectRole
+      state: Generated<'ACTIVE' | 'DISABLED'>
+    }
+    scheme_bindings: Entity & {
+      project_id: string
+      type_id: string
+      scheme_version_id: string
+      workflow_version_id: string
+      active: Generated<boolean>
+    }
+    favorites: Bookmark
+    recent_items: Bookmark & { viewed_at: Generated<Date> }
+    boards: Entity & {
+      project_id: string
+      name: string
+      kind: Generated<'BASIC'>
+      layout: Generated<Json>
+    }
+    board_columns: Entity & {
+      board_id: string
+      name: string
+      name_en: string
+      position: number
+    }
+    board_column_statuses: Entity & {
+      board_id: string
+      column_id: string
+      status_id: string
+    }
+    issues: Entity & {
+      project_id: string
+      key: string
+      type_id: string
+      status_id: string
+      resolution_id: string | null
+      summary: string
+      description: Generated<string>
+      creator_id: string
+      reporter_id: string
+      assignee_id: string | null
+      priority_id: string
+      security_level_id: null
+      parent_id: string | null
+      workflow_version_id: string
+      resolved_at: Date | null
+      flagged: Generated<boolean>
+      start_date: string | null
+      due_date: string | null
+      points: ColumnType<string | null, number | string | null | undefined, number | string | null>
+      original_seconds: OptionalInt64
+      remaining_seconds: OptionalInt64
+      archived_at: Date | null
+      deleted_at: Date | null
+      search_document: GeneratedAlways<string>
+    }
+    issue_keys: Entity & {
+      key: string
+      issue_id: string | null
+      is_current: Generated<boolean>
+      current_issue_id: GeneratedAlways<string | null>
+    }
+    issue_changes: {
+      id: Generated<string>
+      tenant_id: string
+      issue_id: string
+      issue_version: ColumnType<string, Int64, never>
+      actor_id: string
+      occurred_at: Generated<Date>
+      kind: string
+      before_data: Generated<Json>
+      after_data: Generated<Json>
+    }
+    issue_labels: Entity & {
+      issue_id: string
+      label: string
+    }
+  }
+}

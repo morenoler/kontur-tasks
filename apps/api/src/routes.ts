@@ -1,3 +1,4 @@
+import { registerProjects } from './projects.js'
 import type { FastifyInstance } from 'fastify'
 import { operations } from '../../../packages/contracts/src/catalog.js'
 import { Routes } from './http.js'
@@ -7,6 +8,7 @@ import type { Services } from './services.js'
 export async function registerRoutes(router: FastifyInstance, services: Services) {
   const routes = new Routes(router, services)
   registerIdentity(routes)
+  registerProjects(routes)
   for (const op of operations) {
     if (op.path.startsWith('/api/v1/') && !routes.installed.has(op.id))
       throw new Error('Unbound operation: ' + op.id)

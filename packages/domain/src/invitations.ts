@@ -1,3 +1,6 @@
+import { requireProject } from './permissions.js'
+import { addInvitedMember } from './projects.js'
+import type { ProjectRole } from '../../contracts/src/types.js'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import type { z } from 'zod'
@@ -28,11 +31,21 @@ export async function inviteMember(
   const { tenant_id, user_id } = ctx
   const email = lowerEmail(body.email)
   if (
-    body.project_id ||
-    body.roles.length !== 1 ||
+    (!body.project_id && body.roles.length !== 1) ||
     !['owner', 'admin', 'member', 'customer', 'guest'].includes(body.roles[0]!)
   )
     invalid('roles', 'UNSUPPORTED_ASSIGNMENT')
+  const [orgRole, projectRole] = body.roles
+  if (orgRole === 'guest' && !body.project_id) invalid('project_id', 'REQUIRED')
+  if (body.project_id) {
+    if (
+      orgRole === 'customer' ||
+      (orgRole === 'guest' && projectRole && projectRole !== 'guest') ||
+      (orgRole !== 'guest' && projectRole && !['project_admin', 'member', 'viewer'].includes(projectRole))
+    )
+      invalid('roles', 'INCOMPATIBLE')
+    await requireProject(tx, ctx, body.project_id, 'project.configure')
+  }
   if (body.roles.includes('owner') && ctx.role !== 'owner') throw new Problem('FORBIDDEN')
   await lockKey(tx, 'invite:' + tenant_id + ':' + email)
   const existing = await tx
@@ -144,6 +157,13 @@ export async function confirmInvitation(
       .executeTakeFirst()
     if (!sender || !['owner', 'admin'].includes(sender.role) || (role === 'owner' && sender.role !== 'owner'))
       throw new Problem('LINK_EXPIRED')
+    if (ticket.project_id)
+      await requireProject(
+        tx,
+        { tenant_id, user_id: ticket.invited_by },
+        ticket.project_id,
+        'project.configure',
+      )
     const existing = await tx
       .selectFrom('users')
       .select(['id', 'state'])
@@ -172,6 +192,15 @@ export async function confirmInvitation(
       .returning('id')
       .executeTakeFirst()
     if (!membership) throw new Problem('ALREADY_MEMBER')
+    if (ticket.project_id)
+      await addInvitedMember(
+        tx,
+        tenant_id,
+        ticket.project_id,
+        user_id,
+        (ticket.roles[1] ?? (role === 'guest' ? 'guest' : 'member')) as ProjectRole,
+        trace_id,
+      )
     const now = new Date()
     const result = await tx
       .updateTable('invitations')

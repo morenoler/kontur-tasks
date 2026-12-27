@@ -1,3 +1,4 @@
+import { ensureCompatibleRole } from './projects.js'
 import { sql } from 'kysely'
 import type { z } from 'zod'
 import type { Tx } from '../../db/src/index.js'
@@ -87,6 +88,7 @@ export async function changeMember(
   const state = leave ? 'DISABLED' : (patch.state ?? before.state)
   const role = leave ? before.role : (patch.role ?? before.role)
   if (before.role !== role || state !== before.state) {
+    if (state === 'ACTIVE') await ensureCompatibleRole(tx, ctx.tenant_id, before.user_id, role)
     await tx
       .updateTable('memberships')
       .set({ role, state, version: version + 1, updated_at: new Date() })
@@ -139,7 +141,7 @@ export async function listAudit(tx: Tx, ctx: Context, secret: string, params: z.
   if (params.to) query = query.where('occurred_at', '<', new Date(params.to))
   if (params.from && params.to && Date.parse(params.from) >= Date.parse(params.to))
     throw new Problem('VALIDATION_ERROR')
-  for (const key of ['actor_id', 'target_type', 'target_id', 'action'] as const) {
+  for (const key of ['actor_id', 'subject_id', 'target_type', 'target_id', 'action'] as const) {
     const value = params[key]
     if (value) query = query.where(key, '=', value)
   }

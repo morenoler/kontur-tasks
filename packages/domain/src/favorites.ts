@@ -1,0 +1,57 @@
+import { sql } from 'kysely'
+import type { Tx } from '../../db/src/index.js'
+import type { Context } from './context.js'
+import { Problem } from './errors.js'
+import { requireProject, requireIssue } from './permissions.js'
+import { emitEvent } from './events.js'
+
+export async function requireSubject(tx: Tx, ctx: Context, kind: string, id: string) {
+  if (kind === 'project') return requireProject(tx, ctx, id)
+  if (kind === 'issue') return requireIssue(tx, ctx, id)
+  throw new Problem('NOT_FOUND')
+}
+export async function changeFavorite(tx: Tx, ctx: Context, kind: string, id: string, add: boolean) {
+  await requireSubject(tx, ctx, kind, id)
+  const { tenant_id, user_id } = ctx
+  const project_id = kind === 'project' ? id : null
+  const issue_id = kind === 'issue' ? id : null
+  const item = add
+    ? await tx
+        .insertInto('favorites')
+        .values({ tenant_id, user_id, project_id, issue_id })
+        .onConflict((c) => c.doNothing())
+        .returning(['id', 'version'])
+        .executeTakeFirst()
+    : await tx
+        .deleteFrom('favorites')
+        .where('user_id', '=', user_id)
+        .where(kind === 'project' ? 'project_id' : 'issue_id', '=', id)
+        .returning(['id', 'version'])
+        .executeTakeFirst()
+  if (item)
+    await emitEvent(tx, {
+      tenant_id,
+      actor_id: user_id,
+      aggregate_type: 'favorite',
+      aggregate_id: item.id,
+      aggregate_version: Number(item.version) + (add ? 0 : 1),
+      event_type: add ? 'favorite.added' : 'favorite.removed',
+      correlation_id: ctx.trace_id,
+      payload: { kind, id },
+    })
+}
+
+export async function rememberProject(tx: Tx, ctx: Context, project_id: string) {
+  const { tenant_id, user_id } = ctx
+  await tx
+    .insertInto('recent_items')
+    .values({ tenant_id, user_id, project_id, issue_id: null })
+    .onConflict((c) =>
+      c.columns(['tenant_id', 'user_id', 'project_id']).doUpdateSet({
+        viewed_at: sql<Date>`clock_timestamp()`,
+        updated_at: sql<Date>`clock_timestamp()`,
+        version: sql<string>`recent_items.version+1`,
+      }),
+    )
+    .execute()
+}

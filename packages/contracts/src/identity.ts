@@ -97,6 +97,7 @@ export const auditQuery = pageQuery.extend({
   from: dateTime.optional(),
   to: dateTime.optional(),
   actor_id: id.optional(),
+  subject_id: id.optional(),
   action: z.string().max(100).optional(),
   target_type: z.string().max(100).optional(),
   target_id: id.optional(),

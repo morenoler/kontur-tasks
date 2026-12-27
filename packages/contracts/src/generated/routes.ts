@@ -55,5 +55,37 @@ export const routes = {
   "organization.audit": [
     "GET",
     "/api/v1/tenants/{tenant_id}/audit"
+  ],
+  "project.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects"
+  ],
+  "project.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/projects"
+  ],
+  "project.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}"
+  ],
+  "project.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/projects/{id}"
+  ],
+  "project.assignments": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/members"
+  ],
+  "project.permissions": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/permissions"
+  ],
+  "favorites.add": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/favorites/{kind}/{id}"
+  ],
+  "favorites.remove": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/favorites/{kind}/{id}"
   ]
 } as const

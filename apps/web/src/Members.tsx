@@ -5,6 +5,9 @@ import { Loading } from './frame'
 import { common, useText, useTitle } from './locale'
 import { assignableRoles, canChangeMember, canManageTeam, canReadTeam, changedMember, errorKey } from './organization'
 import { useIdentity } from './session'
+import { useProjects } from './project-context'
+import { projectText } from './project-text'
+import { hasProjectPermission } from './projects'
 import { teamText } from './team-text'
 import { Avatar, Blank, Cancel, Dialog, More, Problem, SearchBox, Submit } from './ui'
 import { useCommand, useDebounced, useInvalidate, usePages, useSite } from './work-context'
@@ -41,13 +44,19 @@ export function InviteDialog({ close }: { close: () => void }) {
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<TenantRole>('member')
   const [invalid, setInvalid] = useState(false)
+  const p = useText(projectText)
+  const catalog = useProjects()
+  const available = catalog.items.filter((item) => hasProjectPermission(item, 'project.configure'))
+  const [chosen, setChosen] = useState('')
+  const guest = role === 'guest'
+  const projectId = available.find(({ id }) => id === chosen)?.id ?? available[0]?.id
   const invite = useCommand<Invitation>(() => {
     close()
     notify(t('sent'))
   })
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (invite.isPending) return
+    if (invite.isPending || (guest && !projectId)) return
     const input = event.currentTarget.elements.namedItem('email') as HTMLInputElement
     if (!input.validity.valid || !email.trim()) {
       setInvalid(true)
@@ -55,7 +64,7 @@ export function InviteDialog({ close }: { close: () => void }) {
       return
     }
     invite.mutate({ path: '/invitations', options: {
-      method: 'POST', body: { email: email.trim(), roles: [role] },
+      method: 'POST', body: { email: email.trim(), roles: [role], ...(guest ? { project_id: projectId } : {}) },
     } })
   }
   return <Dialog title={t('inviteTitle')} onClose={close} busy={invite.isPending}>
@@ -71,11 +80,22 @@ export function InviteDialog({ close }: { close: () => void }) {
         {invalid && <span className="field-error" id="email-error" role="alert">{t('emailInvalid')}</span>}
       </label>
       <RoleField value={role} onChange={setRole} />
+      {guest && <div>
+        {catalog.isPending && <Loading />}
+        {catalog.isError && <Problem reason={catalog.error} retry={() => void catalog.refetch()} />}
+        {catalog.isSuccess && (!available.length ? <p className="note warning">{p('empty')}</p> :
+          <label className="field">{p('project')}
+            <select className="control" required value={projectId} onChange={(event) => setChosen(event.target.value)}>
+              {available.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.key}</option>)}
+            </select>
+          </label>)}
+        <More list={catalog} />
+      </div>}
       <p className="small muted">{t('inviteHint')}</p>
       {invite.isError && <Problem reason={invite.error} />}
       <div className="dialog-actions">
         <Cancel onClick={close} disabled={invite.isPending} />
-        <Submit busy={invite.isPending} icon={UserPlus}>{t('sendInvite')}</Submit>
+        <Submit busy={invite.isPending} disabled={guest && !projectId} icon={UserPlus}>{t('sendInvite')}</Submit>
       </div>
     </form>
   </Dialog>

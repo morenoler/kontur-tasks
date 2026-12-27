@@ -1,0 +1,191 @@
+import { z } from 'zod'
+import {
+  id,
+  version,
+  tenant,
+  exampleId as uid,
+  errorCase,
+  pageQuery,
+  pageOf,
+  dateTime,
+  type Operation,
+} from './base.js'
+
+export const dictionary = z.strictObject({ id, code: z.string(), name: z.string(), name_en: z.string() })
+export const status = dictionary.extend({ category: z.enum(['TODO', 'IN_PROGRESS', 'DONE']) })
+export const type = dictionary.extend({ level: z.int() })
+export const person = z.strictObject({ id, name: z.string() })
+export const projectRole = z.enum(['project_admin', 'member', 'viewer', 'guest', 'agent'])
+export const projectUser = person.extend({ role: projectRole, assignable: z.boolean() })
+const projectName = z.string().trim().min(1).max(120)
+const projectKey = z.string().regex(/^[A-Z][A-Z0-9]{1,9}$/)
+const kind = z.enum(['SOFTWARE', 'BUSINESS'])
+export const newProject = z.strictObject({
+  key: projectKey,
+  name: projectName,
+  kind,
+  template: z.literal('STANDARD'),
+})
+export const projectPatch = z.strictObject({ name: projectName })
+export const assignments = z.strictObject({
+  members: z
+    .array(z.strictObject({ user_id: id, role: projectRole }))
+    .min(1)
+    .max(2000),
+  preview: z.boolean().optional(),
+})
+export const permissionQuery = z.strictObject({
+  project_id: id,
+  issue_id: id.optional(),
+  user_id: id.optional(),
+})
+const access = z.strictObject({ permissions: z.array(z.string()) })
+export const project = access.extend({
+  id,
+  key: projectKey,
+  name: projectName,
+  kind,
+  management_mode: z.enum(['TEAM', 'COMPANY']),
+  board_id: id,
+  version,
+  favorite: z.boolean(),
+  archived_at: dateTime.nullable(),
+})
+export const projectDetail = project.extend({
+  types: z.array(type),
+  priorities: z.array(dictionary),
+  statuses: z.array(status),
+  resolutions: z.array(dictionary),
+  members: z.array(projectUser),
+  settings: z.record(z.string(), z.unknown()),
+})
+const assignmentResult = z.union([
+  projectDetail,
+  z.strictObject({ removed: z.array(projectUser), access_lost: z.boolean().optional() }),
+])
+const who = { id: uid, name: 'Анна', role: 'project_admin', assignable: true }
+const sample = {
+  id: uid,
+  key: 'SHOP',
+  name: 'Витрина',
+  kind: 'SOFTWARE',
+  management_mode: 'TEAM',
+  board_id: uid,
+  version: 1,
+  favorite: false,
+  archived_at: null,
+  permissions: ['project.view', 'project.configure'],
+}
+const detail = {
+  ...sample,
+  types: [{ id: uid, code: 'BUG', name: 'Ошибка', name_en: 'Bug', level: 0 }],
+  priorities: [{ id: uid, code: 'NORMAL', name: 'Обычный', name_en: 'Normal' }],
+  statuses: [{ id: uid, code: 'TODO', name: 'Открыта', name_en: 'Open', category: 'TODO' }],
+  resolutions: [],
+  members: [who],
+  settings: { tabs: ['list', 'board'] },
+}
+const path = tenant + '/projects'
+const scope = 'project'
+const missing = errorCase(404, 'NOT_FOUND')
+const stale = errorCase(412, 'STALE_VERSION')
+export const projectOperations: Operation[] = [
+  {
+    id: 'project.list',
+    method: 'GET',
+    path,
+    scope: 'organization',
+    summary: 'Доступные проекты',
+    query: pageQuery,
+    response: pageOf(project),
+    examples: [
+      { result: { data: [sample], has_more: false, next_cursor: null } },
+      { result: { data: [], has_more: false, next_cursor: null } },
+    ],
+  },
+  {
+    id: 'project.create',
+    method: 'POST',
+    path,
+    scope: 'administrator',
+    summary: 'Создать проект с рабочим процессом и доской',
+    request: newProject,
+    response: projectDetail,
+    status: 201,
+    examples: [
+      {
+        body: { name: sample.name, key: sample.key, kind: sample.kind, template: 'STANDARD' },
+        result: detail,
+      },
+      errorCase(409, 'PROJECT_KEY_TAKEN'),
+    ],
+  },
+  {
+    id: 'project.get',
+    method: 'GET',
+    path: path + '/{id}',
+    scope,
+    summary: 'Открыть проект и его справочники',
+    response: projectDetail,
+    examples: [{ result: detail }, missing],
+  },
+  {
+    id: 'project.edit',
+    method: 'PATCH',
+    path: path + '/{id}',
+    scope,
+    summary: 'Изменить название проекта',
+    request: projectPatch,
+    response: projectDetail,
+    match: true,
+    examples: [
+      { body: { name: 'Интернет-магазин' }, result: { ...detail, name: 'Интернет-магазин', version: 2 } },
+      stale,
+    ],
+  },
+  {
+    id: 'project.assignments',
+    method: 'PUT',
+    path: path + '/{id}/members',
+    scope,
+    summary: 'Проверить или заменить состав проекта',
+    request: assignments,
+    response: assignmentResult,
+    match: true,
+    examples: [
+      {
+        body: { members: [{ user_id: uid, role: 'project_admin' }], preview: true },
+        result: { removed: [] },
+      },
+      { body: { members: [{ user_id: uid, role: 'project_admin' }] }, result: { ...detail, version: 2 } },
+    ],
+  },
+  {
+    id: 'project.permissions',
+    method: 'GET',
+    path: tenant + '/permissions',
+    scope,
+    summary: 'Проверить доступные действия',
+    query: permissionQuery,
+    response: access,
+    examples: [{ query: { project_id: uid }, result: { permissions: ['project.view'] } }, missing],
+  },
+  {
+    id: 'favorites.add',
+    method: 'PUT',
+    path: tenant + '/favorites/{kind}/{id}',
+    scope,
+    summary: 'Добавить проект или задачу в избранное',
+    status: 204,
+    examples: [{}, missing],
+  },
+  {
+    id: 'favorites.remove',
+    method: 'DELETE',
+    path: tenant + '/favorites/{kind}/{id}',
+    scope,
+    summary: 'Убрать проект или задачу из избранного',
+    status: 204,
+    examples: [{}, missing],
+  },
+]

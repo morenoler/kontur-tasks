@@ -1,3 +1,4 @@
+import { auditFailure } from './audit-failure.js'
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
 import type { z } from 'zod'
 import {
@@ -129,11 +130,17 @@ export class Routes {
       url: toFastifyPath(op),
       config: { operationId: id },
       handler: async (req, reply) => {
-        const ctx = await prepare(this.services, op, req, reply)
-        const result = await handle(ctx, op)
-        if (reply.sent) return
-        if (result.headers) reply.headers(result.headers)
-        return reply.code(result.status).send(result.body)
+        let ctx: HttpContext | undefined
+        try {
+          ctx = await prepare(this.services, op, req, reply)
+          const result = await handle(ctx, op)
+          if (reply.sent) return
+          if (result.headers) reply.headers(result.headers)
+          return reply.code(result.status).send(result.body)
+        } catch (error) {
+          await auditFailure(this.services, op, req, error, ctx?.session)
+          throw error
+        }
       },
     })
   }

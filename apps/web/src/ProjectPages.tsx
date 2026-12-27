@@ -1,0 +1,141 @@
+import { ArrowRight, ChevronRight, FolderOpen, PanelsTopLeft, Plus, Search, Settings2 } from 'lucide-react'
+import { useState } from 'react'
+import { Link, NavLink, useParams } from 'react-router-dom'
+import type { Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
+import { Loading } from './frame'
+import { useText, useTitle } from './locale'
+import { teamText } from './team-text'
+import { Favorite, ProjectMark, useCatalogLabel, useProjectByKey, useProjects } from './project-context'
+import { projectText } from './project-text'
+import { hasProjectPermission, projectRoute } from './projects'
+import { ProjectSettings, ProjectTeam } from './ProjectSettings'
+import { Avatar, Blank, More, Problem, SearchBox } from './ui'
+import { useSite } from './work-context'
+
+export function CreateProjectButton() {
+  const { create } = useProjects()
+  const t = useText(projectText)
+  return create && <button className="button" type="button" onClick={create}>
+    <Plus size={16} aria-hidden />{t('newProject')}
+  </button>
+}
+
+export function ProjectCard({ project }: { project: Project }) {
+  const { path } = useSite()
+  const t = useText(projectText)
+  return <article className="project-card">
+    <div className="project-card-head">
+      <ProjectMark project={project} />
+      <div className="project-card-info">
+        <h3><Link className="truncate" to={path(projectRoute(project))} title={project.name}>{project.name}</Link></h3>
+        <span className="project-short">{project.key} · {t(project.kind)}</span>
+      </div>
+      <Favorite item={project} kind="project" />
+    </div>
+    <div className="project-card-links">
+      <Link to={path(projectRoute(project))}>{t('summary')}<ChevronRight size={14} aria-hidden /></Link>
+      {hasProjectPermission(project, 'project.configure') && <Link to={path(projectRoute(project, 'settings'))}>
+        <Settings2 size={15} aria-hidden />{t('settings')}
+      </Link>}
+    </div>
+  </article>
+}
+
+export function NoProjects() {
+  const t = useText(projectText)
+  const { create } = useProjects()
+  return <Blank title={t('empty')} icon={FolderOpen} hint={t(create ? 'emptyOwner' : 'emptyHint')}>
+    <CreateProjectButton />
+  </Blank>
+}
+
+export function Projects({ home = false }: { home?: boolean }) {
+  const team = useText(teamText)
+  const t = useText(projectText)
+  const catalog = useProjects()
+  const [query, setQuery] = useState('')
+  const term = query.trim().toLocaleLowerCase()
+  const items = term ? catalog.items.filter((project) =>
+    (project.key + ' ' + project.name).toLocaleLowerCase().includes(term)) : catalog.items
+  const title = home ? team('greeting') : t('allProjects')
+  useTitle(title)
+  return <section className="page projects-page">
+    <header className="page-head"><h1>{title}</h1><CreateProjectButton /></header>
+    {catalog.items.length > 0 && <div className="page-toolbar">
+      <SearchBox value={query} onChange={setQuery} label={t('projectSearch')} clear={t('clearSearch')} />
+    </div>}
+    {catalog.isPending && <Loading />}
+    {catalog.isError && <Problem reason={catalog.error} retry={() => void catalog.refetch()} />}
+    {catalog.isSuccess && <>
+      {!items.length && (term
+        ? <Blank title={t('matches')} icon={Search} hint={t('matchesHint')}>
+          <button type="button" className="button" onClick={() => setQuery('')}>{t('clearSearch')}</button>
+        </Blank> : <NoProjects />)}
+      <div className="project-cards">{items.map((item) => <ProjectCard key={item.id} project={item} />)}</div>
+      <More list={catalog} />
+    </>}
+  </section>
+}
+
+function Summary({ project }: { project: ProjectDetail }) {
+  const t = useText(projectText)
+  const label = useCatalogLabel()
+  return <div className="settings-view">
+    <section className="project-section">
+      <header><h2>{t('workflow')}</h2><span className="badge">{t('defaultWorkflow')}</span></header>
+      <div className="workflow-row">
+        {project.statuses.map((status, index) => <span className="workflow-step" key={status.id}>
+          {index > 0 && <ArrowRight size={15} aria-hidden />}
+          <span className={'badge ' + (status.category === 'DONE' ? 'positive' : status.category === 'TODO' ? '' : 'blue')}>
+            {label(status)}
+          </span>
+        </span>)}
+      </div>
+      <dl className="profile-data">
+        <dt>{t('projectKey')}</dt><dd>{project.key}</dd>
+        <dt>{t('kind')}</dt><dd>{t(project.kind)}</dd>
+        <dt>{t('types')}</dt><dd>{project.types.map(label).join(' · ')}</dd>
+        <dt>{t('priorities')}</dt><dd>{project.priorities.map(label).join(' · ')}</dd>
+      </dl>
+    </section>
+    <ProjectTeam project={project} />
+  </div>
+}
+
+export function ProjectPage() {
+  const t = useText(projectText)
+  const { key = '', view = 'summary' } = useParams()
+  const { path } = useSite()
+  const { project, reason, retry } = useProjectByKey(key)
+  useTitle(project ? project.name + ' · ' + project.key : t('project'))
+  if (reason) return <div className="page"><Problem reason={reason} retry={retry} /></div>
+  if (!project) return <div className="page"><Loading /></div>
+  const configure = hasProjectPermission(project, 'project.configure')
+  const sections = [
+    { view: 'summary', icon: PanelsTopLeft },
+    ...(configure ? [{ view: 'settings', icon: Settings2 } as const] : []),
+  ] as const
+  return <div className={'page project-page view-' + view}>
+    <header className="page-head project-head">
+      <div className="project-title"><ProjectMark project={project} size="large" />
+        <h1>{project.name}</h1><Favorite item={project} kind="project" />
+      </div>
+      <div className="team-faces" aria-label={t('projectMembers')}>
+        {project.members.slice(0, 5).map((person) => <span key={person.id} title={person.name}>
+          <Avatar size="small" name={person.name} id={person.id} />
+        </span>)}
+        {project.members.length > 5 && <span className="avatar avatar-small">+{project.members.length - 5}</span>}
+      </div>
+    </header>
+    <nav className="view-tabs" aria-label={t('sections')}>
+      {sections.map(({ view: name, icon: Icon }) => (
+        <NavLink key={name} className="view-tab" to={path(projectRoute(project, name))}>
+          <Icon size={16} aria-hidden />{t(name)}
+        </NavLink>
+      ))}
+    </nav>
+    {view === 'summary' ? <Summary project={project} />
+      : view === 'settings' && configure ? <ProjectSettings project={project} />
+      : <Problem reason={{ status: view === 'settings' ? 403 : 404 }} />}
+  </div>
+}

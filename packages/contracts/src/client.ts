@@ -2,6 +2,8 @@ export interface ApiFieldError {
   field: string
   code: string
   message?: string
+  position?: number
+  expected?: string
 }
 
 export interface ApiProblem {

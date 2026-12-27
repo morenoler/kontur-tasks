@@ -1,0 +1,178 @@
+import { useQuery } from '@tanstack/react-query'
+import {
+  Aperture, Boxes, BriefcaseBusiness, Check, CodeXml, Compass, Gem, Layers3, LoaderCircle, Orbit, Plus,
+  ShoppingBag, Star, type LucideIcon,
+} from 'lucide-react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import type { DictionaryEntry, Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
+import { failure } from './identity'
+import { useLocale, useText } from './locale'
+import { canManageTeam, toneIndex } from './organization'
+import { projectText } from './project-text'
+import { projectKinds, projectRoute, validProjectKey, validProjectName } from './projects'
+import { Cancel, Dialog, Problem, Submit } from './ui'
+import { useCommand, useInvalidate, usePages, useSite } from './work-context'
+import './styles/projects.css'
+
+const marks: readonly LucideIcon[] = [Gem, Boxes, Aperture, Orbit, Compass, Layers3]
+
+export function ProjectMark({ project, size = 'regular' }: {
+  project: Pick<Project, 'key' | 'kind'>; size?: 'small' | 'regular' | 'large'
+}) {
+  const shop = project.key === 'SHOP'
+  const color = shop ? 0 : toneIndex(project.key)
+  const Icon = shop ? ShoppingBag : marks[color]!
+  return <span aria-hidden className={`project-mark project-mark-${size} project-tone-${color}`}>
+    <Icon size={size === 'small' ? 14 : size === 'large' ? 24 : 20} />
+  </span>
+}
+
+export function Favorite({ item, kind }: {
+  item: { id: string; favorite: boolean }; kind: 'project' | 'issue'
+}) {
+  const t = useText(projectText)
+  const invalidate = useInvalidate()
+  const save = useCommand(async () => { await invalidate('/home', '/projects', '/issues') })
+  const title = t(item.favorite ? 'removeFavorite' : 'addFavorite')
+  return <>
+    <button className={'icon-button favorite-button' + (item.favorite ? ' starred' : '')}
+      type="button" aria-label={title} aria-pressed={item.favorite} title={title} disabled={save.isPending}
+      onClick={() => save.mutate({ path: '/favorites/' + kind + '/' + item.id,
+        options: { method: item.favorite ? 'DELETE' : 'PUT' },
+      })}>
+      {save.isPending ? <LoaderCircle className="spin" size={16} aria-hidden />
+        : <Star size={17} fill={item.favorite ? 'currentColor' : 'none'} aria-hidden />}
+    </button>
+    {save.isError && <Dialog size="small" title={title} onClose={save.reset}>
+      <Problem reason={save.error} />
+    </Dialog>}
+  </>
+}
+
+export function useCatalogLabel() {
+  const { locale } = useLocale()
+  return useCallback((item: Pick<DictionaryEntry, 'name' | 'name_en'>) => (
+    locale === 'en' ? item.name_en || item.name : item.name
+  ), [locale])
+}
+
+function CreateProject({ close }: { close: () => void }) {
+  const t = useText(projectText)
+  const { path, notify } = useSite()
+  const navigate = useNavigate()
+  const invalidate = useInvalidate()
+  const [name, setName] = useState('')
+  const [key, setKey] = useState('')
+  const [kind, setKind] = useState<Project['kind']>('SOFTWARE')
+  const [checked, setChecked] = useState(false)
+  const save = useCommand<Project>(async (project) => {
+    await invalidate('/projects', '/home', '/audit')
+    close()
+    notify(t('created'))
+    navigate(path(projectRoute(project)))
+  })
+  const taken = failure(save.error).code === 'PROJECT_KEY_TAKEN'
+  const validKey = validProjectKey(key)
+  const validName = validProjectName(name)
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (save.isPending) return
+    setChecked(true)
+    if (!validKey || !validName) {
+      const field = event.currentTarget.elements.namedItem(!validName ? 'name' : 'key')
+      if (field instanceof HTMLElement) field.focus()
+      return
+    }
+    save.mutate({ path: '/projects', options: {
+      method: 'POST', body: { name: name.trim(), key, kind, template: 'STANDARD' },
+    } })
+  }
+  return <Dialog title={t('newProject')} onClose={close} busy={save.isPending}>
+    <form className="dialog-form" noValidate onSubmit={submit}>
+      <label className="field">{t('projectName')}
+        <input data-focus className="control" required name="name" autoComplete="off"
+          value={name} onChange={(event) => setName(event.target.value)} placeholder={t('nameExample')}
+          aria-invalid={checked && !validName} />
+        {checked && !validName && <span className="field-error" role="alert">{t('nameInvalid')}</span>}
+      </label>
+      <label className="field">{t('projectKey')}
+        <input className="control" name="key" required autoComplete="off" autoCapitalize="characters" spellCheck={false}
+          placeholder="SHOP" value={key} aria-invalid={taken || (checked && !validKey)}
+          onChange={(event) => { setKey(event.target.value.toUpperCase()); if (taken) save.reset() }} />
+        {taken || (checked && !validKey)
+          ? <span className="field-error" role="alert">{t(taken ? 'keyTaken' : 'keyInvalid')}</span>
+          : <span className="field-hint">{t('keyHint')} {validKey && <strong>{t('keyExample')} · {key}-1</strong>}</span>}
+      </label>
+      <fieldset className="kind-options">
+        <legend>{t('kind')}</legend>
+        <div className="grid-pair">
+          {projectKinds.map((value) => {
+            const software = value === 'SOFTWARE'
+            const Icon = software ? CodeXml : BriefcaseBusiness
+            return <label className="kind-option" key={value}>
+              <input className="sr-only" type="radio" name="kind" checked={kind === value} onChange={() => setKind(value)} />
+              <span><Icon size={18} aria-hidden />{t(value)}{kind === value && <Check size={15} aria-hidden />}</span>
+              <span className="small">{t(software ? 'softwareHint' : 'businessHint')}</span>
+            </label>
+          })}
+        </div>
+      </fieldset>
+      <p className="small muted">{t('workflow')} · {t('defaultWorkflow')}</p>
+      {save.isError && !taken && <Problem reason={save.error} />}
+      <div className="dialog-actions">
+        <Cancel onClick={close} disabled={save.isPending} />
+        <Submit busy={save.isPending} icon={Plus}>{t('newProject')}</Submit>
+      </div>
+    </form>
+  </Dialog>
+}
+
+function useIndex() {
+  return usePages<Project>('/projects?limit=100')
+}
+
+type Projects = ReturnType<typeof useIndex> & { create: (() => void) | null }
+const ProjectsContext = createContext<Projects | null>(null)
+
+export function ProjectsProvider({ children }: { children: ReactNode }) {
+  const { tenant } = useSite()
+  const [creating, setCreating] = useState(false)
+  const result = useIndex()
+  const open = useCallback(() => setCreating(true), [])
+  const create = canManageTeam(tenant.role) ? open : null
+  return <ProjectsContext.Provider value={{ ...result, create }}>
+    {children}
+    {creating && create && <CreateProject close={() => setCreating(false)} />}
+  </ProjectsContext.Provider>
+}
+
+export function useProjects() {
+  const result = useContext(ProjectsContext)
+  if (!result) throw new Error('Missing projects context')
+  return result
+}
+
+export function useProject(id?: string) {
+  const { key, api } = useSite()
+  const resource = '/projects/' + encodeURIComponent(id ?? '')
+  return useQuery({
+    queryKey: [...key, resource], enabled: Boolean(id),
+    queryFn: ({ signal }) => api.request<ProjectDetail>(resource, { signal }),
+  })
+}
+
+export function useProjectByKey(key: string) {
+  const { items, hasNextPage, fetchNextPage, isFetching, isError, error, refetch } = useProjects()
+  const selected = useMemo(() => items.find((item) => item.key === key.toUpperCase()), [key, items])
+  useEffect(() => {
+    if (!selected && hasNextPage && !isFetching && !isError) void fetchNextPage()
+  }, [selected, hasNextPage, isFetching, isError, fetchNextPage])
+  const detail = useProject(selected?.id)
+  const missing = !selected && !isFetching && !hasNextPage
+  return {
+    project: detail.data,
+    reason: error ?? detail.error ?? (missing ? { status: 404 } : null),
+    retry: () => { void (selected ? detail.refetch() : refetch()) },
+  }
+}

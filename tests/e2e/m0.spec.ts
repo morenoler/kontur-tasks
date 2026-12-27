@@ -38,8 +38,8 @@ async function signIn(page: Page, email: string, value: string) {
     page.getByRole('button', { name: 'Войти', exact: true }).click(),
   ])
   expect(response.status()).toBe(200)
-  await expect(page.getByRole('heading', { name: 'Мой профиль' })).toBeVisible()
-  await expect(page.getByText(email, { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Моя работа' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Мой профиль · / })).toBeVisible()
 }
 
 async function signOut(page: Page) {
@@ -60,12 +60,7 @@ async function switchOrganization(page: Page, organization: 'North' | 'South') {
   await page.getByRole('button', { name: 'Сменить организацию' }).click()
   await page.getByRole('link', { name: new RegExp(organization + '$') }).click()
   await expect(page).toHaveURL(origin + '/t/' + organization.toLowerCase() + '/home')
-  await expect(
-    page
-      .getByRole('main')
-      .getByRole('link', { name: new RegExp(organization) })
-      .getByLabel('Текущая организация'),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Моя работа' })).toBeVisible()
 }
 
 async function openMembers(page: Page) {
@@ -180,12 +175,12 @@ test('B1-01 B1-02: отправка приглашения, регистраци
     await member.getByLabel('Пароль', { exact: true }).fill(accountPassword)
     await member.getByLabel('Повторите пароль').fill(accountPassword)
     await member.getByRole('button', { name: 'Принять приглашение' }).click()
-    await expect(member.getByRole('heading', { name: 'Мой профиль' })).toBeVisible()
+    await expect(member.getByRole('heading', { name: 'Моя работа' })).toBeVisible()
     await expect(member).toHaveURL(origin + '/t/north/home')
     await member.goto('/t/south/home')
     await expect(member.getByRole('heading', { name: 'Организация недоступна' })).toBeVisible()
     await member.getByRole('link', { name: 'North' }).click()
-    await expect(member.getByText(email, { exact: true })).toBeVisible()
+    await expect(member.getByRole('heading', { name: 'Моя работа' })).toBeVisible()
     await page.reload()
     await changeAccess(page, email, false)
     await member.reload()
@@ -193,7 +188,7 @@ test('B1-01 B1-02: отправка приглашения, регистраци
     await expect(member.getByText(email)).toHaveCount(0)
     await changeAccess(page, email, true)
     await member.reload()
-    await expect(member.getByText(email, { exact: true })).toBeVisible()
+    await expect(member.getByRole('heading', { name: 'Моя работа' })).toBeVisible()
     await signOut(member)
     await signIn(member, email, accountPassword)
     await signOut(member)

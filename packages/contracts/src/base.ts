@@ -46,7 +46,15 @@ export const errorSchema = z.strictObject({
   message: z.string(),
   trace_id: z.string(),
   errors: z
-    .array(z.object({ field: z.string(), code: z.string(), message: z.string().optional() }))
+    .array(
+      z.object({
+        field: z.string(),
+        code: z.string(),
+        message: z.string().optional(),
+        position: z.int().positive().optional(),
+        expected: z.string().optional(),
+      }),
+    )
     .optional(),
 })
 export const api = '/api/v1'

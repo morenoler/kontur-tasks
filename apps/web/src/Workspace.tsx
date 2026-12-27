@@ -1,20 +1,26 @@
 import { useMutation } from '@tanstack/react-query'
 import {
-  Check, ChevronsUpDown, ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound, Users,
+  Check, ChevronsUpDown, ChevronRight, Folders, History, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, UserRound, Users,
 } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { LanguageSwitch, Logo } from './frame'
+import { LanguageSwitch, Loading, Logo } from './frame'
 import { tenantUrl, type Session, type Tenant } from './identity'
 import { useText } from './locale'
 import { Members } from './Members'
-import { canReadTeam, initials } from './organization'
+import { canManageTeam, canReadTeam, initials } from './organization'
 import { ProfilePage } from './Profile'
+import { ProjectMark, ProjectsProvider, useProjects } from './project-context'
+import { projectText } from './project-text'
+import { projectRoute } from './projects'
+import { ProjectPage, Projects } from './ProjectPages'
 import { useIdentity } from './session'
 import { teamText } from './team-text'
 import { Avatar, Dialog, Dropdown, Problem } from './ui'
 import { WorkProvider, useSite } from './work-context'
 import './styles/workspace.css'
+
+const Audit = lazy(() => import('./Audit'))
 
 function OrganizationSwitch({ onNavigate }: { onNavigate?: () => void }) {
   const { session, tenant } = useSite()
@@ -64,21 +70,50 @@ function AccountMenu() {
   </Dropdown>
 }
 
+function ProjectNav({ onNavigate }: { onNavigate?: () => void }) {
+  const { path } = useSite()
+  const t = useText(projectText)
+  const { items, create } = useProjects()
+  const { pathname } = useLocation()
+  return <div className="nav-block nav-projects">
+    <div className="nav-caption">
+      <Link to={path('/projects')} onClick={onNavigate}>{t('projects')}</Link>
+      {create && <button className="icon-button" type="button" title={t('newProject')} aria-label={t('newProject')}
+        onClick={() => { onNavigate?.(); create() }}><Plus size={16} aria-hidden /></button>}
+    </div>
+    {items.slice(0, 7).map((project) => <Link key={project.id} className="nav-link" title={project.name}
+      onClick={onNavigate} to={path(projectRoute(project))}
+      aria-current={pathname.startsWith(path('/p/' + project.key + '/')) ? 'page' : undefined}>
+      <ProjectMark project={project} size="small" />
+      <span className="truncate">{project.name}</span>
+    </Link>)}
+    <NavLink title={t('allProjects')} className="nav-link" to={path('/projects')} onClick={onNavigate}>
+      <Folders size={18} aria-hidden /><span>{t('allProjects')}</span>
+    </NavLink>
+  </div>
+}
+
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const t = useText(teamText)
   const { path, tenant } = useSite()
-  const { pathname } = useLocation()
   return <>
     <OrganizationSwitch onNavigate={onNavigate} />
     <nav className="side-nav" aria-label={t('nav')}>
       <div className="nav-block">
-        <NavLink className={'nav-link' + (pathname === path('/home') ? ' active' : '')}
+        <NavLink className="nav-link"
           to={path('/profile')} title={t('profile')} onClick={onNavigate}>
           <UserRound size={18} aria-hidden /><span>{t('profile')}</span>
         </NavLink>
+      </div>
+      <ProjectNav onNavigate={onNavigate} />
+      <div className="nav-block nav-footer">
         {canReadTeam(tenant.role) && <NavLink className="nav-link" title={t('people')}
           to={path('/admin/members')} onClick={onNavigate}>
           <Users size={18} aria-hidden /><span>{t('people')}</span>
+        </NavLink>}
+        {canManageTeam(tenant.role) && <NavLink className="nav-link" title={t('audit')}
+          to={path('/admin/audit')} onClick={onNavigate}>
+          <History size={18} aria-hidden /><span>{t('audit')}</span>
         </NavLink>}
       </div>
     </nav>
@@ -89,6 +124,9 @@ function Shell() {
   const t = useText(teamText)
   const { path, tenant } = useSite()
   const { pathname } = useLocation()
+  const p = useText(projectText)
+  const sectionName = pathname === path('/admin/members') ? t('people') : pathname === path('/admin/audit') ? t('audit')
+    : pathname === path('/profile') ? t('profile') : p('projects')
   const [collapsed, setCollapsed] = useState(false)
   const [drawer, setDrawer] = useState(false)
   return <div className={'workspace' + (collapsed ? ' is-collapsed' : '')}>
@@ -114,22 +152,27 @@ function Shell() {
         <div className="breadcrumbs">
           <Link className="truncate" to={path('/home')}>{tenant.name}</Link>
           <ChevronRight size={14} aria-hidden />
-          <span className="truncate">{pathname === path('/admin/members') ? t('people') : t('profile')}</span>
+          <span className="truncate">{sectionName}</span>
         </div>
         <div className="topbar-tools"><LanguageSwitch /><AccountMenu /></div>
       </header>
       <main className="main-content" id="content" tabIndex={-1}>
+        <Suspense fallback={<div className="page"><Loading /></div>}>
         <Routes>
-          <Route path="home" element={<ProfilePage />} />
+          <Route path="home" element={<Projects home />} />
+          <Route path="projects" element={<Projects />} />
+          <Route path="p/:key/:view" element={<ProjectPage />} />
+          <Route path="admin/audit" element={<Audit />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="admin/members" element={<Members />} />
           <Route path="*" element={<Problem reason={{ status: 404 }} />} />
         </Routes>
+        </Suspense>
       </main>
     </div>
   </div>
 }
 
 export function Workspace({ session, tenant }: { session: Session; tenant: Tenant }) {
-  return <WorkProvider session={session} tenant={tenant}><Shell /></WorkProvider>
+  return <WorkProvider session={session} tenant={tenant}><ProjectsProvider><Shell /></ProjectsProvider></WorkProvider>
 }
