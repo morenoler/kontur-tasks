@@ -35,9 +35,8 @@ test('B2-04 B2-06 недавние карточки, обсуждения и л�
   }
   const boardPath = '/t/north/p/' + key + '/board?board_id=' + project.board_id
   await page.goto(boardPath)
-  const bar = page.locator('.board-toolbar')
-  await bar.getByRole('button', { name: 'Добавить доску в избранное' }).click()
-  await expect(bar.getByRole('button', { name: 'Убрать доску из избранного' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Добавить доску в избранное' }).click()
+  await expect(page.getByRole('button', { name: 'Убрать доску из избранного' })).toBeEnabled()
   await page.goto('/t/north/search?filter_id=' + filter.id)
   await page.getByRole('button', { name: 'Добавить фильтр в избранное' }).click()
   await expect(page.getByRole('button', { name: 'Убрать фильтр из избранного' })).toBeEnabled()
@@ -48,7 +47,7 @@ test('B2-04 B2-06 недавние карточки, обсуждения и л�
   const board = home.locator('a[href="' + boardPath + '"]')
   await expect(board).toBeVisible()
   await board.press('Enter')
-  await expect(bar.getByRole('button', { name: 'Убрать доску из избранного' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Убрать доску из избранного' })).toBeVisible()
   await page.goBack()
   await saved.press('Enter')
   await expect(page.getByRole('heading', { name: filter.name })).toBeVisible()
