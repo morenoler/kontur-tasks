@@ -4,7 +4,6 @@ import {
 } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Groups } from './AccessSettings'
 import { LanguageSwitch, Loading, Logo } from './frame'
 import { tenantUrl, type Session, type Tenant } from './identity'
 import { useText } from './locale'
@@ -29,6 +28,7 @@ import './styles/workspace.css'
 
 const SearchPage = lazy(() => import('./SearchPage'))
 const IssueCard = lazy(() => import('./IssueCard'))
+const Groups = lazy(() => import('./AccessSettings').then(({ Groups }) => ({ default: Groups })))
 const Audit = lazy(() => import('./Audit'))
 
 function OrganizationSwitch({ onNavigate }: { onNavigate?: () => void }) {

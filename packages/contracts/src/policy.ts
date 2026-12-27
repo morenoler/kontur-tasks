@@ -2,43 +2,8 @@ import { z } from 'zod'
 import { errorCase, exampleId as uid, id, tenant, version, type Operation } from './base.js'
 import { accessSubject } from './access.js'
 
-// Only actions in this catalog can be delegated in a project. Organization
-// settings and bulk.use have an independent authority.
-export const projectActions = [
-  'project.view',
-  'project.configure',
-  'issue.create',
-  'issue.edit',
-  'issue.assign',
-  'issue.assignable',
-  'issue.report_as',
-  'issue.transition',
-  'issue.resolve',
-  'issue.close',
-  'issue.link',
-  'issue.move',
-  'issue.archive',
-  'issue.delete',
-  'issue.set_security',
-  'comment.shared',
-  'comment.internal',
-  'comment.moderate',
-  'file.add',
-  'file.moderate',
-  'worklog.own',
-  'worklog.any',
-  'board.manage',
-  'board.rank',
-  'sprint.manage',
-  'release.manage',
-  'data.export',
-  'automation.manage',
-  'audit.read',
-  'plan.manage',
-  'asset.write',
-  'incident.respond',
-] as const
-export const delegatedRoles = ['project_admin', 'member', 'viewer'] as const
+import { delegatedRoles, projectActions } from './project-actions.js'
+export { delegatedRoles, projectActions }
 export const namedSubject = z.union([z.strictObject({ user_id: id }), z.strictObject({ group_id: id })])
 const binding = z.strictObject({ role: z.enum(delegatedRoles), subject: namedSubject })
 export const effect = z.enum(['ALLOW', 'DENY'])

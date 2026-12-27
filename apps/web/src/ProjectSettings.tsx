@@ -1,9 +1,7 @@
 import { ArrowRight, CircleAlert, Pencil, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { lazy, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Member, ProjectDetail, ProjectRole, ProjectUser } from '../../../packages/contracts/src/types.js'
-import { LevelSettings } from './AccessSettings'
-import { PermissionSettings } from './PermissionSettings'
 import { Loading } from './frame'
 import { common, useText } from './locale'
 import { errorKey } from './organization'
@@ -230,6 +228,9 @@ export function ProjectTeam({ project, editable = false }: { project: ProjectDet
     {editing && <AccessEditor project={project} close={() => setEditing(false)} />}
   </section>
 }
+
+const LevelSettings = lazy(() => import('./AccessSettings').then(({ LevelSettings }) => ({ default: LevelSettings })))
+const PermissionSettings = lazy(() => import('./PermissionSettings'))
 
 export function ProjectSettings({ project }: { project: ProjectDetail }) {
   const [editing, setEditing] = useState(false)

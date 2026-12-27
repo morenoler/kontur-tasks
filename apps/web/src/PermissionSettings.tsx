@@ -3,14 +3,13 @@ import { ListChecks, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Member, Person, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import type { AccessSubject } from '../../../packages/contracts/src/access.js'
-import {
-  delegatedRoles,
-  projectActions,
-  type NamedSubject,
-  type PermissionScheme,
-  type PolicyGrant,
-  type PolicyInput,
-  type RoleBinding,
+import { delegatedRoles, projectActions } from '../../../packages/contracts/src/project-actions.js'
+import type {
+  NamedSubject,
+  PermissionScheme,
+  PolicyGrant,
+  PolicyInput,
+  RoleBinding,
 } from '../../../packages/contracts/src/policy.js'
 import { accessText } from './access-text'
 import { Loading } from './frame'
@@ -334,7 +333,7 @@ function Editor({ current, close }: { current: PermissionScheme; close: () => vo
   )
 }
 
-export function PermissionSettings({ project }: { project: ProjectDetail }) {
+export default function PermissionSettings({ project }: { project: ProjectDetail }) {
   const t = useText(policyText)
   const action = useText(actionLabels)
   const { key, api } = useSite()
