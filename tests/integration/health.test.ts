@@ -1,3 +1,5 @@
+import { sql } from 'kysely'
+import { setTimeout as wait } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createServer } from '../../apps/api/src/server.js'
@@ -42,4 +44,27 @@ test('Q1-01 Q1-05 AC-Q1-01: clean boot, migration twice, live process during dat
   } finally {
     await app.close()
   }
+})
+
+test('Q1-01 AC-Q1-01: an active query fails safely if PostgreSQL disconnects a leased client', async (t) => {
+  const cluster = await temporaryDatabase()
+  t.after(cluster.close)
+  const { db, manager, config } = cluster
+  const running = sql`SELECT pg_sleep(20)`.execute(db)
+  const failed = assert.rejects(running, /terminat|closed|reset/i)
+  const database = new URL(config.DATABASE_URL).pathname.slice(1)
+  let started = false
+  for (let i = 0; i < 100 && !started; i++) {
+    const check = await manager.query(
+      "SELECT 1 FROM pg_stat_activity WHERE datname=$1 AND state='active' AND query LIKE '%pg_sleep%'",
+      [database],
+    )
+    started = check.rows.length > 0
+    if (!started) await wait(10)
+  }
+  assert.ok(started)
+  await cluster.setAvailable(false)
+  await failed
+  await cluster.setAvailable(true)
+  assert.equal((await sql<{ ok: number }>`SELECT 1 AS ok`.execute(db)).rows[0]!.ok, 1)
 })

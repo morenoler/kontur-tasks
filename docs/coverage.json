@@ -28,12 +28,30 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/unit/spec-coverage.test.ts",
+          "name": "A1-03 Q3-02 Q3-04: R2 indexes each milestone, package and check exactly once"
+        }
+      ],
+      "implementation_files": [
+        "scripts/coverage.ts",
+        "scripts/spec-index.ts",
+        "scripts/spec-progress.ts",
+        "scripts/spec-reporter.ts",
+        "docs/runbooks/implementation.md",
+        "docs/decisions/0001-runtime.md"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A1-03",
       "kind": "requirement",
@@ -41,12 +59,30 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/contract/architecture.test.ts",
+          "name": "A1-04 Q3-04: normative requirements, contract owner and new decision records are discoverable"
+        }
+      ],
+      "implementation_files": [
+        "scripts/coverage.ts",
+        "scripts/spec-index.ts",
+        "scripts/spec-progress.ts",
+        "scripts/spec-reporter.ts",
+        "docs/runbooks/implementation.md",
+        "docs/decisions/0001-runtime.md"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A1-04",
       "kind": "requirement",
@@ -54,12 +90,40 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/contract/architecture.test.ts",
+          "name": "A2-01 A2-02 Q3-01: strict compilation, runtime dependencies and application boundaries"
+        },
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "A2-01 Q1-07 clean install, concurrent upgrade with data and idempotent restart"
+        },
+        {
+          "file": "tests/unit/environment.test.ts",
+          "name": "A2-01 Q1-01: pinned local services and private reproducible environment, including copied example"
+        }
+      ],
+      "implementation_files": [
+        "package.json",
+        "tsconfig.json",
+        "compose.yaml",
+        "apps/api/src/server.ts",
+        "apps/worker/src/main.ts",
+        "packages/db/src/index.ts",
+        "scripts/dev.ts",
+        "eslint.config.mjs"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A2-01",
       "kind": "requirement",
@@ -67,12 +131,32 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/contract/architecture.test.ts",
+          "name": "A2-01 A2-02 Q3-01: strict compilation, runtime dependencies and application boundaries"
+        }
+      ],
+      "implementation_files": [
+        "package.json",
+        "tsconfig.json",
+        "compose.yaml",
+        "apps/api/src/server.ts",
+        "apps/worker/src/main.ts",
+        "packages/db/src/index.ts",
+        "scripts/dev.ts",
+        "eslint.config.mjs"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A2-02",
       "kind": "requirement",
@@ -80,12 +164,32 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-A2-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "A2-03 AC-A2-02 composite foreign keys reject cross-tenant references"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/src/migrate.ts",
+        "packages/db/src/index.ts",
+        "packages/db/src/role.ts",
+        "packages/db/migrations/001_tenant_boundary.sql",
+        "packages/db/migrations/002_event_storage.sql",
+        "docs/runbooks/database.md"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A2-03",
       "kind": "requirement",
@@ -93,12 +197,40 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-A2-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "A2-04 AC-A2-02 one physical connection isolates tenants after commit, rollback and error"
+        },
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "A2-04 application rejects a privileged connection and cannot grant itself access"
+        },
+        {
+          "file": "tests/integration/observability.test.ts",
+          "name": "Q1-05 A2-04: queue metrics combine active tenants under RLS without identifying data"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/src/migrate.ts",
+        "packages/db/src/index.ts",
+        "packages/db/src/role.ts",
+        "packages/db/migrations/001_tenant_boundary.sql",
+        "packages/db/migrations/002_event_storage.sql",
+        "docs/runbooks/database.md"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A2-04",
       "kind": "requirement",
@@ -106,12 +238,42 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "A2-05 preserve calendar dates, UTC instants and 64-bit versions"
+        },
+        {
+          "file": "tests/unit/time.test.ts",
+          "name": "A2-05: calendar form boundaries are inclusive, instants and membership use [start,end)"
+        },
+        {
+          "file": "tests/unit/time.test.ts",
+          "name": "A2-05: integer seconds, numeric(12,2), exact comparison and integer currency minor units"
+        },
+        {
+          "file": "tests/unit/time.test.ts",
+          "name": "A2-05: RFC 3339 events retain precise instants, work dates retain calendar values"
+        },
+        {
+          "file": "tests/unit/time.test.ts",
+          "name": "A2-05: scheduled work uses first valid minute for gaps and first occurrence for repeats"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/time.ts",
+        "packages/db/src/role.ts"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A2-05",
       "kind": "requirement",
@@ -119,10 +281,19 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
+      "state": "review",
+      "acceptance": [
+        "AC-Q1-01"
+      ],
       "tests": [],
-      "implementation_files": [],
+      "implementation_files": [
+        "apps/api/src/server.ts",
+        "packages/adapters/src/config.ts",
+        "scripts/env.ts",
+        "scripts/local-db.ts",
+        "compose.yaml",
+        "packages/db/src/index.ts"
+      ],
       "revision": null,
       "evidence": [],
       "open_questions": [],
@@ -132,12 +303,49 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q1-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/health.test.ts",
+          "name": "Q1-01 Q1-05 AC-Q1-01: clean boot, migration twice, live process during database outage and automatic recovery"
+        },
+        {
+          "file": "tests/integration/observability.test.ts",
+          "name": "Q1-05 A2-04: queue metrics combine active tenants under RLS without identifying data"
+        },
+        {
+          "file": "tests/integration/observability.test.ts",
+          "name": "Q1-05: HTTP classes, latency buckets, denied requests, imports and integration errors"
+        },
+        {
+          "file": "tests/integration/observability.test.ts",
+          "name": "Q1-05: real PostgreSQL lock contention appears during a wait and clears after rollback"
+        },
+        {
+          "file": "tests/unit/observability.test.ts",
+          "name": "Q1-05: each response emits a structured record with request context and result"
+        },
+        {
+          "file": "tests/unit/observability.test.ts",
+          "name": "Q1-05: URLs, request data, spoofed identifiers and accidental extra fields stay out of logs"
+        }
+      ],
+      "implementation_files": [
+        "apps/api/src/server.ts",
+        "packages/adapters/src/observability.ts",
+        "docs/runbooks/observability.md"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q1-05",
       "kind": "requirement",
@@ -145,12 +353,34 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "A2-01 Q1-07 clean install, concurrent upgrade with data and idempotent restart"
+        },
+        {
+          "file": "tests/integration/db.test.ts",
+          "name": "Q1-07 migration history, checksums, transactional DDL and required tenant policies"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/src/migrate.ts",
+        "packages/db/src/index.ts",
+        "packages/db/src/role.ts",
+        "packages/db/migrations/001_tenant_boundary.sql",
+        "packages/db/migrations/002_event_storage.sql",
+        "docs/runbooks/database.md"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q1-07",
       "kind": "requirement",
@@ -158,12 +388,36 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/contract/architecture.test.ts",
+          "name": "A2-01 A2-02 Q3-01: strict compilation, runtime dependencies and application boundaries"
+        },
+        {
+          "file": "tests/unit/spec-tools.test.ts",
+          "name": "Q3-01 Q3-04 Q3-05 AC-Q3-01: handover includes ownership, workflow and mandatory gate commands"
+        }
+      ],
+      "implementation_files": [
+        "scripts/coverage.ts",
+        "scripts/spec-index.ts",
+        "scripts/spec-progress.ts",
+        "scripts/spec-reporter.ts",
+        "docs/runbooks/implementation.md",
+        "docs/decisions/0001-runtime.md"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q3-01",
       "kind": "requirement",
@@ -171,12 +425,48 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/unit/spec-coverage.test.ts",
+          "name": "A1-03 Q3-02 Q3-04: R2 indexes each milestone, package and check exactly once"
+        },
+        {
+          "file": "tests/unit/spec-coverage.test.ts",
+          "name": "Q3-02 AC-Q3-01: every passed row needs its own linked test"
+        },
+        {
+          "file": "tests/unit/spec-coverage.test.ts",
+          "name": "Q3-02: divergence of Markdown, package graph and R2 fails the integrity gate"
+        },
+        {
+          "file": "tests/unit/spec-tools.test.ts",
+          "name": "Q3-02 AC-Q3-01: an integrity check and strict release gate are different operations"
+        },
+        {
+          "file": "tests/unit/spec-tools.test.ts",
+          "name": "Q3-02: the node:test reporter exports successful cases with project-relative links"
+        }
+      ],
+      "implementation_files": [
+        "scripts/coverage.ts",
+        "scripts/spec-index.ts",
+        "scripts/spec-progress.ts",
+        "scripts/spec-reporter.ts",
+        "docs/runbooks/implementation.md",
+        "docs/decisions/0001-runtime.md"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q3-02",
       "kind": "requirement",
@@ -184,12 +474,34 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/unit/spec-coverage.test.ts",
+          "name": "Q3-03 Q3-05: failed, skipped and unrelated tests cannot close a requirement"
+        },
+        {
+          "file": "tests/unit/spec-coverage.test.ts",
+          "name": "Q3-03: a bulk edit is atomic, blocked needs context and re-opening changes progress"
+        }
+      ],
+      "implementation_files": [
+        "scripts/coverage.ts",
+        "scripts/spec-index.ts",
+        "scripts/spec-progress.ts",
+        "scripts/spec-reporter.ts",
+        "docs/runbooks/implementation.md",
+        "docs/decisions/0001-runtime.md"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q3-03",
       "kind": "requirement",
@@ -197,12 +509,40 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/contract/architecture.test.ts",
+          "name": "A1-04 Q3-04: normative requirements, contract owner and new decision records are discoverable"
+        },
+        {
+          "file": "tests/unit/spec-coverage.test.ts",
+          "name": "A1-03 Q3-02 Q3-04: R2 indexes each milestone, package and check exactly once"
+        },
+        {
+          "file": "tests/unit/spec-tools.test.ts",
+          "name": "Q3-01 Q3-04 Q3-05 AC-Q3-01: handover includes ownership, workflow and mandatory gate commands"
+        }
+      ],
+      "implementation_files": [
+        "scripts/coverage.ts",
+        "scripts/spec-index.ts",
+        "scripts/spec-progress.ts",
+        "scripts/spec-reporter.ts",
+        "docs/runbooks/implementation.md",
+        "docs/decisions/0001-runtime.md"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q3-04",
       "kind": "requirement",
@@ -223,10 +563,17 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
+      "state": "review",
       "acceptance": [],
       "tests": [],
-      "implementation_files": [],
+      "implementation_files": [
+        "apps/api/src/server.ts",
+        "packages/adapters/src/config.ts",
+        "scripts/env.ts",
+        "scripts/local-db.ts",
+        "compose.yaml",
+        "packages/db/src/index.ts"
+      ],
       "revision": null,
       "evidence": [],
       "open_questions": [],
@@ -236,12 +583,38 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/unit/spec-coverage.test.ts",
+          "name": "Q3-02 AC-Q3-01: every passed row needs its own linked test"
+        },
+        {
+          "file": "tests/unit/spec-tools.test.ts",
+          "name": "Q3-01 Q3-04 Q3-05 AC-Q3-01: handover includes ownership, workflow and mandatory gate commands"
+        },
+        {
+          "file": "tests/unit/spec-tools.test.ts",
+          "name": "Q3-02 AC-Q3-01: an integrity check and strict release gate are different operations"
+        }
+      ],
+      "implementation_files": [
+        "scripts/coverage.ts",
+        "scripts/spec-index.ts",
+        "scripts/spec-progress.ts",
+        "scripts/spec-reporter.ts",
+        "docs/runbooks/implementation.md",
+        "docs/decisions/0001-runtime.md"
+      ],
+      "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:36:08.376Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-Q3-01",
       "kind": "check",

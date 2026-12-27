@@ -1,4 +1,12 @@
-import { Kysely, PostgresDialect, sql, type Transaction } from 'kysely'
+import {
+  Kysely,
+  PostgresDialect,
+  sql,
+  type Transaction,
+  type PostgresPoolClient,
+  type PostgresCursor,
+  type PostgresQueryResult,
+} from 'kysely'
 import pg from 'pg'
 import { isPrefix, readCatalog, type Entry } from './catalog.js'
 import { initConnection } from './role.js'
@@ -15,16 +23,56 @@ export function createDb(url: string, options: { max?: number } = {}): Db {
   const types = new pg.TypeOverrides()
   // Calendar dates are timezone-free values. Do not silently turn one into midnight local time.
   types.setTypeParser(pg.types.builtins.DATE, (value) => value)
+  // A socket may fail between checkout and the first query. pg emits 'error'
+  // on the leased client in addition to rejecting its active query.
+  const seen = new WeakSet<Error>()
+  const connectionLost = (error: Error) => {
+    if (seen.has(error)) return
+    seen.add(error)
+    process.emitWarning('Database connection lost', 'DatabaseWarning')
+  }
   const pool = new pg.Pool({
     connectionString: url,
     max: options.max ?? 10,
     connectionTimeoutMillis: 5000,
     types,
-    onConnect: initConnection,
+    onConnect: async (client) => {
+      client.on('error', connectionLost)
+      await initConnection(client)
+    },
   })
   // pg evicts the disconnected idle client. The next readiness probe tries a new connection.
-  pool.on('error', () => process.emitWarning('Idle database connection lost', 'DatabaseWarning'))
-  return new Kysely<DB>({ dialect: new PostgresDialect({ pool }) })
+  pool.on('error', connectionLost)
+  // A FATAL PostgreSQL error can reach a query just before the socket closes.
+  // Never hand the poisoned lease to the next request, even in that brief window.
+  const dialect = new PostgresDialect({
+    pool: {
+      end: () => pool.end(),
+      async connect() {
+        const client = await pool.connect()
+        let failed = false
+        const underlying: PostgresPoolClient = client
+        function query<R>(statement: string, params: readonly unknown[]): Promise<PostgresQueryResult<R>>
+        function query<R>(cursor: PostgresCursor<R>): PostgresCursor<R>
+        function query<R>(statement: string | PostgresCursor<R>, params: readonly unknown[] = []) {
+          if (typeof statement !== 'string') return underlying.query(statement)
+          const pending = underlying.query<R>(statement, params)
+          return pending.catch((error: Error & { severity?: string; code?: string }) => {
+            if (
+              error.severity === 'FATAL' ||
+              error.severity === 'PANIC' ||
+              /^(08|57P0|ECONN|EPIPE|ETIMEDOUT)/.test(error.code ?? '') ||
+              /connection terminated/i.test(error.message)
+            )
+              failed = true
+            throw error
+          })
+        }
+        return { query, release: (destroy?: boolean) => client.release(destroy || failed) }
+      },
+    },
+  })
+  return new Kysely<DB>({ dialect })
 }
 
 export function withTenant<T>(db: Db, tenantId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {

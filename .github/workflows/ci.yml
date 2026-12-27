@@ -47,6 +47,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm env:init --profile test
+      - run: docker compose config --quiet
       - run: pnpm db:migrate
       - run: pnpm lint
       - run: pnpm typecheck
