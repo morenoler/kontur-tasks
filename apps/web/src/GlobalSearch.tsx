@@ -11,7 +11,7 @@ import { projectRoute } from './projects'
 import { quickFilter } from './search-model'
 import { useSearch } from './search-query'
 import { searchText } from './search-text'
-import { Dialog, Problem } from './ui'
+import { Dialog, Problem, outsidePopup } from './ui'
 import { useDebounced, useSite } from './work-context'
 import './styles/search.css'
 
@@ -35,7 +35,7 @@ function SearchField({ mobile, close }: { mobile?: boolean; close?: () => void }
   useEffect(() => {
     if (!open) return
     function outside(event: Event) {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) setFocused(false)
+      if (outsidePopup(event, root.current)) setFocused(false)
     }
     document.addEventListener('pointerdown', outside)
     document.addEventListener('focusin', outside)

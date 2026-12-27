@@ -86,6 +86,15 @@ export function Dialog({ title, children, onClose, busy, size = 'regular', class
   </dialog>
 }
 
+// WebKit can focus a containing dialog or scroll region between pointerdown
+// and click. Removing the popup on that focus event swallows the selection.
+// A real press on the backdrop still dismisses it via pointerdown.
+export function outsidePopup(event: Event, root: HTMLElement | null) {
+  const target = event.target
+  if (!root || !(target instanceof Node) || root.contains(target)) return false
+  return event.type !== 'focusin' || !target.contains(root)
+}
+
 export function Dropdown({ label, trigger, children, buttonClass = 'button', side = 'end', className = '', disabled }: {
   label: string; trigger: ReactNode; children: (close: () => void) => ReactNode
   buttonClass?: string; side?: 'start' | 'end'; className?: string; disabled?: boolean
@@ -101,10 +110,8 @@ export function Dropdown({ label, trigger, children, buttonClass = 'button', sid
   useEffect(() => {
     if (!open) return
     function outside(event: Event) {
-      if(event.type==='focusin' && event.target===document.body)return
-      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false)
+      if (outsidePopup(event, root.current)) setOpen(false)
     }
-    // WebKit can leave the document body focused after a pointer selection.
     function escape(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       event.preventDefault()
