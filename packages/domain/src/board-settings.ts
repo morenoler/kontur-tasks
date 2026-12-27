@@ -153,6 +153,19 @@ export async function writeBoard(tx: Tx, actor: Context, input: BoardInput, id?:
       .executeTakeFirstOrThrow()
     await requireBoard(tx, actor, id, 'board.manage')
     checkVersion(locked.version, version)
+    if (locked.kind === 'SCRUM') {
+      const open = await tx
+        .selectFrom('sprints')
+        .select('state')
+        .where('board_id', '=', id)
+        .where('state', '!=', 'CLOSED')
+        .execute()
+      if (
+        (open.length && kind !== 'SCRUM') ||
+        (!parallel_sprints && open.filter((s) => s.state === 'ACTIVE').length > 1)
+      )
+        throw new Problem('CONFLICT')
+    }
   }
   await verify(tx, actor, home, input)
   const data = {

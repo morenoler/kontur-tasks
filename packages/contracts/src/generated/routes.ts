@@ -92,6 +92,38 @@ export const routes = {
     "GET",
     "/api/v1/tenants/{tenant_id}/boards/{id}"
   ],
+  "sprint.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/boards/{id}/sprints"
+  ],
+  "sprint.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/sprints"
+  ],
+  "sprint.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/sprints/{id}"
+  ],
+  "sprint.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/sprints/{id}"
+  ],
+  "sprint.members": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/sprints/{id}/members"
+  ],
+  "sprint.start": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/sprints/{id}/start"
+  ],
+  "sprint.completion": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/sprints/{id}/completion"
+  ],
+  "sprint.complete": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/sprints/{id}/complete"
+  ],
   "search.issues": [
     "POST",
     "/api/v1/tenants/{tenant_id}/search"

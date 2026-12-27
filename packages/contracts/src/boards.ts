@@ -90,6 +90,7 @@ export type BoardLayout = z.infer<typeof layout>
 export type BoardRef = z.infer<typeof ref>
 export const boardQuery = pageQuery.extend({
   column_id: id.optional(),
+  sprint_id: id.optional(),
   view: z.enum(['BOARD', 'BACKLOG']).optional(),
   quick_filter_ids: z.union([z.string().max(900), z.array(id).max(24)]).optional(),
   group_by: group.optional(),

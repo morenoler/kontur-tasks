@@ -127,10 +127,12 @@ export async function readSignals(
     .leftJoin('approvals as a', (j) =>
       j.onRef('a.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'approval'),
     )
+    .leftJoin('sprints as sp', (j) =>
+      j.onRef('sp.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'sprint'),
+    )
     .leftJoin('boards as b', (j) =>
       j
-        .onRef('b.id', '=', 'j.aggregate_id')
-        .on('j.aggregate_type', '=', 'board')
+        .on(sql<boolean>`b.id=case when j.aggregate_type='board' then j.aggregate_id else sp.board_id end`)
         .on(boardFilterVisible(ctx))
         .on(
           sql<boolean>`exists(select from public.projects bp where bp.id=b.home_project_id and ${projectVisible(ctx, 'bp', true)})`,

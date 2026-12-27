@@ -5,6 +5,7 @@ import { registerAttachments } from './attachments.js'
 import { registerFields } from './fields.js'
 import { registerAccess } from './access.js'
 import { registerLimits } from './limits.js'
+import { registerSprints } from './sprints.js'
 import { registerBoards } from './boards.js'
 import { registerSearch } from './search.js'
 import { registerDiscussion } from './discussion.js'
@@ -34,6 +35,7 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   registerFields(routes)
   registerLimits(routes)
   registerBoards(routes)
+  registerSprints(routes)
   registerSearch(routes)
   registerDiscussion(routes)
   registerIssues(routes)

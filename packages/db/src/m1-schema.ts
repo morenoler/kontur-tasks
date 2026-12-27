@@ -122,6 +122,40 @@ declare module './index.js' {
       rank_value: ColumnType<string, Int64, Int64>
       in_backlog: Generated<boolean>
     }
+    sprints: Entity & {
+      board_id: string
+      name: string
+      goal: Generated<string>
+      state: Generated<'PLANNED' | 'ACTIVE' | 'CLOSED'>
+      starts_at: Date | null
+      ends_at: Date | null
+      started_at: Date | null
+      closed_at: Date | null
+      estimate_unit: 'POINTS' | 'SECONDS' | 'COUNT' | null
+      event_seq: Version
+    }
+    sprint_memberships: {
+      id: Generated<string>
+      tenant_id: string
+      version: Version
+      sprint_id: string
+      issue_id: string
+      joined_at: Generated<Date>
+      left_at: Date | null
+    }
+    sprint_items: { tenant_id: string; sprint_id: string; issue_id: string; measure: Json }
+    sprint_events: {
+      id: Generated<string>
+      tenant_id: string
+      version: Version
+      sprint_id: string
+      issue_id: string
+      seq: GeneratedAlways<string>
+      occurred_at: Generated<Date>
+      event_type: 'START' | 'JOIN' | 'LEAVE' | 'REESTIMATE' | 'STATUS' | 'PROGRESS' | 'FINISH'
+      before_data: Json | null
+      after_data: Json | null
+    }
     board_quick_filters: Entity & { board_id: string; name: string; query: string; position: number }
     board_columns: Entity & {
       wip_min: Generated<number | null>

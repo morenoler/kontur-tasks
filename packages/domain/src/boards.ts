@@ -69,9 +69,31 @@ export async function getBoard(tx: Tx, ctx: Context, secret: string, id: string,
   const selected = matches.length ? sql<boolean>`(${sql.join(matches, sql` and `)})` : sql<boolean>`true`
   const lane = await grouping(tx, ctx, layout, params.group_by ?? layout.swimlanes, instant)
   const backlog = params.view === 'BACKLOG'
-  if (backlog && (board.kind !== 'KANBAN' || !layout.backlog)) invalid('view', 'UNAVAILABLE')
-  const work = sql<boolean>`not coalesce(r.in_backlog,false)`
-  const view = backlog ? sql<boolean>`r.in_backlog` : work
+  const scrum = board.kind === 'SCRUM'
+  if (backlog && !scrum && (board.kind !== 'KANBAN' || !layout.backlog)) invalid('view', 'UNAVAILABLE')
+  if (params.sprint_id && (!scrum || backlog)) invalid('sprint_id', 'UNAVAILABLE')
+  const owner = sql`case when it.level=-1 then i.parent_id else i.id end`
+  const assigned = sql<boolean>`exists(select from public.sprint_memberships sm where sm.tenant_id=i.tenant_id and sm.issue_id=${owner} and sm.left_at is null)`
+  const work = scrum
+    ? sql<boolean>`(it.level in (0,-1) and exists(select from public.sprint_memberships sm
+      join public.sprints sp on sp.tenant_id=sm.tenant_id and sp.id=sm.sprint_id
+      where sm.tenant_id=i.tenant_id and sm.issue_id=${owner} and sm.left_at is null and sp.state='ACTIVE' and sp.board_id=${id}::uuid))`
+    : sql<boolean>`not coalesce(r.in_backlog,false)`
+  let view = backlog ? sql<boolean>`r.in_backlog` : work
+  if (scrum && backlog)
+    view = sql<boolean>`(it.level in (0,-1) and not ${assigned} and exists(
+    select from public.statuses bs where bs.tenant_id=i.tenant_id and bs.id=i.status_id and bs.category<>'DONE'))`
+  if (params.sprint_id) {
+    const sprint = await tx
+      .selectFrom('sprints')
+      .select(['id', 'state', 'version'])
+      .where('id', '=', params.sprint_id)
+      .where('board_id', '=', id)
+      .executeTakeFirst()
+    if (!sprint) throw new Problem('NOT_FOUND')
+    if (sprint.state === 'CLOSED') invalid('sprint_id', 'CLOSED')
+    view = sql<boolean>`(it.level in (0,-1) and exists(select from public.sprint_memberships sm where sm.tenant_id=i.tenant_id and sm.issue_id=${owner} and sm.left_at is null and sm.sprint_id=${sprint.id}::uuid))`
+  }
   const visible = board.filter_id ? catalogVisible(ctx, 'status', 's') : sql<boolean>`true`
   let columns = tx
     .selectFrom('board_columns as c')

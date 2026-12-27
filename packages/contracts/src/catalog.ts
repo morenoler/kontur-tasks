@@ -4,6 +4,7 @@ import { fieldOperations } from './fields.js'
 import { policyOperations } from './policy.js'
 import { accessOperations } from './access.js'
 import { limitOperations } from './limits.js'
+import { sprintOperations } from './sprints.js'
 import { boardOperations } from './boards.js'
 import { searchOperations } from './search.js'
 import { componentOperations } from './components.js'
@@ -23,6 +24,7 @@ export const operations: Operation[] = [
   ...policyOperations,
   ...limitOperations,
   ...boardOperations,
+  ...sprintOperations,
   ...searchOperations,
   ...common,
   ...identityOperations,

@@ -20,10 +20,10 @@ export function readSignal(name: string, value: string): ChangeSignal {
 }
 
 export function affectedResources(type: string): string[] {
-  if (type.startsWith('issue.')) return ['/issues/', '/search', '/boards/', '/home', '/notifications']
+  if (type.startsWith('issue.')) return ['/issues/', '/search', '/boards/', '/sprints/', '/home', '/notifications']
   if (type.startsWith('notification.')) return ['/notifications']
   if (type.startsWith('comment.')) return ['/issues/', '/notifications', '/home']
-  if (type.startsWith('board.')) return ['/boards/', '/projects/', '/home']
-  if (type.startsWith('project.')) return ['/projects', '/home', '/boards/']
+  if (type.startsWith('board.')) return ['/boards/', '/sprints/', '/projects/', '/home']
+  if (type.startsWith('project.')) return ['/projects', '/home', '/boards/', '/sprints/']
   return []
 }
