@@ -137,13 +137,17 @@ test('W4-01 W4-02 W4-03 W4-05 B2-05: конструктор, JQL, сохране
   await expect(main.getByText('Это выражение можно изменить в режиме JQL.')).toBeVisible()
   await expect(resultKeys).toHaveText([key + '-2', key + '-1'])
   await main.getByRole('button', { name: 'Столбцы' }).click()
-  await main.getByRole('checkbox', { name: 'Заявитель' }).check()
+  const reporterToggle = main.getByRole('checkbox', { name: 'Заявитель' })
+  await reporterToggle.press('Space')
+  // The selected columns come from the router after the URL update is committed.
+  await expect(reporterToggle).toBeChecked()
   await page.keyboard.press('Escape')
+  await expect(reporterToggle).toBeHidden()
   const reporter = table.getByRole('columnheader', { name: 'Заявитель' })
   await expect(reporter).toBeVisible()
   await capture(page, 'advanced-query')
 
-  await main.getByRole('button', { name: 'Сохранить фильтр' }).click()
+  await main.getByRole('button', { name: 'Сохранить фильтр' }).press('Enter')
   const dialog = page.getByRole('dialog')
   const title = dialog.getByRole('textbox', { name: 'Название фильтра' })
   await expect(title).toBeFocused()
@@ -166,7 +170,7 @@ test('W4-01 W4-02 W4-03 W4-05 B2-05: конструктор, JQL, сохране
     baseURL: origin,
     viewport: page.viewportSize(),
     locale: 'ru-RU',
-    isMobile: mobile,
+    isMobile: process.env.KONTUR_BROWSER !== 'firefox' && mobile,
     hasTouch: mobile,
   })
   try {

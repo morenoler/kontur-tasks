@@ -179,7 +179,7 @@ test('B1-01 B1-02: отправка приглашения, регистраци
     baseURL: origin,
     viewport: page.viewportSize(),
     locale: 'ru-RU',
-    isMobile: mobile,
+    isMobile: process.env.KONTUR_BROWSER !== 'firefox' && mobile,
     hasTouch: mobile,
   })
   try {
@@ -224,7 +224,7 @@ test('B1-02: смена пароля по почте завершает дейс
     baseURL: origin,
     viewport: page.viewportSize(),
     locale: 'ru-RU',
-    isMobile: test.info().project.name === 'mobile',
+    isMobile: process.env.KONTUR_BROWSER !== 'firefox' && test.info().project.name === 'mobile',
     hasTouch: test.info().project.name === 'mobile',
   })
   try {

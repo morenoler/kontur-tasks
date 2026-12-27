@@ -201,7 +201,7 @@ test('B1-03 B2-05: добавление, смена роли и отзыв до�
     baseURL: origin,
     viewport: page.viewportSize(),
     locale: 'ru-RU',
-    isMobile: mobile(),
+    isMobile: process.env.KONTUR_BROWSER !== 'firefox' && mobile(),
     hasTouch: mobile(),
   })
   try {

@@ -22,11 +22,22 @@ function browserPath() {
   return undefined
 }
 
+const engine =
+  process.env.KONTUR_BROWSER === 'firefox'
+    ? 'firefox'
+    : process.env.KONTUR_BROWSER === 'webkit'
+      ? 'webkit'
+      : 'chromium'
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: process.env.KONTUR_MILESTONE === 'M1' ? 'm1*.spec.ts' : 'm0.spec.ts',
-  outputDir: './test-results/' + (process.env.KONTUR_MILESTONE === 'M1' ? 'm1' : 'm0'),
-  reporter: 'list',
+  outputDir:
+    './test-results/' +
+    (process.env.KONTUR_MILESTONE === 'M1' ? 'm1' : 'm0') +
+    '/' +
+    engine +
+    (process.env.KONTUR_FILTERED === 'yes' ? '-target' : ''),
+  reporter: [['list'], ['./scripts/playwright-reporter.ts']],
   workers: 1,
   forbidOnly: true,
   retries: 0,
@@ -34,8 +45,8 @@ export default defineConfig({
   expect: { timeout: 8_000 },
   use: {
     baseURL: process.env.KONTUR_E2E_ORIGIN,
-    browserName: 'chromium',
-    launchOptions: { executablePath: browserPath() },
+    browserName: engine,
+    launchOptions: engine === 'chromium' ? { executablePath: browserPath() } : {},
     headless: true,
     locale: 'ru-RU',
     timezoneId: 'Europe/Moscow',
@@ -48,6 +59,9 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
-    { name: 'mobile', use: { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true } },
+    {
+      name: 'mobile',
+      use: { viewport: { width: 360, height: 800 }, isMobile: engine !== 'firefox', hasTouch: true },
+    },
   ],
 })

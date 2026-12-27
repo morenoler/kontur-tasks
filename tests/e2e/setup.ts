@@ -14,7 +14,7 @@ import { seedSmoke, smoke } from '../../packages/db/src/seed.js'
 import { temporaryDatabase } from '../fixtures/database.js'
 
 /** One real HTTP service, a private database and a mail sink per test run. */
-export async function startM0() {
+export async function startM0(staticRoot?: string) {
   const cluster = await temporaryDatabase()
   const config = { ...cluster.config, API_HOST: '127.0.0.1', demo: false, MAIL_MODE: 'file' as const }
   let server: Awaited<ReturnType<typeof createServer>> | undefined
@@ -70,7 +70,7 @@ export async function startM0() {
       (tx, ctx) => setLimits(tx, ctx, { read: 1500, write: 300, search: 100 }, 1),
     )
     mailbox = await mkdtemp(join(tmpdir(), 'kontur-e2e-mail-'))
-    server = await createServer({ config, db: cluster.db, telemetry: new Telemetry(() => {}) })
+    server = await createServer({ config, db: cluster.db, staticRoot, telemetry: new Telemetry(() => {}) })
     // Let the OS choose and bind the port atomically before accepting any browser traffic.
     await server.app.listen(0, config.API_HOST)
     const address = server.server.server.address()
