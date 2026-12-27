@@ -7,6 +7,7 @@ import type { HistoryEntry, IssueDetail, Person, ProjectDetail } from '../../../
 import { Loading } from './frame'
 import { discussionText } from './discussion-text'
 import Discussion from './Discussion'
+import ApprovalPanel from './ApprovalPanel'
 import { LinkedIssues, LinkHistory } from './LinkedIssues'
 import { IssueLink, useIssue, useIssues } from './issue-context'
 import { isEpic, isSubtask, issueRoute, secondsText } from './issue-model'
@@ -189,6 +190,7 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
           <h3>{t('description')}</h3>
           {issue.description ? <Markdown>{issue.description}</Markdown> : <p className="muted small">{t('noDescription')}</p>}
         </section>
+        <ApprovalPanel issue={issue} key={'approvals-' + issue.id} />
         <RelatedIssues issue={issue} />
         <LinkedIssues issue={issue} key={'links-' + issue.id} />
         <Activity key={issue.id} issue={issue} project={project.data} />

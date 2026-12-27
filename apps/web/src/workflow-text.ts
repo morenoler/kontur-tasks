@@ -198,6 +198,27 @@ export const workflowText = {
     'Для обязательного поля добавьте ввод на экране или действие с подходящим значением.',
     'Add a screen input or action for the required field.',
   ],
+  approvals: ['Согласования', 'Approvals'],
+  APPROVAL_OUTCOMES: [
+    'Выберите два разных перехода для согласования и отказа.',
+    'Choose distinct transitions for approval and rejection.',
+  ],
+  APPROVAL_EXIT: [
+    'Укажите отменяющие переходы или уберите лишние выходы из статуса согласования.',
+    'Specify cancellation transitions or remove unused exits.',
+  ],
+  APPROVAL_ACTION: [
+    'Автоматическому переходу недоступны назначение, смена флага и дополнительные права.',
+    'The decision executor cannot assign, flag, or use additional permissions.',
+  ],
+  VOTER_UNAVAILABLE: [
+    'Проверьте участие согласующих во всех затронутых проектах.',
+    'Check the approvers’ access to all affected projects.',
+  ],
+  OPEN_APPROVAL: [
+    'Перед изменением исходов завершите или отмените открытые согласования.',
+    'Finish or cancel open rounds before changing their outcomes.',
+  ],
   INVALID: ['Проверьте формат значения.', 'Check the value format.'],
 } as const
 export { builtInFields as systemFields } from '../../../packages/contracts/src/workflow-options.js'

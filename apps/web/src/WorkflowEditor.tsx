@@ -19,6 +19,7 @@ import { useCatalogLabel } from './project-context'
 import { useText } from './locale'
 import { projectText } from './project-text'
 import { workflowText } from './workflow-text'
+import WorkflowApprovals from './WorkflowApprovals'
 import { WorkflowStates, TransitionList, Review } from './WorkflowStates'
 import { ArcEditor } from './WorkflowRules'
 import { changeArc, type Changes } from './workflow-graph'
@@ -26,7 +27,7 @@ import './styles/workflow.css'
 
 type ProjectProps = { project: ProjectDetail }
 type EditorProps = ProjectProps & { view: SchemeView; close: () => void }
-type Page = 'states' | 'arcs' | 'validation'
+type Page = 'states' | 'arcs' | 'approvals' | 'validation'
 type Confirmation = 'exit' | 'publish' | 'discard'
 const source = (value: string): CreateDraft => {
   const [kind, code] = value.split(':')
@@ -294,7 +295,12 @@ function Designer({ project, view, close }: EditorProps) {
     else close()
   }
   const props = { view, data: current, change: draft && !obsolete ? change : undefined }
-  const tabs: Page[] = draft ? ['states', 'arcs', 'validation'] : ['states', 'arcs']
+  const tabs: Page[] = draft
+    ? ['states', 'arcs', 'approvals', 'validation']
+    : current.graph.states.some((s) => s.approval)
+      ? ['states', 'arcs', 'approvals']
+      : ['states', 'arcs']
+  const missingVoters = current.graph.states.some((s) => s.approval && !s.approval.voters.length)
   return (
     <Dialog title={t('title')} size="full" busy={busy} onClose={requestClose} className="wf-dialog">
       <div ref={top} tabIndex={-1} className="wf-focus" />
@@ -367,6 +373,8 @@ function Designer({ project, view, close }: EditorProps) {
                 edit={props.change ? editArc : undefined}
                 remove={(i) => change(changeArc(current, i))}
               />
+            ) : tab === 'approvals' ? (
+              <WorkflowApprovals {...props} project={project} />
             ) : (
               <Review {...props} project={project} report={report} />
             )}
@@ -419,7 +427,12 @@ function Designer({ project, view, close }: EditorProps) {
                   <Trash2 size={16} aria-hidden />
                   <span>{t('discard')}</span>
                 </button>
-                <button type="button" className="button" onClick={validate} disabled={!!obsolete || conflict}>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={validate}
+                  disabled={!!obsolete || conflict || missingVoters}
+                >
                   <Save size={16} aria-hidden />
                   {t('check')}
                 </button>

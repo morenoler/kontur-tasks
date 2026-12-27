@@ -92,3 +92,13 @@
  .wf-dialog { scroll-padding-bottom: 125px }
  .wf-target { gap: 2px }
 }
+
+.wf-approval { display: grid; gap: 13px; grid-template-columns: minmax(0,1fr) }
+.wf-approval .wf-pair { align-items: start }
+.wf-approval .small, .wf-approval h4 { margin: 0 }
+.wf-voters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px,100%),1fr)); max-height: 200px; overflow: auto; background: var(--aside); padding: 12px; gap: 12px; border-radius: var(--radius) }
+@media (max-width: 490px) {
+ .wf-editor .wf-tabs { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0 8px; border-bottom: 0 }
+ .wf-editor .wf-tabs button { border-bottom: 1px solid var(--line); min-height: 42px }
+ .wf-editor .wf-tabs button[aria-pressed=true] { border-bottom-color: var(--blue); background: var(--blue-subtle); border-radius: 8px 8px 0 0 }
+}
