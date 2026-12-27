@@ -52,14 +52,22 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:unit
-      - name: Ensure PostgreSQL 17 tools for isolated restore
+      - name: Use PostgreSQL tools from the pinned database service
         shell: bash
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          if ! test -x /usr/lib/postgresql/17/bin/pg_dump; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends postgresql-client-17
-          fi
-          /usr/lib/postgresql/17/bin/pg_restore --version
+          set -euo pipefail
+          [[ "$PG_CONTAINER" =~ ^[0-9a-f]{12,64}$ ]]
+          dir="$RUNNER_TEMP/pg-tools"
+          mkdir -p "$dir"
+          for tool in pg_dump pg_restore; do
+            printf '%s\n' '#!/bin/sh' \
+              "exec docker exec -i -e PGHOST=127.0.0.1 -e PGPORT=5432 -e PGDATABASE -e PGUSER -e PGPASSWORD -e PGCLIENTENCODING -e PGCONNECT_TIMEOUT $PG_CONTAINER $tool \"\$@\"" > "$dir/$tool"
+            chmod 700 "$dir/$tool"
+            "$dir/$tool" --version
+          done
+          echo "PG_BIN=$dir" >> "$GITHUB_ENV"
       - run: pnpm test:integration
       - run: pnpm test:contract
       - name: Choose Chromium for browser checks
