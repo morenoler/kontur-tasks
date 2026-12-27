@@ -73,7 +73,9 @@ test('Q3-01 Q3-04 Q3-05 AC-Q3-01: handover includes ownership, workflow and mand
   }
   assert.match(history, /T00/)
   const ci = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
-  const commands = z.array(z.object({ run: z.string().optional() })).parse(ci.jobs.verify.steps)
+  const commands = z.array(z.object({ run: z.string().optional(), if: z.string().optional() }))
+    .parse(ci.jobs.checks.steps)
+    .filter((step) => !step.if || step.if === "matrix.target == 'server'")
   const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
   let previous = -1
   for (const command of [
@@ -92,19 +94,26 @@ test('Q3-01 Q3-04 Q3-05 AC-Q3-01: handover includes ownership, workflow and mand
     assert.ok(Object.hasOwn(manifest.scripts, command.split(' ')[0]!), command)
     previous = index
   }
-  assert.match(ci.jobs.verify.services.postgres.image, /^postgres:17\.\d+-bookworm@sha256:[a-f0-9]{64}$/)
-  assert.ok(ci.jobs.verify.env.POSTGRES_DB.endsWith('_test'))
+  assert.match(ci.jobs.checks.services.postgres.image, /^postgres:17\.\d+-bookworm@sha256:[a-f0-9]{64}$/)
+  assert.ok(ci.jobs.checks.env.POSTGRES_DB.endsWith('_test'))
 })
 
 test('Q1-08: CI measures server coverage and exercises each supported browser on both core journeys', () => {
   const workflow = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
-  const steps = z.array(z.object({ run: z.string().optional() })).parse(workflow.jobs.verify.steps)
-  const commands = steps.flatMap((step) => step.run ? [step.run] : [])
-  assert.ok(commands.includes('pnpm coverage:code'))
-  for (const browser of ['chromium', 'firefox', 'webkit']) {
-    for (const milestone of ['M0', 'M1']) {
-      const command = 'pnpm test:e2e --milestone ' + milestone + ' --browser ' + browser + ' --reuse-build'
-      assert.ok(commands.indexOf(command) > commands.indexOf('pnpm build'), command)
-    }
+  const checks = workflow.jobs.checks
+  assert.equal(checks.strategy['fail-fast'], false)
+  assert.deepEqual(checks.strategy.matrix.target, ['server', 'chromium', 'firefox', 'webkit'])
+  const steps = z.array(z.object({ run: z.string().optional(), if: z.string().optional() })).parse(checks.steps)
+  assert.ok(steps.some(step => step.run === 'pnpm coverage:code' && step.if === "matrix.target == 'server'"))
+  const browser = steps.filter(step => !step.if || step.if === "matrix.target != 'server'").map(step => step.run)
+  const build = browser.indexOf('pnpm build')
+  assert.ok(build > browser.indexOf('pnpm env:init --profile test') && build > 0)
+  assert.ok(browser.includes('pnpm exec playwright install --with-deps ${{ matrix.target }}'))
+  for (const milestone of ['M0', 'M1', 'M2 --partial']) {
+    const command = 'pnpm test:e2e --milestone ' + milestone + ' --browser ${{ matrix.target }} --reuse-build'
+    assert.ok(browser.indexOf(command) > build, command)
   }
+  assert.equal(workflow.jobs.verify.needs, 'checks')
+  assert.equal(workflow.jobs.verify.if, 'always()')
+  assert.equal(workflow.jobs.verify.steps[0].run, 'test "${{ needs.checks.result }}" = success')
 })

@@ -13,7 +13,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [server, chromium, firefox, webkit]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -47,12 +51,17 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm env:init --profile test
-      - run: docker compose config --quiet
+      - if: matrix.target == 'server'
+        run: docker compose config --quiet
       - run: pnpm db:migrate
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test:unit
+      - if: matrix.target == 'server'
+        run: pnpm lint
+      - if: matrix.target == 'server'
+        run: pnpm typecheck
+      - if: matrix.target == 'server'
+        run: pnpm test:unit
       - name: Use PostgreSQL tools from the pinned database service
+        if: matrix.target == 'server'
         shell: bash
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
@@ -68,19 +77,32 @@ jobs:
             "$dir/$tool" --version
           done
           echo "PG_BIN=$dir" >> "$GITHUB_ENV"
-      - run: pnpm test:integration
-      - run: pnpm test:contract
-      - run: pnpm coverage:code
+      - if: matrix.target == 'server'
+        run: pnpm test:integration
+      - if: matrix.target == 'server'
+        run: pnpm test:contract
+      - if: matrix.target == 'server'
+        run: pnpm coverage:code
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
-      - run: pnpm test:e2e --milestone M0 --browser chromium --reuse-build
-      - run: pnpm test:e2e --milestone M1 --browser chromium --reuse-build
-      - run: pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build
-      - run: pnpm test:e2e --milestone M0 --browser firefox --reuse-build
-      - run: pnpm test:e2e --milestone M1 --browser firefox --reuse-build
-      - run: pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build
-      - run: pnpm test:e2e --milestone M0 --browser webkit --reuse-build
-      - run: pnpm test:e2e --milestone M1 --browser webkit --reuse-build
-      - run: pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build
-      - run: pnpm coverage:spec --check
-      - run: pnpm coverage:spec --through M1
+      - if: matrix.target != 'server'
+        run: pnpm exec playwright install --with-deps ${{ matrix.target }}
+      - if: matrix.target != 'server'
+        run: pnpm test:e2e --milestone M0 --browser ${{ matrix.target }} --reuse-build
+      - if: matrix.target != 'server'
+        run: pnpm test:e2e --milestone M1 --browser ${{ matrix.target }} --reuse-build
+      - if: matrix.target != 'server'
+        run: pnpm test:e2e --milestone M2 --partial --browser ${{ matrix.target }} --reuse-build
+      - if: matrix.target == 'server'
+        run: pnpm coverage:spec --check
+      - if: matrix.target == 'server'
+        run: pnpm coverage:spec --through M1
+
+  # Keep the existing required check name. Failed, cancelled or skipped
+  # matrix jobs must never turn the aggregate result green.
+  verify:
+    if: always()
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.checks.result }}" = success
