@@ -1,0 +1,126 @@
+import type { z } from 'zod'
+import { sql } from 'kysely'
+import type { Tx } from '../../db/src/index.js'
+import type { Transition } from '../../contracts/src/types.js'
+import type { changeStatus } from '../../contracts/src/issues.js'
+import type { Context } from './context.js'
+import { invalid, Problem } from './errors.js'
+import { getIssue } from './issue-read.js'
+import { requireIssue } from './permissions.js'
+import { lockIssue, recordIssueChange } from './issues.js'
+
+type TransitionCommand = z.infer<typeof changeStatus>
+
+function targets(tx: Tx) {
+  return tx
+    .selectFrom('transitions as tr')
+    .innerJoin('workflow_versions as w', 'w.id', 'tr.workflow_version_id')
+    .innerJoin('statuses as target', 'target.id', 'tr.to_status_id')
+    .innerJoin('statuses as source', 'source.id', 'tr.from_status_id')
+    .select([
+      'tr.id',
+      'tr.code',
+      'tr.name',
+      'tr.name_en',
+      'tr.from_status_id',
+      'tr.workflow_version_id',
+      'w.state',
+      'source.code as from_code',
+      'source.category as from_category',
+      sql<
+        Transition['to_status']
+      >`jsonb_build_object('id',target.id,'name',target.name,'name_en',target.name_en,'code',target.code,'category',target.category)`.as(
+        'to_status',
+      ),
+    ])
+    .where('target.active', '=', true)
+}
+const resolutions = (tx: Tx) =>
+  tx
+    .selectFrom('resolutions')
+    .select(['id', 'code', 'name', 'name_en'])
+    .where('active', '=', true)
+    .orderBy('position')
+function canTransition(permissions: string[], target: Transition['to_status']) {
+  return (
+    permissions.includes('issue.transition') &&
+    (target.category !== 'DONE' || permissions.includes('issue.resolve'))
+  )
+}
+export async function listTransitions(tx: Tx, ctx: Context, id: string) {
+  const { permissions } = await requireIssue(tx, ctx, id)
+  const data: Transition[] = []
+  if (permissions.includes('issue.transition')) {
+    const rows = await targets(tx)
+      .innerJoin('issues as i', (j) =>
+        j
+          .onRef('i.status_id', '=', 'tr.from_status_id')
+          .onRef('i.workflow_version_id', '=', 'tr.workflow_version_id'),
+      )
+      .where('i.id', '=', id)
+      .where('w.state', '=', 'PUBLISHED')
+      .orderBy('tr.position')
+      .execute()
+    const options = rows.some((r) => r.to_status.category === 'DONE') ? await resolutions(tx).execute() : []
+    for (const { id, code, name, name_en, to_status, workflow_version_id } of rows) {
+      if (!canTransition(permissions, to_status)) continue
+      data.push({
+        id,
+        code,
+        name,
+        name_en,
+        to_status,
+        workflow_version_id,
+        fields: to_status.category === 'DONE' ? { resolution_id: { required: true, options } } : {},
+      })
+    }
+  }
+  return { data, has_more: false, next_cursor: null }
+}
+
+export async function transitionIssue(
+  tx: Tx,
+  ctx: Context,
+  id: string,
+  command: TransitionCommand,
+  version?: number,
+) {
+  const { row, grant } = await lockIssue(tx, ctx, id, 'issue.transition', version)
+  const tr = await targets(tx).where('tr.id', '=', command.transition_id).executeTakeFirst()
+  if (!tr || tr.state !== 'PUBLISHED' || tr.workflow_version_id !== row.workflow_version_id)
+    throw new Problem('WORKFLOW_CHANGED')
+  if (tr.from_status_id !== row.status_id) throw new Problem('CONFLICT')
+  if (!canTransition(grant.permissions, tr.to_status)) throw new Problem('FORBIDDEN')
+  const done = tr.to_status.category === 'DONE'
+  const resolution_id = command.fields.resolution_id ?? null
+  if (done) {
+    if (!resolution_id) invalid('fields.resolution_id', 'REQUIRED')
+    const known = await resolutions(tx).where('id', '=', resolution_id).executeTakeFirst()
+    if (!known) invalid('fields.resolution_id', 'UNAVAILABLE')
+  } else if (resolution_id) invalid('fields.resolution_id', 'NOT_ALLOWED')
+  if (command.comment) invalid('comment', 'NOT_AVAILABLE')
+  const previous = {
+    status_id: row.status_id,
+    resolution_id: row.resolution_id,
+    resolved_at: row.resolved_at,
+  }
+  const updated = await tx
+    .updateTable('issues')
+    .set({
+      status_id: tr.to_status.id,
+      resolution_id,
+      resolved_at: done ? (row.resolved_at ?? sql<Date>`clock_timestamp()`) : null,
+      updated_at: sql<Date>`clock_timestamp()`,
+      version: sql<string>`version + 1`,
+    })
+    .where('id', '=', id)
+    .returning(['id', 'version', 'status_id', 'resolved_at', 'resolution_id'])
+    .executeTakeFirstOrThrow()
+  const next = { status_id: updated.status_id, resolution_id, resolved_at: updated.resolved_at }
+  await recordIssueChange(tx, ctx, updated, 'issue.transitioned', previous, next, {
+    from: tr.from_code,
+    to: tr.to_status.code,
+    resolution_id,
+  })
+  return getIssue(tx, ctx, { id })
+}

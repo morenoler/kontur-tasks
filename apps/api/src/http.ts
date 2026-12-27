@@ -163,7 +163,13 @@ export class Routes {
           const data = await handle(input)
           const location =
             op.status === 201 && data && typeof data === 'object' && 'id' in data
-              ? path + '/' + data.id
+              ? (op.id === 'issue.create'
+                  ? '/api/v1/tenants/' + tenant_id + '/issues'
+                  : op.id === 'comment.create'
+                    ? '/api/v1/tenants/' + tenant_id + '/comments'
+                    : path) +
+                '/' +
+                data.id
               : undefined
           return asResult(op, data, location)
         }

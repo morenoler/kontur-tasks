@@ -1,4 +1,4 @@
-import { seedProjects } from '../packages/db/src/seed-projects.js'
+import { seedIssues } from '../packages/db/src/seed-issues.js'
 import { parseArgs } from 'node:util'
 import { readConfig } from '../packages/adapters/src/config.js'
 import { createDb } from '../packages/db/src/index.js'
@@ -15,7 +15,7 @@ async function main() {
   const db = createDb(config.DATABASE_URL)
   try {
     await seedSmoke(db, config)
-    await seedProjects(db, config)
+    await seedIssues(db, config)
     console.log(`Набор smoke подготовлен. При первом запуске пароли сохраняются в ${credentialsFile}.`)
   } finally {
     await db.destroy()

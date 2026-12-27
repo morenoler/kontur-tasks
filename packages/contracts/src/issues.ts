@@ -1,0 +1,242 @@
+import { z } from 'zod'
+import { dateTime, id, tenant, exampleId as uid, version, pageOf, errorCase, type Operation } from './base.js'
+import { dictionary, type, status, project, person } from './projects.js'
+
+const text = (max: number) => z.string().refine((s) => !s.includes('\0') && [...s].length <= max)
+const summary = z
+  .string()
+  .trim()
+  .min(1)
+  .refine((s) => !s.includes('\0') && [...s].length <= 255)
+const date = z.iso
+  .date()
+  .refine((s) => !s.startsWith('0000-'))
+  .nullable()
+const points = z
+  .number()
+  .nonnegative()
+  .max(9999999999.99)
+  .refine((n) => Number(n.toFixed(2)) === n)
+  .nullable()
+const seconds = z.int().nonnegative().nullable()
+const contents = z.strictObject({
+  summary,
+  description: text(100000),
+  priority_id: id,
+  reporter_id: id,
+  assignee_id: id.nullable(),
+  parent_id: id.nullable(),
+  flagged: z.boolean(),
+  start_date: date,
+  due_date: date,
+  points,
+  original_seconds: seconds,
+  remaining_seconds: seconds,
+})
+export const newIssue = contents.partial().extend({ type_id: id, summary })
+export const issuePatch = contents.partial().refine((o) => Object.keys(o).length > 0)
+export const issueRef = z.strictObject({ id, key: z.string(), summary })
+export const issue = issueRef.extend({
+  version,
+  project_id: id,
+  type_id: id,
+  type,
+  status_id: id,
+  status,
+  priority_id: id,
+  priority: dictionary,
+  assignee_id: id.nullable(),
+  assignee: person.nullable(),
+  due_date: date,
+  flagged: z.boolean(),
+  parent_id: id.nullable(),
+  labels: z.array(z.string()),
+  points,
+  updated_at: dateTime,
+})
+export const issueDetail = issue.extend({
+  description: z.string(),
+  creator: person,
+  reporter: person,
+  reporter_id: id,
+  resolution_id: id.nullable(),
+  resolution: dictionary.nullable(),
+  resolved_at: dateTime.nullable(),
+  parent: issueRef.nullable(),
+  children: z.array(issueRef),
+  permissions: z.array(z.string()),
+  start_date: date,
+  created_at: dateTime,
+  favorite: z.boolean(),
+  original_seconds: seconds,
+  remaining_seconds: seconds,
+})
+export const changeStatus = z.strictObject({
+  transition_id: id,
+  fields: z.strictObject({ resolution_id: id.optional() }),
+  comment: z
+    .string()
+    .trim()
+    .min(1)
+    .refine((s) => !s.includes('\0') && [...s].length <= 30000)
+    .optional(),
+})
+export const transition = z.strictObject({
+  id,
+  code: z.string(),
+  name: z.string(),
+  name_en: z.string(),
+  to_status: status,
+  workflow_version_id: id,
+  fields: z.strictObject({
+    resolution_id: z.strictObject({ required: z.boolean(), options: z.array(dictionary) }).optional(),
+  }),
+})
+const home = z.strictObject({
+  issues: z.array(issue),
+  recent_projects: z.array(project),
+  favorites: z.strictObject({ projects: z.array(project), issues: z.array(issueRef) }),
+})
+const when = '2027-01-12T10:00:00Z'
+const who = { id: uid, name: 'Анна' }
+export const exampleIssue = {
+  id: uid,
+  key: 'SHOP-42',
+  summary: 'Чек приходит дважды',
+  version: 1,
+  project_id: uid,
+  type_id: uid,
+  type: { id: uid, code: 'BUG', name: 'Ошибка', name_en: 'Bug', level: 0 },
+  status_id: uid,
+  status: { id: uid, code: 'TODO', name: 'Открыта', name_en: 'Open', category: 'TODO' },
+  priority_id: uid,
+  priority: { id: uid, code: 'NORMAL', name: 'Обычный', name_en: 'Normal' },
+  assignee_id: null,
+  assignee: null,
+  due_date: null,
+  flagged: false,
+  parent_id: null,
+  labels: [],
+  points: null,
+  updated_at: when,
+}
+const detail = {
+  ...exampleIssue,
+  description: '',
+  creator: who,
+  reporter: who,
+  reporter_id: uid,
+  resolution_id: null,
+  resolution: null,
+  resolved_at: null,
+  parent: null,
+  children: [],
+  permissions: ['project.view', 'issue.edit', 'issue.transition'],
+  start_date: null,
+  created_at: when,
+  favorite: false,
+  original_seconds: null,
+  remaining_seconds: null,
+}
+const start = {
+  id: uid,
+  code: 'TODO_DOING',
+  name: 'Начать',
+  name_en: 'Start',
+  workflow_version_id: uid,
+  fields: {},
+  to_status: { id: uid, code: 'DOING', name: 'В работе', name_en: 'In progress', category: 'IN_PROGRESS' },
+}
+const path = tenant + '/issues/{id}'
+const scope = 'issue'
+const missing = errorCase(404, 'NOT_FOUND')
+const empty = { data: [], has_more: false, next_cursor: null }
+export const issueOperations: Operation[] = [
+  {
+    id: 'home.get',
+    scope: 'organization',
+    method: 'GET',
+    path: tenant + '/home',
+    summary: 'Моя работа и избранное',
+    response: home,
+    examples: [
+      { result: { issues: [], recent_projects: [], favorites: { projects: [], issues: [] } } },
+      { result: { issues: [exampleIssue], recent_projects: [], favorites: { projects: [], issues: [] } } },
+    ],
+  },
+  {
+    id: 'issue.create',
+    scope: 'project',
+    method: 'POST',
+    path: tenant + '/projects/{id}/issues',
+    summary: 'Завести задачу в проекте',
+    request: newIssue,
+    response: issueDetail,
+    status: 201,
+    examples: [
+      { body: { type_id: uid, summary: detail.summary }, result: detail },
+      errorCase(422, 'VALIDATION_ERROR'),
+    ],
+  },
+  {
+    id: 'issue.get',
+    scope,
+    method: 'GET',
+    path,
+    summary: 'Открыть задачу по идентификатору',
+    response: issueDetail,
+    examples: [{ result: detail }, missing],
+  },
+  {
+    id: 'issue.byKey',
+    scope,
+    method: 'GET',
+    path: tenant + '/issues/by-key/{key}',
+    summary: 'Открыть задачу по текущему или прежнему ключу',
+    response: issueDetail,
+    examples: [{ result: detail }, missing],
+  },
+  {
+    id: 'issue.edit',
+    scope,
+    method: 'PATCH',
+    path,
+    match: true,
+    summary: 'Изменить поля задачи',
+    request: issuePatch,
+    response: issueDetail,
+    examples: [
+      {
+        body: { description: 'Дважды после оплаты' },
+        result: { ...detail, version: 2, description: 'Дважды после оплаты' },
+      },
+      errorCase(412, 'STALE_VERSION'),
+    ],
+  },
+  {
+    id: 'issue.transitions',
+    scope,
+    method: 'GET',
+    path: path + '/transitions',
+    summary: 'Показать допустимые переходы и обязательные поля',
+    response: pageOf(transition),
+    examples: [{ result: { ...empty, data: [start] } }, { result: empty }],
+  },
+  {
+    id: 'issue.transition',
+    scope,
+    method: 'POST',
+    path: path + '/transitions',
+    match: true,
+    summary: 'Выполнить переход рабочего процесса',
+    request: changeStatus,
+    response: issueDetail,
+    examples: [
+      {
+        body: { transition_id: uid, fields: {} },
+        result: { ...detail, version: 2, status: start.to_status },
+      },
+      errorCase(409, 'WORKFLOW_CHANGED'),
+    ],
+  },
+]

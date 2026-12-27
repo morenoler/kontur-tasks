@@ -87,5 +87,33 @@ export const routes = {
   "favorites.remove": [
     "DELETE",
     "/api/v1/tenants/{tenant_id}/favorites/{kind}/{id}"
+  ],
+  "home.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/home"
+  ],
+  "issue.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/issues"
+  ],
+  "issue.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/issues/{id}"
+  ],
+  "issue.byKey": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/issues/by-key/{key}"
+  ],
+  "issue.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/issues/{id}"
+  ],
+  "issue.transitions": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/transitions"
+  ],
+  "issue.transition": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/transitions"
   ]
 } as const

@@ -7,6 +7,7 @@ export const httpCodes = {
   NOT_FOUND: 404,
   METHOD_NOT_ALLOWED: 405,
   CONFLICT: 409,
+  WORKFLOW_CHANGED: 409,
   KEY_REUSED: 409,
   CURSOR_INVALID: 409,
   IN_PROGRESS: 409,
@@ -28,6 +29,7 @@ const messages: Record<keyof typeof httpCodes, [string, string]> = {
   FORBIDDEN: ['Недостаточно прав для этого действия', 'This action is not permitted'],
   NOT_FOUND: ['Объект не найден', 'Object not found'],
   METHOD_NOT_ALLOWED: ['Метод не поддерживается', 'Unsupported method'],
+  WORKFLOW_CHANGED: ['Обновите список переходов', 'Refresh the available transitions'],
   CONFLICT: ['Состояние объекта изменилось', 'The object state has changed'],
   KEY_REUSED: ['Ключ уже использован для другой команды', 'The key belongs to a different command'],
   CURSOR_INVALID: [

@@ -360,7 +360,7 @@ export async function provisionProject(
   return getProject(tx, ctx, project.id)
 }
 
-function projectRows(tx: Tx, ctx: Context, activeOnly: boolean) {
+export function projectRows(tx: Tx, ctx: Context, activeOnly: boolean) {
   return tx
     .selectFrom('projects as p')
     .innerJoin('boards as b', 'b.project_id', 'p.id')
@@ -387,7 +387,7 @@ type ProjectRow = Omit<Project, 'permissions' | 'archived_at' | 'version'> & {
   version: string
   archived_at: Date | null
 }
-function projectDTO(row: ProjectRow): Project {
+export function projectDTO(row: ProjectRow): Project {
   return {
     id: row.id,
     key: row.key,

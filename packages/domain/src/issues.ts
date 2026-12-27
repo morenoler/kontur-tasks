@@ -1,0 +1,245 @@
+import type { z } from 'zod'
+import { sql, type Selectable } from 'kysely'
+import type { DB, Tx } from '../../db/src/index.js'
+import { newIssue, issuePatch } from '../../contracts/src/issues.js'
+import type { Context } from './context.js'
+import { checkVersion, invalid, Problem } from './errors.js'
+import { emitEvent } from './events.js'
+import { getIssue } from './issue-read.js'
+import { activeProjectMember, canAssign, issueVisible, requireIssue, requireProject } from './permissions.js'
+
+type Row = Selectable<DB['issues']>
+export type CreateIssue = z.infer<typeof newIssue>
+export type EditIssue = z.infer<typeof issuePatch>
+
+export async function lockProject(tx: Tx, ctx: Context, id: string, exclusive = false) {
+  const query = tx
+    .selectFrom('projects')
+    .select(['id', 'key', 'next_number', 'archived_at'])
+    .where('id', '=', id)
+    .where('tenant_id', '=', ctx.tenant_id)
+  const project = await (exclusive ? query.forUpdate() : query.forShare()).executeTakeFirst()
+  if (!project) throw new Problem('NOT_FOUND')
+  if (project.archived_at) throw new Problem('CONFLICT')
+  return project
+}
+
+export async function lockIssue(
+  tx: Tx,
+  ctx: Context,
+  id: string,
+  action: string,
+  version?: number,
+  exclusive = false,
+) {
+  const initial = await requireIssue(tx, ctx, id, action)
+  await lockProject(tx, ctx, initial.project_id, exclusive)
+  const row = await tx
+    .selectFrom('issues as i')
+    .where('i.id', '=', id)
+    .where(issueVisible(ctx))
+    .selectAll('i')
+    .forUpdate('i')
+    .executeTakeFirst()
+  if (!row) throw new Problem('NOT_FOUND')
+  if (row.project_id !== initial.project_id) throw new Problem('CONFLICT')
+  const grant = await requireIssue(tx, ctx, id, action)
+  checkVersion(row.version, version)
+  return { row, grant }
+}
+
+export async function resolveType(tx: Tx, projectId: string, typeId: string) {
+  const type = await tx
+    .selectFrom('issue_types as it')
+    .innerJoin('scheme_bindings as b', 'b.type_id', 'it.id')
+    .innerJoin('workflow_versions as w', 'w.id', 'b.workflow_version_id')
+    .select(['it.level', 'it.parent_levels', 'w.initial_status_id', 'b.workflow_version_id'])
+    .where('b.project_id', '=', projectId)
+    .where('b.active', '=', true)
+    .where('it.id', '=', typeId)
+    .where('it.active', '=', true)
+    .where('w.state', '=', 'PUBLISHED')
+    .executeTakeFirst()
+  if (!type) invalid('type_id', 'UNAVAILABLE')
+  return type
+}
+
+export async function validateParent(
+  tx: Tx,
+  ctx: Context,
+  projectId: string,
+  type: { level: number; parent_levels: number[] },
+  parentId?: string | null,
+  currentId?: string,
+) {
+  if (!parentId) {
+    if (type.level === -1) invalid('parent_id', 'REQUIRED')
+    return
+  }
+  if (parentId === currentId) invalid('parent_id', 'CYCLE')
+  const parent = await tx
+    .selectFrom('issues as i')
+    .innerJoin('issue_types as it', 'it.id', 'i.type_id')
+    .select(['it.level', 'i.id'])
+    .where('i.id', '=', parentId)
+    .where('i.project_id', '=', projectId)
+    .where(issueVisible(ctx))
+    .executeTakeFirst()
+  // Edges always point to a strictly higher level. Project lock serializes changes to the hierarchy.
+  if (!parent || parent.level <= type.level || !type.parent_levels.includes(parent.level))
+    invalid('parent_id', 'INVALID_PARENT')
+}
+
+async function validateFields(
+  tx: Tx,
+  ctx: Context,
+  projectId: string,
+  permissions: string[],
+  input: EditIssue,
+  prior?: Row,
+) {
+  const start = input.start_date === undefined ? prior?.start_date : input.start_date
+  const due = input.due_date === undefined ? prior?.due_date : input.due_date
+  if (start && due && start > due) invalid('due_date', 'BEFORE_START')
+  if (input.assignee_id !== undefined) {
+    if (!permissions.includes('issue.assign')) throw new Problem('FORBIDDEN')
+    if (input.assignee_id && !(await canAssign(tx, ctx, projectId, input.assignee_id)))
+      invalid('assignee_id', 'NOT_ASSIGNABLE')
+  }
+  if (input.reporter_id !== undefined && input.reporter_id !== (prior?.reporter_id ?? ctx.user_id)) {
+    if (!permissions.includes('issue.report_as')) throw new Problem('FORBIDDEN')
+    const target = await tx
+      .selectFrom('project_members as pm')
+      .select('pm.id')
+      .where('pm.user_id', '=', input.reporter_id)
+      .where('pm.project_id', '=', projectId)
+      .where(activeProjectMember('pm'))
+      .executeTakeFirst()
+    if (!target) invalid('reporter_id', 'UNAVAILABLE')
+  }
+  if (!prior || input.priority_id !== undefined) {
+    const q = tx.selectFrom('priorities').select('id').where('active', '=', true)
+    const priority = await (
+      input.priority_id ? q.where('id', '=', input.priority_id) : q.where('code', '=', 'NORMAL')
+    ).executeTakeFirst()
+    if (!priority) invalid('priority_id', 'UNAVAILABLE')
+    return priority.id
+  }
+  return prior.priority_id
+}
+
+type Diff = Record<string, unknown>
+/** History, outbox, projection delivery and mutation all belong to the caller's transaction. */
+export async function recordIssueChange(
+  tx: Tx,
+  ctx: Context,
+  row: { id: string; version: string },
+  kind: string,
+  before_data: Diff,
+  after_data: Diff,
+  payload: Diff = {},
+) {
+  await tx
+    .insertInto('issue_changes')
+    .values({
+      tenant_id: ctx.tenant_id,
+      issue_id: row.id,
+      issue_version: row.version,
+      actor_id: ctx.user_id,
+      kind,
+      before_data,
+      after_data,
+      occurred_at: sql<Date>`clock_timestamp()`,
+    })
+    .execute()
+  return emitEvent(tx, {
+    tenant_id: ctx.tenant_id,
+    actor_id: ctx.user_id,
+    aggregate_type: 'issue',
+    aggregate_id: row.id,
+    aggregate_version: row.version,
+    event_type: kind,
+    correlation_id: ctx.trace_id,
+    payload,
+  })
+}
+
+export async function createIssue(tx: Tx, ctx: Context, projectId: string, request: CreateIssue) {
+  const parsed = newIssue.safeParse(request)
+  if (!parsed.success) invalid('issue')
+  const input = parsed.data
+  await requireProject(tx, ctx, projectId, 'issue.create')
+  const project = await lockProject(tx, ctx, projectId, true)
+  const { permissions } = await requireProject(tx, ctx, projectId, 'issue.create')
+  const type = await resolveType(tx, project.id, input.type_id)
+  await validateParent(tx, ctx, project.id, type, input.parent_id)
+  const priority_id = await validateFields(tx, ctx, project.id, permissions, input)
+  const key = project.key + '-' + project.next_number
+  await tx
+    .updateTable('projects')
+    .set({ next_number: sql<string>`next_number+1` })
+    .where('id', '=', project.id)
+    .execute()
+  const data = {
+    ...input,
+    project_id: project.id,
+    key,
+    creator_id: ctx.user_id,
+    reporter_id: input.reporter_id ?? ctx.user_id,
+    priority_id,
+    status_id: type.initial_status_id,
+    workflow_version_id: type.workflow_version_id,
+  }
+  const row = await tx
+    .insertInto('issues')
+    .values({ ...data, tenant_id: ctx.tenant_id })
+    .returning(['id', 'version'])
+    .executeTakeFirstOrThrow()
+  await tx
+    .insertInto('issue_keys')
+    .values({ tenant_id: ctx.tenant_id, key, issue_id: row.id, is_current: true })
+    .execute()
+  await recordIssueChange(tx, ctx, row, 'issue.created', {}, data, {
+    project_id: projectId,
+    type_id: input.type_id,
+  })
+  return getIssue(tx, ctx, { id: row.id })
+}
+
+function compareValue(row: Row, key: keyof EditIssue) {
+  const value = row[key]
+  return value !== null && ['points', 'remaining_seconds', 'original_seconds'].includes(key)
+    ? Number(value)
+    : value
+}
+
+export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditIssue, version?: number) {
+  const parsed = issuePatch.safeParse(request)
+  if (!parsed.success) invalid('issue')
+  const input = parsed.data
+  const { row, grant } = await lockIssue(tx, ctx, id, 'issue.edit', version, input.parent_id !== undefined)
+  if (input.parent_id !== undefined) {
+    const type = await resolveType(tx, row.project_id, row.type_id)
+    await validateParent(tx, ctx, row.project_id, type, input.parent_id, id)
+  }
+  await validateFields(tx, ctx, row.project_id, grant.permissions, input, row)
+  const before: Diff = {},
+    after: Diff = {}
+  for (const key of Object.keys(input) as (keyof EditIssue)[]) {
+    const value = compareValue(row, key)
+    if (value !== input[key]) {
+      before[key] = value
+      after[key] = input[key]
+    }
+  }
+  if (Object.keys(after).length) {
+    const updated = await tx
+      .updateTable('issues')
+      .set({ ...input, updated_at: sql<Date>`clock_timestamp()`, version: sql<string>`version+1` })
+      .where('id', '=', id)
+      .returning(['id', 'version'])
+      .executeTakeFirstOrThrow()
+    await recordIssueChange(tx, ctx, updated, 'issue.updated', before, after, { fields: Object.keys(after) })
+  }
+  return getIssue(tx, ctx, { id })
+}

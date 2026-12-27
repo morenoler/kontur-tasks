@@ -1,0 +1,40 @@
+import type { z } from 'zod'
+import type { changeStatus } from '../../../packages/contracts/src/issues.js'
+import {
+  createIssue,
+  editIssue,
+  type CreateIssue,
+  type EditIssue,
+} from '../../../packages/domain/src/issues.js'
+import { getIssue, getHome } from '../../../packages/domain/src/issue-read.js'
+import { listTransitions, transitionIssue } from '../../../packages/domain/src/transitions.js'
+import { requireIssue, requireProject } from '../../../packages/domain/src/permissions.js'
+import { rememberProject } from '../../../packages/domain/src/favorites.js'
+import type { Routes } from './http.js'
+
+export function registerIssues(routes: Routes) {
+  routes.tenant('home.get', ({ tx, actor }) => getHome(tx, actor))
+  routes.tenant(
+    'issue.create',
+    ({ tx, actor, params, body }) => createIssue(tx, actor, params.id!, body as CreateIssue),
+    ({ tx, actor, params }) => requireProject(tx, actor, params.id!, 'issue.create'),
+  )
+  for (const id of ['issue.get', 'issue.byKey'])
+    routes.tenant(id, async ({ tx, actor, params }) => {
+      const result = await getIssue(tx, actor, params.key ? { key: params.key } : { id: params.id! })
+      await rememberProject(tx, actor, result.project_id)
+      return result
+    })
+  routes.tenant(
+    'issue.edit',
+    ({ tx, actor, params, body, version }) => editIssue(tx, actor, params.id!, body as EditIssue, version),
+    ({ tx, actor, params }) => requireIssue(tx, actor, params.id!, 'issue.edit'),
+  )
+  routes.tenant('issue.transitions', ({ tx, actor, params }) => listTransitions(tx, actor, params.id!))
+  routes.tenant(
+    'issue.transition',
+    ({ tx, actor, params, body, version }) =>
+      transitionIssue(tx, actor, params.id!, body as z.infer<typeof changeStatus>, version),
+    ({ tx, actor, params }) => requireIssue(tx, actor, params.id!, 'issue.transition'),
+  )
+}
