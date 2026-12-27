@@ -5064,12 +5064,74 @@
       "package": "T09"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W2-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/security.test.ts",
+          "name": "W2-05 B1-05 A3-04: withdrawing issue access hides time notes and blocks replay of an earlier write"
+        },
+        {
+          "file": "tests/integration/worklogs.test.ts",
+          "name": "W2-05 A3-02 A3-04: concurrent corrections serialize on the issue and separate edits retain every delta"
+        },
+        {
+          "file": "tests/integration/worklogs.test.ts",
+          "name": "W2-05 AC-W2-02 A3-03 A3-04 W2-02: AUTO uses the duration delta and KEEP preserves the remaining estimate on delete"
+        },
+        {
+          "file": "tests/integration/worklogs.test.ts",
+          "name": "W2-05 B1-04: own, other and read-only grants are distinct, enforce match and validate modes"
+        },
+        {
+          "file": "tests/e2e/m2-worklogs.spec.ts",
+          "name": "W2-05 AC-W2-02: время в карточке, исправление длительности и сохранение остатка при удалении"
+        },
+        {
+          "file": "tests/e2e/m2-worklogs.spec.ts",
+          "name": "W2-05 A3-04: при одновременной правке сохраняется введённая длительность и видна новая версия"
+        },
+        {
+          "file": "tests/e2e/m2-worklogs.spec.ts",
+          "name": "W2-05: ручной остаток и сохранение времени коллеги при изменении только описания"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/028_worklogs.sql",
+        "packages/contracts/src/worklogs.ts",
+        "packages/domain/src/worklogs.ts",
+        "packages/domain/src/issue-read.ts",
+        "packages/domain/src/comments.ts",
+        "apps/api/src/worklogs.ts",
+        "apps/api/src/http.ts",
+        "apps/web/src/Worklogs.tsx",
+        "apps/web/src/IssueCard.tsx"
+      ],
+      "revision": "784c348aa1442d2e4d5fbce5d1cc1550ad4f38da",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:25:11.325Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:22:03.523Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:26:03.107Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:29:42.846Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W2-05",
       "kind": "requirement",
@@ -5252,12 +5314,29 @@
       "package": "T09"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/security.test.ts",
+          "name": "B1-05 AC-W1-04 A2-03 A3-03: active groups, level edits and parent changes are immediate, isolated and versioned"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/015_access.sql",
+        "packages/domain/src/permissions.ts",
+        "packages/domain/src/issue-read.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/search.ts"
+      ],
+      "revision": "784c348aa1442d2e4d5fbce5d1cc1550ad4f38da",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:25:11.325Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W1-04",
       "kind": "check",
@@ -5265,12 +5344,52 @@
       "package": "T09"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/worklogs.test.ts",
+          "name": "W2-05 AC-W2-02 A3-03 A3-04 W2-02: AUTO uses the duration delta and KEEP preserves the remaining estimate on delete"
+        },
+        {
+          "file": "tests/e2e/m2-worklogs.spec.ts",
+          "name": "W2-05 AC-W2-02: время в карточке, исправление длительности и сохранение остатка при удалении"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/028_worklogs.sql",
+        "packages/contracts/src/worklogs.ts",
+        "packages/domain/src/worklogs.ts",
+        "packages/domain/src/issue-read.ts",
+        "packages/domain/src/comments.ts",
+        "apps/api/src/worklogs.ts",
+        "apps/api/src/http.ts",
+        "apps/web/src/Worklogs.tsx",
+        "apps/web/src/IssueCard.tsx"
+      ],
+      "revision": "784c348aa1442d2e4d5fbce5d1cc1550ad4f38da",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:25:11.325Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:22:03.523Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:26:03.107Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:29:42.846Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W2-02",
       "kind": "check",
@@ -5890,12 +6009,28 @@
       "package": "T11"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/restore.test.ts",
+          "name": "AC-Q1-02 Q1-06: recover pinned attachment versions after deletion and reconcile a quarantined snapshot"
+        }
+      ],
+      "implementation_files": [
+        "packages/adapters/src/backup.ts",
+        "packages/adapters/src/backup-files.ts",
+        "packages/adapters/src/objects.ts",
+        "scripts/restore-test.ts"
+      ],
+      "revision": "784c348aa1442d2e4d5fbce5d1cc1550ad4f38da",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:25:11.325Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-Q1-02",
       "kind": "check",
