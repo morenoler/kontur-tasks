@@ -4003,12 +4003,63 @@
       "package": "T08"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-B3-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/classic.test.ts",
+          "name": "B3-07 B1-04: denied assignment, resolution, close and transition constrain both commands and choices"
+        },
+        {
+          "file": "tests/integration/classic.test.ts",
+          "name": "B3-07 B3-02 AC-B3-02: traverse exactly the 12 CLASSIC arcs, preserving DONE timestamps and atomic Start assignment"
+        },
+        {
+          "file": "tests/unit/workflow-rules.test.ts",
+          "name": "B3-03 B3-07 workflow rules reject unknown operators, arguments, versions and dynamic permissions"
+        },
+        {
+          "file": "tests/e2e/m2-classic.spec.ts",
+          "name": "B3-07 AC-B3-02 CLASSIC в интерфейсе назначает исполнителя, сохраняет решение при закрытии и очищает при открытии"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/workflow-presets.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/projects.ts",
+        "packages/contracts/src/workflow-rules.ts",
+        "packages/contracts/src/projects.ts",
+        "packages/contracts/src/issues.ts",
+        "apps/web/src/project-context.tsx",
+        "apps/web/src/MoveIssue.tsx",
+        "apps/web/src/issue-model.ts",
+        "apps/web/src/ProjectPages.tsx"
+      ],
+      "revision": "71bea6713a671b958c2f142bb121099b6063c5c9",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:31:09.609Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:29:48.732Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:31:25.422Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T19:32:48.809Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B3-07",
       "kind": "requirement",
