@@ -1,0 +1,94 @@
+.wf-settings > header { flex-wrap: wrap; gap: 10px }
+.wf-settings > .wf-controls { margin-top: 12px }
+.wf-editor { border: 0; min-width: 0; margin: 0; padding: 0; position: relative }
+.wf-editor, .wf-block { display: grid; gap: 18px; grid-template-columns: minmax(0,1fr) }
+.wf-editor :is(.control,.field,fieldset) { min-width: 0; max-width: 100% }
+.wf-editor :is(.control,button) { font-size: .91rem }
+.wf-editor :is(strong,label,li,.wf-small,.wf-target) { overflow-wrap: anywhere }
+.wf-editor .check { cursor: pointer; font-size: .88rem }
+.wf-dialog { scroll-padding-bottom: 100px }
+.wf-focus { outline: 0; height: 0 }
+.wf-line, .wf-title, .wf-controls, .wf-icons, .wf-target, .wf-footer, .wf-tabs,
+.wf-counts, .wf-path, .wf-lane header, .wf-row { display: flex; align-items: center; gap: 9px }
+.wf-title { min-width: 0; color: var(--blue-strong) }
+.wf-title strong { min-width: 0 }
+.wf-line, .wf-target { justify-content: space-between }
+.wf-line, .wf-title, .wf-controls, .wf-target, .wf-footer, .wf-counts, .wf-row { flex-wrap: wrap }
+.wf-controls .control { flex: 1 1 160px; width: auto; max-width: min(100%,340px) }
+.wf-controls .button { flex: none }
+.wf-line>.field { flex: 1 1 240px; max-width: 380px }
+.wf-line>.field+.button { align-self: flex-end }
+.wf-small { color: var(--muted); font-size: .815rem }
+.wf-icons { flex: none; gap: 1px }
+.wf-impact, .wf-drafts { display: grid; gap: 7px; padding: 13px 16px; border-radius: var(--radius); background: var(--aside) }
+.wf-impact h3, .wf-drafts h3, .wf-editor h3 { font-size: 1rem; font-weight: 620 }
+.wf-target { color: var(--text-secondary); font-size: .875rem }
+.wf-drafts { background: var(--blue-subtle) }
+.wf-counts { margin: 11px 0 }
+.wf-tabs { border-bottom: 1px solid var(--line); gap: 18px; flex-wrap: wrap }
+.wf-tabs button { border: 0; background: none; font-weight: 560; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 9px 0; cursor: pointer }
+.wf-tabs button[aria-pressed=true] { color: var(--blue); border-bottom-color: var(--blue) }
+.wf-tabs button:hover { color: var(--blue-strong) }
+.wf-pair, .wf-lanes { display: grid; gap: 14px; grid-template-columns: repeat(2,minmax(0,1fr)) }
+.wf-lanes { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px }
+.wf-lane { --lane: var(--muted); background: var(--subtle); border-radius: var(--radius); padding: 12px 12px 16px; min-width: 0 }
+.wf-lane.wf-IN_PROGRESS { --lane: var(--blue) }
+.wf-lane.wf-DONE { --lane: var(--green) }
+.wf-lane header { padding: 2px 2px 4px; color: var(--text-secondary) }
+.wf-lane h4 { margin: 0; font-size: .915rem }
+.wf-lane .badge { margin-left: auto; background: var(--surface) }
+.wf-dot { width: 8px; height: 8px; background: var(--lane); border-radius: 50%; flex: none }
+.wf-state { border-radius: 8px; background: var(--surface); padding: 11px 14px; margin-top: 10px; box-shadow: var(--shadow-sm); display: grid; gap: 9px; grid-template-columns: minmax(0,1fr) }
+.wf-state .control { height: 35px; font-size: .84rem; padding-block: 4px }
+.wf-state .icon-button { margin: -4px -6px -4px 0 }
+.wf-state strong, .wf-arcs strong, .wf-target strong { font-weight: 570 }
+.wf-warning, .wf-pass { padding: 12px 14px; border-radius: var(--radius); font-size: .91rem; background: var(--amber-bg); color: var(--amber) }
+.wf-warning strong, .wf-pass strong { display: flex; align-items: center; gap: 7px }
+.wf-warning ul { padding-inline-start: 18px; margin-block: 6px 0 }
+.wf-warning .button { margin-block: 9px }
+.wf-pass { background: var(--green-bg); color: var(--green) }
+.wf-arcs { margin: 0; padding: 0; list-style: none }
+.wf-arcs li { font-size: .91rem; display: grid; gap: 12px; align-items: center; grid-template-columns: minmax(0,1fr) minmax(0,1.55fr) minmax(86px,.65fr) auto; padding: 12px 2px; border-bottom: 1px solid var(--line) }
+.wf-path { color: var(--text-secondary) }
+.wf-path svg { flex: none; color: var(--muted) }
+.wf-path span { background: var(--subtle); border-radius: 6px; font-weight: 520; padding: 4px 8px; font-size: .85rem; min-width: 0 }
+.wf-rule { margin: 0; padding: 14px 16px 17px; border: 1px solid var(--line); border-radius: var(--radius) }
+.wf-rule legend { font-weight: 610; padding-inline: 6px }
+.wf-rule :is(.wf-controls,.small) { margin-top: 8px }
+.wf-rule .wf-controls .button { margin-right: auto }
+.wf-rule .wf-row { padding-block: 10px; border-bottom: 1px solid var(--line); font-size: .91rem }
+.wf-row>span { flex: 0 1 230px }
+.wf-row>.control { flex: 1 1 180px; max-width: 350px }
+.wf-row>.icon-button { margin-left: auto }
+.wf-field { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 18px; border-bottom: 1px solid var(--line); min-height: 46px; padding-block: 7px }
+.wf-footer { position: sticky; bottom: 0; z-index: 3; margin-inline: calc(-1 * var(--d-pad)); margin-bottom: calc(-1 * var(--d-pad)); padding: 14px var(--d-pad); background: var(--surface); border-top: 1px solid var(--line); justify-content: end }
+.wf-footer .button.plain { margin-right: auto }
+.wf-footer .button.wf-discard { color: var(--red) }
+@media (max-width: 780px) {
+ .wf-lanes { grid-template-columns: minmax(0,1fr) }
+ .wf-arcs li { grid-template-columns: minmax(0,1fr) auto; gap: 6px }
+ .wf-arcs .wf-path { grid-column: 1 / -1; grid-row: 2 }
+ .wf-arcs .wf-icons { grid-area: 1 / 2 }
+ .wf-arcs li > .wf-small br { display: inline }
+ .wf-arcs li > .wf-small { grid-column: 1 / -1 }
+ .wf-editor, .wf-block { gap: 14px }
+ .wf-rule { padding: 12px }
+ .wf-footer { gap: 8px; bottom: 0; padding-block: 10px }
+ .wf-footer .button { padding-inline: 10px; min-height: 40px }
+ .wf-footer .button.plain span { display: none }
+}
+@media (max-width: 575px) {
+ .wf-pair { grid-template-columns: minmax(0,1fr) }
+ .wf-editor .wf-tabs { gap: 12px }
+ .wf-editor .wf-tabs button, .wf-footer .button { font-size: .83rem }
+ .wf-editor .wf-row { gap: 6px }
+ .wf-row>span { flex-basis: calc(100% - 50px) }
+ .wf-row>.control { order: 2; flex-basis: 100% }
+ .wf-field { column-gap: 5px; row-gap: 5px; grid-template-columns: minmax(0,1fr) auto }
+ .wf-field>.check:first-child { grid-column: 1/-1 }
+ .wf-footer .button:not(.plain) svg { display:none }
+ .wf-footer .button.plain { padding-inline: 6px }
+ .wf-footer { gap: 5px; padding-inline: 9px }
+ .wf-dialog { scroll-padding-bottom: 125px }
+ .wf-target { gap: 2px }
+}

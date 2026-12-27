@@ -1,3 +1,4 @@
+import { commonWorkflowFields } from './workflow-fields.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
@@ -182,6 +183,7 @@ export async function getScheme(tx: Tx, ctx: Context, id: string, local?: string
     projects: s.projects,
     graph: await activeGraph(tx, s),
     statuses: await availableStatuses(tx),
+    fields: await commonWorkflowFields(tx, ctx, s),
     drafts,
     revisions: revisions.map((r) => r.revision),
     local_only: s.local_only,

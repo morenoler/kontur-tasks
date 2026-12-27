@@ -120,3 +120,43 @@ export async function validateScreens(
     }
   }
 }
+
+/** One arc is applied to every binding in this scheme. Offer only inputs
+ * available on every transition screen. Retain the strictest requirements. */
+export async function commonWorkflowFields(tx: Tx, ctx: Context, scope: Scope) {
+  let common: DisplayField[] | undefined
+  for (const p of scope.projects) {
+    for (const type of p.types) {
+      const rules = await fieldRules(tx, ctx, { project_id: p.id, type_id: type.id }, 'TRANSITION')
+      const eligible = rules.filter((f) => f.readable)
+      if (!common)
+        common = eligible.map(({ id, name, kind, position, value, options, writable, required }) => ({
+          id,
+          name,
+          kind,
+          position,
+          value,
+          options,
+          writable,
+          required,
+        }))
+      else {
+        const indexed = new Map(eligible.map((r) => [r.id, r]))
+        common = common.flatMap((field) => {
+          const match = indexed.get(field.id)
+          return match
+            ? [
+                {
+                  ...field,
+                  required: field.required || match.required,
+                  writable: field.writable && match.writable,
+                },
+              ]
+            : []
+        })
+      }
+      if (!common.length) return []
+    }
+  }
+  return common ?? []
+}

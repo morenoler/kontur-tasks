@@ -4415,6 +4415,23 @@ export interface operations {
                             project_id: string | null;
                             version: number;
                         }[];
+                        fields: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "TEXT" | "LONG_TEXT" | "NUMBER" | "DATE" | "DATETIME" | "CHECKBOX" | "SINGLE_SELECT" | "MULTI_SELECT" | "USER" | "URL";
+                            name: string;
+                            options: {
+                                active: boolean;
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            position: number;
+                            required: boolean;
+                            value: (string | number | boolean | string[]) | null;
+                            writable: boolean;
+                        }[];
                         graph: {
                             states: {
                                 /** @enum {string} */
@@ -16086,6 +16103,23 @@ export interface operations {
                             id: string;
                             project_id: string | null;
                             version: number;
+                        }[];
+                        fields: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "TEXT" | "LONG_TEXT" | "NUMBER" | "DATE" | "DATETIME" | "CHECKBOX" | "SINGLE_SELECT" | "MULTI_SELECT" | "USER" | "URL";
+                            name: string;
+                            options: {
+                                active: boolean;
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            position: number;
+                            required: boolean;
+                            value: (string | number | boolean | string[]) | null;
+                            writable: boolean;
                         }[];
                         graph: {
                             states: {

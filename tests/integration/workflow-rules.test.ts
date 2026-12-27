@@ -171,6 +171,11 @@ test('B3-03 B3-04: validate arc screens, type-check action sources and restrict 
   ]
   await publish()
   const issue = await create(1)
+  const scheme = (await anna.send('/schemes/' + d.scheme_id)).json()
+  assert.deepEqual(
+    scheme.fields.map((f: DisplayField) => f.id).sort(),
+    [effort, ready, reason, reviewer].sort(),
+  )
   const arc = (await available(issue.id, anna))[0]!
   assert.deepEqual(
     arc.fields.custom_fields!.map((x) => [x.id, x.required]),

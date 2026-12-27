@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { displayField } from './fields.js'
 import { accepted } from './jobs.js'
 import { id, version, tenant, exampleId as uid, errorCase, type Operation } from './base.js'
 import { status, type as issueType, projectTemplate } from './projects.js'
@@ -68,6 +69,7 @@ const view = z.strictObject({
   revisions: z.array(version),
   drafts: z.array(brief),
   statuses: z.array(status),
+  fields: z.array(displayField),
   local_only: z.boolean(),
 })
 export const schemeScope = z.strictObject({ project_id: id.optional() })
@@ -109,6 +111,7 @@ const result = {
   workflow_version_id: uid,
   graph: example.graph,
   projects: [{ id: uid, key: 'SHOP', name: 'Магазин', types: [] }],
+  fields: [],
   statuses: [{ id: uid, name: 'Открыта', name_en: 'Open', code: 'TODO', category: 'TODO' }],
   drafts: [],
   revisions: [2, 1],

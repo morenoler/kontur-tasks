@@ -20789,6 +20789,7 @@
                   "types": []
                 }
               ],
+              "fields": [],
               "statuses": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -21455,6 +21456,118 @@
                         "additionalProperties": false
                       }
                     },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "position": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 10000
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "TEXT",
+                              "LONG_TEXT",
+                              "NUMBER",
+                              "DATE",
+                              "DATETIME",
+                              "CHECKBOX",
+                              "SINGLE_SELECT",
+                              "MULTI_SELECT",
+                              "USER",
+                              "URL"
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 100000
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "maxItems": 200,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                "active": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "active"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "writable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "position",
+                          "required",
+                          "id",
+                          "name",
+                          "kind",
+                          "value",
+                          "options",
+                          "writable"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "local_only": {
                       "type": "boolean"
                     }
@@ -21470,6 +21583,7 @@
                     "revisions",
                     "drafts",
                     "statuses",
+                    "fields",
                     "local_only"
                   ],
                   "additionalProperties": false
@@ -21500,6 +21614,7 @@
                           "types": []
                         }
                       ],
+                      "fields": [],
                       "statuses": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",
@@ -25736,6 +25851,7 @@
                   "types": []
                 }
               ],
+              "fields": [],
               "statuses": [
                 {
                   "id": "00000000-0000-4000-8000-000000000001",
@@ -26445,6 +26561,118 @@
                         "additionalProperties": false
                       }
                     },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "position": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 10000
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "TEXT",
+                              "LONG_TEXT",
+                              "NUMBER",
+                              "DATE",
+                              "DATETIME",
+                              "CHECKBOX",
+                              "SINGLE_SELECT",
+                              "MULTI_SELECT",
+                              "USER",
+                              "URL"
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 100000
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "maxItems": 200,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                "active": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "active"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "writable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "position",
+                          "required",
+                          "id",
+                          "name",
+                          "kind",
+                          "value",
+                          "options",
+                          "writable"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "local_only": {
                       "type": "boolean"
                     }
@@ -26460,6 +26688,7 @@
                     "revisions",
                     "drafts",
                     "statuses",
+                    "fields",
                     "local_only"
                   ],
                   "additionalProperties": false
@@ -26490,6 +26719,7 @@
                           "types": []
                         }
                       ],
+                      "fields": [],
                       "statuses": [
                         {
                           "id": "00000000-0000-4000-8000-000000000001",

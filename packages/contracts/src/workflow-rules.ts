@@ -1,3 +1,5 @@
+import { builtInFields } from './workflow-options.js'
+export { builtInFields } from './workflow-options.js'
 import { z } from 'zod'
 import { id } from './base.js'
 import { fieldValue } from './fields.js'
@@ -6,15 +8,6 @@ import { projectRole } from './projects.js'
 
 // Only explicitly supported instructions are valid. No expressions, dynamic
 // property paths or executable values are accepted from workflow editors.
-export const builtInFields = [
-  'assignee_id',
-  'description',
-  'due_date',
-  'start_date',
-  'points',
-  'original_seconds',
-  'remaining_seconds',
-] as const
 export const condition = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('permission'), action: z.enum(projectActions) }),
   z.strictObject({ op: z.literal('role'), role: projectRole }),
