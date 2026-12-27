@@ -98,8 +98,10 @@ export function FieldInputs({
   project,
   checked,
   error,
+  formLegend,
 }: {
-  model: CustomDraft
+  formLegend?: string
+  model: Pick<CustomDraft, 'fields' | 'draft' | 'zone' | 'update' | 'errors'>
   project?: ProjectDetail
   checked: boolean
   error?: unknown
@@ -111,14 +113,16 @@ export function FieldInputs({
   if (!fields.length) return null
   return (
     <fieldset className="custom-fields">
-      <legend>{label('fields')}</legend>
+      <legend>{formLegend ?? label('fields')}</legend>
       {fields.map((f) => {
         const { id, kind, name } = f
         const raw = Object.hasOwn(draft, id) ? draft[id]! : fieldInput(f, zone)
         const value = String(raw ?? '')
         const selected = Array.isArray(raw) ? raw : []
         const invalid = checked && model.errors[id]
-        const rejected = failure(error).errors?.find((e) => e.field === 'custom_fields.' + id)
+        const rejected = failure(error).errors?.find(
+          (e) => e.field === (formLegend ? 'answers.' : 'custom_fields.') + id,
+        )
         const message =
           invalid === 'required' || rejected?.code === 'REQUIRED'
             ? t('required')

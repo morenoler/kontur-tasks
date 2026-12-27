@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowRight, ShieldOff } from 'lucide-react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Auth, AuthShell } from './Auth'
@@ -7,6 +7,8 @@ import { readTicket, safeReturn, tenantUrl, type Session } from './identity'
 import { useText, useTitle } from './locale'
 import { SessionProvider, useIdentity } from './session'
 import { Workspace } from './Workspace'
+
+const PublicForm = lazy(() => import('./PublicForm'))
 
 function NoWorkspace({ session }: { session: Session }) {
   const { logout } = useIdentity()
@@ -77,6 +79,7 @@ export function App() {
   return (
     <SessionProvider>
       <Routes>
+        <Route path="/forms/:tenant/:form" element={<Suspense><PublicForm /></Suspense>} />
         <Route path="/reset" element={<PublicAction />} />
         <Route path="/invite" element={<PublicAction />} />
         <Route path="/t/:slug/*" element={<Gate />} />

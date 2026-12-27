@@ -103,7 +103,7 @@ export async function createServer(opts: ServerOptions = {}) {
       if (
         serve &&
         req.method === 'GET' &&
-        /^(?:\/(?:login|reset|invite)?|\/t\/[\w-]+(?:\/.*)?)$/.test(req.url.split('?')[0]!)
+        /^(?:\/(?:login|reset|invite)?|\/forms\/[\da-f-]{36}\/[\da-f-]{36}|\/t\/[\w-]+(?:\/.*)?)$/i.test(req.url.split('?')[0]!)
       )
         return reply.sendFile('index.html')
       throw new Problem('NOT_FOUND')

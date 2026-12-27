@@ -233,6 +233,7 @@ export function ProjectTeam({ project, editable = false }: { project: ProjectDet
   </section>
 }
 
+const FormSettings = lazy(() => import('./FormSettings'))
 const ComponentSettings = lazy(() => import('./ComponentSettings'))
 const WorkflowEditor = lazy(() => import('./WorkflowEditor'))
 const FieldSettings = lazy(() => import('./FieldSettings'))
@@ -260,6 +261,7 @@ export function ProjectSettings({ project }: { project: ProjectDetail }) {
     <ProjectTabs project={project} />
     <ProjectNotifications project={project} />
     <ComponentSettings project={project} />
+    <FormSettings project={project} />
     <ProjectTeam project={project} editable />
     <PermissionSettings project={project} />
     <LevelSettings project={project} />
