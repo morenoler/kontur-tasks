@@ -27,6 +27,7 @@ import { Avatar, Dropdown, More, Problem, SearchBox } from './ui'
 import { useCommand, useDebounced, useInvalidate, usePages, useSite } from './work-context'
 import './styles/board.css'
 
+const SprintPanel = lazy(()=>import('./SprintPanel'))
 const BoardSettings = lazy(()=>import('./BoardSettings'))
 
 interface Dragging {
@@ -259,6 +260,8 @@ export default function Board({ project }: { project: ProjectDetail }) {
   const [editor,setEditor] = useState<{board:BoardData;create:boolean}|null>(null)
   const manage = hasProjectPermission(project,'board.manage')
   const backlog = params.get('view')==='BACKLOG'
+  const sprintId=params.get('sprint_id')
+  const [placement,setPlacement]=useState<Issue|null>(null)
   const searchTerm = useDebounced(params.get('q')?.trim()??'')
   const quick = params.get('quick_filter_ids')?.split(',').filter(Boolean)??[]
   const group = params.get('group_by') as BoardLayout['swimlanes']|null
@@ -267,6 +270,7 @@ export default function Board({ project }: { project: ProjectDetail }) {
     options.set('view','BACKLOG')
     if (searchTerm) options.set('q',searchTerm)
   }
+  if(sprintId && !backlog) options.set('sprint_id',sprintId)
   if(quick.length) options.set('quick_filter_ids',quick.join(','))
   if(group) options.set('group_by',group)
   const path = '/boards/' + encodeURIComponent(boardId)
@@ -276,6 +280,7 @@ export default function Board({ project }: { project: ProjectDetail }) {
   const order = useCommand(reload)
   function select(id:string) {
     setEditor(null)
+    setPlacement(null)
     order.reset()
     setParams({board_id:id})
   }
@@ -287,12 +292,23 @@ export default function Board({ project }: { project: ProjectDetail }) {
   }
   const mine = filter.assignee === session.user.id
   const data = board.data?.home_project_id===project.id ? board.data : undefined
-  const filtered = !!(filter.text || filter.assignee || filter.priority || quick.length || group)
+  const filtered = !!(filter.text || filter.assignee || filter.priority || quick.length || group || ((backlog || sprintId) && board.isError))
   function change(field: string, value: string) {
     const next = new URLSearchParams(params)
     if (value) next.set(field, value)
     else next.delete(field)
     setParams(next, { replace: true })
+  }
+  function chooseSprint(value:string) {
+    const next=new URLSearchParams(params)
+    next.set('board_id',boardId)
+    next.delete('view')
+    next.delete('sprint_id')
+    if(value==='BACKLOG') next.set('view','BACKLOG')
+    else if(value) next.set('sprint_id',value)
+    setPlacement(null)
+    order.reset()
+    setParams(next)
   }
   if (!allowed || (board.isSuccess && !data)) return <Problem reason={{ status: 404 }} />
 
@@ -317,12 +333,12 @@ export default function Board({ project }: { project: ProjectDetail }) {
     {choices.isError && <Problem reason={choices.error} retry={()=>void choices.refetch()}/>}
     <div className="page-toolbar board-toolbar">
       <SearchBox label={t('find')} value={filter.text} clear={t('clearSearch')} onChange={(value) => change('q', value)} />
-      <button className={'button ' + (mine ? 'mine' : '')} type="button" aria-pressed={mine}
+      <button aria-label={t('mine')} title={t('mine')} className={'button board-mine ' + (mine ? 'mine' : '')} type="button" aria-pressed={mine}
         onClick={() => change('assignee', mine ? '' : session.user.id)}>
-        {mine ? <Check size={16} aria-hidden /> : <UserRound size={16} aria-hidden />}{t('mine')}
+        {mine ? <Check size={16} aria-hidden /> : <UserRound size={16} aria-hidden />}<span>{t('mine')}</span>
       </button>
       <Dropdown className="list-filter-menu" label={t('filters')} side="start" trigger={<>
-        <Filter size={15} aria-hidden />{t('filters')}
+        <Filter size={15} aria-hidden /><span>{t('filters')}</span>
         <ChevronDown size={14} aria-hidden />
       </>}>
         {() => <>
@@ -349,16 +365,21 @@ export default function Board({ project }: { project: ProjectDetail }) {
           {quick.includes(f.id)&&<Check size={15}/>} {f.name}
       </button>)}
       {filtered && <button type="button" className="icon-button" title={t('reset')} aria-label={t('reset')}
-        onClick={() => setParams({ board_id: boardId, ...(backlog && board.isSuccess ? {view:'BACKLOG'}:{}) }, { replace: true })}><X size={16} aria-hidden /></button>}
+        onClick={() => setParams({ board_id: boardId, ...(backlog && board.isSuccess ? {view:'BACKLOG'}:{}), ...(sprintId && board.isSuccess ? {sprint_id:sprintId}:{}) }, { replace: true })}><X size={16} aria-hidden /></button>}
     </div>
     {board.isPending && <Loading />}
     {board.isError && <Problem reason={board.error} retry={() => void board.refetch()} />}
     {order.isError && <Problem reason={order.error} retry={()=>{order.reset(); void reload()}}/>}
+    {data?.kind==='SCRUM' && <Suspense fallback={<Loading/>}>
+      <SprintPanel key={data.id} board={data} value={backlog?'BACKLOG':sprintId??''} select={chooseSprint}
+        canManage={hasProjectPermission(project,'sprint.manage')} issue={placement} clear={()=>setPlacement(null)}/>
+    </Suspense>}
     {data && <BoardActions.Provider value={{
       layout:data.layout, backlog, grouping:group??data.layout.swimlanes, busy:order.isPending,
       editable:hasProjectPermission(project,'issue.edit'),rankable:hasProjectPermission(project,'board.rank'),
+      place: data.kind==='SCRUM' && hasProjectPermission(project,'sprint.manage')?setPlacement:undefined,
       rank:(issue_id,before_issue_id,in_backlog)=>order.mutate({
-        path:path+'/rank',options:{method:'PUT',version:data.version,body:{issue_id,before_issue_id,in_backlog}},
+        path:path+'/rank',options:{method:'PUT',version:data.version,body:{issue_id,before_issue_id,in_backlog: data.kind==='KANBAN' && in_backlog}},
       },{onError:()=>void reload()}),
     }}>
       <BoardGrid key={resource} board={data} project={project} filter={filter} resource={resource} />

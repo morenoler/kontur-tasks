@@ -4366,6 +4366,7 @@ export interface operations {
                                 /** Format: uuid */
                                 project_id: string;
                                 remaining_seconds: number | null;
+                                sprint_id?: string | null;
                                 status: {
                                     /** @enum {string} */
                                     category: "TODO" | "IN_PROGRESS" | "DONE";

@@ -104,6 +104,7 @@ export const boardQuery = pageQuery.extend({
 export type BoardQuery = z.infer<typeof boardQuery>
 const lane = z.strictObject({ id: z.string(), name: z.string() })
 const boardCard = issue.extend({
+  sprint_id: id.nullable().optional(),
   lane: lane.nullable(),
   remaining_seconds: z.int().nonnegative().nullable(),
   original_seconds: z.int().nonnegative().nullable(),

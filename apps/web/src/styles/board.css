@@ -148,7 +148,11 @@ a.card-title:hover { text-decoration: none; color: var(--blue) }
   .board-switch { order: 1; flex: 1 0 100% }
   .board-switch .button { flex: 1 }
   .board-card-actions .icon-button { width: 33px; height: 33px; margin-block: -4px }
-  .board-toolbar .searchbox { order: -2; flex: 1 1 calc(100% - 44px) }
+  .board-toolbar .searchbox { order: -3; flex: 1 1 calc(100% - 144px); min-width: 122px; width: auto }
+  .board-toolbar .board-mine, .board-toolbar .list-filter-menu { order: -2 }
+  .board-toolbar .board-mine, .board-toolbar .list-filter-menu > .button { width: 40px; min-height: 40px }
+  .board-toolbar .board-mine > span, .board-toolbar .list-filter-menu > .button > span,
+  .board-toolbar .list-filter-menu > .button > svg:last-child { display:none }
   .board-toolbar > .icon-button { order: -1 }
   .board-toolbar .board-groups { flex: 1 0 163px; min-width: 0 }
   .view-board:has(.board-switch) { min-height: 790px }

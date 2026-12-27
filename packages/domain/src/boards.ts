@@ -145,6 +145,12 @@ export async function getBoard(tx: Tx, ctx: Context, secret: string, id: string,
     .where(selected)
     .select([
       lane.as('lane'),
+      (scrum
+        ? sql<string | null>`(select sm.sprint_id from public.sprint_memberships sm join public.sprints sp
+         on sp.tenant_id=sm.tenant_id and sp.id=sm.sprint_id where sm.tenant_id=i.tenant_id and sm.issue_id=${owner}
+         and sm.left_at is null and sp.board_id=${id}::uuid)`
+        : sql<null>`null::uuid`
+      ).as('sprint_id'),
       sql<number | null>`i.remaining_seconds::float8`.as('remaining_seconds'),
       sql<number | null>`i.original_seconds::float8`.as('original_seconds'),
     ])

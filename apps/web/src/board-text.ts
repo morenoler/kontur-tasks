@@ -35,6 +35,7 @@ export const boardText = {
   BASIC: ['Обычная', 'Basic'],
   SCRUM: ['Scrum', 'Scrum'],
   KANBAN: ['Kanban', 'Kanban'],
+  sprint: ['Спринт', 'Sprint'],
   backlog: ['Бэклог', 'Backlog'],
   enableBacklog: ['Отдельный бэклог', 'Separate backlog'],
   parallel_sprints: ['Параллельные спринты', 'Parallel sprints'],

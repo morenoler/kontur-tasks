@@ -1,5 +1,6 @@
 import {
   ArrowDownUp,
+  CalendarRange,
   ArrowDown,
   ArrowUp,
   ArrowDownToLine,
@@ -24,6 +25,7 @@ export interface CardActions {
   backlog: boolean
   rankable: boolean
   editable: boolean
+  place?: (issue: BoardCard) => void
   busy: boolean
   rank: (issue: string, before: string | null, backlog: boolean) => void
 }
@@ -130,20 +132,33 @@ function Estimate({ issue, close }: { issue: BoardCard; close: () => void }) {
 
 export function Order({ issue, items }: { issue: BoardCard; items: BoardCard[] }) {
   const t = useText(boardText)
-  const { rankable, editable, layout, backlog, rank, busy } = useCardActions()
+  const { rankable, editable, layout, backlog, rank, busy, place } = useCardActions()
   const [edit, setEdit] = useState<'order' | 'estimate' | null>(null)
   const index = items.findIndex((item) => item.id === issue.id)
   function move(before: string | null, next = backlog) {
     setEdit(null)
     rank(issue.id, before, next)
   }
-  if (!rankable && !(editable && backlog)) return null
+  const canPlace = place && issue.type.level === 0
+  if (!rankable && !(editable && backlog) && !canPlace) return null
   return (
     <div
       className="board-card-actions"
       onMouseDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
     >
+      {canPlace && (
+        <button
+          type="button"
+          className="icon-button"
+          disabled={busy}
+          title={t('sprint')}
+          aria-label={t('sprint') + ' · ' + issue.key}
+          onClick={() => place(issue)}
+        >
+          <CalendarRange size={16} />
+        </button>
+      )}
       {backlog && editable && (
         <button
           type="button"

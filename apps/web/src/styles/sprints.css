@@ -1,0 +1,44 @@
+.view-board:has(.sprint-panel) { min-height: 815px }
+.sprint-panel { display:flex; flex-direction:column; gap:11px; margin:0 0 16px; flex:none }
+.sprint-controls, .sprint-head, .sprint-buttons, .sprint-metrics, .sprint-section summary {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0;
+}
+.sprint-panel .button, .sprint-panel .control { font-size:.89rem; min-height:35px }
+.sprint-controls .control { width:min(245px,100%) }
+.sprint-controls .sprint-plan, .sprint-buttons { margin-left:auto }
+.sprint-summary, .sprint-sections {
+  min-width:0; background:var(--surface); border-radius:11px; border:1px solid var(--line); padding:12px 15px;
+}
+.sprint-summary { display:flex; flex-direction:column; gap:8px; overflow-wrap:anywhere }
+.sprint-state { padding:4px 8px; color:var(--blue-strong); background:var(--blue-subtle); font-size:.79rem; font-weight:570; border-radius:6px }
+.sprint-goal { font-size:.912rem; color:var(--text-secondary); white-space:pre-line; max-height:4rem; overflow:auto }
+.sprint-head h3 { font-size:1rem; font-weight:620 }
+.sprint-metrics { font-size:.85rem; gap:8px 18px; color:var(--muted) }
+.sprint-metrics strong { color:var(--text) }
+.sprint-metrics span { display:inline-flex; align-items:center; gap:4px }
+.sprint-sections { max-height:220px; overflow:auto; scrollbar-width:thin; padding-block:8px }
+.sprint-sections h3 { font-size:.9rem; margin:4px 0 8px }
+.sprint-section { font-size:.9rem; margin-bottom:4px; overflow-wrap:anywhere }
+.sprint-section summary { border-radius:7px; background:#f4f7fb; padding:8px 11px; cursor:pointer; flex-wrap:nowrap }
+.sprint-section summary span { margin-left:auto; color:var(--text-secondary); flex:none }
+.sprint-section summary strong { font-weight:550 }
+.sprint-section summary svg { flex:none }
+.sprint-section[open] summary svg { transform:rotate(90deg) }
+.sprint-section > div { display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:10px 14px }
+.sprint-archive > summary { cursor:pointer; color:var(--muted); font-size:.9rem; padding:7px 0 }
+.sprint-review h3 { font-size:.945rem; margin-bottom:6px }
+.sprint-review ul { max-height:130px; overflow:auto; margin:0; padding:8px 12px; list-style:none; background:#f4f7fb;
+ border-radius:8px; font-size:.89rem; color:var(--text-secondary); overflow-wrap:anywhere }
+.sprint-review li+li { margin-top:5px }
+.sprint-dates .field,.sprint-dates input { min-width:0 }
+@media (max-width:700px) {
+  .view-board:has(.sprint-panel) { min-height:1050px }
+  .sprint-controls .control { min-width:0; flex:1 1 140px }
+  .sprint-controls .sprint-plan { width:100% }
+  .sprint-summary, .sprint-sections { padding:10px }
+  .sprint-buttons { flex:1 0 100%; justify-content:flex-end }
+  .sprint-dates { grid-template-columns:minmax(0,1fr) }
+  .sprint-metrics { gap:8px 12px }
+  .board-card-head:has(.board-card-actions > :nth-child(3)) { gap:3px }
+  .board-card-actions:has(> :nth-child(3)) .icon-button { width:30px; min-width:30px }
+}
