@@ -665,3 +665,48 @@ test('T05 W2-01 A3-04 после правки комментария удале�
   }
   await expect(thread).toContainText('Комментарий удалён')
 })
+
+test('T04 A3-04 фокус подтверждения при событии во время незавершённой записи', async ({ page }) => {
+  const { create, call } = await setup(page, 'SSE')
+  const issue = await create('Товар')
+  await page.goto('/t/north/i/' + issue.key)
+  await page.getByRole('button', { name: 'Изменить задачу' }).press('Enter')
+  const form = page.getByRole('dialog', { name: 'Изменить задачу' })
+  const input = form.getByLabel('Название', { exact: true })
+  await input.fill('Мой вариант')
+  const path = '/issues/' + issue.id
+  let begin!: () => void, release!: () => void
+  const inFlight = new Promise<void>((resolve) => {
+    begin = resolve
+  })
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**' + path, async (route) => {
+    if (route.request().method() === 'PATCH') {
+      begin()
+      await gate
+    }
+    await route.continue().catch(() => {})
+  })
+  const response = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith(path))
+  const save = form.getByRole('button', { name: 'Сохранить', exact: true })
+  await expect(save).toBeEnabled()
+  await save.press('Enter')
+  await inFlight
+  const apply = form.getByRole('button', { name: 'Применить к новой версии' })
+  try {
+    await call(path, 'PATCH', { summary: 'Другая версия' }, issue.version)
+    await expect(form.locator('.conflict')).toContainText('Другая версия')
+    await input.press('Enter')
+    await expect(apply).toBeFocused({ timeout: 2000 })
+    await expect(apply).toBeDisabled()
+  } finally {
+    release()
+  }
+  expect((await response).status()).toBe(412)
+  await expect(input).toHaveValue('Мой вариант')
+  await expect(apply).toBeEnabled()
+  await expect(apply).toBeFocused()
+  expect((await call<IssueDetail>(path)).summary).toBe('Другая версия')
+})
