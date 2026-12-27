@@ -13,6 +13,8 @@ export interface Profile extends Person {
   version: number
 }
 export interface Tenant {
+  membership_id?: string
+  membership_version?: number
   id: string
   slug: string
   name: string

@@ -106,6 +106,8 @@ export async function getMembership(
 }
 
 export type UserTenant = {
+  membership_id: string
+  membership_version: string
   id: string
   slug: string
   name: string
@@ -116,7 +118,7 @@ export type UserTenant = {
 
 export async function listUserTenants(db: Db, userId: string): Promise<UserTenant[]> {
   const result = await sql<UserTenant>`
-    SELECT t.id, t.slug, t.name, t.timezone, m.role, m.access_revision
+    SELECT t.id, t.slug, t.name, t.timezone, m.role, m.access_revision, m.id AS membership_id, m.version AS membership_version
     FROM public.active_memberships(${userId}::uuid) m JOIN public.tenants t ON t.id = m.tenant_id
     ORDER BY t.name, t.id
   `.execute(db)

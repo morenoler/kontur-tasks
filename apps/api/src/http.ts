@@ -1,0 +1,186 @@
+import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
+import type { z } from 'zod'
+import {
+  getOperation,
+  hasCommandKey,
+  toFastifyPath,
+  successStatus,
+  id as uuid,
+  type Operation,
+} from '../../../packages/contracts/src/catalog.js'
+import { Problem } from '../../../packages/domain/src/errors.js'
+import { authenticate, sessionCookie, equal, type SignedIn } from '../../../packages/domain/src/session.js'
+import { asMember, requireManager, type Context } from '../../../packages/domain/src/context.js'
+import { runCommand, type Result } from '../../../packages/domain/src/commands.js'
+import type { Tx } from '../../../packages/db/src/index.js'
+import type { Services } from './services.js'
+
+export interface HttpContext {
+  req: FastifyRequest
+  reply: FastifyReply
+  session: SignedIn | null
+  params: Record<string, string>
+  key?: string
+  version?: number
+  body: unknown
+  query: unknown
+}
+export function requireSession(ctx: HttpContext) {
+  if (!ctx.session) throw new Problem('UNAUTHENTICATED')
+  return ctx.session
+}
+export function validate<T>(schema: z.ZodType<T>, raw: unknown): T {
+  const parsed = schema.safeParse(raw)
+  if (parsed.success) return parsed.data
+  throw new Problem(
+    'VALIDATION_ERROR',
+    parsed.error.issues
+      .flatMap((issue) => {
+        const field = issue.path.join('.')
+        if (issue.code === 'unrecognized_keys')
+          return issue.keys.map((key) => ({
+            field: [field, key].filter(Boolean).join('.'),
+            code: 'UNKNOWN_FIELD',
+          }))
+        return [{ field: field || 'body', code: issue.code.toUpperCase() }]
+      })
+      .slice(0, 40),
+  )
+}
+function header(req: FastifyRequest, name: string) {
+  const value = req.headers[name]
+  if (typeof value !== 'string' || !value.trim()) throw new Problem('PRECONDITION_REQUIRED')
+  return value
+}
+async function prepare(
+  services: Services,
+  op: Operation,
+  req: FastifyRequest,
+  reply: FastifyReply,
+): Promise<HttpContext> {
+  const { config, db } = services
+  const logged =
+    op.scope === 'public' ? null : await authenticate(db, req.cookies[sessionCookie], config.SESSION_SECRET)
+  if (!logged && !['public', 'optional_identity'].includes(op.scope)) throw new Problem('UNAUTHENTICATED')
+  if (op.method !== 'GET' && logged) {
+    const token = req.headers['x-csrf-token']
+    if (typeof token !== 'string' || !equal(token, logged.csrf_token)) throw new Problem('FORBIDDEN')
+  }
+  const params = req.params as Record<string, string>
+  for (const [name, value] of Object.entries(params)) {
+    if (name === 'id' || name.endsWith('_id')) {
+      if (!uuid.safeParse(value).success) throw new Problem('NOT_FOUND')
+      params[name] = value.toLowerCase()
+    }
+  }
+  const key = hasCommandKey(op) ? header(req, 'idempotency-key') : undefined
+  if (key && (key.length > 255 || !/^[!-~]+$/.test(key))) throw new Problem('BAD_REQUEST')
+  let version: number | undefined
+  if (op.match) {
+    const match = /^"([1-9][0-9]{0,15})"$/.exec(header(req, 'if-match'))
+    if (!match || !Number.isSafeInteger(Number(match[1]))) throw new Problem('BAD_REQUEST')
+    version = Number(match[1])
+  }
+  if (
+    !op.request &&
+    req.body !== undefined &&
+    req.body !== null &&
+    (typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length > 0)
+  )
+    throw new Problem('VALIDATION_ERROR')
+  const body = op.request ? validate(op.request, req.body) : undefined
+  const query = op.query ? validate(op.query, req.query) : req.query
+  return { req, reply, params, session: logged, body, query, key, version }
+}
+
+export function asResult(op: Operation, value: unknown, location?: string): Result {
+  const status = successStatus(op)
+  const headers: Record<string, string> = {}
+  if (location) headers.Location = location
+  if (typeof value === 'object' && value && 'version' in value && typeof value.version === 'number')
+    headers.ETag = '"' + value.version + '"'
+  if (status === 204) return { status }
+  if (op.response && !op.format) {
+    const parsed = op.response.safeParse(value)
+    if (!parsed.success) throw new Problem('INTERNAL_ERROR')
+    value = parsed.data
+  }
+  return { status, body: value, headers }
+}
+
+export interface TenantContext extends HttpContext {
+  tx: Tx
+  actor: Context
+  secret: string
+}
+export type Authorize = (ctx: TenantContext) => Promise<unknown> | void
+export type TenantHandler = (ctx: TenantContext) => Promise<unknown>
+export class Routes {
+  readonly installed = new Set<string>()
+  constructor(
+    readonly router: FastifyInstance,
+    readonly services: Services,
+  ) {}
+  add(id: string, handle: (ctx: HttpContext, operation: Operation) => Promise<Result>) {
+    const op = getOperation(id)
+    this.installed.add(id)
+    this.router.route({
+      method: op.method,
+      url: toFastifyPath(op),
+      config: { operationId: id },
+      handler: async (req, reply) => {
+        const ctx = await prepare(this.services, op, req, reply)
+        const result = await handle(ctx, op)
+        if (reply.sent) return
+        if (result.headers) reply.headers(result.headers)
+        return reply.code(result.status).send(result.body)
+      },
+    })
+  }
+  identity(id: string, handle: (ctx: HttpContext) => Promise<unknown>) {
+    this.add(id, async (ctx, op) => asResult(op, await handle(ctx)))
+  }
+  tenant(id: string, handle: TenantHandler, authorize?: Authorize) {
+    const { db, config } = this.services
+    this.add(id, async (ctx, op) => {
+      const { user_id } = requireSession(ctx)
+      const tenant_id = ctx.params.tenant_id!
+      return asMember(db, { tenant_id, user_id, trace_id: ctx.req.id }, async (tx, actor) => {
+        const input = { ...ctx, actor, tx, secret: config.SESSION_SECRET }
+        if (op.scope === 'administrator') requireManager(actor)
+        if (actor.role === 'customer' && op.scope !== 'portal' && op.id !== 'organization.leave')
+          throw new Problem('FORBIDDEN')
+        await authorize?.(input)
+        const path = ctx.req.url.split('?')[0]!
+        const execute = async () => {
+          const data = await handle(input)
+          const location =
+            op.status === 201 && data && typeof data === 'object' && 'id' in data
+              ? path + '/' + data.id
+              : undefined
+          return asResult(op, data, location)
+        }
+        if (!ctx.key) return execute()
+        return runCommand(
+          tx,
+          {
+            tenant_id,
+            subject_id: user_id,
+            method: op.method,
+            path,
+            key: ctx.key,
+            body: ctx.body,
+            version: ctx.version,
+            access_revision: actor.access_revision,
+          },
+          execute,
+        )
+      })
+    })
+  }
+}
+declare module 'fastify' {
+  interface FastifyContextConfig {
+    operationId?: string
+  }
+}

@@ -11,6 +11,7 @@ export const httpCodes = {
   CURSOR_INVALID: 409,
   IN_PROGRESS: 409,
   LAST_OWNER: 409,
+  ALREADY_MEMBER: 409,
   PROJECT_KEY_TAKEN: 409,
   LINK_EXPIRED: 410,
   STALE_VERSION: 412,
@@ -34,6 +35,10 @@ const messages: Record<keyof typeof httpCodes, [string, string]> = {
     'Refresh the list and restart from the first page',
   ],
   IN_PROGRESS: ['Команда ещё выполняется', 'The command is in progress'],
+  ALREADY_MEMBER: [
+    'Этот адрес уже связан с организацией',
+    'This address is already associated with the organization',
+  ],
   LAST_OWNER: ['Назначьте другого владельца перед этим действием', 'Assign another owner before this action'],
   PROJECT_KEY_TAKEN: ['Ключ проекта уже занят', 'This project key is already taken'],
   LINK_EXPIRED: ['Запросите новую ссылку', 'Request a new link'],

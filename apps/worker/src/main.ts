@@ -1,3 +1,6 @@
+import { createMailer } from '../../../packages/adapters/src/mail.js'
+import { drainAccountMail } from './account-mail.js'
+import { drainOnce } from './delivery.js'
 import { setTimeout as wait } from 'node:timers/promises'
 import { readConfig } from '../../../packages/adapters/src/config.js'
 import { createDb, isDbReady } from '../../../packages/db/src/index.js'
@@ -7,6 +10,7 @@ const abort = new AbortController()
 const stop = () => abort.abort()
 process.once('SIGINT', stop)
 process.once('SIGTERM', stop)
+const send = createMailer(config)
 let ready: boolean | undefined
 try {
   while (!abort.signal.aborted) {
@@ -22,7 +26,25 @@ try {
         }),
       )
     }
-    await wait(3000, undefined, { signal: abort.signal }).catch(() => undefined)
+    let pause = 3000
+    if (healthy) {
+      try {
+        const done =
+          (await drainOnce(db, { signal: abort.signal })) + (await drainAccountMail(db, config, send))
+        pause = done > 0 ? 50 : 750
+      } catch {
+        if (!abort.signal.aborted)
+          console.warn(
+            JSON.stringify({
+              time: new Date().toISOString(),
+              severity: 'ERROR',
+              operation: 'worker.cycle',
+              result: 'ERROR',
+            }),
+          )
+      }
+    }
+    await wait(pause, undefined, { signal: abort.signal }).catch(() => undefined)
   }
 } finally {
   await db.destroy()

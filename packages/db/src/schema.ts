@@ -7,6 +7,11 @@ type JsonObject = Record<string, unknown>
 type State = 'ACTIVE' | 'DISABLED'
 type Times = { created_at: Generated<Date>; updated_at: Generated<Date> }
 type Entity = Times & { id: Generated<string>; version: Version }
+type DeliveryFields = {
+  mail_after: Generated<Date>
+  mail_attempt: Generated<number>
+  mail_sent_at: Generated<Date | null>
+}
 type TenantEntity = Entity & { tenant_id: string }
 type Token = {
   id: Generated<string>
@@ -47,21 +52,22 @@ export type BaseSchema = {
     role: Generated<MembershipRole>
     state: Generated<State>
   }
-  invitations: TenantEntity & {
-    email: string
-    roles: string[]
-    project_id: string | null
-    digest: string
-    invited_by: string
-    expires_at: Date
-    accepted_at: Date | null
-    revoked_at: Date | null
-  }
+  invitations: TenantEntity &
+    DeliveryFields & {
+      email: string
+      roles: string[]
+      project_id: string | null
+      digest: string
+      invited_by: string
+      expires_at: Date
+      accepted_at: Date | null
+      revoked_at: Date | null
+    }
   sessions: Token & {
     csrf_digest: string
     last_seen_at: Generated<Date>
   }
-  auth_tokens: Token & { purpose: string }
+  auth_tokens: Token & DeliveryFields & { purpose: string }
   login_attempts: {
     id: Generated<string>
     subject_digest: string
@@ -113,6 +119,7 @@ export type BaseSchema = {
     occurred_at: Generated<Date>
   }
   idempotency_records: TenantEntity & {
+    access_revision: string | null
     subject_id: string
     method: string
     path: string

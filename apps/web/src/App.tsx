@@ -1,18 +1,86 @@
-import { useQuery } from '@tanstack/react-query'
-import { AppStatus, Logo } from './frame'
-import { useTitle } from './locale'
+import { useEffect, useState } from 'react'
+import { ArrowRight, ShieldOff } from 'lucide-react'
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Auth, AuthShell } from './Auth'
+import { authText } from './auth-text'
+import { readTicket, safeReturn, tenantUrl, type Session } from './identity'
+import { useText, useTitle } from './locale'
+import { SessionProvider, useIdentity } from './session'
+import { Workspace } from './Workspace'
+
+function NoWorkspace({ session }: { session: Session }) {
+  const { logout } = useIdentity()
+  const t = useText(authText)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const title = t(session.tenants.length ? 'noAccess' : 'noTenant')
+  useTitle(title)
+  return (
+    <AuthShell>
+      <span className="auth-status-icon"><ShieldOff size={25} aria-hidden /></span>
+      <h1 className="auth-title">{title}</h1>
+      <p className="auth-description">{t('askJoin')}</p>
+      <div className="auth-form">
+        {session.tenants.map((tenant) => (
+          <Link className="button wide" key={tenant.id} to={tenantUrl(tenant.slug)}>
+            <span className="truncate">{tenant.name}</span><ArrowRight size={17} aria-hidden />
+          </Link>
+        ))}
+        <button type="button" className="text-action" disabled={busy} onClick={() => {
+          setBusy(true)
+          void logout().catch(() => setFailed(true)).finally(() => setBusy(false))
+        }}>{t('signOut')}</button>
+        {failed && <p className="note error" role="alert">{t('offline')}</p>}
+      </div>
+    </AuthShell>
+  )
+}
+
+function Gate() {
+  const { session } = useIdentity()
+  const location = useLocation()
+  const { slug } = useParams()
+  if (!session) {
+    if (location.pathname === '/login') return <Auth key={location.key} />
+    const next = safeReturn(location.pathname + location.search)
+    return <Navigate to="/login" state={{ next }} replace />
+  }
+  if (!slug) {
+    if (!session.tenants.length) return <NoWorkspace session={session} />
+    const next = safeReturn(location.state?.next)
+    return <Navigate to={next ?? tenantUrl(session.tenants[0]!.slug)} replace />
+  }
+  const tenant = session.tenants.find((item) => item.slug === slug)
+  if (!tenant) return <NoWorkspace session={session} />
+  return <Workspace key={session.user.id + ':' + tenant.id} session={session} tenant={tenant} />
+}
+
+function PublicAction() {
+  const { key, pathname } = useLocation()
+  const navigate = useNavigate()
+  useEffect(() => {
+    // Following another mail link in the same tab can reuse the browser's default history key.
+    function revisit(event: HashChangeEvent) {
+      const url = new URL(event.newURL)
+      if (url.pathname === pathname && readTicket(url.search, url.hash)) {
+        navigate(pathname + url.search + url.hash, { replace: true })
+      }
+    }
+    window.addEventListener('hashchange', revisit)
+    return () => window.removeEventListener('hashchange', revisit)
+  }, [pathname, navigate])
+  return <Auth key={key} />
+}
 
 export function App() {
-  useTitle('')
-  const ready = useQuery({
-    queryKey: ['health'],
-    queryFn: async ({ signal }) => {
-      const result = await fetch('/health/ready', { signal, cache: 'no-store' })
-      if (!result.ok) throw new Error('API unavailable')
-      return true
-    },
-  })
-  if (ready.isPending) return <AppStatus />
-  if (ready.isError) return <AppStatus retry={() => void ready.refetch()} />
-  return <main className="app-status"><Logo /></main>
+  return (
+    <SessionProvider>
+      <Routes>
+        <Route path="/reset" element={<PublicAction />} />
+        <Route path="/invite" element={<PublicAction />} />
+        <Route path="/t/:slug/*" element={<Gate />} />
+        <Route path="*" element={<Gate />} />
+      </Routes>
+    </SessionProvider>
+  )
 }

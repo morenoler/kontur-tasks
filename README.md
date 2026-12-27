@@ -54,9 +54,12 @@ pnpm typecheck
 pnpm test:unit
 pnpm test:integration
 pnpm test:contract
+pnpm test:e2e --milestone M0
 pnpm build
 pnpm coverage:spec --check
 ~~~
+
+Браузерные проверки используют Chromium из Playwright или установленный Edge и Chrome на Windows. Для установки тестового браузера выполните `pnpm exec playwright install chromium`. Абсолютный путь к локальному браузеру можно передать в PLAYWRIGHT_EXECUTABLE_PATH.
 
 Интеграционные проверки создают одноразовые базы с уникальными именами и используют только профиль test. Выделите для проверки тот же PostgreSQL 17 и администратора с правом создания базы. `pnpm start` запускает собранный сервер вместе со статическим клиентом. Для локальной проверки сборки задайте WEB_ORIGIN, совпадающий с адресом браузера. В production обязателен HTTPS. Запускайте worker отдельно.
 
@@ -64,6 +67,7 @@ pnpm coverage:spec --check
 
 - [Безопасная конфигурация и выпуск](docs/runbooks/operations.md)
 - [Базы, изоляция и миграции](docs/runbooks/database.md)
+- [Обработка событий и повторов](docs/runbooks/worker.md)
 - [Логи и метрики](docs/runbooks/observability.md)
 - [Архитектурные решения](docs/decisions/0001-runtime.md)
 - [Пакеты работ и критерии приёмки](docs/runbooks/implementation.md)

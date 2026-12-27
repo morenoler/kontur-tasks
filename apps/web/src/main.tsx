@@ -4,8 +4,9 @@ import { BrowserRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { LocaleProvider } from './locale'
 import { RootErrorBoundary } from './frame'
-import { App } from './App'
+import '@fontsource-variable/inter'
 import './styles/base.css'
+import { App } from './App'
 
 const queryClient = new QueryClient({
   defaultOptions: {
