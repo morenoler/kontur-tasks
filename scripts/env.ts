@@ -64,6 +64,8 @@ export function initEnv(profile: string, dir = process.cwd(), env: NodeJS.Proces
     SMTP_HOST: '127.0.0.1',
     SMTP_PORT: '1025',
     MAIL_FROM: 'noreply@kontur.test',
+    CLAMAV_HOST: '127.0.0.1',
+    CLAMAV_PORT: '3310',
     S3_ENDPOINT: 'http://127.0.0.1:9000',
     S3_BUCKET: profile === 'test' ? 'kontur-test' : 'kontur',
     S3_ACCESS_KEY: shared.S3_ACCESS_KEY ?? 'konturlocal',

@@ -30,6 +30,8 @@ const schema = z.object({
   MAIL_FROM: z.email(),
   SMTP_USER: z.string().min(1).optional(),
   SMTP_PASSWORD: z.string().min(1).optional(),
+  CLAMAV_HOST: z.string().trim().min(1).max(255).default('127.0.0.1'),
+  CLAMAV_PORT: port.default(3310),
   S3_ENDPOINT: urlOrigin,
   S3_BUCKET: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/),
   S3_ACCESS_KEY: z.string().min(3),
