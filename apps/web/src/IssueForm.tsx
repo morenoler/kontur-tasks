@@ -1,3 +1,5 @@
+import { FieldInputs, FieldText, useConfiguration, useCustomDraft } from './CustomFields'
+import type { Values } from './field-model'
 import { CircleAlert, LoaderCircle } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -35,13 +37,15 @@ interface EditorProps extends FormProps {
   cancel: () => void
 }
 
-function Conflict({ before, now, draft, project }: {
-  before: IssueDetail; now: IssueDetail; draft: IssueFields; project: ProjectDetail
+function Conflict({ before, now, draft, project, custom }: {
+  before: IssueDetail; now: IssueDetail; draft: IssueFields; project: ProjectDetail; custom: Values
 }) {
   const t = useText(issueText)
   const base = useText(common)
   const label = useCatalogLabel()
   const changed = Object.keys(changedFields(before, now)) as IssueField[]
+  const extra = now.custom_fields.filter(field => JSON.stringify(field.value) !==
+    JSON.stringify(before.custom_fields.find(f => f.id === field.id)?.value))
   function value(key: IssueField, item: IssueFields) {
     const raw = item[key]
     if (raw === null || raw === '') return '—'
@@ -66,7 +70,13 @@ function Conflict({ before, now, draft, project }: {
   return <section className="conflict" role="alert">
     <strong>{t('conflict')}</strong>
     <p>{t('mergeHint')}</p>
-    {!changed.length && <span>{t('conflictEmpty')} · {label(now.status)}</span>}
+    {!changed.length && !extra.length && <span>{t('conflictEmpty')} · {label(now.status)}</span>}
+    {extra.map(field => <div className="conflict-diff" key={field.id}>
+      <strong>{field.name}</strong>
+      <span>{t('before')}</span><pre><FieldText field={field} value={before.custom_fields.find(f=>f.id===field.id)?.value??null} project={project}/></pre>
+      <span>{t('now')}</span><pre><FieldText field={field} project={project}/></pre>
+      {Object.hasOwn(custom,field.id)&&<><span>{t('local')}</span><pre><FieldText field={field} value={custom[field.id]} project={project}/></pre></>}
+    </div>)}
     {changed.map((key) => (
       <div key={key} className="conflict-diff">
         <strong>{t(key)}</strong>
@@ -126,7 +136,9 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
     remaining_seconds: durationValue(estimates.remaining_seconds),
     points: points.trim() ? Number(points.replace(',', '.')) : null,
   }
-  const changes = editing ? changedFields(editing, draft) : null
+  const config = useConfiguration(project.id, typeId, editing?.id, latest?.version)
+  const extra = useCustomDraft(config.data?.fields ?? [])
+  const changes = editing ? { ...changedFields(editing, draft), ...extra.body } : null
   const canEdit = editing ? writable.includes('issue.edit') : writable.includes('issue.create')
   const canAssign = writable.includes('issue.assign')
   const canReport = writable.includes('issue.report_as')
@@ -174,7 +186,7 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (save.isPending || parentLoading || !canEdit || readingNew || denied) return
+    if (config.isPending || config.isError || save.isPending || parentLoading || !canEdit || readingNew || denied) return
     setChecked(true)
     const first = Object.keys(invalid)[0]
     if (first) {
@@ -186,10 +198,15 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
       })
       return
     }
+    if (!extra.valid) {
+      const element = event.currentTarget.elements.namedItem('cf['+Object.keys(extra.errors)[0]+']')
+      if (element instanceof HTMLElement) element.focus()
+      return
+    }
     const command = editing && changes
       ? { path: '/issues/' + editing.id, options: { method: 'PATCH' as const, body: changes, version: latest?.version } }
       : { path: '/projects/' + project.id + '/issues', options: {
-        method: 'POST' as const, body: createBody(typeId, baseline, draft),
+        method: 'POST' as const, body: { ...createBody(typeId, baseline, draft), ...extra.body },
       } }
     lock(true)
     save.mutate(command, {
@@ -205,7 +222,7 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
   if (denied) return <Problem reason={current.error} />
   return <form className="dialog-form issue-form" onSubmit={submit} noValidate onChangeCapture={markDirty}
     onKeyDownCapture={stale ? requireConfirmation : undefined}>
-    {stale && editing && latest && <Conflict before={editing} now={latest} draft={draft} project={project} />}
+    {stale && editing && latest && <Conflict before={editing} now={latest} draft={draft} project={project} custom={extra.draft} />}
     {readingNew && <Problem reason={save.error} retry={() => void current.refetch()} />}
     <div className="grid-pair">
       <label className="field">{t('project')}
@@ -305,6 +322,9 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
     </label>}
     <label className="check"><input type="checkbox" checked={values.flagged} name="flagged"
       onChange={(event) => update('flagged', event.target.checked)} />{t('flagHint')}</label>
+    {config.isPending && <Loading />}
+    {config.isError && <Problem reason={config.error} retry={() => void config.refetch()} />}
+    <FieldInputs model={extra} project={project} checked={checked} error={save.error} />
     <details className="issue-advanced" open={advanced} onToggle={(event) => setAdvanced(event.currentTarget.open)}>
       <summary>{t('additional')}</summary>
       <div className="form-stack">
@@ -327,7 +347,7 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
     {!canEdit && <Problem reason={{ status: 403 }} />}
     <div className="dialog-actions">
       <Cancel onClick={cancel} disabled={save.isPending} />
-      <Submit busy={save.isPending} disabled={!canEdit || parentLoading || readingNew || (!!changes && !Object.keys(changes).length)}>
+      <Submit busy={save.isPending} disabled={config.isPending || config.isError || !canEdit || parentLoading || readingNew || (!!changes && !Object.keys(changes).length)}>
         {editing ? stale ? team('reapply') : base('save') : t('newIssue')}
       </Submit>
     </div>

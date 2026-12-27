@@ -1,3 +1,4 @@
+import { FieldInputs, useCustomDraft } from './CustomFields'
 import { ArrowRight, LoaderCircle } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { IssueDetail, Transition } from '../../../packages/contracts/src/types.js'
@@ -8,7 +9,7 @@ import { issueText } from './issue-text'
 import { StatusBadge } from './IssueParts'
 import { useText } from './locale'
 import { errorKey } from './organization'
-import { useCatalogLabel } from './project-context'
+import { useCatalogLabel, useProject } from './project-context'
 import { teamText } from './team-text'
 import { Cancel, Dialog, Problem, Submit } from './ui'
 import { useCommand, usePages, useSite } from './work-context'
@@ -31,6 +32,8 @@ export default function MoveIssue({ request, close }: { request: MoveRequest; cl
   const autoAttempted = useRef(false)
   const moves = movesFor(options.items, targets)
   const active = moves.find((move) => move.id === selected) ?? (moves.length === 1 ? moves[0] : undefined)
+  const extra = useCustomDraft(active?.fields.custom_fields ?? [])
+  const project = useProject(extra.fields.some(f=>f.kind==='USER') ? current.data?.project_id : undefined)
   const resolutions = active?.fields.resolution_id?.options ?? []
   const required = !!active && needsResolution(active)
   const validResolution = !required || resolutions.some((item) => item.id === resolution)
@@ -53,19 +56,20 @@ export default function MoveIssue({ request, close }: { request: MoveRequest; cl
   const staleFailure = errorKey(save.error) === 'stale' && !stale
   const send = () => {
     setChecked(true)
-    if (!active || !validResolution || !validComment || busy || preparing || error || staleFailure) return
+    if (!active || !extra.valid || !validResolution || !validComment || busy || preparing || error || staleFailure) return
+    const payload = transitionBody(active, resolution, canComment ? comment : '')
     save.mutate({
       path: '/issues/' + issue.id + '/transitions',
       options: {
         method: 'POST', version: latest.version,
-        body: transitionBody(active, resolution, canComment ? comment : ''),
+        body: { ...payload, fields: { ...payload.fields, ...extra.body } },
       },
     }, {
       onError: (reason) => { if (errorKey(reason) === 'stale') void retryRefresh() },
     })
   }
   const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); send() }
-  const immediate = auto && active && !active.assign_current && moves.length === 1 && !required && !stale && !error && !save.isError
+  const immediate = auto && active && !extra.fields.length && !active.assign_current && moves.length === 1 && !required && !stale && !error && !save.isError
   useEffect(() => {
     if (!immediate || preparing || autoAttempted.current || current.isFetching || options.isFetching) return
     autoAttempted.current = true
@@ -113,6 +117,7 @@ export default function MoveIssue({ request, close }: { request: MoveRequest; cl
             </select>
             {checked && !validResolution && <span role="alert" className="field-error">{t('chooseResolution')}</span>}
           </label>}
+          <FieldInputs model={extra} checked={checked} error={save.error} project={project.data} />
           {canComment && <label className="field">{t('transitionComment')}
             <textarea className="control" rows={3} value={comment} placeholder={t('optional')}
               onChange={(event) => setComment(event.target.value)} />

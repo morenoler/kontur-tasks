@@ -231,6 +231,7 @@ export function ProjectTeam({ project, editable = false }: { project: ProjectDet
   </section>
 }
 
+const FieldSettings = lazy(() => import('./FieldSettings'))
 const LevelSettings = lazy(() => import('./AccessSettings').then(({ LevelSettings }) => ({ default: LevelSettings })))
 const PermissionSettings = lazy(() => import('./PermissionSettings'))
 
@@ -256,6 +257,7 @@ export function ProjectSettings({ project }: { project: ProjectDetail }) {
     <ProjectTeam project={project} editable />
     <PermissionSettings project={project} />
     <LevelSettings project={project} />
+    <FieldSettings project={project} />
     <section className="project-section">
       <header><h2>{t('archivedProjects')}</h2><ArchiveAction project={project} /></header>
       <p className="small muted">{t('archiveHint')}</p>

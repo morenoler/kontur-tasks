@@ -8,6 +8,7 @@ import { failure } from './identity'
 import { common, useText, useTitle } from './locale'
 import { canManageTeam } from './organization'
 import { projectText } from './project-text'
+import FieldSettings from './FieldSettings'
 import OrganizationPermissions from './OrganizationPermissions'
 import { Blank, Cancel, Dialog, More, Problem, Submit } from './ui'
 import { useCommand, usePages, useRefreshAccess, useSite } from './work-context'
@@ -222,7 +223,7 @@ function Directory({ project }: { project?: ProjectDetail }) {
         </div>
       ))}
       <More list={list} />
-      {!project&&<OrganizationPermissions/>}
+      {!project&&<><OrganizationPermissions/><FieldSettings/></>}
       {current && (
         <AccessEditor
           project={project}

@@ -1,6 +1,8 @@
 import { ArrowLeft, ArrowRight, ChevronRight, Copy, Maximize2, Pencil, Plus, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { CustomDetails, FieldText } from './CustomFields'
+import type { FieldValue } from '../../../packages/contracts/src/fields.js'
 import type { HistoryEntry, IssueDetail, Person, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
 import { discussionText } from './discussion-text'
@@ -25,7 +27,7 @@ function PersonName({ person }: { person: Person | null }) {
   </span> : <span className="person muted"><UserRound size={16} aria-hidden />{t('unassigned')}</span>
 }
 
-function Details({ issue }: { issue: IssueDetail }) {
+function Details({ issue, project }: { issue: IssueDetail; project?: ProjectDetail }) {
   const t = useText(issueText)
   const { locale } = useLocale()
   const label = useCatalogLabel()
@@ -45,6 +47,7 @@ function Details({ issue }: { issue: IssueDetail }) {
       {issue.points != null && <><dt>{t('points')}</dt><dd>{issue.points.toLocaleString(locale)}</dd></>}
       {issue.original_seconds != null && <><dt>{t('original_seconds')}</dt><dd>{secondsText(issue.original_seconds, locale)}</dd></>}
       {issue.remaining_seconds != null && <><dt>{t('remaining_seconds')}</dt><dd>{secondsText(issue.remaining_seconds, locale)}</dd></>}
+      <CustomDetails project={project} fields={issue.custom_fields} />
     </dl>
     <dl className="issue-dates">
       <dt>{t('created_at')}</dt><dd>{date(issue.created_at)}</dd>
@@ -63,6 +66,8 @@ function HistoryValue({ value, field, project, issue }: {
   const label = useCatalogLabel()
   const { locale } = useLocale()
   if (value == null || value === '') return <>—</>
+  const custom = issue.custom_fields.find(f => 'cf['+f.id+']' === field)
+  if (custom) return <FieldText field={custom} project={project} value={value as FieldValue} />
   if (field === 'link') return <LinkHistory value={value} />
   if (typeof value === 'boolean') return <>{t(value ? 'yes' : 'no')}</>
   if (typeof value === 'number') return <>{field.endsWith('_seconds') ? secondsText(value, locale) : value.toLocaleString(locale)}</>
@@ -105,7 +110,7 @@ function History({ issue, project }: { issue: IssueDetail; project?: ProjectDeta
             <time dateTime={entry.occurred_at}>{formatDate(entry.occurred_at, locale, session.user.timezone, true)}</time>
           </div>
           {Object.entries(entry.changes).map(([field, value]) => <div key={field} className="history-change">
-            <span>{field === 'link' ? t('linkChange') : Object.hasOwn(issueText, field) ? t(field as keyof typeof issueText) : field}</span>
+            <span>{field === 'link' ? t('linkChange') : Object.hasOwn(issueText, field) ? t(field as keyof typeof issueText) : issue.custom_fields.find(f => 'cf['+f.id+']' === field)?.name ?? field}</span>
             <span className="history-value"><HistoryValue value={value.from} field={field} project={project} issue={issue} /></span>
             <ArrowRight size={14} aria-hidden />
             <span className="history-value"><HistoryValue value={value.to} field={field} project={project} issue={issue} /></span>
@@ -178,7 +183,7 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
       {issue.flagged && <FlagMark text />}
     </div>
     <div className="issue-layout">
-      <Details issue={issue} />
+      <Details issue={issue} project={project.data} />
       <div className="issue-main">
         <section>
           <h3>{t('description')}</h3>
