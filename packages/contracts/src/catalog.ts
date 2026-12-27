@@ -1,3 +1,4 @@
+import { formOperations } from './forms.js'
 import { catalogOperations } from './dictionaries.js'
 import { fieldOperations } from './fields.js'
 import { policyOperations } from './policy.js'
@@ -36,6 +37,7 @@ export const operations: Operation[] = [
   ...discussionOperations,
   ...worklogOperations,
   ...componentOperations,
+  ...formOperations,
 ]
 export const hasCommandKey = (op: Operation) =>
   op.method !== 'GET' &&

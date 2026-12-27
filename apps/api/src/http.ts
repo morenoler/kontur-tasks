@@ -1,3 +1,4 @@
+import { formGrants } from './form-gate.js'
 import { consumeLimit } from '../../../packages/domain/src/rate-limits.js'
 import { auditFailure } from './audit-failure.js'
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
@@ -62,8 +63,13 @@ async function prepare(
 ): Promise<HttpContext> {
   const { config, db } = services
   const logged =
-    op.scope === 'public' ? null : await authenticate(db, req.cookies[sessionCookie], config.SESSION_SECRET)
-  if (!logged && !['public', 'optional_identity'].includes(op.scope)) throw new Problem('UNAUTHENTICATED')
+    op.scope === 'form'
+      ? (formGrants.get(req)?.session ?? null)
+      : op.scope === 'public'
+        ? null
+        : await authenticate(db, req.cookies[sessionCookie], config.SESSION_SECRET)
+  if (!logged && !['form', 'public', 'optional_identity'].includes(op.scope))
+    throw new Problem('UNAUTHENTICATED')
   if (op.method !== 'GET' && logged) {
     const token = req.headers['x-csrf-token']
     if (typeof token !== 'string' || !equal(token, logged.csrf_token)) throw new Problem('FORBIDDEN')
@@ -75,7 +81,7 @@ async function prepare(
       params[name] = value.toLowerCase()
     }
   }
-  if (logged && params.tenant_id) {
+  if (logged && params.tenant_id && op.scope !== 'form') {
     const kind = op.id === 'search.issues' ? 'search' : op.method === 'GET' || op.read ? 'read' : 'write'
     await consumeLimit(db, { tenant_id: params.tenant_id, user_id: logged.user_id, trace_id: req.id }, kind)
   }

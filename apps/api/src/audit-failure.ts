@@ -16,6 +16,7 @@ export async function auditFailure(
   if (op.method === 'GET' || op.read || !op.path.includes('{tenant_id}')) return
   const restricted =
     op.scope === 'administrator' ||
+    (op.id.startsWith('form.') && op.scope !== 'form') ||
     op.id.startsWith('security.') ||
     op.id.startsWith('projectField.') ||
     op.id.startsWith('permission.') ||

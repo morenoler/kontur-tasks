@@ -61,6 +61,8 @@ export function generateSpec() {
       schemas: { Problem: schema(errorSchema) },
       securitySchemes: {
         session: { type: 'apiKey', in: 'cookie', name: 'kontur_session' },
+        formToken: { type: 'apiKey', in: 'header', name: 'X-Form-Token' },
+        formSession: { type: 'apiKey', in: 'cookie', name: 'kontur_form' },
         metrics: { type: 'http', scheme: 'bearer' },
       },
     },
@@ -92,10 +94,11 @@ function operationDoc(op: Operation) {
   function header(name: string, required = true) {
     parameters.push({ name, in: 'header', required, schema: { type: 'string' } })
   }
+  if (op.scope === 'form') header('X-Form-Token', false)
   if (op.format === 'text/event-stream') header('Last-Event-ID', false)
   if (op.method !== 'GET') {
     header('Origin')
-    if (op.scope !== 'public') header('X-CSRF-Token', op.scope !== 'optional_identity')
+    if (op.scope !== 'public') header('X-CSRF-Token', op.scope !== 'optional_identity' && op.scope !== 'form')
     if (hasCommandKey(op)) header('Idempotency-Key')
     if (op.match) header('If-Match')
   }
@@ -152,9 +155,11 @@ function operationDoc(op: Operation) {
         ? []
         : op.scope === 'metrics'
           ? [{ metrics: [] }]
-          : op.scope === 'optional_identity'
-            ? [{}, { session: [] }]
-            : [{ session: [] }],
+          : op.scope === 'form'
+            ? [{ session: [] }, { formToken: [], ...(op.id === 'form.submit' && { formSession: [] }) }]
+            : op.scope === 'optional_identity'
+              ? [{}, { session: [] }]
+              : [{ session: [] }],
     parameters,
     ...(op.request
       ? {

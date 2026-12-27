@@ -31,6 +31,7 @@ export async function fieldRules(
   scope: FieldScope,
   operation: FieldOperation,
   useDefaults = operation === 'CREATE',
+  audience: 'actor' | 'form' = 'actor',
 ): Promise<FieldRule[]> {
   const { project_id, type_id, issue_id } = scope
   const result = await sql<FieldRule>`
@@ -44,8 +45,12 @@ export async function fieldRules(
           AND (o.active OR o.id=ANY(v.option_ids))
       ),'[]'::jsonb) AS options
     FROM public.custom_fields f
-    JOIN public.project_access pm ON pm.tenant_id=f.tenant_id AND pm.project_id=${project_id}::uuid
-      AND pm.user_id=${ctx.user_id}::uuid
+    ${
+      audience === 'form'
+        ? sql`CROSS JOIN (SELECT ARRAY['member']::text[] AS roles) pm`
+        : sql`JOIN public.project_access pm ON pm.tenant_id=f.tenant_id AND pm.project_id=${project_id}::uuid
+      AND pm.user_id=${ctx.user_id}::uuid`
+    }
     JOIN LATERAL (
       SELECT c.id,c.default_value FROM public.field_contexts c
       WHERE c.tenant_id=f.tenant_id AND c.field_id=f.id

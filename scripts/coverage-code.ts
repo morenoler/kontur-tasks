@@ -26,6 +26,7 @@ const critical = {
       'access',
       'bootstrap',
       'context',
+      'form-access',
       'invitations',
       'members',
       'password',
@@ -37,6 +38,8 @@ const critical = {
     ]),
     'apps/api/src/identity.ts',
     'apps/api/src/access.ts',
+    'apps/api/src/forms.ts',
+    'apps/api/src/form-gate.ts',
   ],
   B3: [
     ...domain([

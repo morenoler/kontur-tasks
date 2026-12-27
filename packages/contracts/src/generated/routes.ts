@@ -471,5 +471,45 @@ export const routes = {
   "component.edit": [
     "PATCH",
     "/api/v1/tenants/{tenant_id}/components/{id}"
+  ],
+  "form.policy": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/settings/public-forms"
+  ],
+  "form.configure": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/settings/public-forms"
+  ],
+  "form.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/forms"
+  ],
+  "form.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/forms"
+  ],
+  "form.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/forms/{id}"
+  ],
+  "form.publish": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/forms/{id}/publish"
+  ],
+  "form.revoke": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/forms/{id}/revoke"
+  ],
+  "form.link": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/forms/{id}/link"
+  ],
+  "form.read": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/forms/{id}"
+  ],
+  "form.submit": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/forms/{id}/submissions"
   ]
 } as const

@@ -46,6 +46,7 @@ export type BaseSchema = {
     state: Generated<State>
     email_verified_at: Date | null
     password_hash: string
+    form_service: Generated<boolean>
   }
   memberships: TenantEntity & {
     user_id: string

@@ -1,3 +1,4 @@
+import { registerForms } from './forms.js'
 import { registerComponents } from './components.js'
 import { registerWorklogs } from './worklogs.js'
 import { registerAttachments } from './attachments.js'
@@ -29,6 +30,7 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   registerAttachments(routes)
   registerWorklogs(routes)
   registerComponents(routes)
+  registerForms(routes)
   registerFields(routes)
   registerLimits(routes)
   registerBoards(routes)

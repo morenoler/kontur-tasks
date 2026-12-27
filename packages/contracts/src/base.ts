@@ -5,6 +5,7 @@ export type Scope =
   | 'metrics'
   | 'identity'
   | 'optional_identity'
+  | 'form'
   | 'organization'
   | 'administrator'
   | 'project'

@@ -1,6 +1,7 @@
 import { prepareTags, saveTags, assignment } from './issue-tags.js'
 import { startApprovals } from './approval-rounds.js'
-import { validateCustom, saveCustom } from './issue-fields.js'
+import type {} from '../../db/src/form-schema.js'
+import { fieldRules, validateCustom, saveCustom } from './issue-fields.js'
 import { invalidateAccess, lockAccess } from './access.js'
 import { audit } from './audit.js'
 import { forAudience } from './notification-audience.js'
@@ -242,39 +243,102 @@ export async function createIssue(
   // Only local fixtures supply an identity and historical timestamp, never HTTP request data.
   fixture?: { id: string; at: Date },
 ) {
-  const parsed = newIssue.safeParse(request)
-  if (!parsed.success) invalid('issue')
-  const { custom_fields, labels, component_ids, ...input } = parsed.data
   await requireProject(tx, ctx, projectId, 'issue.create')
   const project = await lockProject(tx, ctx, projectId, true)
   const { permissions } = await requireProject(tx, ctx, projectId, 'issue.create')
+  const id = await persistCreation(tx, ctx, project, request, permissions, fixture)
+  return getIssue(tx, ctx, { id })
+}
+
+// Never construct a project grant for an anonymous submitter. Verify the disabled
+// actor and the live binding, constrain the inputs again and return no read model.
+const submittedIssue = newIssue.pick({
+  type_id: true,
+  summary: true,
+  description: true,
+  start_date: true,
+  due_date: true,
+  custom_fields: true,
+})
+export async function createServiceRequest(
+  tx: Tx,
+  ctx: Context,
+  formId: string,
+  revisionId: string,
+  request: CreateIssue,
+) {
+  const parsed = submittedIssue.safeParse(request)
+  if (!parsed.success) invalid('answers')
+  const binding = await tx
+    .selectFrom('forms as f')
+    .innerJoin('form_revisions as r', 'r.id', 'f.current_revision_id')
+    .innerJoin('users as u', 'u.id', 'f.service_id')
+    .select(['f.project_id', 'r.schema'])
+    .where('f.id', '=', formId)
+    .where('f.service_id', '=', ctx.user_id)
+    .where('r.id', '=', revisionId)
+    .where('u.state', '=', 'DISABLED')
+    .where('u.form_service', '=', true)
+    .executeTakeFirst()
+  if (!binding || binding.schema.mode === 'CREATORS' || binding.schema.type_id !== parsed.data.type_id)
+    throw new Problem('NOT_FOUND')
+  const allowed = new Set(binding.schema.questions.map((q) => q.target))
+  for (const k of [
+    ...Object.keys(parsed.data).filter((k) => k !== 'type_id' && k !== 'custom_fields'),
+    ...Object.keys(parsed.data.custom_fields ?? {}),
+  ]) {
+    if (!allowed.has(k)) invalid('answers')
+  }
+  const project = await lockProject(tx, ctx, binding.project_id, true)
+  return persistCreation(tx, ctx, project, parsed.data, null)
+}
+
+async function persistCreation(
+  tx: Tx,
+  ctx: Context,
+  project: Awaited<ReturnType<typeof lockProject>>,
+  request: CreateIssue,
+  permissions: string[] | null,
+  fixture?: { id: string; at: Date },
+) {
+  const service = permissions === null
+  const projectId = project.id
+  const parsed = newIssue.safeParse(request)
+  if (!parsed.success) invalid('issue')
+  const { custom_fields, labels, component_ids, ...input } = parsed.data
   const type = await resolveType(tx, project.id, input.type_id)
   const parentLevel = await validateParent(tx, ctx, project.id, type, input.parent_id)
   const useDefault =
     type.level !== -1 && input.security_level_id === undefined && !!project.default_security_level_id
-  if (useDefault) input.security_level_id = project.default_security_level_id
+  if (useDefault && !service) input.security_level_id = project.default_security_level_id
   const priority_id = await validateFields(
     tx,
     ctx,
     project.id,
-    permissions,
+    permissions ?? [],
     input,
     type.level === -1 ? parentLevel : undefined,
     undefined,
     useDefault,
   )
+  // System defaults also apply to submissions whose creator has no read access.
+  if (service && useDefault) input.security_level_id = project.default_security_level_id
+  const scope = { project_id: project.id, type_id: input.type_id }
   const custom = await validateCustom(
     tx,
     ctx,
-    { project_id: project.id, type_id: input.type_id },
+    scope,
     'CREATE',
     custom_fields,
+    [],
+    service ? await fieldRules(tx, ctx, scope, 'CREATE', true, 'form') : undefined,
   )
+
   const tags = await prepareTags(tx, ctx, project.id, { labels, component_ids })
   if (input.assignee_id === undefined && !fixture) {
     const fallback = await assignment(
       tx,
-      ctx,
+      service && project.default_assignee_id ? { ...ctx, user_id: project.default_assignee_id } : ctx,
       project.id,
       tags.lead,
       project.default_assignee_id,
@@ -326,9 +390,9 @@ export async function createIssue(
   if (!fixture) {
     await startApprovals(tx, ctx, { issue: row.id })
     if (input.assignee_id) await notifyAssignment(tx, ctx, row.id, eventId, input.assignee_id)
-    if (input.description) await notifyMentions(tx, ctx, row.id, eventId, input.description)
+    if (!service && input.description) await notifyMentions(tx, ctx, row.id, eventId, input.description)
   }
-  return getIssue(tx, ctx, { id: row.id })
+  return row.id
 }
 
 type CoreKey = keyof Omit<EditIssue, 'custom_fields' | 'labels' | 'component_ids'>
