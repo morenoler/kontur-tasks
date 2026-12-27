@@ -5259,12 +5259,76 @@
       "package": "T09"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W3-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/forms.test.ts",
+          "name": "W3-03 A2-04: invalid, wrong-tenant and revoked tokens cannot read, validate or replay even with cookies"
+        },
+        {
+          "file": "tests/integration/forms.test.ts",
+          "name": "W3-03 B3-05 A2-04: publish only total mappings, reject forward conditions and keep private questions out of the public schema"
+        },
+        {
+          "file": "tests/integration/forms.test.ts",
+          "name": "W3-03 Q1-02: no arbitrary assignments, hidden answers or quota bypass by rotating cookies"
+        },
+        {
+          "file": "tests/integration/forms.test.ts",
+          "name": "W3-03 Q1-02: private bindings, signed cookies, project pagination, configurable per-address quota and independent forms"
+        },
+        {
+          "file": "tests/integration/forms.test.ts",
+          "name": "W3-03: creator and member modes, submitted identities, immutable revisions and stale submissions"
+        },
+        {
+          "file": "tests/e2e/m2-forms.spec.ts",
+          "name": "W3-03 AC-W3-03: публикация по ссылке, анонимная отправка, повтор после потери ответа и отзыв"
+        },
+        {
+          "file": "tests/e2e/m2-forms.spec.ts",
+          "name": "W3-03: условие по предыдущему ответу, изменение порядка и изоляция опубликованной редакции"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/030_forms.sql",
+        "packages/contracts/src/forms.ts",
+        "packages/domain/src/form-access.ts",
+        "packages/domain/src/form-questions.ts",
+        "packages/domain/src/forms.ts",
+        "packages/domain/src/issues.ts",
+        "apps/api/src/forms.ts",
+        "apps/api/src/form-gate.ts",
+        "apps/web/src/FormEditor.tsx",
+        "apps/web/src/FormSettings.tsx",
+        "apps/web/src/PublicForm.tsx"
+      ],
+      "revision": "4079a32920cc19d76b2324b5b511bab3e0a319a3",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T23:08:00.254Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T23:05:22.018Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T23:09:48.134Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T23:14:19.937Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W3-03",
       "kind": "requirement",
@@ -5578,12 +5642,54 @@
       "package": "T09"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/forms.test.ts",
+          "name": "AC-W3-03 A2-04 A3-03: public capabilities return only a receipt, one issue per anonymous session and key, and no issue access"
+        },
+        {
+          "file": "tests/e2e/m2-forms.spec.ts",
+          "name": "W3-03 AC-W3-03: публикация по ссылке, анонимная отправка, повтор после потери ответа и отзыв"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/030_forms.sql",
+        "packages/contracts/src/forms.ts",
+        "packages/domain/src/form-access.ts",
+        "packages/domain/src/form-questions.ts",
+        "packages/domain/src/forms.ts",
+        "packages/domain/src/issues.ts",
+        "apps/api/src/forms.ts",
+        "apps/api/src/form-gate.ts",
+        "apps/web/src/FormEditor.tsx",
+        "apps/web/src/FormSettings.tsx",
+        "apps/web/src/PublicForm.tsx"
+      ],
+      "revision": "4079a32920cc19d76b2324b5b511bab3e0a319a3",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T23:08:00.254Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T23:05:22.018Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T23:09:48.134Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T23:14:19.937Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W3-03",
       "kind": "check",
