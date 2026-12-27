@@ -1,6 +1,7 @@
 import { createMailer } from '../../../packages/adapters/src/mail.js'
 import { drainAccountMail } from './account-mail.js'
 import { drainOnce } from './delivery.js'
+import { runJobBatch } from './jobs.js'
 import { setTimeout as wait } from 'node:timers/promises'
 import { readConfig } from '../../../packages/adapters/src/config.js'
 import { createDb, isDbReady } from '../../../packages/db/src/index.js'
@@ -30,7 +31,9 @@ try {
     if (healthy) {
       try {
         const done =
-          (await drainOnce(db, { signal: abort.signal })) + (await drainAccountMail(db, config, send))
+          (await drainOnce(db, { signal: abort.signal })) +
+          (await drainAccountMail(db, config, send)) +
+          (await runJobBatch(db, { signal: abort.signal }))
         pause = done > 0 ? 50 : 750
       } catch {
         if (!abort.signal.aborted)

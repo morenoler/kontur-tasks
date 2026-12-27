@@ -100,14 +100,16 @@ async function prepare(
 }
 
 export function asResult(op: Operation, value: unknown, location?: string): Result {
-  const status = successStatus(op)
+  const background = op.accepted && typeof value === 'object' && value !== null && 'job_id' in value
+  const status = background ? 202 : successStatus(op)
   const headers: Record<string, string> = {}
   if (location) headers.Location = location
   if (typeof value === 'object' && value && 'version' in value && typeof value.version === 'number')
     headers.ETag = '"' + value.version + '"'
   if (status === 204) return { status }
-  if (op.response && !op.format) {
-    const parsed = op.response.safeParse(value)
+  const schema = background ? op.accepted : op.response
+  if (schema && !op.format) {
+    const parsed = schema.safeParse(value)
     if (!parsed.success) throw new Problem('INTERNAL_ERROR')
     value = parsed.data
   }

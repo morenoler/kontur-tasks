@@ -20,18 +20,22 @@ export async function asMember<T>(db: Db, subject: Subject, fn: (tx: Tx, ctx: Co
   const first = await getMembership(db, subject.tenant_id, subject.user_id)
   if (!first) throw new Problem('NOT_FOUND')
   return withTenant(db, subject.tenant_id, async (tx) => {
-    const membership = await tx
-      .selectFrom('memberships as m')
-      .innerJoin('tenants as t', 't.id', 'm.tenant_id')
-      .innerJoin('users as u', 'u.id', 'm.user_id')
-      .select(['m.id as membership_id', 'm.role', 't.access_revision', 'u.locale', 'u.timezone'])
-      .where('m.id', '=', first.id)
-      .where('m.user_id', '=', subject.user_id)
-      .where('m.state', '=', 'ACTIVE')
-      .where('t.state', '=', 'ACTIVE')
-      .where('u.state', '=', 'ACTIVE')
-      .executeTakeFirst()
-    if (!membership) throw new Problem('NOT_FOUND')
-    return fn(tx, { ...subject, ...membership })
+    return fn(tx, await activeContext(tx, subject, first.id))
   })
+}
+export async function activeContext(tx: Tx, subject: Subject, membershipId?: string): Promise<Context> {
+  const membership = await tx
+    .selectFrom('memberships as m')
+    .innerJoin('tenants as t', 't.id', 'm.tenant_id')
+    .innerJoin('users as u', 'u.id', 'm.user_id')
+    .select(['m.id as membership_id', 'm.role', 't.access_revision', 'u.locale', 'u.timezone'])
+    .where('m.tenant_id', '=', subject.tenant_id)
+    .$if(!!membershipId, (q) => q.where('m.id', '=', membershipId!))
+    .where('m.user_id', '=', subject.user_id)
+    .where('m.state', '=', 'ACTIVE')
+    .where('t.state', '=', 'ACTIVE')
+    .where('u.state', '=', 'ACTIVE')
+    .executeTakeFirst()
+  if (!membership) throw new Problem('NOT_FOUND')
+  return { ...subject, ...membership }
 }

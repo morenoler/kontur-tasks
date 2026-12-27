@@ -11,6 +11,7 @@ import type { Category } from '../../contracts/src/types.js'
 import { classic, preset, type Preset } from './workflow-presets.js'
 import { requireManager, type Context } from './context.js'
 import { storeDefinition } from './field-admin.js'
+import { busyProject } from './job-store.js'
 import { paging } from './members.js'
 import { projectVisible } from './permissions.js'
 import { invalid, Problem } from './errors.js'
@@ -235,6 +236,7 @@ async function shared(tx: Tx, ctx: Context, input: Input) {
     .where('s.management_mode', '=', 'COMPANY')
     .executeTakeFirst()
   if (!scheme) throw new Problem('NOT_FOUND')
+  await busyProject(tx, [scheme.project_id], 'publish')
   if (scheme.kind !== input.kind || scheme.template !== input.template) invalid('scheme_id', 'INCOMPATIBLE')
   const types = await tx
     .selectFrom('scheme_bindings as b')

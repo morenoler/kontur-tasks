@@ -118,6 +118,8 @@ function operationDoc(op: Operation) {
       ? { content: { [op.format ?? json]: { schema: schema(op.response), examples: examples(ok) } } }
       : {}),
   }
+  if (op.accepted)
+    responses[202] = { description: descriptions[202], content: { [json]: { schema: schema(op.accepted) } } }
   const errors = new Set([
     400,
     404,

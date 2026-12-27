@@ -8,6 +8,7 @@ import { checkVersion, Problem } from './errors.js'
 import { readDraft, schemeScope, sourceGraph } from './workflow-model.js'
 import { validateGraph } from './workflow-validation.js'
 import { publish } from './workflow-publish.js'
+import { busyProject, draftAvailable, enqueue } from './job-store.js'
 
 export async function beginDraft(tx: Tx, ctx: Context, scheme_id: string, input: CreateDraft) {
   await lockAccess(tx, ctx)
@@ -37,6 +38,7 @@ export async function editGraph(tx: Tx, ctx: Context, id: string, version: numbe
   await lockAccess(tx, ctx)
   const d = await readDraft(tx, ctx, id, true)
   if (d.state !== 'DRAFT') throw new Problem('CONFLICT')
+  await draftAvailable(tx, d.id)
   checkVersion(d.version, version)
   const s = await schemeScope(tx, ctx, d.scheme_id, d.project_id)
   if (input && d.base_revision !== s.revision) throw new Problem('WORKFLOW_CHANGED')
@@ -76,12 +78,23 @@ export async function checkDraft(tx: Tx, ctx: Context, id: string, version?: num
   return { s, d, report: await validateGraph(tx, ctx, s, d) }
 }
 
-export async function publishDraft(tx: Tx, ctx: Context, id: string, version: number) {
+export async function publishDraft(tx: Tx, ctx: Context, id: string, version: number, background = false) {
   const { s, d, report } = await checkDraft(tx, ctx, id, version)
+  await busyProject(tx, s.targets, 'publish')
   if (!report.valid)
     throw new Problem('VALIDATION_ERROR', [
       ...report.errors,
       ...report.missing.map((status) => ({ field: 'replacements.' + status, code: 'REQUIRED' })),
     ])
+  const large =
+    background ||
+    (await tx
+      .selectFrom('issues')
+      .where('project_id', 'in', s.targets)
+      .select('id')
+      .offset(500)
+      .limit(1)
+      .executeTakeFirst())
+  if (large) return enqueue(tx, ctx, 'WORKFLOW', { version }, s.targets, d.id)
   return publish(tx, ctx, s, d)
 }

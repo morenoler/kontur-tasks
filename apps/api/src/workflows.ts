@@ -35,7 +35,8 @@ export function registerWorkflows(routes: Routes) {
   )
   routes.tenant(
     'workflowDraft.publish',
-    ({ tx, actor, params, version }) => publishDraft(tx, actor, params.id!, version!),
+    ({ tx, actor, params, version, body }) =>
+      publishDraft(tx, actor, params.id!, version!, (body as { background?: boolean }).background),
     author,
   )
 }

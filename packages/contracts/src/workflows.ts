@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { accepted } from './jobs.js'
 import { id, version, tenant, exampleId as uid, errorCase, type Operation } from './base.js'
 import { status, type as issueType, projectTemplate } from './projects.js'
 import { conditions, actions } from './workflow-rules.js'
@@ -192,7 +193,8 @@ export const workflowOperations: Operation[] = [
     path: drafts + '/publish',
     scope: 'project',
     summary: 'Опубликовать проверенную ревизию и перенести задачи',
-    request: empty,
+    request: z.strictObject({ background: z.boolean().optional() }),
+    accepted,
     response: view,
     match: true,
     examples: [{ body: {}, result }, errorCase(409, 'WORKFLOW_CHANGED')],

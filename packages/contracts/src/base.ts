@@ -25,6 +25,7 @@ export interface Operation {
   request?: z.ZodType
   query?: z.ZodObject
   response?: z.ZodType
+  accepted?: z.ZodType
   status?: number
   match?: boolean
   read?: boolean

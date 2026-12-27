@@ -11,12 +11,15 @@ import { checkVersion, invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
 import { getIssue } from './issue-read.js'
 import { canAssign, issueVisible, levelVisible, requireIssue, requireProject } from './permissions.js'
+import { busyProject } from './job-store.js'
 
 type Row = Selectable<DB['issues']>
 export type CreateIssue = z.infer<typeof newIssue>
 export type EditIssue = z.infer<typeof issuePatch>
 
 export async function lockProject(tx: Tx, ctx: Context, id: string, exclusive = false) {
+  // Read the committed switch marker before waiting behind the final transaction.
+  await busyProject(tx, [id], 'switch')
   // Access-changing commands also lock the tenant before any project. Taking
   // our shared lock now avoids a project/tenant cycle at command storage.
   await tx
@@ -33,6 +36,7 @@ export async function lockProject(tx: Tx, ctx: Context, id: string, exclusive = 
   const project = await (exclusive ? query.forUpdate() : query.forShare()).executeTakeFirst()
   if (!project) throw new Problem('NOT_FOUND')
   if (project.archived_at) throw new Problem('CONFLICT')
+  await busyProject(tx, [id], 'switch')
   return project
 }
 

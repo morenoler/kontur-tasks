@@ -9,6 +9,7 @@ import { issueRows } from './issue-read.js'
 import { paging } from './members.js'
 import { issueVisible, permissionsFor, requireProject } from './permissions.js'
 import { getProject, projectEvent } from './projects.js'
+import { busyProject } from './job-store.js'
 
 /** Verify the underlying grant even on a replay after archive/restore. Project
  * writes remain disabled while archived, except for this state transition. */
@@ -45,6 +46,7 @@ export async function changeArchive(tx: Tx, ctx: Context, id: string, version: n
     .executeTakeFirstOrThrow()
   checkVersion(project.version, version)
   if (!!project.archived_at === archive) throw new Problem('CONFLICT')
+  if (archive) await busyProject(tx, [id], 'archive')
   // The project is the read-only boundary. Do not rewrite issue timestamps,
   // history or the independent archive flags of previously hidden records.
   const saved = await tx

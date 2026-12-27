@@ -118,16 +118,28 @@ async function remapBoard(tx: Tx, tenant_id: string, project_id: string, graph: 
 // A failure at any point aborts the same transaction as the revision switch.
 // Visibility limits the preview. The write must move the entire scheme,
 // including protected cards, and return no issue-level data to the editor.
-async function migrate(tx: Tx, ctx: Context, scope: Scope, draft: WorkflowDraft, workflow: string) {
+async function migrate(
+  tx: Tx,
+  ctx: Context,
+  scope: Scope,
+  draft: WorkflowDraft,
+  workflow: string,
+  jobId?: string,
+) {
+  // Prepared rows are valid only while the source status still matches.
+  // New or edited cards use the same validated fallback mapping at commit.
   await sql`with mapping as (
    select * from jsonb_to_recordset(${JSON.stringify(draft.replacements)}::jsonb)
     as m(from_status_id uuid,to_status_id uuid,resolution_id uuid)
  ), old as materialized (
    select i.id,i.status_id,i.workflow_version_id,i.resolution_id,i.resolved_at,
-      coalesce(m.to_status_id,i.status_id) as target,m.resolution_id as replacement,
+      coalesce(prepared.to_status_id,m.to_status_id,i.status_id) as target,
+      coalesce(prepared.resolution_id,m.resolution_id) as replacement,
       s.category='DONE' as done
-   from public.issues i left join mapping m on m.from_status_id=i.status_id
-   join public.statuses s on s.tenant_id=i.tenant_id and s.id=coalesce(m.to_status_id,i.status_id)
+   from public.issues i left join public.workflow_migration_items prepared
+    on prepared.job_id=${jobId ?? null}::uuid and prepared.issue_id=i.id and prepared.tenant_id=i.tenant_id and prepared.from_status_id=i.status_id
+   left join mapping m on prepared.id is null and m.from_status_id=i.status_id
+   join public.statuses s on s.tenant_id=i.tenant_id and s.id=coalesce(prepared.to_status_id,m.to_status_id,i.status_id)
    where i.tenant_id=${ctx.tenant_id}::uuid and i.project_id=any(${scope.targets}::uuid[])
  ), changed as (
    update public.issues i set
@@ -152,7 +164,7 @@ async function migrate(tx: Tx, ctx: Context, scope: Scope, draft: WorkflowDraft,
   )
 }
 
-export async function publish(tx: Tx, ctx: Context, scope: Scope, draft: WorkflowDraft) {
+export async function publish(tx: Tx, ctx: Context, scope: Scope, draft: WorkflowDraft, jobId?: string) {
   const tenant_id = ctx.tenant_id
   const { scheme_id, scheme_version_id, revision, workflow_version_id, management_mode } = await install(
     tx,
@@ -200,7 +212,7 @@ export async function publish(tx: Tx, ctx: Context, scope: Scope, draft: Workflo
       draft_id: draft.id,
     })
   }
-  await migrate(tx, ctx, scope, draft, workflow_version_id)
+  await migrate(tx, ctx, scope, draft, workflow_version_id, jobId)
   await tx
     .updateTable('workflow_drafts')
     .set({ state: 'PUBLISHED', version: sql<string>`version+1`, updated_at: sql<Date>`clock_timestamp()` })

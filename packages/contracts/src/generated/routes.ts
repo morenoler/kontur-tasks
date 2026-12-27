@@ -232,6 +232,22 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/drafts/{id}/publish"
   ],
+  "job.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/jobs"
+  ],
+  "job.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/jobs/{id}"
+  ],
+  "job.cancel": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/jobs/{id}/cancel"
+  ],
+  "job.retry": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/jobs/{id}/retry"
+  ],
   "project.archivedIssues": [
     "GET",
     "/api/v1/tenants/{tenant_id}/projects/{id}/archived-issues"
