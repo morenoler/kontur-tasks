@@ -4858,12 +4858,73 @@
       "package": "T08"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W1-04"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/convert.test.ts",
+          "name": "W1-05 A3-03: concurrent cross-demotion cannot create a cycle"
+        },
+        {
+          "file": "tests/integration/convert.test.ts",
+          "name": "W1-05 B1-05 A3-04: changing the inherited audience cannot silently drop an assignee or reuse an unrelated decision"
+        },
+        {
+          "file": "tests/integration/convert.test.ts",
+          "name": "W1-05 B3-02: validate every existing child and the destination workflow without bypassing a transition"
+        },
+        {
+          "file": "tests/integration/convert.test.ts",
+          "name": "W1-05 B3-05: target requirements, defaults, dormant values and a fresh preview after schema edits"
+        },
+        {
+          "file": "tests/integration/convert.test.ts",
+          "name": "W1-05 W1-04 AC-W1-04 B1-05: demote with explicit access confirmation, promote with the inherited audience, preserve all references"
+        },
+        {
+          "file": "tests/e2e/m2-convert.spec.ts",
+          "name": "W1-05: смена типа, обязательный родитель, предпросмотр доступа и возврат к задаче с тем же ключом"
+        },
+        {
+          "file": "tests/e2e/m2-convert.spec.ts",
+          "name": "W1-05 B3-05: обязательные поля нового типа и предупреждение о скрываемых значениях"
+        }
+      ],
+      "implementation_files": [
+        "packages/contracts/src/issues.ts",
+        "packages/domain/src/convert.ts",
+        "packages/domain/src/issue-fields.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/permissions.ts",
+        "apps/api/src/issues.ts",
+        "apps/web/src/ConvertIssue.tsx",
+        "apps/web/src/IssueCard.tsx"
+      ],
+      "revision": "5c8e61e3be950ec962a928514c0fbf4f1ff65ded",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:51:22.725Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:49:21.786Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:53:46.688Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:57:52.413Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W1-05",
       "kind": "requirement",
