@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
+import { catalogKind } from '../packages/contracts/src/dictionaries.js'
 import openapiTS, { astToString } from 'openapi-typescript'
 import {
   operations,
@@ -75,7 +76,11 @@ function operationDoc(op: Operation) {
       name,
       in: 'path',
       required: true,
-      schema: { type: 'string', ...(name === 'id' || name.endsWith('_id') ? { format: 'uuid' } : {}) },
+      schema: {
+        type: 'string',
+        ...(name === 'id' || name.endsWith('_id') ? { format: 'uuid' } : {}),
+        ...(name === 'kind' && op.id.startsWith('catalog.') ? { enum: catalogKind.options } : {}),
+      },
     })
   }
   if (op.query) {

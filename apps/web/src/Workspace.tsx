@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import {
-  Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
+  BookOpen, Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
 } from 'lucide-react'
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
 import { sections, safeOrder } from '../../../packages/contracts/src/navigation'
@@ -30,6 +30,7 @@ import './styles/workspace.css'
 
 const SearchPage = lazy(() => import('./SearchPage'))
 const IssueCard = lazy(() => import('./IssueCard'))
+const Catalogs = lazy(() => import('./Catalogs'))
 const Groups = lazy(() => import('./AccessSettings').then(({ Groups }) => ({ default: Groups })))
 const Audit = lazy(() => import('./Audit'))
 const Commands = lazy(() => import('./Commands'))
@@ -165,6 +166,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           to={path('/admin/groups')} onClick={onNavigate}>
           <UsersRound size={18} aria-hidden /><span>{t('groups')}</span>
         </NavLink>}
+        {canManageTeam(tenant.role) && <NavLink className="nav-link" title={t('catalogs')}
+          to={path('/admin/catalogs')} onClick={onNavigate}>
+          <BookOpen size={18} aria-hidden /><span>{t('catalogs')}</span>
+        </NavLink>}
         {canManageTeam(tenant.role) && <NavLink className="nav-link" title={t('audit')}
           to={path('/admin/audit')} onClick={onNavigate}>
           <History size={18} aria-hidden /><span>{t('audit')}</span>
@@ -213,6 +218,7 @@ function Shell() {
           <Route path="projects" element={<Projects />} />
           <Route path="p/:key/:view" element={<ProjectPage />} />
           <Route path="admin/groups" element={<Groups />} />
+          <Route path="admin/catalogs" element={<Catalogs />} />
           <Route path="admin/audit" element={<Audit />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="admin/members" element={<Members />} />

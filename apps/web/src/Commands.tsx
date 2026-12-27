@@ -1,5 +1,5 @@
 import {
-  Columns3, FolderOpen, History, House, Keyboard, List, PanelsTopLeft, Plus, Search,
+  BookOpen, Columns3, FolderOpen, History, House, Keyboard, List, PanelsTopLeft, Plus, Search,
   Settings2, Star, UserRound, Users, UsersRound, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
@@ -65,7 +65,7 @@ export default function Commands({ panel, setPanel, close }: Props) {
     { label: team('profile'), icon: UserRound, action: go('/profile') },
   )
   const sections = [
-    ['members', team('people'), Users], ['groups', team('groups'), UsersRound], ['audit', team('audit'), History],
+    ['members', team('people'), Users], ['groups', team('groups'), UsersRound], ['catalogs', team('catalogs'), BookOpen], ['audit', team('audit'), History],
   ] as const
   for (const [section, label, icon] of sections) {
     if (sectionAllowed(section, tenant.role)) entries.push({

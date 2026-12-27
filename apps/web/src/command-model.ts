@@ -13,7 +13,7 @@ export const commandsText = {
   use: ['Сочетания клавиш не действуют во время ввода текста.', 'Shortcuts are inactive while typing.'],
 } as const
 
-export type Section = 'members' | 'groups' | 'audit'
+export type Section = 'members' | 'groups' | 'catalogs' | 'audit'
 export function sectionAllowed(section: Section, role: TenantRole) {
   return section === 'members' ? canReadTeam(role) : canManageTeam(role)
 }

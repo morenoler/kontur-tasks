@@ -284,6 +284,18 @@ export const routes = {
     "GET",
     "/api/v1/tenants/{tenant_id}/projects/{id}/configuration"
   ],
+  "catalog.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/catalogs/{kind}"
+  ],
+  "catalog.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/catalogs/{kind}"
+  ],
+  "catalog.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/catalogs/{kind}/{id}"
+  ],
   "comment.list": [
     "GET",
     "/api/v1/tenants/{tenant_id}/issues/{id}/comments"

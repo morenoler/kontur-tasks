@@ -43,6 +43,7 @@ const critical = {
       'transitions',
       'workflow-presets',
       'field-admin',
+      'dictionaries',
       'field-migration',
       'field-values',
       'issue-fields',
