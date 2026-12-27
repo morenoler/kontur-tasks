@@ -2,12 +2,32 @@
   "spec_version": "1.0",
   "entries": [
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "Q2-01 A1-01 A1-02 B1-01: smoke accounts and memberships are reproducible without overriding local edits"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/src/seed.ts",
+        "packages/domain/src/bootstrap.ts",
+        "apps/api/src/server.ts",
+        "apps/web/src/main.tsx",
+        "apps/worker/src/delivery.ts",
+        "docs/api/openapi.json",
+        "README.md",
+        "docs/runbooks/accounts.md"
+      ],
+      "revision": "c6b1c7a5c64c2abb8f7d0bc54185906ccd3b7551",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00base.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:45:38.687Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A1-01",
       "kind": "requirement",
@@ -15,12 +35,36 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/contract/openapi.test.ts",
+          "name": "A1-02 A3-01: every endpoint has scope, operationId, two verified examples and versioned client bindings"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "Q2-01 A1-01 A1-02 B1-01: smoke accounts and memberships are reproducible without overriding local edits"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/src/seed.ts",
+        "packages/domain/src/bootstrap.ts",
+        "apps/api/src/server.ts",
+        "apps/web/src/main.tsx",
+        "apps/worker/src/delivery.ts",
+        "docs/api/openapi.json",
+        "README.md",
+        "docs/runbooks/accounts.md"
+      ],
+      "revision": "c6b1c7a5c64c2abb8f7d0bc54185906ccd3b7551",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00base.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:45:38.687Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A1-02",
       "kind": "requirement",
@@ -573,12 +617,34 @@
       "package": "T00"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/unit/spec-coverage.test.ts",
+          "name": "Q3-03 Q3-05: failed, skipped and unrelated tests cannot close a requirement"
+        },
+        {
+          "file": "tests/unit/spec-tools.test.ts",
+          "name": "Q3-01 Q3-04 Q3-05 AC-Q3-01: handover includes ownership, workflow and mandatory gate commands"
+        }
+      ],
+      "implementation_files": [
+        "scripts/coverage.ts",
+        "scripts/spec-index.ts",
+        ".github/workflows/ci.yml",
+        "docs/runbooks/implementation.md"
+      ],
+      "revision": "c6b1c7a5c64c2abb8f7d0bc54185906ccd3b7551",
+      "evidence": [
+        {
+          "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00base.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T16:45:38.687Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q3-05",
       "kind": "requirement",
@@ -660,7 +726,7 @@
       "package": "T00"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -673,7 +739,7 @@
       "package": "T01"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -686,7 +752,7 @@
       "package": "T01"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
