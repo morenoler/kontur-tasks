@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import {
-  Check, ChevronsUpDown, Folders, History, House, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users,
+  Building2, Check, ChevronsUpDown, Folders, History, House, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users,
 } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
@@ -33,9 +33,9 @@ const Audit = lazy(() => import('./Audit'))
 function OrganizationSwitch({ onNavigate }: { onNavigate?: () => void }) {
   const { session, tenant } = useSite()
   const t = useText(teamText)
-  return <Dropdown label={t('organizations')} className="org-switch" side="start" buttonClass="org-switch-button"
+  return <Dropdown label={t('organizations') + ' · ' + tenant.name} className="org-switch" side="start" buttonClass="org-switch-button"
     trigger={<>
-      <span className="org-mark" aria-hidden>{initials(tenant.name)}</span>
+      <span className="org-mark" aria-hidden><Building2 size={17} /></span>
       <span className="org-name truncate">{tenant.name}</span>
       <ChevronsUpDown size={16} aria-hidden />
     </>}>

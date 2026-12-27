@@ -177,7 +177,7 @@ test('A3-06: stream positions belong to a user, omit hidden events, reset after 
   if (batch.messages[0]?.signal.type === 'access_changed') {
     assert.deepEqual(
       batch.messages.map((m) => m.signal),
-      [{ type: 'access_changed' }],
+      [{ type: 'access_changed', version: Number(batch.position.revision) }],
     )
   } else {
     assert.deepEqual(batch.messages.map((m) => m.signal.type).sort(), [
@@ -197,7 +197,7 @@ test('A3-06: stream positions belong to a user, omit hidden events, reset after 
   const after = await asMember(db, actor, (tx, ctx) => readSignals(tx, ctx, batch.position))
   assert.deepEqual(
     after.messages.map((m) => m.signal),
-    [{ type: 'access_changed' }],
+    [{ type: 'access_changed', version: Number(after.position.revision) }],
   )
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 16 * 60 * 1000 })
   const expired = await asMember(db, actor, (tx, ctx) => beginSignals(tx, ctx, secret, token))

@@ -106,7 +106,7 @@ export default function Home() {
     issue.due_date && (period === 'today' ? issue.due_date === today : issue.due_date < today))
   const recent = home.data?.recent_projects ?? []
   const favorites = home.data?.favorites
-  const featured = (starred ? favorites?.projects ?? [] : recent.length ? recent : catalog.items).slice(0, 3)
+  const featured = starred ? favorites?.projects ?? [] : (recent.length ? recent : catalog.items).slice(0, 3)
   function showDue(value: string) { setParams(value === 'all' ? {} : { due: value }, { replace: true }) }
   return <div className="page home">
     <header className="page-head">
@@ -120,7 +120,7 @@ export default function Home() {
     {home.isError && <Problem reason={home.error} retry={() => void home.refetch()} />}
     {catalog.isError && <Problem reason={catalog.error} retry={() => void catalog.refetch()} />}
     {catalog.isSuccess && (!catalog.items.length ? <NoProjects /> : <>
-      {featured.length > 0 && <ProjectStrip projects={featured}
+      {!home.isPending && featured.length > 0 && <ProjectStrip projects={featured}
         title={projects(starred ? 'favorites' : recent.length ? 'recent' : 'projects')} />}
       {home.isSuccess && <section className="home-work">
         <div className="home-section-head">

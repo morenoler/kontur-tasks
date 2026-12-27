@@ -57,7 +57,9 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     method,
     headers,
     signal: opts.signal,
+    // Keep Origin on same-site writes even when the document suppresses external referrers.
     mode: 'same-origin',
+    referrerPolicy: 'origin',
     credentials: 'same-origin',
     body: form ? (opts.body as FormData) : JSON.stringify(opts.body),
     cache: 'no-store',

@@ -37,12 +37,13 @@ function NoWorkspace({ session }: { session: Session }) {
 }
 
 function Gate() {
-  const { session } = useIdentity()
+  const { session, explicitLogout } = useIdentity()
   const location = useLocation()
   const { slug } = useParams()
   if (!session) {
     if (location.pathname === '/login') return <Auth key={location.key} />
-    const next = safeReturn(location.pathname + location.search)
+    // Never carry a previous user's project URL into the next deliberate sign-in.
+    const next = explicitLogout ? null : safeReturn(location.pathname + location.search)
     return <Navigate to="/login" state={{ next }} replace />
   }
   if (!slug) {

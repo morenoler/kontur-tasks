@@ -70,6 +70,9 @@ test('W2-01 AC-W2-01 черновики разделены по пользова
 test('A3-06 X1-07 клиент перечитывает доступные ресурсы и игнорирует данные из SSE', () => {
   assert.deepEqual(readSignal('message', '{"type":"issue.updated","body":"hidden"}'), { type: 'issue.updated' })
   assert.deepEqual(readSignal('access_changed', ''), { type: 'access_changed' })
+  assert.deepEqual(readSignal('message', '{"type":"access_changed","version":8}'), { type: 'access_changed', version: 8 })
+  assert.deepEqual(readSignal('access_changed', '{"version":6}'), { type: 'access_changed', version: 6 })
+  assert.deepEqual(readSignal('access_changed', '{"version":"6"}'), { type: 'access_changed' })
   assert.equal(readSignal('message', 'bad').type, 'resync_required')
   assert.deepEqual(affectedResources('notification.created'), ['/notifications'])
   assert.ok(affectedResources('comment.changed').includes('/issues/'))

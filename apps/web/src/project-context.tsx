@@ -12,7 +12,7 @@ import { canManageTeam, toneIndex } from './organization'
 import { projectText } from './project-text'
 import { projectKinds, projectRoute, validProjectKey, validProjectName } from './projects'
 import { Cancel, Dialog, Problem, Submit } from './ui'
-import { useCommand, useInvalidate, usePages, useSite } from './work-context'
+import { useCommand, useInvalidate, usePages, useRefreshAccess, useSite } from './work-context'
 import './styles/projects.css'
 
 const marks: readonly LucideIcon[] = [Gem, Boxes, Aperture, Orbit, Compass, Layers3]
@@ -61,13 +61,13 @@ function CreateProject({ close }: { close: () => void }) {
   const t = useText(projectText)
   const { path, notify } = useSite()
   const navigate = useNavigate()
-  const invalidate = useInvalidate()
+  const refreshAccess = useRefreshAccess()
   const [name, setName] = useState('')
   const [key, setKey] = useState('')
   const [kind, setKind] = useState<Project['kind']>('SOFTWARE')
   const [checked, setChecked] = useState(false)
   const save = useCommand<Project>(async (project) => {
-    await invalidate('/projects', '/home', '/audit')
+    await refreshAccess()
     close()
     notify(t('created'))
     navigate(path(projectRoute(project)))

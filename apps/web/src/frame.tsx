@@ -16,7 +16,7 @@ export function LanguageSwitch() {
   const { locale, setLocale } = useLocale()
   const t = useText(common)
   return (
-    <button className="button plain compact" type="button" aria-label={t('lang')}
+    <button className="button plain compact" type="button" aria-label={(locale === 'ru' ? 'EN' : 'RU') + ' · ' + t('lang')}
       title={t('lang')} onClick={() => setLocale(locale === 'ru' ? 'en' : 'ru')}>
       <Globe2 size={16} aria-hidden />{locale === 'ru' ? 'EN' : 'RU'}
     </button>

@@ -13,7 +13,7 @@ import {
 import type { MembershipPreview } from './read-models'
 import { teamText } from './team-text'
 import { Avatar, Blank, Cancel, Dialog, More, Problem, SearchBox, Submit } from './ui'
-import { useCommand, useDebounced, useInvalidate, usePages, useSite } from './work-context'
+import { useCommand, useDebounced, useInvalidate, usePages, useRefreshAccess, useSite } from './work-context'
 
 function RenameProject({ project, close }: { project: ProjectDetail; close: () => void }) {
   const t = useText(projectText)
@@ -106,6 +106,7 @@ function AccessEditor({ project, close }: { project: ProjectDetail; close: () =>
   const navigate = useNavigate()
   const { path, session, notify } = useSite()
   const invalidate = useInvalidate()
+  const refreshAccess = useRefreshAccess()
   const [initial, setInitial] = useState(project)
   const [draft, setDraft] = useState(project.members)
   const [review, setReview] = useState<MembershipPreview | null>(null)
@@ -115,7 +116,9 @@ function AccessEditor({ project, close }: { project: ProjectDetail; close: () =>
     close()
     notify(t('membershipSaved'))
     if (mineRemoved) navigate(path('/home'), { replace: true })
-    await invalidate()
+    const previousRole = initial.members.find(({ id }) => id === session.user.id)?.role
+    const nextRole = draft.find(({ id }) => id === session.user.id)?.role
+    await refreshAccess(mineRemoved || previousRole !== nextRole)
   })
   const busy = save.isPending || preview.isPending
   const reason = save.error ?? preview.error

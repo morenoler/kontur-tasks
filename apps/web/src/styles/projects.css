@@ -167,6 +167,15 @@
   .audit-line > svg { margin-left: auto }
   .audit-header { display: none }
 }
+@media (max-width: 520px) {
+  .project-page > .view-tabs { justify-content: space-between; gap: 8px }
+  .project-page > .view-tabs .view-tab { padding-inline: 3px; gap: 5px }
+  .project-tab-settings { min-width: 38px }
+  .project-tab-settings > span { display: none }
+}
+@media (max-width: 345px) {
+  .project-page > .view-tabs .view-tab:not(.project-tab-settings) > svg { display: none }
+}
 @media (max-width: 570px) {
   .audit-filters { grid-template-columns: minmax(0,1fr) }
   .access-row { grid-template-columns: minmax(0,1fr) auto; gap: 5px }

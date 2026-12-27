@@ -51,20 +51,33 @@ function Details({ issue }: { issue: IssueDetail }) {
   </aside>
 }
 
-function HistoryValue({ value, project }: { value: unknown; project?: ProjectDetail }) {
+function HistoryValue({ value, field, project, issue }: {
+  value: unknown; field: string; project?: ProjectDetail; issue: IssueDetail
+}) {
+  const task = useText(issueText)
+  const { session } = useSite()
   const t = useText(common)
   const label = useCatalogLabel()
   const { locale } = useLocale()
   if (value == null || value === '') return <>—</>
   if (typeof value === 'boolean') return <>{t(value ? 'yes' : 'no')}</>
-  if (typeof value === 'number') return <>{value.toLocaleString(locale)}</>
-  if (project && typeof value === 'string') {
+  if (typeof value === 'number') return <>{field.endsWith('_seconds') ? secondsText(value, locale) : value.toLocaleString(locale)}</>
+  if (typeof value === 'string' && (field === 'start_date' || field === 'due_date')) return <Due value={value} done />
+  if (typeof value === 'string' && field.endsWith('_at') && Number.isFinite(Date.parse(value))) {
+    return <>{formatDate(value, locale, session.user.timezone, true)}</>
+  }
+  if (field === 'parent_id' && issue.parent?.id === value) return <>{issue.parent.key}</>
+  if (field === 'creator_id' && issue.creator.id === value) return <>{issue.creator.name}</>
+  if (field === 'workflow_version_id' && typeof value === 'string') return <span title={value}>{value.slice(0, 8)}</span>
+  if (project && typeof value === 'string' && field.endsWith('_id')) {
+    if (project.id === value) return <>{project.name}</>
     const member = project.members.find(({ id }) => id === value)
     if (member) return <>{member.name}</>
     const entry = [...project.priorities, ...project.statuses, ...project.types, ...project.resolutions]
       .find(({ id, code }) => id === value || code === value)
     if (entry) return <>{label(entry)}</>
   }
+  if (field.endsWith('_id')) return <>{task('inaccessible')}</>
   return <>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</>
 }
 
@@ -89,9 +102,9 @@ function History({ issue, project }: { issue: IssueDetail; project?: ProjectDeta
           </div>
           {Object.entries(entry.changes).map(([field, value]) => <div key={field} className="history-change">
             <span>{Object.hasOwn(issueText, field) ? t(field as keyof typeof issueText) : field}</span>
-            <span className="history-value"><HistoryValue value={value.from} project={project} /></span>
+            <span className="history-value"><HistoryValue value={value.from} field={field} project={project} issue={issue} /></span>
             <ArrowRight size={14} aria-hidden />
-            <span className="history-value"><HistoryValue value={value.to} project={project} /></span>
+            <span className="history-value"><HistoryValue value={value.to} field={field} project={project} issue={issue} /></span>
           </div>)}
         </div>
       </article>

@@ -84,15 +84,24 @@ export function Dropdown({ label, trigger, children, buttonClass = 'button', sid
   useEffect(() => {
     if (!open) return
     function outside(event: Event) {
+      if(event.type==='focusin' && event.target===document.body)return
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false)
     }
+    // WebKit can leave the document body focused after a pointer selection.
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      close()
+    }
+    document.addEventListener('keydown', escape)
     document.addEventListener('pointerdown', outside)
     document.addEventListener('focusin', outside)
     return () => {
+      document.removeEventListener('keydown', escape)
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('focusin', outside)
     }
-  }, [open])
+  }, [open, close])
 
   return <div ref={root} className={'dropdown ' + className}
     onKeyDown={(event) => {
@@ -103,7 +112,7 @@ export function Dropdown({ label, trigger, children, buttonClass = 'button', sid
       }
     }}>
     <button ref={button} className={buttonClass} type="button" disabled={disabled}
-      onClick={() => setOpen(!open)} title={label} aria-label={label} aria-expanded={open} aria-controls={open ? id : undefined}>
+      onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(!open) }} title={label} aria-label={label} aria-expanded={open} aria-controls={open ? id : undefined}>
       {trigger}
     </button>
     {open && <div id={id} className={'dropdown-body align-' + side}>{children(close)}</div>}

@@ -4,13 +4,12 @@ import type { Invitation, Member, TenantRole } from '../../../packages/contracts
 import { Loading } from './frame'
 import { common, useText, useTitle } from './locale'
 import { assignableRoles, canChangeMember, canManageTeam, canReadTeam, changedMember, errorKey } from './organization'
-import { useIdentity } from './session'
 import { useProjects } from './project-context'
 import { projectText } from './project-text'
 import { hasProjectPermission } from './projects'
 import { teamText } from './team-text'
 import { Avatar, Blank, Cancel, Dialog, More, Problem, SearchBox, Submit } from './ui'
-import { useCommand, useDebounced, useInvalidate, usePages, useSite } from './work-context'
+import { useCommand, useDebounced, useInvalidate, usePages, useRefreshAccess, useSite } from './work-context'
 import './styles/members.css'
 
 function MemberIdentity({ person }: { person: Member }) {
@@ -105,14 +104,13 @@ function AccessDialog({ initial, current, close }: { initial: Member; current?: 
   const t = useText(teamText)
   const base = useText(common)
   const { tenant, session, notify } = useSite()
-  const { refresh } = useIdentity()
+  const refreshAccess = useRefreshAccess()
   const invalidate = useInvalidate()
   const [role, setRole] = useState(initial.role)
   const [state, setState] = useState(initial.state)
   const mine = initial.user_id === session.user.id
   const save = useCommand<Member>(async () => {
-    if (mine) await refresh(true)
-    await invalidate('/members')
+    await refreshAccess(mine)
     close()
     notify(t('memberSaved'))
   })

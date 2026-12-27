@@ -25,6 +25,8 @@ function MentionPicker({ members, insert }: { members: ProjectDetail['members'];
       <SearchBox value={query} onChange={setQuery} label={t('filter')} clear={base('cancel')} autoFocus />
       {!filtered.length && <span className="menu-caption">{t('noMembers')}</span>}
       {filtered.map((person) => <button type="button" className="menu-item" key={person.id}
+        // WebKit can blur the search field and remove the option before its click.
+        onMouseDown={(event) => { if (event.button === 0) event.preventDefault() }}
         onClick={() => { insert(mentionText(person.name, person.id)); setQuery(''); close() }}>
         <Avatar name={person.name} id={person.id} size="tiny" />{person.name}
       </button>)}

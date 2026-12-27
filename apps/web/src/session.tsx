@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode,
+  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react'
 import { authRequest, readSession, sessionQuery, workspaceKeys } from './api'
 import { AppStatus } from './frame'
@@ -10,6 +10,7 @@ import { useLocale } from './locale'
 
 interface Identity {
   session: Session | null
+  explicitLogout: boolean
   refresh: (notify?: boolean) => Promise<Session | null>
   expire: () => void
   logout: () => Promise<void>
@@ -27,6 +28,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const queries = useQueryClient()
   const { setLocale } = useLocale()
   const channel = useRef<BroadcastChannel | null>(null)
+  const [explicitLogout, setExplicitLogout] = useState(false)
   const me = useQuery({
     queryKey: sessionQuery, queryFn: ({ signal }) => readSession(signal),
     refetchOnWindowFocus: 'always', retry: false,
@@ -49,6 +51,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const previous = queries.getQueryData<Session | null>(sessionQuery)
     if (fresh?.user.id !== previous?.user.id) clearDrafts()
     if (fresh?.user.id !== previous?.user.id || fresh?.csrf_token !== previous?.csrf_token) clearPrivate()
+    if (fresh) setExplicitLogout(false)
     queries.setQueryData(sessionQuery, fresh)
     if (notify) channel.current?.postMessage('changed')
     return fresh
@@ -56,10 +59,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     if (!session) return
+    setExplicitLogout(true)
     try {
       await authRequest('logout', { method: 'POST', csrfToken: session.csrf_token })
     } catch (error) {
-      if (!isUnauthenticated(error)) throw error
+      if (!isUnauthenticated(error)) {
+        setExplicitLogout(false)
+        throw error
+      }
     }
     expire()
     channel.current?.postMessage('expired')
@@ -70,8 +77,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const bus = new BroadcastChannel('kontur.session')
     channel.current = bus
     bus.onmessage = ({ data }) => {
-      if (data === 'expired') expire()
+      if (data === 'expired') { setExplicitLogout(true); expire() }
       if (data === 'changed') {
+        setExplicitLogout(false)
         clearPrivate()
         void queries.invalidateQueries({ queryKey: sessionQuery })
       }
@@ -86,10 +94,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (session?.user.locale) setLocale(session.user.locale)
   }, [session?.user.id, session?.user.locale, setLocale])
   useEffect(() => {
-    if (!session) { clearDrafts(); clearPrivate() }
-  }, [session, clearPrivate])
+    // On the first render /me has not answered yet. Preserve a same-tab draft through reload.
+    if (me.isSuccess && !session) { clearDrafts(); clearPrivate() }
+  }, [me.isSuccess, session, clearPrivate])
 
-  const value = useMemo(() => ({ session, refresh, expire, logout }), [session, refresh, expire, logout])
+  const value = useMemo(() => ({ session, explicitLogout, refresh, expire, logout }),
+    [session, explicitLogout, refresh, expire, logout])
   if (me.isPending) return <AppStatus />
   if (me.isError && me.data === undefined) return <AppStatus retry={() => void me.refetch()} />
   return <Context.Provider value={value}>{children}</Context.Provider>

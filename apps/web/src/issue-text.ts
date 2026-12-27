@@ -1,5 +1,10 @@
 export const issueText = {
   issue: ['Задача', 'Issue'],
+  key: ['Ключ задачи', 'Issue key'],
+  creator_id: ['Автор', 'Creator'],
+  project_id: ['Проект', 'Project'],
+  workflow_version_id: ['Версия процесса', 'Workflow version'],
+  inaccessible: ['Недоступно', 'Unavailable'],
   issues: ['Задачи', 'Issues'],
   newIssue: ['Создать задачу', 'Create issue'],
   editIssue: ['Изменить задачу', 'Edit issue'],

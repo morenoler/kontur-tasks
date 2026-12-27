@@ -83,7 +83,10 @@ function SearchField({ mobile, close }: { mobile?: boolean; close?: () => void }
       {query && <button className="icon-button" type="button" aria-label={t('clearSearch')}
         onClick={() => { setQuery(''); input.current?.focus() }}><X size={15} aria-hidden /></button>}
     </form>
-    {open && <div className="quick-results">
+    {open && <div className="quick-results" onMouseDown={(event) => {
+      // Keep input focus until the result's click. WebKit can dismiss the list on blur.
+      if (event.button === 0 && event.target instanceof Element && event.target.closest('a')) event.preventDefault()
+    }}>
       {matching.length > 0 && <>
         <div className="menu-caption">{t('projects')}</div>
         {matching.map((project) => <Link className="menu-item" key={project.id} to={path(projectRoute(project))} onClick={finish}>

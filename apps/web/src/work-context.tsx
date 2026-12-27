@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CheckCircle2, X } from 'lucide-react'
 import { sessionApi, workspaceKeys, type Page, type RequestOptions } from './api'
+import { clearDrafts } from './discussion-model'
 import { failure, tenantUrl, type Session, type Tenant } from './identity'
 import { common, useLocale, useText } from './locale'
 import { useIdentity } from './session'
@@ -105,6 +106,27 @@ export function useCommand<T = unknown>(success: (response: T) => void | Promise
     onSuccess: success,
     gcTime: 0,
   })
+}
+
+// Local ACL changes must publish the new revision before opening the next view.
+// Otherwise their delayed SSE signal can close a newly opened, unrelated form.
+export function useRefreshAccess() {
+  const { key, tenant } = useSite()
+  const { refresh, expire } = useIdentity()
+  const cache = useQueryClient()
+  return async (myRoleChanged = false) => {
+    if (myRoleChanged) clearDrafts(tenant.id)
+    try {
+      const current = await refresh(myRoleChanged)
+      const revision = current?.tenants.find(({ id }) => tenant.id === id)?.access_revision
+      if (revision !== tenant.access_revision) cache.removeQueries({ queryKey: key })
+      else await cache.invalidateQueries({ queryKey: key })
+    } catch {
+      // A completed role change must never leave the old permissions on screen.
+      if (myRoleChanged) expire()
+      else await cache.invalidateQueries({ queryKey: key })
+    }
+  }
 }
 
 export function useInvalidate() {

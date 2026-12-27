@@ -27,7 +27,18 @@ export function eventCursor(secret: string, ctx: Context, cursor: StreamPosition
   return encodeCursor(secret, scope(ctx), cursor)
 }
 function single(position: StreamPosition, type?: string): Batch {
-  return { position, more: false, messages: type ? [{ position, signal: { type } }] : [] }
+  return {
+    position,
+    more: false,
+    messages: type
+      ? [
+          {
+            position,
+            signal: type === 'access_changed' ? { type, version: Number(position.revision) } : { type },
+          },
+        ]
+      : [],
+  }
 }
 async function tail(tx: Tx, ctx: Context): Promise<StreamPosition> {
   const latest = await tx

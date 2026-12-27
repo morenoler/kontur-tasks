@@ -19,7 +19,7 @@
 .home-projects .project-cards { grid-template-columns: repeat(3,minmax(0,1fr)) }
 .home-projects .project-card:only-child { min-width: min(335px,100%) }
 .home-work .home-section-head { margin-bottom: 13px; border-bottom: 1px solid var(--line); align-items: center }
-.home-work .home-section-head > .dropdown { margin: 0 -7px 3px 0 }
+.home-work .home-section-head > .dropdown { margin-bottom: 3px }
 .home-work .view-tabs { margin: 0; border: 0; gap: 25px }
 .home-work .view-tab { padding: 11px 1px 14px; font-size: .965rem; gap: 8px }
 .tab-count {
@@ -35,9 +35,9 @@
 .home-table th { font-size: .835rem; color: var(--muted); font-weight: 530; padding: 8px 11px 12px }
 .home-table td { height: 54px; padding: 12px 11px }
 .home-table th:first-child, .home-table td:first-child { padding-left: 4px }
-.home-table th:nth-child(2) { width: clamp(143px,15%,210px) }
-.home-table th:nth-child(3) { width: clamp(140px,14%,200px) }
-.home-table th:nth-child(4) { width: clamp(116px,12%,170px) }
+.home-table th:nth-child(2) { width: 17% }
+.home-table th:nth-child(3) { width: 17% }
+.home-table th:nth-child(4) { width: 16% }
 .home-table tbody tr:hover, .home-table tbody tr:focus-within { background: #f8faff }
 .home-table td .priority { font-size: .89rem }
 .home-table .due { font-size: .885rem }

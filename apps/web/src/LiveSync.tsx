@@ -3,6 +3,7 @@ import { Fragment, useEffect, useEffectEvent, useState, type ReactNode } from 'r
 import { sessionQuery, workspacePath } from './api'
 import { affectedResources, readSignal, signalNames } from './change-signals'
 import { clearDrafts } from './discussion-model'
+import type { Session } from './identity'
 import { useIdentity } from './session'
 import { useInvalidate, useSite } from './work-context'
 
@@ -12,7 +13,10 @@ export function LiveSync({ children }: { children: ReactNode }) {
   const cache = useQueryClient()
   const invalidate = useInvalidate()
   const [generation, setGeneration] = useState(0)
-  const replaceAccess = useEffectEvent(() => {
+  const replaceAccess = useEffectEvent((version?: number) => {
+    const current = cache.getQueryData<Session>(sessionQuery)?.tenants.find(({ id }) => id === tenant.id)
+    // A project or membership command can refresh /me before its SSE notification arrives.
+    if (version && current && current.access_revision >= version) return
     clearDrafts(tenant.id)
     cache.removeQueries({ queryKey: key })
     setGeneration((old) => old + 1)
@@ -35,18 +39,18 @@ export function LiveSync({ children }: { children: ReactNode }) {
     let batch: number | undefined
     let stream: EventSource | undefined
 
-    function access() {
-      if (Date.now() - lastAccess < 350) return
-      lastAccess = Date.now()
-      replaceAccess()
+    function access(version?: number) {
+      if (!version && Date.now() - lastAccess < 350) return
+      if (!version) lastAccess = Date.now()
+      replaceAccess(version)
     }
-    if (bus) bus.onmessage = ({ data }) => { if (data === tenant.id) access() }
+    if (bus) bus.onmessage = ({ data }) => { if (data?.tenant === tenant.id) access(data.version) }
 
     function receive(event: MessageEvent<string>) {
-      const { type } = readSignal(event.type, event.data)
+      const { type, version } = readSignal(event.type, event.data)
       if (type === 'access_changed') {
-        access()
-        bus?.postMessage(tenant.id)
+        access(version)
+        bus?.postMessage({ tenant: tenant.id, version })
         return
       }
       const paths = affectedResources(type)

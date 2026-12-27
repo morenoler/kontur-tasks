@@ -6,14 +6,17 @@ export const signalNames = [
 ] as const
 
 export function readSignal(name: string, value: string): ChangeSignal {
-  if (name !== 'message') return { type: name }
+  const type = name === 'message' ? undefined : name
   try {
     const payload: unknown = JSON.parse(value)
-    if (payload && typeof payload === 'object' && 'type' in payload && typeof payload.type === 'string') {
-      return { type: payload.type }
+    if (payload && typeof payload === 'object') {
+      const kind = type ?? ('type' in payload && typeof payload.type === 'string' ? payload.type : undefined)
+      if (kind === 'access_changed' && 'version' in payload && typeof payload.version === 'number' &&
+          Number.isSafeInteger(payload.version) && payload.version > 0) return { type: kind, version: payload.version }
+      if (kind) return { type: kind }
     }
   } catch { /* an unrecognized event still requires a refresh */ }
-  return { type: 'resync_required' }
+  return { type: type ?? 'resync_required' }
 }
 
 export function affectedResources(type: string): string[] {

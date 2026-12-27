@@ -131,8 +131,9 @@ export function ProjectPage() {
     </header>
     <nav className="view-tabs" aria-label={t('sections')}>
       {sections.map(({ view: name, icon: Icon }) => (
-        <NavLink key={name} className="view-tab" to={path(projectRoute(project, name))}>
-          <Icon size={16} aria-hidden />{t(name)}
+        <NavLink key={name} className={'view-tab project-tab-' + name} to={path(projectRoute(project, name))}
+          title={t(name)} aria-label={t(name)}>
+          <Icon size={16} aria-hidden /><span>{t(name)}</span>
         </NavLink>
       ))}
     </nav>
