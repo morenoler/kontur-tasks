@@ -347,7 +347,9 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
     {!canEdit && <Problem reason={{ status: 403 }} />}
     <div className="dialog-actions">
       <Cancel onClick={cancel} disabled={save.isPending} />
-      <Submit busy={save.isPending} disabled={config.isPending || config.isError || !canEdit || parentLoading || readingNew || (!!changes && !Object.keys(changes).length)}>
+      {/* Confirmation stays focusable while the new schema loads. The submit handler also guards writes. */}
+      <Submit busy={save.isPending} waiting={stale && config.isPending}
+        disabled={config.isError || !canEdit || parentLoading || readingNew || (config.isPending ? !stale : !!changes && Object.keys(changes).length === 0)}>
         {editing ? stale ? team('reapply') : base('save') : t('newIssue')}
       </Submit>
     </div>

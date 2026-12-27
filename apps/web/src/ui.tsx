@@ -31,12 +31,13 @@ export function requireConfirmation(event: ReactKeyboardEvent<HTMLFormElement>) 
   event.currentTarget.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus()
 }
 
-export function Submit({ busy, disabled, children, danger = false, icon: Icon }: {
-  busy: boolean; disabled?: boolean; children: ReactNode; danger?: boolean; icon?: LucideIcon
+export function Submit({ busy, disabled, waiting, children, danger = false, icon: Icon }: {
+  busy: boolean; disabled?: boolean; waiting?: boolean; children: ReactNode; danger?: boolean; icon?: LucideIcon
 }) {
   return <button type="submit" className={'button ' + (danger ? 'danger' : 'primary')}
-    disabled={disabled || busy} aria-busy={busy}>
-    {busy ? <LoaderCircle size={16} aria-hidden className="spin" /> : Icon && <Icon aria-hidden size={16} />}
+    disabled={disabled || busy} aria-busy={busy || !!waiting} aria-disabled={waiting || undefined}
+    onClick={waiting ? e => e.preventDefault() : undefined}>
+    {busy || waiting ? <LoaderCircle size={16} aria-hidden className="spin" /> : Icon && <Icon aria-hidden size={16} />}
     {children}
   </button>
 }

@@ -164,6 +164,13 @@ test('T04 A3-04 W1-03 AC-A3-01 новая версия не стирает вв�
   const form = page.getByRole('dialog', { name: 'Изменить задачу' })
   const field = form.getByLabel('Название', { exact: true })
   await field.fill('Новая обложка заказа')
+  await expect(form.getByRole('button', { name: 'Сохранить', exact: true })).toBeEnabled()
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => { release = resolve })
+  await page.route('**/configuration?**', async (route) => {
+    await pending
+    await route.continue()
+  })
   const remote = await call<IssueDetail>(
     '/issues/' + issue.id,
     'PATCH',
@@ -182,8 +189,15 @@ test('T04 A3-04 W1-03 AC-A3-01 новая версия не стирает вв�
   await expect(form.locator('.conflict')).toContainText(remote.description)
   await expect(field).toHaveValue('Новая обложка заказа')
   // Enter in the input must not turn the stale draft into a confirmed overwrite.
-  await field.press('Enter')
-  await expect(form.getByRole('button', { name: 'Применить к новой версии' })).toBeFocused()
+  const apply = form.getByRole('button', { name: 'Применить к новой версии' })
+  try {
+    await field.press('Enter')
+    await expect(apply).toBeFocused({ timeout: 2000 })
+    await expect(apply).toBeDisabled()
+  } finally {
+    release()
+  }
+  await expect(apply).toBeEnabled()
   expect((await call<IssueDetail>('/issues/' + issue.id)).version).toBe(remote.version)
   await capture(page, 'conflict')
   const [response] = await Promise.all([
