@@ -50,8 +50,30 @@ test('Q1-03 W2-03: файл в карточке, перетаскивание, �
   await expect(download).toBeVisible()
   await expect(panel).toContainText('Содержимое не соответствует формату')
   await expect(byName(panel, 'Скачать · Макет.png')).toHaveCount(0)
-  const [saved] = await Promise.all([page.waitForEvent('download'), download.click()])
-  expect(saved.suggestedFilename()).toBe(file.name)
+  // WebKitGTK may replace spaces with underscores after receiving the
+  // original name. Verify both application boundaries before platform handling.
+  const offered = await page.evaluateHandle(() => {
+    const observed = { name: '' }
+    function capture(event: MouseEvent) {
+      if (!(event.target instanceof HTMLAnchorElement) || !event.target.download) return
+      observed.name = event.target.download
+      document.removeEventListener('click', capture, true)
+    }
+    document.addEventListener('click', capture, true)
+    return observed
+  })
+  const [saved, fileResponse] = await Promise.all([
+    page.waitForEvent('download'),
+    page.waitForResponse((r) => r.request().method() === 'GET' && r.url().endsWith('/content')),
+    download.click(),
+  ])
+  expect(fileResponse.headers()['content-disposition']).toContain(
+    "filename*=UTF-8''" + encodeURIComponent(file.name),
+  )
+  expect((await offered.jsonValue()).name).toBe(file.name)
+  await offered.dispose()
+  const gtk = process.platform === 'linux' && page.context().browser()?.browserType().name() === 'webkit'
+  expect(gtk ? [file.name, file.name.replaceAll(' ', '_')] : [file.name]).toContain(saved.suggestedFilename())
   expect(await readFile(await saved.path())).toEqual(file.buffer)
   const drop = await page.evaluateHandle(() => {
     const dt = new DataTransfer()
