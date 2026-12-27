@@ -174,7 +174,7 @@ export function commentVisible(ctx: Principal, alias = 'c') {
 export function issueVisible(
   ctx: Principal,
   alias = 'i',
-  activeOnly = true,
+  activeOnly: boolean | 'archived-project' = true,
   subject = sql`${ctx.user_id}::uuid`,
 ) {
   const issue = sql.id(alias)
@@ -188,7 +188,7 @@ export function issueVisible(
       JOIN public.project_access acl_pa ON acl_pa.tenant_id=acl_project.tenant_id AND acl_pa.project_id=acl_project.id
       WHERE acl_project.id = ${issue}.project_id AND acl_project.tenant_id=${issue}.tenant_id
         AND acl_pa.user_id=${subject}
-        ${activeOnly ? sql`AND acl_project.archived_at IS NULL` : sql``}
+        ${activeOnly === true ? sql`AND acl_project.archived_at IS NULL` : sql``}
         AND ${levelVisible(sql`${issue}.security_level_id`, subject, roles)}
         AND (
           NOT EXISTS (

@@ -1,5 +1,15 @@
 import { z } from 'zod'
-import { dateTime, id, tenant, exampleId as uid, version, pageOf, errorCase, type Operation } from './base.js'
+import {
+  dateTime,
+  id,
+  tenant,
+  exampleId as uid,
+  version,
+  pageOf,
+  pageQuery,
+  errorCase,
+  type Operation,
+} from './base.js'
 import { dictionary, type, status, project, person } from './projects.js'
 
 const text = (max: number) => z.string().refine((s) => !s.includes('\0') && [...s].length <= max)
@@ -66,6 +76,7 @@ export const issue = issueRef.extend({
   updated_at: dateTime,
 })
 export const issueDetail = issue.extend({
+  archived_at: dateTime.nullable(),
   security_level_id: id.nullable(),
   security_level: person.nullable(),
   description: z.string(),
@@ -136,6 +147,7 @@ export const exampleIssue = {
 }
 const detail = {
   ...exampleIssue,
+  archived_at: null,
   security_level_id: null,
   security_level: null,
   description: '',
@@ -170,6 +182,19 @@ const missing = errorCase(404, 'NOT_FOUND')
 const peer = { id: '00000000-0000-4000-8000-000000000002', key: 'PAY-7', summary: 'Проверить платёж' }
 const empty = { data: [], has_more: false, next_cursor: null }
 export const issueOperations: Operation[] = [
+  {
+    id: 'project.archivedIssues',
+    method: 'GET',
+    path: tenant + '/projects/{id}/archived-issues',
+    scope: 'project',
+    query: pageQuery,
+    summary: 'Прочитать доступные задачи архивного проекта',
+    response: pageOf(issue),
+    examples: [
+      { result: { data: [exampleIssue], next_cursor: null, has_more: false } },
+      errorCase(404, 'NOT_FOUND'),
+    ],
+  },
   {
     id: 'home.get',
     scope: 'organization',

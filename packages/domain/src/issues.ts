@@ -9,19 +9,21 @@ import type { Context } from './context.js'
 import { checkVersion, invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
 import { getIssue } from './issue-read.js'
-import {
-  canAssign,
-  issueVisible,
-  levelVisible,
-  requireIssue,
-  requireProject,
-} from './permissions.js'
+import { canAssign, issueVisible, levelVisible, requireIssue, requireProject } from './permissions.js'
 
 type Row = Selectable<DB['issues']>
 export type CreateIssue = z.infer<typeof newIssue>
 export type EditIssue = z.infer<typeof issuePatch>
 
 export async function lockProject(tx: Tx, ctx: Context, id: string, exclusive = false) {
+  // Access-changing commands also lock the tenant before any project. Taking
+  // our shared lock now avoids a project/tenant cycle at command storage.
+  await tx
+    .selectFrom('tenants')
+    .select('id')
+    .where('id', '=', ctx.tenant_id)
+    .forShare()
+    .executeTakeFirstOrThrow()
   const query = tx
     .selectFrom('projects')
     .select(['id', 'key', 'next_number', 'archived_at'])

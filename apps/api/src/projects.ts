@@ -1,3 +1,9 @@
+import {
+  requireArchiveManager,
+  archiveImpact,
+  changeArchive,
+  archivedIssues,
+} from '../../../packages/domain/src/project-archive.js'
 import type { z } from 'zod'
 import type * as schemas from '../../../packages/contracts/src/projects.js'
 import type { pageQuery } from '../../../packages/contracts/src/base.js'
@@ -6,6 +12,7 @@ import { requireProject, effectivePermissions } from '../../../packages/domain/s
 import {
   listProjects,
   getProject,
+  getProjectByKey,
   createProject,
   editProject,
   replaceMembers,
@@ -17,7 +24,7 @@ export function registerProjects(routes: Routes) {
   const configure = ({ tx, actor, params }: TenantContext) =>
     requireProject(tx, actor, params.id!, 'project.configure')
   routes.tenant('project.list', ({ tx, actor, query, secret }) =>
-    listProjects(tx, actor, secret, query as z.infer<typeof pageQuery>),
+    listProjects(tx, actor, secret, query as z.infer<typeof schemas.projectQuery>),
   )
   routes.tenant(
     'project.create',
@@ -28,11 +35,25 @@ export function registerProjects(routes: Routes) {
     },
     ({ tx, actor }) => requireOrganizationAction(tx, actor, 'project.create'),
   )
-  routes.tenant('project.get', async ({ tx, actor, params }) => {
-    const result = await getProject(tx, actor, params.id!)
-    if (!result.archived_at) await rememberProject(tx, actor, result.id)
-    return result
-  })
+  for (const operation of ['project.get', 'project.byKey'])
+    routes.tenant(operation, async ({ tx, actor, params }) => {
+      const result = params.key
+        ? await getProjectByKey(tx, actor, params.key)
+        : await getProject(tx, actor, params.id!)
+      if (!result.archived_at) await rememberProject(tx, actor, result.id)
+      return result
+    })
+  routes.tenant('project.impact', ({ tx, actor, params }) => archiveImpact(tx, actor, params.id!))
+  routes.tenant('project.archivedIssues', ({ tx, actor, params, secret, query }) =>
+    archivedIssues(tx, actor, secret, params.id!, query as z.infer<typeof pageQuery>),
+  )
+  for (const op of ['project.archive', 'project.restore'])
+    routes.tenant(
+      op,
+      ({ tx, actor, params, version }) =>
+        changeArchive(tx, actor, params.id!, version!, op === 'project.archive'),
+      ({ tx, actor, params }) => requireArchiveManager(tx, actor, params.id!),
+    )
   routes.tenant(
     'project.edit',
     ({ tx, actor, params, version, body }) =>

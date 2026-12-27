@@ -1,6 +1,6 @@
-import { ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2 } from 'lucide-react'
+import { Archive, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2 } from 'lucide-react'
 import { lazy, useState } from 'react'
-import { Link, NavLink, useParams } from 'react-router-dom'
+import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom'
 import type { Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
 import { useText, useTitle } from './locale'
@@ -10,7 +10,8 @@ import { projectText } from './project-text'
 import { hasProjectPermission, projectRoute } from './projects'
 import { ProjectSettings, ProjectTeam } from './ProjectSettings'
 import { Avatar, Blank, More, Problem, SearchBox } from './ui'
-import { useSite } from './work-context'
+import { ArchiveAction, ArchivedList } from './ProjectArchive'
+import { usePages, useSite } from './work-context'
 
 const Board = lazy(() => import('./Board'))
 
@@ -32,7 +33,7 @@ export function ProjectCard({ project }: { project: Project }) {
         <h3><Link className="truncate" to={path(projectRoute(project))} title={project.name}>{project.name}</Link></h3>
         <span className="project-short">{project.key} · {t(project.kind)}</span>
       </div>
-      <Favorite item={project} kind="project" />
+      {!project.archived_at && <Favorite item={project} kind="project" />}
     </div>
     <div className="project-card-links">
       <Link to={path(projectRoute(project, 'board'))}><Columns3 size={15} aria-hidden />{t('board')}</Link>
@@ -52,15 +53,25 @@ export function NoProjects() {
 
 export function Projects() {
   const t = useText(projectText)
-  const catalog = useProjects()
+  const [params] = useSearchParams()
+  const active = useProjects()
+  const archived = params.get('archived') === 'true'
+  const archive = usePages<Project>('/projects?archived=true&limit=100', archived)
+  const catalog = archived ? archive : active
   const [query, setQuery] = useState('')
   const term = query.trim().toLocaleLowerCase()
   const items = term ? catalog.items.filter((project) =>
     (project.key + ' ' + project.name).toLocaleLowerCase().includes(term)) : catalog.items
-  const title = t('allProjects')
+  const title = t(archived ? 'archivedProjects' : 'allProjects')
   useTitle(title)
   return <section className="page projects-page">
     <header className="page-head"><h1>{title}</h1><CreateProjectButton /></header>
+    <nav className="view-tabs" aria-label={t('projects')}>
+      <Link className={'view-tab' + (!archived ? ' active' : '')} aria-current={!archived ? 'page' : undefined}
+        onClick={() => setQuery('')} to="?"><FolderOpen size={16} aria-hidden />{t('activeProjects')}</Link>
+      <Link className={'view-tab' + (archived ? ' active' : '')} aria-current={archived ? 'page' : undefined}
+        onClick={() => setQuery('')} to="?archived=true"><Archive size={16} aria-hidden />{t('archivedProjects')}</Link>
+    </nav>
     {catalog.items.length > 0 && <div className="page-toolbar">
       <SearchBox value={query} onChange={setQuery} label={t('projectSearch')} clear={t('clearSearch')} />
     </div>}
@@ -70,7 +81,7 @@ export function Projects() {
       {!items.length && (term
         ? <Blank title={t('matches')} icon={Search} hint={t('matchesHint')}>
           <button type="button" className="button" onClick={() => setQuery('')}>{t('clearSearch')}</button>
-        </Blank> : <NoProjects />)}
+        </Blank> : archived ? <Blank title={t('archiveEmpty')} icon={Archive} /> : <NoProjects />)}
       <div className="project-cards">{items.map((item) => <ProjectCard key={item.id} project={item} />)}</div>
       <More list={catalog} />
     </>}
@@ -120,7 +131,7 @@ export function ProjectPage() {
   return <div className={'page project-page view-' + view}>
     <header className="page-head project-head">
       <div className="project-title"><ProjectMark project={project} size="large" />
-        <h1>{project.name}</h1><Favorite item={project} kind="project" />
+        <h1>{project.name}</h1>{!project.archived_at && <Favorite item={project} kind="project" />}
       </div>
       <div className="team-faces" aria-label={t('projectMembers')}>
         {project.members.slice(0, 5).map((person) => <span key={person.id} title={person.name}>
@@ -129,6 +140,10 @@ export function ProjectPage() {
         {project.members.length > 5 && <span className="avatar avatar-small">+{project.members.length - 5}</span>}
       </div>
     </header>
+    {project.archived_at && <div className="archive-banner">
+      <span><Archive size={16} aria-hidden />{t('readOnly')}</span>
+      {project.can_restore && <ArchiveAction project={project} />}
+    </div>}
     <nav className="view-tabs" aria-label={t('sections')}>
       {sections.map(({ view: name, icon: Icon }) => (
         <NavLink key={name} className={'view-tab project-tab-' + name} to={path(projectRoute(project, name))}
@@ -137,8 +152,9 @@ export function ProjectPage() {
         </NavLink>
       ))}
     </nav>
-    {view === 'summary' ? <Summary project={project} />
+    {view === 'summary' || (view === 'settings' && project.archived_at) ? <Summary project={project} />
       : view === 'board' ? <Board project={project} />
+      : view === 'list' && project.archived_at ? <ArchivedList project={project} />
       : view === 'list' ? <ProjectList project={project} />
       : view === 'settings' && configure ? <ProjectSettings project={project} />
       : <Problem reason={{ status: view === 'settings' ? 403 : 404 }} />}

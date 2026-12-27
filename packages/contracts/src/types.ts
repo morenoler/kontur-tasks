@@ -73,6 +73,7 @@ export interface Project {
   archived_at: string | null
 }
 export interface ProjectDetail extends Project {
+  can_restore?: boolean
   types: IssueType[]
   priorities: DictionaryEntry[]
   statuses: Status[]
@@ -113,6 +114,7 @@ export interface IssueLink {
   can_remove: boolean
 }
 export interface IssueDetail extends Issue {
+  archived_at: string | null
   security_level_id: string | null
   security_level: { id: string; name: string } | null
   description: string

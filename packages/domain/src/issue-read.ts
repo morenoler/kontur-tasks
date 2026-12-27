@@ -7,7 +7,7 @@ import { projectRows, projectDTO } from './projects.js'
 import { Problem } from './errors.js'
 
 /** One indexed query per page. Never resolve a reference before checking its current visibility. */
-export function issueRows(tx: Tx, ctx: Context, activeOnly = true) {
+export function issueRows(tx: Tx, ctx: Context, activeOnly: boolean | 'archived-project' = true) {
   return tx
     .selectFrom('issues as i')
     .innerJoin('issue_types as it', 'it.id', 'i.type_id')
@@ -66,6 +66,7 @@ export async function visibleLinks(
   id: string,
   writable: boolean,
   linkId?: string,
+  archivedProject = false,
 ): Promise<IssueLink[]> {
   let query = tx
     .selectFrom('issue_links as l')
@@ -76,7 +77,7 @@ export async function visibleLinks(
     .where('member.user_id', '=', ctx.user_id)
     .where('l.tenant_id', '=', ctx.tenant_id)
     .where((eb) => eb.or([eb('l.source_id', '=', id), eb('l.target_id', '=', id)]))
-    .where(issueVisible(ctx, 'peer'))
+    .where(issueVisible(ctx, 'peer', archivedProject ? 'archived-project' : true))
     .select([
       'l.id',
       'l.version',
@@ -86,7 +87,8 @@ export async function visibleLinks(
       'peer.key',
       'peer.summary',
       'member.role',
-      'member.allows','member.denies',
+      'member.allows',
+      'member.denies',
     ])
   if (linkId) query = query.where('l.id', '=', linkId)
   const rows = await query.orderBy('l.created_at').orderBy('l.id').execute()
@@ -151,7 +153,8 @@ export async function getIssue(
       'creator.name as creator_name',
       'reporter.name as reporter_name',
       'pm.role',
-      'pm.allows','pm.denies',
+      'pm.allows',
+      'pm.denies',
       'i.archived_at',
       'p.archived_at as project_archived',
       sql<
@@ -170,7 +173,8 @@ export async function getIssue(
   if (!row) throw new Problem('NOT_FOUND')
   const {
     role,
-    allows,denies,
+    allows,
+    denies,
     archived_at,
     project_archived,
     creator_name,
@@ -186,11 +190,11 @@ export async function getIssue(
     .selectFrom('issues as child')
     .select(['child.id', 'child.key', 'child.summary'])
     .where('child.parent_id', '=', row.id)
-    .where(issueVisible(ctx, 'child', !project_archived))
+    .where(issueVisible(ctx, 'child', project_archived ? 'archived-project' : true))
     .orderBy('child.created_at')
     .orderBy('child.id')
     .execute()
-  const permissions = permissionsFor({role,allows,denies}, !!(archived_at || project_archived))
+  const permissions = permissionsFor({ role, allows, denies }, !!(archived_at || project_archived))
   return {
     ...data,
     created_at: created_at.toISOString(),
@@ -198,7 +202,15 @@ export async function getIssue(
     original_seconds: original_seconds === null ? null : Number(original_seconds),
     remaining_seconds: remaining_seconds === null ? null : Number(remaining_seconds),
     permissions,
-    links: await visibleLinks(tx, ctx, row.id, permissions.includes('issue.link')),
+    archived_at: (archived_at ?? project_archived)?.toISOString() ?? null,
+    links: await visibleLinks(
+      tx,
+      ctx,
+      row.id,
+      permissions.includes('issue.link'),
+      undefined,
+      !!project_archived,
+    ),
     creator: { id: creator_id, name: creator_name },
     reporter: { id: row.reporter_id, name: reporter_name },
     children,

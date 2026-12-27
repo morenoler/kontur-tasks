@@ -152,6 +152,22 @@ export const routes = {
     "GET",
     "/api/v1/tenants/{tenant_id}/audit"
   ],
+  "project.byKey": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/by-key/{key}"
+  ],
+  "project.impact": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/archive-impact"
+  ],
+  "project.archive": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/archive"
+  ],
+  "project.restore": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/restore"
+  ],
   "project.list": [
     "GET",
     "/api/v1/tenants/{tenant_id}/projects"
@@ -183,6 +199,10 @@ export const routes = {
   "favorites.remove": [
     "DELETE",
     "/api/v1/tenants/{tenant_id}/favorites/{kind}/{id}"
+  ],
+  "project.archivedIssues": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/archived-issues"
   ],
   "home.get": [
     "GET",

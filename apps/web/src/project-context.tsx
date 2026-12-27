@@ -3,7 +3,7 @@ import {
   Aperture, Boxes, BriefcaseBusiness, Check, Code2, Compass, Gem, Layers3, LoaderCircle, Orbit, Plus,
   ShoppingBag, Star, type LucideIcon,
 } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { DictionaryEntry, Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { failure } from './identity'
@@ -172,16 +172,20 @@ export function useProject(id?: string) {
 }
 
 export function useProjectByKey(key: string) {
-  const { items, hasNextPage, fetchNextPage, isFetching, isError, error, refetch } = useProjects()
-  const selected = useMemo(() => items.find((item) => item.key === key.toUpperCase()), [key, items])
-  useEffect(() => {
-    if (!selected && hasNextPage && !isFetching && !isError) void fetchNextPage()
-  }, [selected, hasNextPage, isFetching, isError, fetchNextPage])
-  const detail = useProject(selected?.id)
-  const missing = !selected && !isFetching && !hasNextPage
+  const { items, isPending } = useProjects()
+  const { key: scope, api } = useSite()
+  const normalized = key.toUpperCase()
+  const selected = items.find((item) => item.key === normalized)
+  // A direct link can refer to an archived project or to a later page of the index.
+  const resource = selected ? '/projects/' + selected.id : '/projects/by-key/' + encodeURIComponent(normalized)
+  const valid = validProjectKey(normalized)
+  const detail = useQuery({
+    queryKey: [...scope, resource], enabled: !isPending && valid,
+    queryFn: ({ signal }) => api.request<ProjectDetail>(resource, { signal }),
+  })
   return {
     project: detail.data,
-    reason: error ?? detail.error ?? (missing ? { status: 404 } : null),
-    retry: () => { void (selected ? detail.refetch() : refetch()) },
+    reason: valid ? detail.error : { status: 404 },
+    retry: () => { if (valid) void detail.refetch() },
   }
 }

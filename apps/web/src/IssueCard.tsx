@@ -13,6 +13,7 @@ import { Due, FlagMark, MoveButton, Priority, TypeIcon } from './IssueParts'
 import { common, useLocale, useText, useTitle } from './locale'
 import { Markdown } from './Markdown'
 import { Favorite, useCatalogLabel, useProject } from './project-context'
+import { projectText } from './project-text'
 import { formatDate, projectRoute } from './projects'
 import { Avatar, Dialog, More, Problem } from './ui'
 import { usePages, useSite } from './work-context'
@@ -219,6 +220,7 @@ export default function IssueCard({ overlay = false }: { overlay?: boolean }) {
   const { path } = useSite()
   const t = useText(issueText)
   const detail = useIssue(issueKey)
+  const projects = useText(projectText)
   const issue = detail.isSuccess ? detail.data : null
   useTitle(issue ? issue.key + ' · ' + issue.summary : t('issue'))
   if (issue && issue.key !== issueKey) {
@@ -230,7 +232,7 @@ export default function IssueCard({ overlay = false }: { overlay?: boolean }) {
     </Link>}
     {issue && <><TypeIcon type={issue.type} />
       <span className="issue-key">{issue.key}</span>
-      <Favorite item={issue} kind="issue" />
+      {issue.archived_at ? <span className="badge">{projects('readOnly')}</span> : <Favorite item={issue} kind="issue" />}
       <CopyLink issueKey={issue.key} />
       {overlay && <Link className="icon-button" to={path(issueRoute(issue.key))} replace
         title={t('fullScreen')} aria-label={t('fullScreen')}>

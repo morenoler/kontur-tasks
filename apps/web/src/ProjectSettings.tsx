@@ -6,6 +6,7 @@ import { Loading } from './frame'
 import { common, useText } from './locale'
 import { errorKey } from './organization'
 import { projectText } from './project-text'
+import { ArchiveAction } from './ProjectArchive'
 import {
   asProjectMember, latestWithDraft, memberDifferences, memberRoles, membershipBody, validProjectName,
   type RoleDifference,
@@ -31,7 +32,7 @@ function RenameProject({ project, close }: { project: ProjectDetail; close: () =
   })
   const stale = project.version !== initial.version || errorKey(save.error) === 'stale'
   const valid = validProjectName(name)
-  const reload = () => { void invalidate('/projects/' + project.id) }
+  const reload = () => { void invalidate('/projects/' + project.id, '/projects/by-key/' + project.key) }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setChecked(true)
@@ -127,7 +128,7 @@ function AccessEditor({ project, close }: { project: ProjectDetail; close: () =>
   const reason = save.error ?? preview.error
   const stale = initial.version !== project.version || errorKey(reason) === 'stale'
   const changes = memberDifferences(original, draft)
-  const reload = () => { void invalidate('/projects/' + project.id) }
+  const reload = () => { void invalidate('/projects/' + project.id, '/projects/by-key/' + project.key) }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
@@ -253,6 +254,10 @@ export function ProjectSettings({ project }: { project: ProjectDetail }) {
     <ProjectTeam project={project} editable />
     <PermissionSettings project={project} />
     <LevelSettings project={project} />
+    <section className="project-section">
+      <header><h2>{t('archivedProjects')}</h2><ArchiveAction project={project} /></header>
+      <p className="small muted">{t('archiveHint')}</p>
+    </section>
     {editing && <RenameProject project={project} close={() => setEditing(false)} />}
   </div>
 }

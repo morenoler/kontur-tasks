@@ -223,7 +223,7 @@ async function lockTenant(tx: Tx, tenantId: string) {
   return tenant
 }
 
-async function projectEvent(
+export async function projectEvent(
   tx: Tx,
   ctx: Pick<Context, 'tenant_id' | 'user_id' | 'trace_id'>,
   id: string,
@@ -409,11 +409,13 @@ export async function listProjects(
   tx: Tx,
   ctx: Context,
   secret: string,
-  params: { limit?: number; cursor?: string } = {},
+  params: { limit?: number; cursor?: string; archived?: 'true' | 'false' } = {},
 ) {
   const page = paging(ctx, secret, 'projects', params)
   const last = page.position<{ name: string; id: string }>()
-  let rows = projectRows(tx, ctx, true)
+  const archive = params.archived === 'true'
+  let rows = projectRows(tx, ctx, !archive)
+  if (archive) rows = rows.where('p.archived_at', 'is not', null)
   if (last) rows = rows.where(sql<boolean>`(p.name,p.id)>(${last.name},${last.id}::uuid)`)
   const data = await rows
     .orderBy('p.name')
@@ -470,6 +472,12 @@ export async function projectUsers(tx: Tx, ctx: Context, projectId: string): Pro
   return visibleMembers(tx, ctx, projectId, !!project.archived_at)
 }
 
+export async function getProjectByKey(tx: Tx, ctx: Context, key: string) {
+  const match = await projectRows(tx, ctx, false).where('p.key', '=', key.toUpperCase()).executeTakeFirst()
+  if (!match) throw new Problem('NOT_FOUND')
+  return getProject(tx, ctx, match.id)
+}
+
 export async function getProject(tx: Tx, ctx: Context, id: string): Promise<ProjectDetail> {
   const row = await projectRows(tx, ctx, false).select('p.settings').where('p.id', '=', id).executeTakeFirst()
   if (!row) throw new Problem('NOT_FOUND')
@@ -504,6 +512,7 @@ export async function getProject(tx: Tx, ctx: Context, id: string): Promise<Proj
   const members = await visibleMembers(tx, ctx, id, !!row.archived_at)
   return {
     ...project,
+    ...(row.archived_at && { can_restore: permissionsFor(row).includes('project.configure') }),
     settings: row.settings,
     types: typeRows,
     statuses: statusRows,

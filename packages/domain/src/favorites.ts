@@ -11,7 +11,8 @@ export async function requireSubject(tx: Tx, ctx: Context, kind: string, id: str
   throw new Problem('NOT_FOUND')
 }
 export async function changeFavorite(tx: Tx, ctx: Context, kind: string, id: string, add: boolean) {
-  await requireSubject(tx, ctx, kind, id)
+  const subject = await requireSubject(tx, ctx, kind, id)
+  if (subject.archived_at) throw new Problem('CONFLICT')
   const { tenant_id, user_id } = ctx
   const project_id = kind === 'project' ? id : null
   const issue_id = kind === 'issue' ? id : null

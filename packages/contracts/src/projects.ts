@@ -52,6 +52,7 @@ export const project = access.extend({
   archived_at: dateTime.nullable(),
 })
 export const projectDetail = project.extend({
+  can_restore: z.boolean().optional(),
   types: z.array(type),
   priorities: z.array(dictionary),
   statuses: z.array(status),
@@ -90,14 +91,65 @@ const path = tenant + '/projects'
 const scope = 'project'
 const missing = errorCase(404, 'NOT_FOUND')
 const stale = errorCase(412, 'STALE_VERSION')
+const archived = {
+  ...detail,
+  archived_at: '2026-12-27T18:55:00Z',
+  version: 2,
+  can_restore: true,
+  permissions: ['project.view'],
+}
+export const projectQuery = pageQuery.extend({ archived: z.enum(['true', 'false']).optional() })
+const impact = z.strictObject({ id, version, visible_issues: z.int().nonnegative(), archived: z.boolean() })
+export type ArchiveImpact = z.infer<typeof impact>
 export const projectOperations: Operation[] = [
+  {
+    id: 'project.byKey',
+    method: 'GET',
+    path: path + '/by-key/{key}',
+    scope,
+    summary: 'Открыть проект по ключу, включая архивный',
+    response: projectDetail,
+    examples: [{ result: archived }, missing],
+  },
+  {
+    id: 'project.impact',
+    method: 'GET',
+    path: path + '/{id}/archive-impact',
+    scope,
+    summary: 'Проверить доступные задачи перед изменением состояния проекта',
+    response: impact,
+    examples: [
+      { result: { id: uid, version: 1, visible_issues: 5, archived: false } },
+      errorCase(403, 'FORBIDDEN'),
+    ],
+  },
+  {
+    id: 'project.archive',
+    method: 'POST',
+    path: path + '/{id}/archive',
+    scope,
+    match: true,
+    summary: 'Архивировать проект',
+    response: projectDetail,
+    examples: [{ result: archived }, stale],
+  },
+  {
+    id: 'project.restore',
+    method: 'POST',
+    path: path + '/{id}/restore',
+    scope,
+    match: true,
+    summary: 'Восстановить проект из архива',
+    response: projectDetail,
+    examples: [{ result: { ...detail, version: 3 } }, stale],
+  },
   {
     id: 'project.list',
     method: 'GET',
     path,
     scope: 'organization',
     summary: 'Доступные проекты',
-    query: pageQuery,
+    query: projectQuery,
     response: pageOf(project),
     examples: [
       { result: { data: [sample], has_more: false, next_cursor: null } },

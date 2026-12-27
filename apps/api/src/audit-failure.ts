@@ -18,6 +18,7 @@ export async function auditFailure(
     op.scope === 'administrator' ||
     op.id.startsWith('security.') ||
     op.id.startsWith('permission.') ||
+    ['project.archive', 'project.restore'].includes(op.id) ||
     ['project.create', 'project.edit', 'project.assignments', 'organization.leave'].includes(op.id)
   if (!restricted) return
   const params = req.params as Record<string, string>

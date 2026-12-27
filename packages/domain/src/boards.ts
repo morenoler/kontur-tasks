@@ -17,11 +17,12 @@ export async function getBoard(
   const board = await tx
     .selectFrom('boards as b')
     .innerJoin('projects as p', 'p.id', 'b.project_id')
-    .select(['b.id', 'b.name', 'b.project_id', 'b.version'])
+    .select(['b.id', 'b.name', 'b.project_id', 'b.version', 'p.archived_at'])
     .where('b.id', '=', id)
-    .where(projectVisible(ctx, 'p', true))
+    .where(projectVisible(ctx, 'p'))
     .executeTakeFirst()
   if (!board) throw new Problem('NOT_FOUND')
+  const scope = board.archived_at ? 'archived-project' : true
   if (params.cursor && !params.column_id) invalid('column_id', 'REQUIRED_WITH_CURSOR')
   let columns = tx
     .selectFrom('board_columns as c')
@@ -47,11 +48,11 @@ export async function getBoard(
     .innerJoin('board_column_statuses as m', 'm.status_id', 'i.status_id')
     .where('m.board_id', '=', id)
     .where('i.project_id', '=', board.project_id)
-    .where(issueVisible(ctx))
+    .where(issueVisible(ctx, 'i', scope))
     .groupBy('m.column_id')
     .select(['m.column_id', sql<number>`count(*)::int`.as('total')])
     .execute()
-  let cards = issueRows(tx, ctx)
+  let cards = issueRows(tx, ctx, scope)
     .innerJoin('board_column_statuses as m', 'm.status_id', 'i.status_id')
     .where('m.board_id', '=', id)
     .where('i.project_id', '=', board.project_id)
