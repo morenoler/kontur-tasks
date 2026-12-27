@@ -3842,12 +3842,60 @@
       "package": "T08"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/links.test.ts",
+          "name": "W1-06 A3-03 A3-04 W2-02: directional edges update both issues once and can be removed from either side"
+        },
+        {
+          "file": "tests/integration/links.test.ts",
+          "name": "W1-06 A3-04: simultaneous opposite RELATES requests serialize without deadlock, self and duplicate links are rejected"
+        },
+        {
+          "file": "tests/integration/links.test.ts",
+          "name": "W1-06 B1-05 W2-02: a private endpoint disappears from links, history and command replay after revocation"
+        },
+        {
+          "file": "tests/e2e/m2-links.spec.ts",
+          "name": "W1-06 W1-03 W2-02 B2-05 поиск связанной задачи, обратная подпись, отмена и удаление"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/links.ts",
+        "packages/domain/src/issue-read.ts",
+        "packages/domain/src/comments.ts",
+        "packages/db/migrations/014_rate_limits.sql",
+        "apps/api/src/issues.ts",
+        "packages/contracts/src/issues.ts",
+        "apps/web/src/LinkedIssues.tsx",
+        "apps/web/src/IssueCard.tsx",
+        "docs/decisions/0003-issue-links.md"
+      ],
+      "revision": "c56c1964a7e946564a089ab5ee96dfe8960d174c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:18:17.013Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:16:03.697Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:16:23.871Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:16:37.314Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W1-06",
       "kind": "requirement",
