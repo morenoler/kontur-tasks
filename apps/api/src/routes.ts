@@ -1,3 +1,4 @@
+import { registerFields } from './fields.js'
 import { registerAccess } from './access.js'
 import { registerLimits } from './limits.js'
 import { registerBoards } from './boards.js'
@@ -16,6 +17,7 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   registerIdentity(routes)
   registerAccess(routes)
   registerProjects(routes)
+  registerFields(routes)
   registerLimits(routes)
   registerBoards(routes)
   registerSearch(routes)

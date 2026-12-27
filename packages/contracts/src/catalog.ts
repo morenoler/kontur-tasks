@@ -1,3 +1,4 @@
+import { fieldOperations } from './fields.js'
 import { policyOperations } from './policy.js'
 import { accessOperations } from './access.js'
 import { limitOperations } from './limits.js'
@@ -19,6 +20,7 @@ export const operations: Operation[] = [
   ...identityOperations,
   ...projectOperations,
   ...issueOperations,
+  ...fieldOperations,
   ...discussionOperations,
 ]
 export const hasCommandKey = (op: Operation) =>

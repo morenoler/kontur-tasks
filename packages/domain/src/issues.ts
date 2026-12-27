@@ -1,3 +1,4 @@
+import { validateCustom, saveCustom } from './issue-fields.js'
 import { invalidateAccess, lockAccess } from './access.js'
 import { audit } from './audit.js'
 import { notifyAssignment, notifyMentions } from './notifications.js'
@@ -213,7 +214,7 @@ export async function createIssue(
 ) {
   const parsed = newIssue.safeParse(request)
   if (!parsed.success) invalid('issue')
-  const input = parsed.data
+  const { custom_fields, ...input } = parsed.data
   await requireProject(tx, ctx, projectId, 'issue.create')
   const project = await lockProject(tx, ctx, projectId, true)
   const { permissions } = await requireProject(tx, ctx, projectId, 'issue.create')
@@ -226,6 +227,13 @@ export async function createIssue(
     permissions,
     input,
     type.level === -1 ? parentLevel : undefined,
+  )
+  const custom = await validateCustom(
+    tx,
+    ctx,
+    { project_id: project.id, type_id: input.type_id },
+    'CREATE',
+    custom_fields,
   )
   const key = project.key + '-' + project.next_number
   await tx
@@ -256,13 +264,14 @@ export async function createIssue(
     .insertInto('issue_keys')
     .values({ tenant_id: ctx.tenant_id, key, issue_id: row.id, is_current: true })
     .execute()
+  await saveCustom(tx, ctx, row.id, custom.values)
   const eventId = await recordIssueChange(
     tx,
     ctx,
     row,
     'issue.created',
     {},
-    data,
+    { ...data, ...custom.after },
     { project_id: projectId, type_id: input.type_id },
     fixture?.at,
   )
@@ -273,7 +282,8 @@ export async function createIssue(
   return getIssue(tx, ctx, { id: row.id })
 }
 
-function compareValue(row: Row, key: keyof EditIssue) {
+type CoreKey = keyof Omit<EditIssue, 'custom_fields'>
+function compareValue(row: Row, key: CoreKey) {
   const value = row[key]
   return value !== null && ['points', 'remaining_seconds', 'original_seconds'].includes(key)
     ? Number(value)
@@ -283,7 +293,7 @@ function compareValue(row: Row, key: keyof EditIssue) {
 export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditIssue, version?: number) {
   const parsed = issuePatch.safeParse(request)
   if (!parsed.success) invalid('issue')
-  const input = parsed.data
+  const { custom_fields, ...input } = parsed.data
   const changesVisibility = input.parent_id !== undefined || input.security_level_id !== undefined
   if (changesVisibility) await lockAccess(tx, ctx)
   const { row, grant } = await lockIssue(tx, ctx, id, 'issue.edit', version, changesVisibility)
@@ -303,9 +313,16 @@ export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditI
     }
   }
   await validateFields(tx, ctx, row.project_id, grant.permissions, input, inherited, row)
-  const before: Diff = {},
-    after: Diff = {}
-  for (const key of Object.keys(input) as (keyof EditIssue)[]) {
+  const custom = await validateCustom(
+    tx,
+    ctx,
+    { project_id: row.project_id, type_id: row.type_id, issue_id: id },
+    'EDIT',
+    custom_fields,
+  )
+  const before: Diff = { ...custom.before },
+    after: Diff = { ...custom.after }
+  for (const key of Object.keys(input) as CoreKey[]) {
     const value = compareValue(row, key)
     if (value !== input[key]) {
       before[key] = value
@@ -319,8 +336,9 @@ export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditI
       .where('id', '=', id)
       .returning(['id', 'version'])
       .executeTakeFirstOrThrow()
+    await saveCustom(tx, ctx, id, custom.values)
     const eventId = await recordIssueChange(tx, ctx, updated, 'issue.updated', before, after, {
-      fields: Object.keys(after),
+      fields: Object.keys(after).filter((k) => !k.startsWith('cf[')),
     })
     if ('security_level_id' in after || (inherited !== undefined && 'parent_id' in after)) {
       await invalidateAccess(tx, ctx)

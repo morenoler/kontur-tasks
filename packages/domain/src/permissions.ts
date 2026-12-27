@@ -236,6 +236,7 @@ export async function requireIssue(tx: Tx, ctx: Principal, id: string, action = 
     .select([
       'i.id',
       'i.project_id',
+      'i.type_id',
       'i.version',
       'pm.role',
       'pm.allows',

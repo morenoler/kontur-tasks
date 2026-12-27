@@ -38,7 +38,17 @@ const critical = {
     'apps/api/src/identity.ts',
     'apps/api/src/access.ts',
   ],
-  B3: domain(['transitions', 'workflow-presets']),
+  B3: [
+    ...domain([
+      'transitions',
+      'workflow-presets',
+      'field-admin',
+      'field-migration',
+      'field-values',
+      'issue-fields',
+    ]),
+    'apps/api/src/fields.ts',
+  ],
   W4: [...domain(['jql', 'search', 'filters']), 'apps/api/src/search.ts'],
 }
 const normalize = (file: string) => relative(process.cwd(), file).split(sep).join('/')

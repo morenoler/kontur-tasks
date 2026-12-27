@@ -1,3 +1,4 @@
+import { screenFields } from './issue-fields.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
@@ -197,6 +198,12 @@ export async function getIssue(
   const permissions = permissionsFor({ role, allows, denies }, !!(archived_at || project_archived))
   return {
     ...data,
+    custom_fields: await screenFields(
+      tx,
+      ctx,
+      { project_id: data.project_id, type_id: data.type_id, issue_id: row.id },
+      'VIEW',
+    ),
     created_at: created_at.toISOString(),
     resolved_at: resolved_at?.toISOString() ?? null,
     original_seconds: original_seconds === null ? null : Number(original_seconds),

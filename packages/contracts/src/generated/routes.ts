@@ -240,6 +240,50 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/issues/{id}/transitions"
   ],
+  "projectField.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/fields"
+  ],
+  "projectField.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/fields"
+  ],
+  "projectField.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/fields/{field_id}"
+  ],
+  "projectField.preview": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/fields/{field_id}/preview"
+  ],
+  "projectField.migrate": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/fields/{field_id}/migrate"
+  ],
+  "sharedField.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/fields"
+  ],
+  "sharedField.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/fields"
+  ],
+  "sharedField.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/fields/{field_id}"
+  ],
+  "sharedField.preview": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/fields/{field_id}/preview"
+  ],
+  "sharedField.migrate": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/fields/{field_id}/migrate"
+  ],
+  "project.configuration": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/configuration"
+  ],
   "comment.list": [
     "GET",
     "/api/v1/tenants/{tenant_id}/issues/{id}/comments"

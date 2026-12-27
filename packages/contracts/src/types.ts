@@ -117,6 +117,7 @@ export interface IssueLink {
   can_remove: boolean
 }
 export interface IssueDetail extends Issue {
+  custom_fields: import('./fields.js').DisplayField[]
   archived_at: string | null
   security_level_id: string | null
   security_level: { id: string; name: string } | null
@@ -144,7 +145,10 @@ export interface Transition {
   name: string
   name_en: string
   to_status: Status
-  fields: { resolution_id?: { required: boolean; options: DictionaryEntry[] } }
+  fields: {
+    custom_fields?: import('./fields.js').DisplayField[]
+    resolution_id?: { required: boolean; options: DictionaryEntry[] }
+  }
   workflow_version_id: string
 }
 export interface Home {

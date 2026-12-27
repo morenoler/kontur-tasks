@@ -1,3 +1,4 @@
+import { screenFields, historyKey } from './issue-fields.js'
 import type {} from '../../db/src/comments-schema.js'
 import { sql } from 'kysely'
 import type { HistoryEntry, IssueComment } from '../../contracts/src/types.js'
@@ -340,6 +341,16 @@ export async function getHistory(
         ).map((row) => row.id)
       : [],
   )
+  const custom = data.some((entry) => Object.keys(entry.after_data).some((k) => k.startsWith('cf[')))
+    ? (
+        await screenFields(
+          tx,
+          ctx,
+          { project_id: grant.project_id, type_id: grant.type_id, issue_id: issueId },
+          'VIEW',
+        )
+      ).map((f) => historyKey(f.id))
+    : []
   const entries: HistoryEntry[] = data.map((row) => {
     const changes: HistoryEntry['changes'] = {}
     if (row.linked_key) {
@@ -348,7 +359,7 @@ export async function getHistory(
       const link = { key: row.linked_key, kind, direction }
       changes.link = added ? { from: null, to: link } : { from: link, to: null }
     }
-    for (const field of publicFields) {
+    for (const field of [...publicFields, ...custom]) {
       if (!Object.hasOwn(row.before_data, field) && !Object.hasOwn(row.after_data, field)) continue
       const from = row.before_data[field] ?? null
       const to = row.after_data[field] ?? null

@@ -17,6 +17,7 @@ export async function auditFailure(
   const restricted =
     op.scope === 'administrator' ||
     op.id.startsWith('security.') ||
+    op.id.startsWith('projectField.') ||
     op.id.startsWith('permission.') ||
     ['project.archive', 'project.restore'].includes(op.id) ||
     ['project.create', 'project.edit', 'project.assignments', 'organization.leave'].includes(op.id)

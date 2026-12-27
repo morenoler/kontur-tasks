@@ -1,3 +1,4 @@
+import { displayField, fieldValues } from './fields.js'
 import { z } from 'zod'
 import {
   dateTime,
@@ -30,6 +31,7 @@ const points = z
   .nullable()
 const seconds = z.int().nonnegative().nullable()
 const contents = z.strictObject({
+  custom_fields: fieldValues,
   summary,
   description: text(100000),
   priority_id: id,
@@ -76,6 +78,7 @@ export const issue = issueRef.extend({
   updated_at: dateTime,
 })
 export const issueDetail = issue.extend({
+  custom_fields: z.array(displayField),
   archived_at: dateTime.nullable(),
   security_level_id: id.nullable(),
   security_level: person.nullable(),
@@ -98,7 +101,7 @@ export const issueDetail = issue.extend({
 })
 export const changeStatus = z.strictObject({
   transition_id: id,
-  fields: z.strictObject({ resolution_id: id.optional() }),
+  fields: z.strictObject({ resolution_id: id.optional(), custom_fields: fieldValues.optional() }),
   comment: z
     .string()
     .trim()
@@ -115,6 +118,7 @@ export const transition = z.strictObject({
   workflow_version_id: id,
   assign_current: z.boolean().optional(),
   fields: z.strictObject({
+    custom_fields: z.array(displayField).optional(),
     resolution_id: z.strictObject({ required: z.boolean(), options: z.array(dictionary) }).optional(),
   }),
 })
@@ -164,6 +168,7 @@ export const exampleIssue = {
 }
 const detail = {
   ...exampleIssue,
+  custom_fields: [],
   archived_at: null,
   security_level_id: null,
   security_level: null,

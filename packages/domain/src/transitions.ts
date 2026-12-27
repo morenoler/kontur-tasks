@@ -1,3 +1,5 @@
+import { screenFields, validateCustom, saveCustom } from './issue-fields.js'
+import type { ApiFieldError } from '../../contracts/src/client.js'
 import { createComment } from './comments.js'
 import type { z } from 'zod'
 import { sql } from 'kysely'
@@ -6,7 +8,7 @@ import type { Transition } from '../../contracts/src/types.js'
 import type { changeStatus } from '../../contracts/src/issues.js'
 import { actions, conditions } from '../../contracts/src/workflow-rules.js'
 import type { Context } from './context.js'
-import { invalid, Problem } from './errors.js'
+import { Problem } from './errors.js'
 import { getIssue } from './issue-read.js'
 import { requireIssue } from './permissions.js'
 import { lockIssue, recordIssueChange } from './issues.js'
@@ -67,7 +69,7 @@ function evaluate(permissions: string[], arc: Arc) {
   return { assign, enteringDone }
 }
 export async function listTransitions(tx: Tx, ctx: Context, id: string) {
-  const { permissions } = await requireIssue(tx, ctx, id)
+  const { permissions, project_id, type_id } = await requireIssue(tx, ctx, id)
   const data: Transition[] = []
   if (permissions.includes('issue.transition')) {
     const rows = await targets(tx)
@@ -81,6 +83,7 @@ export async function listTransitions(tx: Tx, ctx: Context, id: string) {
       .orderBy('tr.position')
       .execute()
     const options = rows.some((r) => r.to_status.category === 'DONE') ? await resolutions(tx).execute() : []
+    const custom = await screenFields(tx, ctx, { project_id, type_id, issue_id: id }, 'TRANSITION')
     for (const row of rows) {
       const { id, code, name, name_en, to_status, workflow_version_id } = row
       const rule = evaluate(permissions, row)
@@ -93,10 +96,12 @@ export async function listTransitions(tx: Tx, ctx: Context, id: string) {
         to_status,
         workflow_version_id,
         ...(rule.assign && { assign_current: true }),
-        fields:
-          to_status.category === 'DONE'
-            ? { resolution_id: { required: rule.enteringDone, options: rule.enteringDone ? options : [] } }
-            : {},
+        fields: {
+          ...(custom.length && { custom_fields: custom }),
+          ...(to_status.category === 'DONE' && {
+            resolution_id: { required: rule.enteringDone, options: rule.enteringDone ? options : [] },
+          }),
+        },
       })
     }
   }
@@ -123,13 +128,24 @@ export async function transitionIssue(
     : done
       ? row.resolution_id
       : null
+  const errors: ApiFieldError[] = []
+  const field = 'fields.resolution_id'
   if (rule.enteringDone) {
-    if (!resolution_id) invalid('fields.resolution_id', 'REQUIRED')
-    const known = await resolutions(tx).where('id', '=', resolution_id).executeTakeFirst()
-    if (!known) invalid('fields.resolution_id', 'UNAVAILABLE')
-  } else if (command.fields.resolution_id) invalid('fields.resolution_id', 'NOT_ALLOWED')
+    if (!resolution_id) errors.push({ field, code: 'REQUIRED' })
+    else if (!(await resolutions(tx).where('id', '=', resolution_id).executeTakeFirst()))
+      errors.push({ field, code: 'UNAVAILABLE' })
+  } else if (command.fields.resolution_id) errors.push({ field, code: 'NOT_ALLOWED' })
+  const custom = await validateCustom(
+    tx,
+    ctx,
+    { project_id: row.project_id, type_id: row.type_id, issue_id: id },
+    'TRANSITION',
+    command.fields.custom_fields,
+    errors,
+  )
   const assigning = rule.assign && row.assignee_id !== ctx.user_id
   const previous = {
+    ...custom.before,
     status_id: row.status_id,
     resolution_id: row.resolution_id,
     resolved_at: row.resolved_at,
@@ -148,7 +164,9 @@ export async function transitionIssue(
     .where('id', '=', id)
     .returning(['id', 'version', 'status_id', 'resolved_at', 'resolution_id'])
     .executeTakeFirstOrThrow()
+  await saveCustom(tx, ctx, id, custom.values)
   const next = {
+    ...custom.after,
     status_id: updated.status_id,
     resolution_id,
     resolved_at: updated.resolved_at,
