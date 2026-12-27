@@ -15,10 +15,8 @@ async function execute(command: string, args: string[], env: NodeJS.ProcessEnv, 
 
 async function main() {
   const { values } = parseArgs({ options: { milestone: { type: 'string' } } })
-  if (values.milestone !== 'M0') {
-    throw new CheckError(
-      'Доступен только pnpm test:e2e --milestone M0. Сценарии следующих этапов ещё не реализованы.',
-    )
+  if (!['M0', 'M1'].includes(values.milestone ?? '')) {
+    throw new CheckError('Укажите этап M0 или M1 после --milestone.')
   }
   const pnpm = process.env.npm_execpath
   if (!pnpm) throw new CheckError('Запустите проверку через pnpm test:e2e --milestone M0.')
@@ -43,7 +41,12 @@ async function main() {
   const run = await startM0()
   try {
     // Error-context accessibility dumps can include the value of a masked password field.
-    const env: NodeJS.ProcessEnv = { ...process.env, ...run.environment, PLAYWRIGHT_NO_COPY_PROMPT: '1' }
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      ...run.environment,
+      KONTUR_MILESTONE: values.milestone,
+      PLAYWRIGHT_NO_COPY_PROMPT: '1',
+    }
     delete env.NO_COLOR
     // Browser tests only need the site, ephemeral mailbox and test credentials.
     for (const key of Object.keys(env)) {
@@ -66,7 +69,7 @@ main().catch((error: unknown) => {
       /^[A-Z0-9_]+$/.test(error.code)
         ? ` (${error.code})`
         : ''
-    console.error(`Не удалось выполнить E2E M0${code}. Проверьте .env.test, PostgreSQL и сборку приложения.`)
+    console.error(`Не удалось выполнить E2E${code}. Проверьте .env.test, PostgreSQL и сборку приложения.`)
   }
   process.exitCode = 1
 })

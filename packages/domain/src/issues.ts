@@ -1,3 +1,4 @@
+import { notifyAssignment, notifyMentions } from './notifications.js'
 import type { z } from 'zod'
 import { sql, type Selectable } from 'kysely'
 import type { DB, Tx } from '../../db/src/index.js'
@@ -138,6 +139,7 @@ export async function recordIssueChange(
   before_data: Diff,
   after_data: Diff,
   payload: Diff = {},
+  occurredAt?: Date,
 ) {
   await tx
     .insertInto('issue_changes')
@@ -149,7 +151,7 @@ export async function recordIssueChange(
       kind,
       before_data,
       after_data,
-      occurred_at: sql<Date>`clock_timestamp()`,
+      occurred_at: occurredAt ?? sql<Date>`clock_timestamp()`,
     })
     .execute()
   return emitEvent(tx, {
@@ -164,7 +166,14 @@ export async function recordIssueChange(
   })
 }
 
-export async function createIssue(tx: Tx, ctx: Context, projectId: string, request: CreateIssue) {
+export async function createIssue(
+  tx: Tx,
+  ctx: Context,
+  projectId: string,
+  request: CreateIssue,
+  // Only local fixtures supply an identity and historical timestamp, never HTTP request data.
+  fixture?: { id: string; at: Date },
+) {
   const parsed = newIssue.safeParse(request)
   if (!parsed.success) invalid('issue')
   const input = parsed.data
@@ -192,17 +201,31 @@ export async function createIssue(tx: Tx, ctx: Context, projectId: string, reque
   }
   const row = await tx
     .insertInto('issues')
-    .values({ ...data, tenant_id: ctx.tenant_id })
+    .values({
+      ...data,
+      tenant_id: ctx.tenant_id,
+      ...(fixture && { id: fixture.id, created_at: fixture.at, updated_at: fixture.at }),
+    })
     .returning(['id', 'version'])
     .executeTakeFirstOrThrow()
   await tx
     .insertInto('issue_keys')
     .values({ tenant_id: ctx.tenant_id, key, issue_id: row.id, is_current: true })
     .execute()
-  await recordIssueChange(tx, ctx, row, 'issue.created', {}, data, {
-    project_id: projectId,
-    type_id: input.type_id,
-  })
+  const eventId = await recordIssueChange(
+    tx,
+    ctx,
+    row,
+    'issue.created',
+    {},
+    data,
+    { project_id: projectId, type_id: input.type_id },
+    fixture?.at,
+  )
+  if (!fixture) {
+    if (input.assignee_id) await notifyAssignment(tx, ctx, row.id, eventId, input.assignee_id)
+    if (input.description) await notifyMentions(tx, ctx, row.id, eventId, input.description)
+  }
   return getIssue(tx, ctx, { id: row.id })
 }
 
@@ -239,7 +262,13 @@ export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditI
       .where('id', '=', id)
       .returning(['id', 'version'])
       .executeTakeFirstOrThrow()
-    await recordIssueChange(tx, ctx, updated, 'issue.updated', before, after, { fields: Object.keys(after) })
+    const eventId = await recordIssueChange(tx, ctx, updated, 'issue.updated', before, after, {
+      fields: Object.keys(after),
+    })
+    if ('assignee_id' in after && input.assignee_id)
+      await notifyAssignment(tx, ctx, id, eventId, input.assignee_id)
+    if ('description' in after && input.description)
+      await notifyMentions(tx, ctx, id, eventId, input.description)
   }
   return getIssue(tx, ctx, { id })
 }

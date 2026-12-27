@@ -24,8 +24,8 @@ function browserPath() {
 
 export default defineConfig({
   testDir: './tests/e2e',
-  testMatch: 'm0.spec.ts',
-  outputDir: './test-results/m0',
+  testMatch: process.env.KONTUR_MILESTONE === 'M1' ? 'm1*.spec.ts' : 'm0.spec.ts',
+  outputDir: './test-results/' + (process.env.KONTUR_MILESTONE === 'M1' ? 'm1' : 'm0'),
   reporter: 'list',
   workers: 1,
   forbidOnly: true,

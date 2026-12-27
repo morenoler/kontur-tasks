@@ -1,0 +1,33 @@
+import type { ColumnType, Generated } from 'kysely'
+import type {} from './index.js'
+
+type Entity = {
+  id: Generated<string>
+  tenant_id: string
+  issue_id: string
+  version: ColumnType<string, number | string | bigint | undefined, number | string | bigint>
+  created_at: Generated<Date>
+  updated_at: Generated<Date>
+}
+type Authored = Entity & { author_id: string; body: string }
+
+declare module './index.js' {
+  interface DB {
+    comments: Authored & {
+      parent_id: string | null
+      visibility: Generated<'SHARED' | 'INTERNAL'>
+      edited_at: Date | null
+      deleted_at: Date | null
+    }
+    comment_drafts: Authored
+    notifications: Entity & {
+      event_id: string
+      user_id: string
+      actor_id: string
+      comment_id: string | null
+      channel: Generated<'IN_APP'>
+      kind: 'ASSIGNED' | 'MENTIONED'
+      read: Generated<boolean>
+    }
+  }
+}

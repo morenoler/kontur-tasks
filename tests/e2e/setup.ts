@@ -1,3 +1,4 @@
+import { drainOnce } from '../../apps/worker/src/delivery.js'
 import { randomBytes } from 'node:crypto'
 import { mkdtemp, readdir, rename, rmdir, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -50,6 +51,7 @@ export async function startM0() {
         await writeFile(staging, JSON.stringify({ to, link }), { flag: 'wx', mode: 0o600 })
         await rename(staging, join(directory, id + '.json'))
       })
+      if (!stopping) await drainOnce(cluster.db)
       if (!stopping) await delay(150)
     }
   }

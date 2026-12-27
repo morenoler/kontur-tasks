@@ -1,3 +1,4 @@
+import { discussionOperations } from './discussion.js'
 import { issueOperations } from './issues.js'
 import { projectOperations } from './projects.js'
 import { common, type Operation } from './base.js'
@@ -8,6 +9,7 @@ export const operations: Operation[] = [
   ...identityOperations,
   ...projectOperations,
   ...issueOperations,
+  ...discussionOperations,
 ]
 export const hasCommandKey = (op: Operation) =>
   op.method !== 'GET' &&

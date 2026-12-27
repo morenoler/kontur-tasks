@@ -115,5 +115,41 @@ export const routes = {
   "issue.transition": [
     "POST",
     "/api/v1/tenants/{tenant_id}/issues/{id}/transitions"
+  ],
+  "comment.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/comments"
+  ],
+  "comment.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/comments"
+  ],
+  "comment.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/comments/{id}"
+  ],
+  "comment.remove": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/comments/{id}"
+  ],
+  "draft.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/comment-draft"
+  ],
+  "draft.save": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/comment-draft"
+  ],
+  "issue.history": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/history"
+  ],
+  "notification.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/notifications"
+  ],
+  "notification.read": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/notifications/{id}"
   ]
 } as const

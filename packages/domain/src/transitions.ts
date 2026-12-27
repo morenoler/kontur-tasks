@@ -1,3 +1,4 @@
+import { createComment } from './comments.js'
 import type { z } from 'zod'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
@@ -98,7 +99,6 @@ export async function transitionIssue(
     const known = await resolutions(tx).where('id', '=', resolution_id).executeTakeFirst()
     if (!known) invalid('fields.resolution_id', 'UNAVAILABLE')
   } else if (resolution_id) invalid('fields.resolution_id', 'NOT_ALLOWED')
-  if (command.comment) invalid('comment', 'NOT_AVAILABLE')
   const previous = {
     status_id: row.status_id,
     resolution_id: row.resolution_id,
@@ -122,5 +122,6 @@ export async function transitionIssue(
     to: tr.to_status.code,
     resolution_id,
   })
+  if (command.comment) await createComment(tx, ctx, id, { body: command.comment, visibility: 'SHARED' })
   return getIssue(tx, ctx, { id })
 }

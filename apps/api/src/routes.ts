@@ -1,3 +1,4 @@
+import { registerDiscussion } from './discussion.js'
 import { registerIssues } from './issues.js'
 import { registerProjects } from './projects.js'
 import type { FastifyInstance } from 'fastify'
@@ -10,6 +11,7 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   const routes = new Routes(router, services)
   registerIdentity(routes)
   registerProjects(routes)
+  registerDiscussion(routes)
   registerIssues(routes)
   for (const op of operations) {
     if (op.path.startsWith('/api/v1/') && !routes.installed.has(op.id))

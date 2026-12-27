@@ -87,6 +87,7 @@ function operationDoc(op: Operation) {
   function header(name: string, required = true) {
     parameters.push({ name, in: 'header', required, schema: { type: 'string' } })
   }
+  if (op.format === 'text/event-stream') header('Last-Event-ID', false)
   if (op.method !== 'GET') {
     header('Origin')
     if (op.scope !== 'public') header('X-CSRF-Token', op.scope !== 'optional_identity')
