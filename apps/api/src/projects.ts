@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 import type * as schemas from '../../../packages/contracts/src/projects.js'
 import type { pageQuery } from '../../../packages/contracts/src/base.js'
+import { requireOrganizationAction } from '../../../packages/domain/src/organization-policy.js'
 import { requireProject, effectivePermissions } from '../../../packages/domain/src/permissions.js'
 import {
   listProjects,
@@ -18,11 +19,15 @@ export function registerProjects(routes: Routes) {
   routes.tenant('project.list', ({ tx, actor, query, secret }) =>
     listProjects(tx, actor, secret, query as z.infer<typeof pageQuery>),
   )
-  routes.tenant('project.create', async ({ tx, actor, body }) => {
-    const project = await createProject(tx, actor, body as z.infer<typeof schemas.newProject>)
-    await rememberProject(tx, actor, project.id)
-    return project
-  })
+  routes.tenant(
+    'project.create',
+    async ({ tx, actor, body }) => {
+      const project = await createProject(tx, actor, body as z.infer<typeof schemas.newProject>)
+      await rememberProject(tx, actor, project.id)
+      return project
+    },
+    ({ tx, actor }) => requireOrganizationAction(tx, actor, 'project.create'),
+  )
   routes.tenant('project.get', async ({ tx, actor, params }) => {
     const result = await getProject(tx, actor, params.id!)
     if (!result.archived_at) await rememberProject(tx, actor, result.id)

@@ -5,7 +5,8 @@ import { z } from 'zod'
 import type { MembershipRole, Tx } from '../../db/src/index.js'
 import type { Project, ProjectDetail, ProjectRole, ProjectUser } from '../../contracts/src/types.js'
 import { audit } from './audit.js'
-import { requireManager, type Context } from './context.js'
+import type { Context } from './context.js'
+import { requireOrganizationAction } from './organization-policy.js'
 import { checkVersion, invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
 import { paging } from './members.js'
@@ -255,7 +256,6 @@ export async function provisionProject(
   ids: ProvisionIds,
   initialTeam: Assignment[] = [],
 ): Promise<ProjectDetail> {
-  requireManager(ctx)
   const checked = creation.safeParse(input)
   if (!checked.success) throw new Problem('VALIDATION_ERROR')
   const { key, kind, name: title, template } = checked.data
@@ -271,7 +271,7 @@ export async function provisionProject(
     .where('m.state', '=', 'ACTIVE')
     .executeTakeFirst()
   if (!actor) throw new Problem('NOT_FOUND')
-  requireManager(actor)
+  await requireOrganizationAction(tx, { ...ctx, role: actor.role }, 'project.create')
   const catalog = await standard(tx, tenant_id, ids)
   const schema = await tx
     .insertInto('schemes')

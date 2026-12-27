@@ -108,7 +108,7 @@ export const projectOperations: Operation[] = [
     id: 'project.create',
     method: 'POST',
     path,
-    scope: 'administrator',
+    scope: 'organization',
     summary: 'Создать проект с рабочим процессом и доской',
     request: newProject,
     response: projectDetail,

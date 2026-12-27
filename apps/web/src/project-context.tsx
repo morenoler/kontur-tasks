@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom'
 import type { DictionaryEntry, Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { failure } from './identity'
 import { useLocale, useText } from './locale'
-import { canManageTeam, toneIndex } from './organization'
+import { toneIndex } from './organization'
 import { projectText } from './project-text'
 import { projectKinds, projectRoute, validProjectKey, validProjectName } from './projects'
 import { Cancel, Dialog, Problem, Submit } from './ui'
@@ -135,12 +135,21 @@ function useIndex() {
 type Projects = ReturnType<typeof useIndex> & { create: (() => void) | null }
 const ProjectsContext = createContext<Projects | null>(null)
 
+export function useOrganizationPermissions() {
+  const { key, api } = useSite()
+  const resource = '/organization/permissions'
+  return useQuery({
+    queryKey: [...key, resource],
+    queryFn: ({ signal }) => api.request<{permissions:string[]}>(resource, { signal }),
+  })
+}
+
 export function ProjectsProvider({ children }: { children: ReactNode }) {
-  const { tenant } = useSite()
+  const access = useOrganizationPermissions()
   const [creating, setCreating] = useState(false)
   const result = useIndex()
   const open = useCallback(() => setCreating(true), [])
-  const create = canManageTeam(tenant.role) ? open : null
+  const create = access.data?.permissions.includes('project.create') ? open : null
   return <ProjectsContext.Provider value={{ ...result, create }}>
     {children}
     {creating && create && <CreateProject close={() => setCreating(false)} />}

@@ -1,4 +1,9 @@
-import type { PolicyInput } from '../../../packages/contracts/src/policy.js'
+import type { PolicyInput, OrganizationGrant } from '../../../packages/contracts/src/policy.js'
+import {
+  organizationPermissions,
+  getOrganizationPolicy,
+  publishOrganizationPolicy,
+} from '../../../packages/domain/src/organization-policy.js'
 import { getPolicy, publishPolicy } from '../../../packages/domain/src/policy.js'
 import type { z } from 'zod'
 import type { groupPatch, levelPatch, PageQuery } from '../../../packages/contracts/src/access.js'
@@ -15,6 +20,13 @@ import { requireProject } from '../../../packages/domain/src/permissions.js'
 import type { Routes } from './http.js'
 
 export function registerAccess(routes: Routes) {
+  routes.tenant('authority.effective', ({ tx, actor }) => organizationPermissions(tx, actor))
+  routes.tenant('authority.get', ({ tx, actor, query }) =>
+    getOrganizationPolicy(tx, actor, (query as { version?: number }).version),
+  )
+  routes.tenant('authority.publish', ({ tx, actor, version, body }) =>
+    publishOrganizationPolicy(tx, actor, version!, body as { grants: OrganizationGrant[] }),
+  )
   routes.tenant('permission.get', ({ tx, actor, params, query }) =>
     getPolicy(tx, actor, params.id!, (query as { version?: number }).version),
   )

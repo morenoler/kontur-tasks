@@ -1,6 +1,6 @@
 import type { ColumnType, Generated } from 'kysely'
 import type { ProjectRole } from '../../contracts/src/types.js'
-import type { ProjectAction, RoleBinding } from '../../contracts/src/policy.js'
+import type { ProjectAction, RoleBinding, OrganizationAction } from '../../contracts/src/policy.js'
 import type {} from './index.js'
 
 export type AccessRow = {
@@ -17,6 +17,15 @@ type RecordWithName = AccessRow & {
 
 declare module './index.js' {
   interface DB {
+    organization_policies: AccessRow & { author_id: string }
+    organization_grants: AccessRow & {
+      position: number
+      policy_id: string
+      action: OrganizationAction
+      effect: 'ALLOW' | 'DENY'
+      user_id: string | null
+      group_id: string | null
+    }
     permission_schemes: AccessRow & { project_id: string; author_id: string }
     project_roles: AccessRow & { project_id: string; code: RoleBinding['role'] }
     role_bindings: AccessRow & {

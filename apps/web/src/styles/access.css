@@ -1,4 +1,7 @@
 .access-page { max-width: 900px }
+.organization-policy { margin-top: 32px }
+.organization-policy > header { flex-wrap: wrap; gap: 12px }
+.policy-entries ins { text-decoration: none; color: var(--positive, #14754e) }
 .access-page > p { margin: 0 0 22px }
 .access-row { display: grid; align-items: center; grid-template-columns: auto minmax(0,1fr) auto auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line) }
 .access-row strong { font-weight: 550; overflow-wrap: anywhere }

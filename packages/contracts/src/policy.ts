@@ -20,6 +20,14 @@ export type ProjectAction = (typeof projectActions)[number]
 export type PolicyGrant = z.infer<typeof grant>
 export type RoleBinding = z.infer<typeof binding>
 export type NamedSubject = z.infer<typeof namedSubject>
+export const organizationAction = z.enum(['project.create', 'bulk.use'])
+const globalGrant = z.strictObject({ subject: namedSubject, action: organizationAction, effect })
+export const organizationInput = z.strictObject({ grants: z.array(globalGrant).max(2000) })
+const organizationPolicy = organizationInput.extend({ version })
+export type OrganizationPolicy = z.infer<typeof organizationPolicy>
+export type OrganizationGrant = z.infer<typeof globalGrant>
+export type OrganizationAction = z.infer<typeof organizationAction>
+const orgSample = { grants: [{ subject: { user_id: uid }, action: 'bulk.use', effect: 'ALLOW' }] }
 
 const path = tenant + '/projects/{id}/permission-scheme'
 const body = {
@@ -28,6 +36,36 @@ const body = {
 }
 const sample = { ...body, project_id: uid, version: 2 }
 export const policyOperations: Operation[] = [
+  {
+    id: 'authority.effective',
+    method: 'GET',
+    scope: 'organization',
+    path: tenant + '/organization/permissions',
+    summary: 'Получить свои права на уровне организации',
+    response: z.strictObject({ permissions: z.array(organizationAction) }),
+    examples: [{ result: { permissions: ['project.create'] } }, { result: { permissions: [] } }],
+  },
+  {
+    id: 'authority.get',
+    method: 'GET',
+    scope: 'administrator',
+    path: tenant + '/organization/grants',
+    query,
+    summary: 'Получить назначения прав организации',
+    response: organizationPolicy,
+    examples: [{ result: { version: 2, ...orgSample } }, errorCase(403, 'FORBIDDEN')],
+  },
+  {
+    id: 'authority.publish',
+    method: 'PUT',
+    scope: 'administrator',
+    path: tenant + '/organization/grants',
+    match: true,
+    summary: 'Выдать или отозвать права на уровне организации',
+    request: organizationInput,
+    response: organizationPolicy,
+    examples: [{ body: orgSample, result: { version: 2, ...orgSample } }, errorCase(412, 'STALE_VERSION')],
+  },
   {
     id: 'permission.get',
     method: 'GET',
