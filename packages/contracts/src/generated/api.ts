@@ -366,6 +366,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants/{tenant_id}/issues/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Связать две доступные задачи по версии задачи в URL */
+        post: operations["issue.link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/issues/{id}/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить связь с любой стороны по версии задачи в URL */
+        delete: operations["issue.unlink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/{tenant_id}/issues/{id}/transitions": {
         parameters: {
             query?: never;
@@ -3847,6 +3881,22 @@ export interface operations {
                         id: string;
                         key: string;
                         labels: string[];
+                        links: {
+                            can_remove: boolean;
+                            /** @enum {string} */
+                            direction: "OUTGOING" | "INCOMING" | "BOTH";
+                            /** Format: uuid */
+                            id: string;
+                            issue: {
+                                /** Format: uuid */
+                                id: string;
+                                key: string;
+                                summary: string;
+                            };
+                            /** @enum {string} */
+                            kind: "BLOCKS" | "DUPLICATES" | "RELATES";
+                            version: number;
+                        }[];
                         original_seconds: number | null;
                         parent: {
                             /** Format: uuid */
@@ -4053,6 +4103,22 @@ export interface operations {
                         id: string;
                         key: string;
                         labels: string[];
+                        links: {
+                            can_remove: boolean;
+                            /** @enum {string} */
+                            direction: "OUTGOING" | "INCOMING" | "BOTH";
+                            /** Format: uuid */
+                            id: string;
+                            issue: {
+                                /** Format: uuid */
+                                id: string;
+                                key: string;
+                                summary: string;
+                            };
+                            /** @enum {string} */
+                            kind: "BLOCKS" | "DUPLICATES" | "RELATES";
+                            version: number;
+                        }[];
                         original_seconds: number | null;
                         parent: {
                             /** Format: uuid */
@@ -4888,6 +4954,309 @@ export interface operations {
             };
         };
     };
+    "issue.link": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "BLOCKS" | "DUPLICATES" | "RELATES";
+                    /** Format: uuid */
+                    target_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    ETag?: string;
+                    Location?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        can_remove: boolean;
+                        /** @enum {string} */
+                        direction: "OUTGOING" | "INCOMING" | "BOTH";
+                        /** Format: uuid */
+                        id: string;
+                        issue: {
+                            /** Format: uuid */
+                            id: string;
+                            key: string;
+                            summary: string;
+                        };
+                        /** @enum {string} */
+                        kind: "BLOCKS" | "DUPLICATES" | "RELATES";
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "issue.unlink": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                link_id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "issue.transitions": {
         parameters: {
             query?: never;
@@ -5075,6 +5444,22 @@ export interface operations {
                         id: string;
                         key: string;
                         labels: string[];
+                        links: {
+                            can_remove: boolean;
+                            /** @enum {string} */
+                            direction: "OUTGOING" | "INCOMING" | "BOTH";
+                            /** Format: uuid */
+                            id: string;
+                            issue: {
+                                /** Format: uuid */
+                                id: string;
+                                key: string;
+                                summary: string;
+                            };
+                            /** @enum {string} */
+                            kind: "BLOCKS" | "DUPLICATES" | "RELATES";
+                            version: number;
+                        }[];
                         original_seconds: number | null;
                         parent: {
                             /** Format: uuid */
@@ -5302,6 +5687,22 @@ export interface operations {
                         id: string;
                         key: string;
                         labels: string[];
+                        links: {
+                            can_remove: boolean;
+                            /** @enum {string} */
+                            direction: "OUTGOING" | "INCOMING" | "BOTH";
+                            /** Format: uuid */
+                            id: string;
+                            issue: {
+                                /** Format: uuid */
+                                id: string;
+                                key: string;
+                                summary: string;
+                            };
+                            /** @enum {string} */
+                            kind: "BLOCKS" | "DUPLICATES" | "RELATES";
+                            version: number;
+                        }[];
                         original_seconds: number | null;
                         parent: {
                             /** Format: uuid */
@@ -7273,6 +7674,22 @@ export interface operations {
                         id: string;
                         key: string;
                         labels: string[];
+                        links: {
+                            can_remove: boolean;
+                            /** @enum {string} */
+                            direction: "OUTGOING" | "INCOMING" | "BOTH";
+                            /** Format: uuid */
+                            id: string;
+                            issue: {
+                                /** Format: uuid */
+                                id: string;
+                                key: string;
+                                summary: string;
+                            };
+                            /** @enum {string} */
+                            kind: "BLOCKS" | "DUPLICATES" | "RELATES";
+                            version: number;
+                        }[];
                         original_seconds: number | null;
                         parent: {
                             /** Format: uuid */

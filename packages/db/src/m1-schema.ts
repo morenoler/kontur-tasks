@@ -135,6 +135,11 @@ declare module './index.js' {
       is_current: Generated<boolean>
       current_issue_id: GeneratedAlways<string | null>
     }
+    issue_links: Entity & {
+      source_id: string
+      target_id: string
+      kind: 'BLOCKS' | 'DUPLICATES' | 'RELATES'
+    }
     issue_changes: {
       id: Generated<string>
       tenant_id: string

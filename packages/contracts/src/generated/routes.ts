@@ -144,6 +144,14 @@ export const routes = {
     "PATCH",
     "/api/v1/tenants/{tenant_id}/issues/{id}"
   ],
+  "issue.link": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/links"
+  ],
+  "issue.unlink": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/links/{link_id}"
+  ],
   "issue.transitions": [
     "GET",
     "/api/v1/tenants/{tenant_id}/issues/{id}/transitions"

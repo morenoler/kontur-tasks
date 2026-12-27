@@ -7,6 +7,7 @@ import {
   type EditIssue,
 } from '../../../packages/domain/src/issues.js'
 import { getIssue, getHome } from '../../../packages/domain/src/issue-read.js'
+import { addIssueLink, removeIssueLink, type LinkInput } from '../../../packages/domain/src/links.js'
 import { listTransitions, transitionIssue } from '../../../packages/domain/src/transitions.js'
 import { requireIssue, requireProject } from '../../../packages/domain/src/permissions.js'
 import { rememberProject } from '../../../packages/domain/src/favorites.js'
@@ -29,6 +30,19 @@ export function registerIssues(routes: Routes) {
     'issue.edit',
     ({ tx, actor, params, body, version }) => editIssue(tx, actor, params.id!, body as EditIssue, version),
     ({ tx, actor, params }) => requireIssue(tx, actor, params.id!, 'issue.edit'),
+  )
+  routes.tenant(
+    'issue.link',
+    ({ tx, actor, params, body, version }) => addIssueLink(tx, actor, params.id!, body as LinkInput, version),
+    async ({ tx, actor, params, body }) => {
+      await requireIssue(tx, actor, params.id!, 'issue.link')
+      await requireIssue(tx, actor, (body as LinkInput).target_id, 'issue.link')
+    },
+  )
+  routes.tenant(
+    'issue.unlink',
+    ({ tx, actor, params, version }) => removeIssueLink(tx, actor, params.id!, params.link_id!, version),
+    ({ tx, actor, params }) => requireIssue(tx, actor, params.id!, 'issue.link'),
   )
   routes.tenant('issue.transitions', ({ tx, actor, params }) => listTransitions(tx, actor, params.id!))
   routes.tenant(

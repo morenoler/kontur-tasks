@@ -1,8 +1,8 @@
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
-import type { Home, Issue, IssueDetail, IssueRef } from '../../contracts/src/types.js'
-import { issueVisible, permissionsFor } from './permissions.js'
+import type { Home, Issue, IssueDetail, IssueLink, IssueRef } from '../../contracts/src/types.js'
+import { can, issueVisible, permissionsFor } from './permissions.js'
 import { projectRows, projectDTO } from './projects.js'
 import { Problem } from './errors.js'
 
@@ -57,6 +57,46 @@ export function issueRows(tx: Tx, ctx: Context, activeOnly = true) {
       ),
       sql<string>`to_char(i.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.as('updated_at'),
     ])
+}
+
+/** The caller already checked the current issue. Resolve all permitted peers in one query. */
+export async function visibleLinks(
+  tx: Tx,
+  ctx: Context,
+  id: string,
+  writable: boolean,
+  linkId?: string,
+): Promise<IssueLink[]> {
+  let query = tx
+    .selectFrom('issue_links as l')
+    .innerJoin('issues as peer', (j) =>
+      j.on(sql<boolean>`peer.id = case when l.source_id=${id}::uuid then l.target_id else l.source_id end`),
+    )
+    .innerJoin('project_members as member', 'member.project_id', 'peer.project_id')
+    .where('member.user_id', '=', ctx.user_id)
+    .where('l.tenant_id', '=', ctx.tenant_id)
+    .where((eb) => eb.or([eb('l.source_id', '=', id), eb('l.target_id', '=', id)]))
+    .where(issueVisible(ctx, 'peer'))
+    .select([
+      'l.id',
+      'l.version',
+      'l.kind',
+      'l.source_id',
+      'peer.id as peer_id',
+      'peer.key',
+      'peer.summary',
+      'member.role',
+    ])
+  if (linkId) query = query.where('l.id', '=', linkId)
+  const rows = await query.orderBy('l.created_at').orderBy('l.id').execute()
+  return rows.map((row) => ({
+    id: row.id,
+    version: Number(row.version),
+    kind: row.kind,
+    direction: row.kind === 'RELATES' ? 'BOTH' : row.source_id === id ? 'OUTGOING' : 'INCOMING',
+    issue: { id: row.peer_id, key: row.key, summary: row.summary },
+    can_remove: writable && can(row.role, 'issue.link'),
+  }))
 }
 
 export async function getIssue(
@@ -136,13 +176,15 @@ export async function getIssue(
     .orderBy('child.created_at')
     .orderBy('child.id')
     .execute()
+  const permissions = permissionsFor(role, !!(archived_at || project_archived))
   return {
     ...data,
     created_at: created_at.toISOString(),
     resolved_at: resolved_at?.toISOString() ?? null,
     original_seconds: original_seconds === null ? null : Number(original_seconds),
     remaining_seconds: remaining_seconds === null ? null : Number(remaining_seconds),
-    permissions: permissionsFor(role, !!(archived_at || project_archived)),
+    permissions,
+    links: await visibleLinks(tx, ctx, row.id, permissions.includes('issue.link')),
     creator: { id: creator_id, name: creator_name },
     reporter: { id: row.reporter_id, name: reporter_name },
     children,

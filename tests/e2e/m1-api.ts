@@ -30,7 +30,7 @@ export async function signIn(page: Page, email = 'anna@north.test') {
       },
     })
     expect(response.ok(), method + ' ' + path + ' · ' + response.status()).toBeTruthy()
-    return (await response.json()) as T
+    return (response.status() === 204 ? undefined : await response.json()) as T
   }
   return { call, me, root }
 }

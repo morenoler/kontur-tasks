@@ -75,9 +75,12 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm test:e2e --milestone M0 --browser chromium --reuse-build
       - run: pnpm test:e2e --milestone M1 --browser chromium --reuse-build
+      - run: pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build
       - run: pnpm test:e2e --milestone M0 --browser firefox --reuse-build
       - run: pnpm test:e2e --milestone M1 --browser firefox --reuse-build
+      - run: pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build
       - run: pnpm test:e2e --milestone M0 --browser webkit --reuse-build
       - run: pnpm test:e2e --milestone M1 --browser webkit --reuse-build
+      - run: pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build
       - run: pnpm coverage:spec --check
       - run: pnpm coverage:spec --through M0

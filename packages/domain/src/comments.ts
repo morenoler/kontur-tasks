@@ -280,7 +280,16 @@ export async function getHistory(
     .selectFrom('issue_changes as h')
     .innerJoin('users as u', 'u.id', 'h.actor_id')
     .innerJoin('issues as i', 'i.id', 'h.issue_id')
+    .leftJoin('issues as linked', (j) =>
+      j
+        .on(
+          sql<boolean>`linked.id = case when h.kind in ('issue.linked','issue.unlinked')
+         then coalesce(h.after_data->>'linked_issue_id', h.before_data->>'linked_issue_id')::uuid end`,
+        )
+        .on(issueVisible(ctx, 'linked')),
+    )
     .select([
+      'linked.key as linked_key',
       'h.id',
       'h.issue_id',
       'h.issue_version',
@@ -295,7 +304,12 @@ export async function getHistory(
     ])
     .where('h.issue_id', '=', issueId)
     .where(issueVisible(ctx, 'i', false))
-    .where('h.kind', 'in', ['issue.created', 'issue.updated', 'issue.transitioned'])
+    .where((eb) =>
+      eb.or([
+        eb('h.kind', 'in', ['issue.created', 'issue.updated', 'issue.transitioned']),
+        eb('linked.id', 'is not', null),
+      ]),
+    )
   if (last) rows = rows.where(sql<boolean>`(h.occurred_at,h.id)<(${last.at}::timestamptz,${last.id}::uuid)`)
   const data = await rows
     .orderBy('h.occurred_at', 'desc')
@@ -322,6 +336,12 @@ export async function getHistory(
   )
   const entries: HistoryEntry[] = data.map((row) => {
     const changes: HistoryEntry['changes'] = {}
+    if (row.linked_key) {
+      const added = row.kind === 'issue.linked'
+      const { kind, direction } = added ? row.after_data : row.before_data
+      const link = { key: row.linked_key, kind, direction }
+      changes.link = added ? { from: null, to: link } : { from: link, to: null }
+    }
     for (const field of publicFields) {
       if (!Object.hasOwn(row.before_data, field) && !Object.hasOwn(row.after_data, field)) continue
       const from = row.before_data[field] ?? null

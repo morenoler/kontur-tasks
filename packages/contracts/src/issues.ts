@@ -36,6 +36,16 @@ const contents = z.strictObject({
 export const newIssue = contents.partial().extend({ type_id: id, summary })
 export const issuePatch = contents.partial().refine((o) => Object.keys(o).length > 0)
 export const issueRef = z.strictObject({ id, key: z.string(), summary })
+const linkKind = z.enum(['BLOCKS', 'DUPLICATES', 'RELATES'])
+export const newIssueLink = z.strictObject({ target_id: id, kind: linkKind })
+const issueLink = z.strictObject({
+  id,
+  version,
+  kind: linkKind,
+  direction: z.enum(['OUTGOING', 'INCOMING', 'BOTH']),
+  issue: issueRef,
+  can_remove: z.boolean(),
+})
 export const issue = issueRef.extend({
   version,
   project_id: id,
@@ -64,6 +74,7 @@ export const issueDetail = issue.extend({
   resolved_at: dateTime.nullable(),
   parent: issueRef.nullable(),
   children: z.array(issueRef),
+  links: z.array(issueLink),
   permissions: z.array(z.string()),
   start_date: date,
   created_at: dateTime,
@@ -131,6 +142,7 @@ const detail = {
   resolved_at: null,
   parent: null,
   children: [],
+  links: [],
   permissions: ['project.view', 'issue.edit', 'issue.transition'],
   start_date: null,
   created_at: when,
@@ -150,6 +162,7 @@ const start = {
 const path = tenant + '/issues/{id}'
 const scope = 'issue'
 const missing = errorCase(404, 'NOT_FOUND')
+const peer = { id: '00000000-0000-4000-8000-000000000002', key: 'PAY-7', summary: 'Проверить платёж' }
 const empty = { data: [], has_more: false, next_cursor: null }
 export const issueOperations: Operation[] = [
   {
@@ -212,6 +225,34 @@ export const issueOperations: Operation[] = [
       },
       errorCase(412, 'STALE_VERSION'),
     ],
+  },
+  {
+    id: 'issue.link',
+    scope,
+    method: 'POST',
+    path: path + '/links',
+    match: true,
+    status: 201,
+    summary: 'Связать две доступные задачи по версии задачи в URL',
+    request: newIssueLink,
+    response: issueLink,
+    examples: [
+      {
+        body: { target_id: peer.id, kind: 'BLOCKS' },
+        result: { id: uid, version: 1, kind: 'BLOCKS', direction: 'OUTGOING', issue: peer, can_remove: true },
+      },
+      errorCase(409, 'CONFLICT'),
+    ],
+  },
+  {
+    id: 'issue.unlink',
+    scope,
+    method: 'DELETE',
+    path: path + '/links/{link_id}',
+    match: true,
+    status: 204,
+    summary: 'Удалить связь с любой стороны по версии задачи в URL',
+    examples: [{}, missing],
   },
   {
     id: 'issue.transitions',

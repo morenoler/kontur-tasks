@@ -5,6 +5,7 @@ import type { HistoryEntry, IssueDetail, Person, ProjectDetail } from '../../../
 import { Loading } from './frame'
 import { discussionText } from './discussion-text'
 import Discussion from './Discussion'
+import { LinkedIssues, LinkHistory } from './LinkedIssues'
 import { IssueLink, useIssue, useIssues } from './issue-context'
 import { isEpic, isSubtask, issueRoute, secondsText } from './issue-model'
 import { issueText } from './issue-text'
@@ -60,6 +61,7 @@ function HistoryValue({ value, field, project, issue }: {
   const label = useCatalogLabel()
   const { locale } = useLocale()
   if (value == null || value === '') return <>—</>
+  if (field === 'link') return <LinkHistory value={value} />
   if (typeof value === 'boolean') return <>{t(value ? 'yes' : 'no')}</>
   if (typeof value === 'number') return <>{field.endsWith('_seconds') ? secondsText(value, locale) : value.toLocaleString(locale)}</>
   if (typeof value === 'string' && (field === 'start_date' || field === 'due_date')) return <Due value={value} done />
@@ -101,7 +103,7 @@ function History({ issue, project }: { issue: IssueDetail; project?: ProjectDeta
             <time dateTime={entry.occurred_at}>{formatDate(entry.occurred_at, locale, session.user.timezone, true)}</time>
           </div>
           {Object.entries(entry.changes).map(([field, value]) => <div key={field} className="history-change">
-            <span>{Object.hasOwn(issueText, field) ? t(field as keyof typeof issueText) : field}</span>
+            <span>{field === 'link' ? t('linkChange') : Object.hasOwn(issueText, field) ? t(field as keyof typeof issueText) : field}</span>
             <span className="history-value"><HistoryValue value={value.from} field={field} project={project} issue={issue} /></span>
             <ArrowRight size={14} aria-hidden />
             <span className="history-value"><HistoryValue value={value.to} field={field} project={project} issue={issue} /></span>
@@ -181,6 +183,7 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
           {issue.description ? <Markdown>{issue.description}</Markdown> : <p className="muted small">{t('noDescription')}</p>}
         </section>
         <RelatedIssues issue={issue} />
+        <LinkedIssues issue={issue} key={'links-' + issue.id} />
         <Activity key={issue.id} issue={issue} project={project.data} />
       </div>
     </div>

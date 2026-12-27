@@ -103,6 +103,14 @@ export interface Issue extends IssueRef {
   points: number | null
   updated_at: string
 }
+export interface IssueLink {
+  id: string
+  version: number
+  kind: 'BLOCKS' | 'DUPLICATES' | 'RELATES'
+  direction: 'OUTGOING' | 'INCOMING' | 'BOTH'
+  issue: IssueRef
+  can_remove: boolean
+}
 export interface IssueDetail extends Issue {
   description: string
   creator: Person
@@ -113,6 +121,7 @@ export interface IssueDetail extends Issue {
   resolved_at: string | null
   parent: IssueRef | null
   children: IssueRef[]
+  links: IssueLink[]
   permissions: string[]
   start_date: string | null
   created_at: string
