@@ -12,6 +12,7 @@ import {
   isEpic, isSubtask, issueRoute, prepareFields, secondsText, validKey, validPeriod, validSummary,
   type IssueField, type IssueFields, type NewIssue,
 } from './issue-model'
+import { TagInputs, useTags, type Tags } from './IssueTags'
 import { issueText } from './issue-text'
 import { common, useLocale, useText } from './locale'
 import { MarkdownEditor } from './Markdown'
@@ -37,8 +38,8 @@ interface EditorProps extends FormProps {
   cancel: () => void
 }
 
-function Conflict({ before, now, draft, project, custom }: {
-  before: IssueDetail; now: IssueDetail; draft: IssueFields; project: ProjectDetail; custom: Values
+function Conflict({ before, now, draft, project, custom, tags }: {
+  before: IssueDetail; now: IssueDetail; draft: IssueFields; project: ProjectDetail; custom: Values; tags: Tags
 }) {
   const t = useText(issueText)
   const base = useText(common)
@@ -46,6 +47,13 @@ function Conflict({ before, now, draft, project, custom }: {
   const changed = Object.keys(changedFields(before, now)) as IssueField[]
   const extra = now.custom_fields.filter(field => JSON.stringify(field.value) !==
     JSON.stringify(before.custom_fields.find(f => f.id === field.id)?.value))
+  const groups = (['labels', 'components'] as const).flatMap(field => {
+    const read = (issue: IssueDetail) => field === 'labels' ? issue.labels : issue.components.map(c => c.name)
+    const from = read(before), to = read(now)
+    if (JSON.stringify(from) === JSON.stringify(to)) return []
+    const mine = field === 'labels' ? tags.body.labels : tags.body.component_ids && tags.selected.map(c => c.name)
+    return [{ field, from, to, mine }]
+  })
   function value(key: IssueField, item: IssueFields) {
     const raw = item[key]
     if (raw === null || raw === '') return '—'
@@ -70,7 +78,13 @@ function Conflict({ before, now, draft, project, custom }: {
   return <section className="conflict" role="alert">
     <strong>{t('conflict')}</strong>
     <p>{t('mergeHint')}</p>
-    {!changed.length && !extra.length && <span>{t('conflictEmpty')} · {label(now.status)}</span>}
+    {!changed.length && !extra.length && !groups.length && <span>{t('conflictEmpty')} · {label(now.status)}</span>}
+    {groups.map(row => <div className="conflict-diff" key={row.field}>
+      <strong>{t(row.field)}</strong>
+      <span>{t('before')}</span><pre>{row.from.join(', ') || '—'}</pre>
+      <span>{t('now')}</span><pre>{row.to.join(', ') || '—'}</pre>
+      {row.mine && <><span>{t('local')}</span><pre>{row.mine.join(', ') || '—'}</pre></>}
+    </div>)}
     {extra.map(field => <div className="conflict-diff" key={field.id}>
       <strong>{field.name}</strong>
       <span>{t('before')}</span><pre><FieldText field={field} value={before.custom_fields.find(f=>f.id===field.id)?.value??null} project={project}/></pre>
@@ -106,6 +120,8 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
   const baseline = prepareFields(project, session.user.id)
   const [values, setValues] = useState<IssueFields>(() => editing ? extractFields(editing) :
     { ...prepareFields(project, session.user.id, initial), ...kept })
+  const tags = useTags(project.id, editing, markDirty)
+  const [autoAssign, setAutoAssign] = useState(!editing && !kept.assignee_id)
   const [typeId, setTypeId] = useState(() => editing?.type_id ?? defaultIssueType(project.types, initial)?.id ?? '')
   const type = project.types.find((value) => value.id === typeId)
   // A subtask derives its audience from its parent. Omit even an explicit null override.
@@ -140,7 +156,7 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
   }
   const config = useConfiguration(project.id, typeId, editing?.id, latest?.version)
   const extra = useCustomDraft(config.data?.fields ?? [])
-  const changes = editing ? { ...changedFields(editing, draft), ...extra.body } : null
+  const changes = editing ? { ...changedFields(editing, draft), ...extra.body, ...tags.body } : null
   const canEdit = editing ? writable.includes('issue.edit') : writable.includes('issue.create')
   const canAssign = writable.includes('issue.assign')
   const canReport = writable.includes('issue.report_as')
@@ -200,6 +216,10 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
       })
       return
     }
+    if (tags.error) {
+      event.currentTarget.querySelector<HTMLInputElement>('#issue-labels')?.focus()
+      return
+    }
     if (!extra.valid) {
       const element = event.currentTarget.elements.namedItem('cf['+Object.keys(extra.errors)[0]+']')
       if (element instanceof HTMLElement) element.focus()
@@ -208,7 +228,8 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
     const command = editing && changes
       ? { path: '/issues/' + editing.id, options: { method: 'PATCH' as const, body: changes, version: latest?.version } }
       : { path: '/projects/' + project.id + '/issues', options: {
-        method: 'POST' as const, body: { ...createBody(typeId, baseline, draft), ...extra.body },
+        method: 'POST' as const, body: { ...createBody(typeId, baseline, draft), ...extra.body, ...tags.body,
+          ...(!autoAssign && !draft.assignee_id && canAssign ? { assignee_id: null } : {}) },
       } }
     lock(true)
     save.mutate(command, {
@@ -224,7 +245,7 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
   if (denied) return <Problem reason={current.error} />
   return <form className="dialog-form issue-form" onSubmit={submit} noValidate onChangeCapture={markDirty}
     onKeyDownCapture={stale ? requireConfirmation : undefined}>
-    {stale && editing && latest && <Conflict before={editing} now={latest} draft={draft} project={project} custom={extra.draft} />}
+    {stale && editing && latest && <Conflict before={editing} now={latest} draft={draft} project={project} custom={extra.draft} tags={tags} />}
     {readingNew && <Problem reason={save.error} retry={() => void current.refetch()} />}
     <div className="grid-pair">
       <label className="field">{t('project')}
@@ -264,8 +285,9 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
           {canAssign && eligibleSelf && session.user.id !== values.assignee_id &&
             <button type="button" className="text-action" onClick={() => update('assignee_id', session.user.id)}>{t('assignMe')}</button>}
         </div>
-        <select className="control" id="assignee_id" name="assignee_id" disabled={!canAssign} value={values.assignee_id ?? ''}
-          onChange={(event) => update('assignee_id', event.target.value || null)}>
+        <select className="control" id="assignee_id" name="assignee_id" disabled={!canAssign} value={values.assignee_id ?? (autoAssign ? 'auto' : '')}
+          onChange={(event) => { setAutoAssign(event.target.value === 'auto'); update('assignee_id', event.target.value === 'auto' ? null : event.target.value || null) }}>
+          {!editing && <option value="auto">{t('automaticAssignment')}</option>}
           <option value="">{t('unassigned')}</option>
           {assignable.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
           {editing?.assignee && !assignable.some(({ id }) => id === editing.assignee_id) &&
@@ -326,6 +348,7 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
       onChange={(event) => update('flagged', event.target.checked)} />{t('flagHint')}</label>
     {config.isPending && <Loading />}
     {config.isError && <Problem reason={config.error} retry={() => void config.refetch()} />}
+    <TagInputs tags={tags} checked={checked} creating={!editing} />
     <FieldInputs model={extra} project={project} checked={checked} error={save.error} />
     <details className="issue-advanced" open={advanced} onToggle={(event) => setAdvanced(event.currentTarget.open)}>
       <summary>{t('additional')}</summary>

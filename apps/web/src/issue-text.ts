@@ -1,5 +1,8 @@
 export const issueText = {
   issue: ['Задача', 'Issue'],
+  components: ['Компоненты', 'Components'],
+  labels: ['Метки', 'Labels'],
+  automaticAssignment: ['Автоматически', 'Automatic'],
   key: ['Ключ задачи', 'Issue key'],
   links: ['Связанные задачи', 'Linked issues'],
   linkChange: ['Связь', 'Issue link'],

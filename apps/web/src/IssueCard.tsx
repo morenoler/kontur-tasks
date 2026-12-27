@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CustomDetails, FieldText } from './CustomFields'
 import type { FieldValue } from '../../../packages/contracts/src/fields.js'
+import { IssueTags } from './IssueTags'
 import { Worklogs } from './Worklogs'
 import { Attachments } from './Attachments'
 import { IssueParticipation } from './IssueParticipation'
@@ -73,6 +74,7 @@ function HistoryValue({ value, field, project, issue }: {
   if (value == null || value === '') return <>—</>
   const custom = issue.custom_fields.find(f => 'cf['+f.id+']' === field)
   if (custom) return <FieldText field={custom} project={project} value={value as FieldValue} />
+  if ((field === 'labels' || field === 'components') && Array.isArray(value)) return <>{value.join(', ') || '—'}</>
   if (field === 'link') return <LinkHistory value={value} />
   if (typeof value === 'boolean') return <>{t(value ? 'yes' : 'no')}</>
   if (typeof value === 'number') return <>{field.endsWith('_seconds') ? secondsText(value, locale) : value.toLocaleString(locale)}</>
@@ -195,6 +197,7 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
           <h3>{t('description')}</h3>
           {issue.description ? <Markdown>{issue.description}</Markdown> : <p className="muted small">{t('noDescription')}</p>}
         </section>
+        <IssueTags issue={issue} />
         <Attachments issue={issue} key={'files-'+issue.id} />
         <ApprovalPanel issue={issue} key={'approvals-' + issue.id} />
         <RelatedIssues issue={issue} />
