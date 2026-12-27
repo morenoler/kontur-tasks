@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { parse } from 'yaml'
+import { z } from 'zod'
+import { linkedTest } from '../../scripts/spec-index.js'
+
+function runNode(...args: string[]) {
+  const env = { ...process.env }
+  delete env.NODE_TEST_CONTEXT
+  return spawnSync(process.execPath, ['--import', 'tsx', ...args], {
+    encoding: 'utf8',
+    env,
+    timeout: 20_000,
+  })
+}
+
+test('Q3-02 AC-Q3-01: an integrity check and strict release gate are different operations', () => {
+  const check = runNode('scripts/coverage.ts', '--check', '--json')
+  assert.equal(check.status, 0, check.stderr)
+  const stats = JSON.parse(check.stdout)
+  assert.equal(stats.requirements.total, 160)
+  assert.equal(stats.checks.total, 76)
+  assert.equal(stats.packages.total, 23)
+  const summary = runNode('scripts/coverage.ts', '--summary', '--package', 'T00', '--json')
+  assert.equal(summary.status, 0, summary.stderr)
+  const pkg = JSON.parse(summary.stdout)
+  assert.equal(pkg.requirements.total, 17)
+  assert.equal(pkg.checks.total, 2)
+  const gate = runNode('scripts/coverage.ts', '--package', 'T00')
+  assert.equal(gate.status, pkg.complete ? 0 : 1, gate.stderr)
+  if (!pkg.complete) assert.match(gate.stderr, /Приёмка не пройдена/)
+  const invalid = runNode('scripts/coverage.ts', '--through', 'M9')
+  assert.equal(invalid.status, 1)
+  assert.match(invalid.stderr, /Неизвестный этап M9/)
+})
+
+test('Q3-02: the node:test reporter exports successful cases with project-relative links', () => {
+  const file = 'tests/unit/spec-coverage.test.ts'
+  const result = runNode(
+    '--test',
+    '--test-reporter=./scripts/spec-reporter.ts',
+    '--test-reporter-destination=stdout',
+    '--test-name-pattern=every passed row',
+    file,
+  )
+  assert.equal(result.status, 0, result.stderr)
+  const run = z.strictObject({
+    success: z.literal(true),
+    finished_at: z.iso.datetime(),
+    tests: z.array(linkedTest).length(1),
+  }).parse(JSON.parse(result.stdout))
+  assert.equal(run.tests[0]?.file, file)
+  assert.match(run.tests[0]!.name, /^Q3-02 AC-Q3-01/)
+})
+
+test('Q3-01 Q3-04 Q3-05 AC-Q3-01: handover includes ownership, workflow and mandatory gate commands', () => {
+  const guide = readFileSync('docs/runbooks/implementation.md', 'utf8')
+  const history = readFileSync('docs/progress.md', 'utf8')
+  for (const reference of [
+    'packages/contracts', 'docs/coverage.json', 'docs/progress.md', 'docs/spec.md',
+    'pnpm coverage:spec --summary', 'pnpm coverage:spec --package T00', 'pnpm coverage:spec --through M1',
+  ]) {
+    assert.ok(guide.includes(reference), reference)
+  }
+  assert.match(history, /T00/)
+  const ci = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
+  const commands = z.array(z.object({ run: z.string().optional() })).parse(ci.jobs.verify.steps)
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
+  let previous = -1
+  for (const command of [
+    'env:init --profile test', 'db:migrate', 'lint', 'typecheck',
+    'test:unit', 'test:integration', 'test:contract', 'build', 'coverage:spec --check',
+  ]) {
+    const index = commands.findIndex((step) => step.run === 'pnpm ' + command)
+    assert.ok(index > previous, command)
+    assert.ok(Object.hasOwn(manifest.scripts, command.split(' ')[0]!), command)
+    previous = index
+  }
+  assert.match(ci.jobs.verify.services.postgres.image, /^postgres:17\.\d+-bookworm@sha256:[a-f0-9]{64}$/)
+  assert.ok(ci.jobs.verify.env.POSTGRES_DB.endsWith('_test'))
+})
