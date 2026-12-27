@@ -1380,12 +1380,67 @@
       "package": "T02"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-B1-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/projects-api.test.ts",
+          "name": "B1-03 B1-01: one-project guest invitation, explicit visibility, no organization directory"
+        },
+        {
+          "file": "tests/integration/projects-api.test.ts",
+          "name": "B1-03 B2-06 X3-01: preflight, apply, revoke and block a stale replay of a removed reader"
+        },
+        {
+          "file": "tests/integration/projects-api.test.ts",
+          "name": "X3-01 B1-03 AC-B1-01: rejected administration is audited after rollback without secrets or hidden content"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "B1-03 AC-B1-01 active role grants, assignment rights and hidden tenant or project return 404"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "B1-03 guest and customer restrictions, atomic invitation, role compatibility and disabled identities"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "B1-03 project transfer is atomic, preview has no effect, former administrator receives no private details"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "B1-03 visible search dictionaries require an active project, status mapping and type binding"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "B1-03 W1-04 parent and subtask disappear from the common issue query when access is revoked"
+        },
+        {
+          "file": "tests/unit/web-projects.test.ts",
+          "name": "B1-03 A3-04 предпросмотр группы и повтор по новой версии сохраняют независимые назначения"
+        },
+        {
+          "file": "tests/unit/web-projects.test.ts",
+          "name": "B1-03 B2-06 доступ к настройкам проекта проверяется отдельно от чтения"
+        }
+      ],
+      "implementation_files": [
+        "apps/api/src/projects.ts",
+        "packages/domain/src/projects.ts",
+        "packages/domain/src/permissions.ts",
+        "packages/db/migrations/010_projects.sql",
+        "apps/web/src/ProjectSettings.tsx"
+      ],
+      "revision": "14a8f70fa15485bdb07c861c9cc02e0c8edd1b12",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t03first.json tests/integration/projects.test.ts tests/integration/projects-api.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:08:13.493Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B1-03",
       "kind": "requirement",
@@ -1393,12 +1448,39 @@
       "package": "T03"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-B2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/projects-api.test.ts",
+          "name": "B2-01 AC-B2-01 B2-06: one SHOP created through concurrent requests, independent tenant, stable config and favorites"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "B2-01 AC-B2-01 concurrent project creation leaves one project, scheme, board and assignment"
+        },
+        {
+          "file": "tests/unit/web-projects.test.ts",
+          "name": "B2-01 форма проверяет границы имени и неизменяемого ключа проекта"
+        }
+      ],
+      "implementation_files": [
+        "apps/api/src/projects.ts",
+        "packages/domain/src/projects.ts",
+        "packages/domain/src/permissions.ts",
+        "packages/db/migrations/010_projects.sql",
+        "apps/web/src/ProjectSettings.tsx"
+      ],
+      "revision": "14a8f70fa15485bdb07c861c9cc02e0c8edd1b12",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t03first.json tests/integration/projects.test.ts tests/integration/projects-api.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:08:13.493Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B2-01",
       "kind": "requirement",
@@ -1406,12 +1488,56 @@
       "package": "T03"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W1-01",
+        "AC-B1-01",
+        "AC-B2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "Q2-01 W1-02 AC-W1-01 B2-06: two commands allocate 42 and 43, replay preserves the response and configuration version"
+        },
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "W1-01 W1-03 AC-B1-01 B2-06: validate edit and assignment, viewer reads only, tenant boundary and home favorites"
+        },
+        {
+          "file": "tests/integration/projects-api.test.ts",
+          "name": "B1-03 B2-06 X3-01: preflight, apply, revoke and block a stale replay of a removed reader"
+        },
+        {
+          "file": "tests/integration/projects-api.test.ts",
+          "name": "B2-01 AC-B2-01 B2-06: one SHOP created through concurrent requests, independent tenant, stable config and favorites"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "B2-06 A3-02 A3-04 project commands replay safely, paginate with UUID ties and reject stale edits"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "Q2-01 B2-06 local project fixtures reserve 1..41 in both organizations without granting the North owner"
+        },
+        {
+          "file": "tests/unit/web-projects.test.ts",
+          "name": "B1-03 B2-06 доступ к настройкам проекта проверяется отдельно от чтения"
+        }
+      ],
+      "implementation_files": [
+        "apps/api/src/projects.ts",
+        "packages/domain/src/favorites.ts",
+        "packages/domain/src/issue-read.ts",
+        "apps/web/src/Home.tsx"
+      ],
+      "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t04core.json tests/integration/issues.test.ts tests/integration/projects-api.test.ts tests/integration/projects.test.ts tests/unit/web-issues.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:14:29.484Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B2-06",
       "kind": "requirement",
@@ -1419,12 +1545,38 @@
       "package": "T03"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-B3-01",
+        "AC-P1-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "B3-01 B3-02 AC-B3-01 Q2-02 Q2-03: exercise all STANDARD arcs, rollback, event payloads, replay, reopen"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "B3-01 B3-02 STANDARD installs exactly six arcs and requires a resolution when closing"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "B3-01 B3-02 P1-02 AC-P1-01 один статус назначения допускает несколько разных переходов с резолюцией"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/projects.ts",
+        "apps/api/src/issues.ts"
+      ],
+      "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t04core.json tests/integration/issues.test.ts tests/integration/projects-api.test.ts tests/integration/projects.test.ts tests/unit/web-issues.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:14:29.484Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B3-01",
       "kind": "requirement",
@@ -1432,12 +1584,33 @@
       "package": "T03"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-B1-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/projects-api.test.ts",
+          "name": "B1-03 B2-06 X3-01: preflight, apply, revoke and block a stale replay of a removed reader"
+        },
+        {
+          "file": "tests/integration/projects-api.test.ts",
+          "name": "X3-01 B1-03 AC-B1-01: rejected administration is audited after rollback without secrets or hidden content"
+        }
+      ],
+      "implementation_files": [
+        "apps/api/src/audit-failure.ts",
+        "packages/domain/src/audit.ts",
+        "apps/web/src/Audit.tsx"
+      ],
+      "revision": "14a8f70fa15485bdb07c861c9cc02e0c8edd1b12",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t03first.json tests/integration/projects.test.ts tests/integration/projects-api.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:08:13.493Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X3-01",
       "kind": "requirement",
@@ -1445,12 +1618,37 @@
       "package": "T03"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "W1-01 W1-03 AC-B1-01 B2-06: validate edit and assignment, viewer reads only, tenant boundary and home favorites"
+        },
+        {
+          "file": "tests/integration/projects-api.test.ts",
+          "name": "X3-01 B1-03 AC-B1-01: rejected administration is audited after rollback without secrets or hidden content"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "B1-03 AC-B1-01 active role grants, assignment rights and hidden tenant or project return 404"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/permissions.ts",
+        "packages/db/migrations/011_issues.sql",
+        "apps/api/src/issues.ts",
+        "apps/web/src/IssueForm.tsx"
+      ],
+      "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t04core.json tests/integration/issues.test.ts tests/integration/projects-api.test.ts tests/integration/projects.test.ts tests/unit/web-issues.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:14:29.484Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-B1-01",
       "kind": "check",
@@ -1458,7 +1656,7 @@
       "package": "T03"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -1471,7 +1669,7 @@
       "package": "T04"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -1484,7 +1682,7 @@
       "package": "T04"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -1497,12 +1695,35 @@
       "package": "T04"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W1-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "Q2-01 W1-02 AC-W1-01 B2-06: two commands allocate 42 and 43, replay preserves the response and configuration version"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "W1-01 W1-02 валидация полей и точных ссылок на задачу"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/permissions.ts",
+        "packages/db/migrations/011_issues.sql",
+        "apps/api/src/issues.ts",
+        "apps/web/src/IssueForm.tsx"
+      ],
+      "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t04core.json tests/integration/issues.test.ts tests/integration/projects-api.test.ts tests/integration/projects.test.ts tests/unit/web-issues.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:14:29.484Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W1-02",
       "kind": "requirement",
@@ -1510,7 +1731,7 @@
       "package": "T04"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -1523,12 +1744,40 @@
       "package": "T04"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W1-02",
+        "AC-A3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "W1-04 AC-W1-02 AC-A3-01: hierarchy invariants, competing writes with If-Match, revoked access blocks all replays"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "B1-03 W1-04 parent and subtask disappear from the common issue query when access is revoked"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "W1-04 AC-W1-02 подзадача создаётся только у обычной задачи того же проекта"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/permissions.ts",
+        "packages/db/migrations/011_issues.sql",
+        "apps/api/src/issues.ts",
+        "apps/web/src/IssueForm.tsx"
+      ],
+      "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t04core.json tests/integration/issues.test.ts tests/integration/projects-api.test.ts tests/integration/projects.test.ts tests/unit/web-issues.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:14:29.484Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W1-04",
       "kind": "requirement",
@@ -1536,12 +1785,33 @@
       "package": "T04"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W1-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "Q2-01 W1-02 AC-W1-01 B2-06: two commands allocate 42 and 43, replay preserves the response and configuration version"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "Q2-01 B2-06 local project fixtures reserve 1..41 in both organizations without granting the North owner"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/src/seed-issues.ts",
+        "packages/db/src/seed-projects.ts",
+        "scripts/seed.ts"
+      ],
+      "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t04core.json tests/integration/issues.test.ts tests/integration/projects-api.test.ts tests/integration/projects.test.ts tests/unit/web-issues.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:14:29.484Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q2-01",
       "kind": "requirement",
@@ -1549,7 +1819,7 @@
       "package": "T04"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -1562,7 +1832,7 @@
       "package": "T04"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -1575,12 +1845,29 @@
       "package": "T04"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "W1-04 AC-W1-02 AC-A3-01: hierarchy invariants, competing writes with If-Match, revoked access blocks all replays"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/permissions.ts",
+        "packages/db/migrations/011_issues.sql",
+        "apps/api/src/issues.ts",
+        "apps/web/src/IssueForm.tsx"
+      ],
+      "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t04core.json tests/integration/issues.test.ts tests/integration/projects-api.test.ts tests/integration/projects.test.ts tests/unit/web-issues.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:14:29.484Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-A3-01",
       "kind": "check",
@@ -1588,12 +1875,27 @@
       "package": "T04"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "B3-01 B3-02 AC-B3-01 Q2-02 Q2-03: exercise all STANDARD arcs, rollback, event payloads, replay, reopen"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/projects.ts",
+        "apps/api/src/issues.ts"
+      ],
+      "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t04core.json tests/integration/issues.test.ts tests/integration/projects-api.test.ts tests/integration/projects.test.ts tests/unit/web-issues.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:14:29.484Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-B3-01",
       "kind": "check",
@@ -1601,12 +1903,29 @@
       "package": "T04"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "Q2-01 W1-02 AC-W1-01 B2-06: two commands allocate 42 and 43, replay preserves the response and configuration version"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/permissions.ts",
+        "packages/db/migrations/011_issues.sql",
+        "apps/api/src/issues.ts",
+        "apps/web/src/IssueForm.tsx"
+      ],
+      "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t04core.json tests/integration/issues.test.ts tests/integration/projects-api.test.ts tests/integration/projects.test.ts tests/unit/web-issues.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:14:29.484Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W1-01",
       "kind": "check",
@@ -1614,12 +1933,33 @@
       "package": "T04"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "W1-04 AC-W1-02 AC-A3-01: hierarchy invariants, competing writes with If-Match, revoked access blocks all replays"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "W1-04 AC-W1-02 подзадача создаётся только у обычной задачи того же проекта"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/permissions.ts",
+        "packages/db/migrations/011_issues.sql",
+        "apps/api/src/issues.ts",
+        "apps/web/src/IssueForm.tsx"
+      ],
+      "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t04core.json tests/integration/issues.test.ts tests/integration/projects-api.test.ts tests/integration/projects.test.ts tests/unit/web-issues.test.ts tests/unit/web-projects.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T17:14:29.484Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W1-02",
       "kind": "check",
@@ -1627,7 +1967,7 @@
       "package": "T04"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -1640,7 +1980,7 @@
       "package": "T05"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -1653,7 +1993,7 @@
       "package": "T05"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -1666,7 +2006,7 @@
       "package": "T05"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -1679,7 +2019,7 @@
       "package": "T05"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
