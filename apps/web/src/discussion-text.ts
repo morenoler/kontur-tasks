@@ -1,6 +1,7 @@
 export const discussionText = {
   comments: ['Обсуждение', 'Discussion'],
   history: ['История', 'History'],
+  worklogs: ['Время', 'Time'],
   empty: ['Комментариев пока нет', 'No comments yet'],
   comment: ['Комментарий', 'Comment'],
   commentHint: ['Напишите комментарий…', 'Write a comment…'],

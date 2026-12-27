@@ -117,6 +117,8 @@ export const issueText = {
   noHistory: ['Изменений пока нет', 'No history yet'],
   activity: ['Активность', 'Activity'],
   createdAction: ['создал(а) задачу', 'created the issue'],
+  workedAction: ['изменил журнал работы', 'updated the work log'],
+  spent_seconds: ['Затрачено', 'Time spent'],
   changedAction: ['изменил(а) задачу', 'updated the issue'],
   movedAction: ['изменил(а) статус', 'changed the status'],
   commentAction: ['изменил(а) обсуждение', 'updated the discussion'],

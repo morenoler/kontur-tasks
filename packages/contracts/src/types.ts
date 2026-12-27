@@ -144,6 +144,7 @@ export interface IssueDetail extends Issue {
   vote_count: number
   original_seconds: number | null
   remaining_seconds: number | null
+  spent_seconds: number
 }
 export interface Transition {
   id: string

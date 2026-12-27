@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CustomDetails, FieldText } from './CustomFields'
 import type { FieldValue } from '../../../packages/contracts/src/fields.js'
+import { Worklogs } from './Worklogs'
 import { Attachments } from './Attachments'
 import { IssueParticipation } from './IssueParticipation'
 import type { HistoryEntry, IssueDetail, Person, ProjectDetail } from '../../../packages/contracts/src/types.js'
@@ -49,6 +50,7 @@ function Details({ issue, project }: { issue: IssueDetail; project?: ProjectDeta
       {issue.resolution && <><dt>{t('resolution_id')}</dt><dd>{label(issue.resolution)}</dd></>}
       {issue.points != null && <><dt>{t('points')}</dt><dd>{issue.points.toLocaleString(locale)}</dd></>}
       {issue.original_seconds != null && <><dt>{t('original_seconds')}</dt><dd>{secondsText(issue.original_seconds, locale)}</dd></>}
+      {issue.spent_seconds > 0 && <><dt>{t('spent_seconds')}</dt><dd>{secondsText(issue.spent_seconds, locale)}</dd></>}
       {issue.remaining_seconds != null && <><dt>{t('remaining_seconds')}</dt><dd>{secondsText(issue.remaining_seconds, locale)}</dd></>}
       <CustomDetails project={project} fields={issue.custom_fields} />
     </dl>
@@ -104,7 +106,7 @@ function History({ issue, project }: { issue: IssueDetail; project?: ProjectDeta
   return <div className="history-feed">
     {history.items.map((entry) => {
       const action = entry.action.toUpperCase()
-      const key = action.includes('COMMENT') ? 'commentAction' : action.includes('CREAT') ? 'createdAction'
+      const key = action === 'ISSUE.WORKLOGGED' ? 'workedAction' : action.includes('COMMENT') ? 'commentAction' : action.includes('CREAT') ? 'createdAction'
         : /TRANSITION|STATUS/.test(action) ? 'movedAction' : 'changedAction'
       return <article className="history-row" key={entry.id}>
         <Avatar name={entry.actor.name} id={entry.actor.id} size="small" />
@@ -147,15 +149,15 @@ function RelatedIssues({ issue }: { issue: IssueDetail }) {
 
 function Activity({ issue, project }: { issue: IssueDetail; project?: ProjectDetail }) {
   const t = useText(discussionText)
-  const [history, setHistory] = useState(false)
+  const [tab, setTab] = useState<'comments' | 'history' | 'worklogs'>('comments')
   return <section>
     <div className="view-tabs">
-      <button type="button" className={'view-tab' + (!history ? ' active' : '')} aria-pressed={!history}
-        onClick={() => setHistory(false)}>{t('comments')}</button>
-      <button type="button" className={'view-tab' + (history ? ' active' : '')} aria-pressed={history}
-        onClick={() => setHistory(true)}>{t('history')}</button>
+      {(['comments', 'history', 'worklogs'] as const).map(item =>
+        <button type="button" key={item} className={'view-tab' + (tab === item ? ' active' : '')}
+          aria-pressed={tab === item} onClick={() => setTab(item)}>{t(item)}</button>)}
     </div>
-    {history ? <History issue={issue} project={project} /> : <Discussion issue={issue} project={project} />}
+    {tab === 'history' ? <History issue={issue} project={project} />
+      : tab === 'worklogs' ? <Worklogs issue={issue} /> : <Discussion issue={issue} project={project} />}
   </section>
 }
 

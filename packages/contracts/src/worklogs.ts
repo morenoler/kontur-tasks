@@ -62,6 +62,7 @@ const log = z.strictObject({
   updated_at: dateTime,
   can_edit: z.boolean(),
 })
+export type Worklog = z.infer<typeof log>
 const totals = {
   issue_version: version,
   spent_seconds: z.int().nonnegative(),
