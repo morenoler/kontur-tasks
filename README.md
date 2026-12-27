@@ -55,11 +55,17 @@ pnpm test:unit
 pnpm test:integration
 pnpm test:contract
 pnpm test:e2e --milestone M0
+pnpm test:e2e --milestone M1
+pnpm test:e2e --milestone M2 --partial
+pnpm coverage:code
+pnpm test:restore
 pnpm build
 pnpm coverage:spec --check
 ~~~
 
-Браузерные проверки используют Chromium из Playwright или установленный Edge и Chrome на Windows. Для установки тестового браузера выполните `pnpm exec playwright install chromium`. Абсолютный путь к локальному браузеру можно передать в PLAYWRIGHT_EXECUTABLE_PATH.
+Браузерные проверки по умолчанию используют Chromium из Playwright либо установленный Edge или Chrome на Windows. Для воспроизведения CI установите все три движка командой `pnpm exec playwright install chromium firefox webkit`. Повторите команды с параметрами `--browser firefox` и `--browser webkit`. После свежего `pnpm build` параметр `--reuse-build` позволяет проверять одну и ту же сборку. Абсолютный путь к локальному Chromium можно передать в PLAYWRIGHT_EXECUTABLE_PATH. Флаг `--partial` запускает реализованные сценарии M2. Для полной приёмки этапа по-прежнему требуется закрыть все пункты его реестра.
+
+Для интеграционных проверок, покрытия сервера и теста восстановления нужны утилиты `pg_dump` и `pg_restore` PostgreSQL 17. Укажите путь к их каталогу в `PG_BIN` или используйте варианты из [инструкции восстановления](docs/runbooks/restore.md). Пакет встроенной БД Windows поставляется без этих утилит.
 
 Интеграционные проверки создают одноразовые базы с уникальными именами и используют только профиль test. Выделите для проверки тот же PostgreSQL 17 и администратора с правом создания базы. `pnpm start` запускает собранный сервер вместе со статическим клиентом. Для локальной проверки сборки задайте WEB_ORIGIN, совпадающий с адресом браузера. В production обязателен HTTPS. Запускайте worker отдельно.
 
@@ -68,6 +74,8 @@ pnpm coverage:spec --check
 - [Безопасная конфигурация и выпуск](docs/runbooks/operations.md)
 - [Базы, изоляция и миграции](docs/runbooks/database.md)
 - [Обработка событий и повторов](docs/runbooks/worker.md)
+- [Резервные копии и восстановление](docs/runbooks/restore.md)
+- [Лимиты запросов](docs/runbooks/limits.md)
 - [Логи и метрики](docs/runbooks/observability.md)
 - [Архитектурные решения](docs/decisions/0001-runtime.md)
 - [Пакеты работ и критерии приёмки](docs/runbooks/implementation.md)

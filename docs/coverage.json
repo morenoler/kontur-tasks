@@ -1656,12 +1656,42 @@
       "package": "T03"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/indexes.test.ts",
+          "name": "A2-06 EXPLAIN ANALYZE observes active board, due date, parent, history and both link directions with ACL"
+        },
+        {
+          "file": "tests/integration/indexes.test.ts",
+          "name": "A2-06 link indexes reject duplicates, reversed RELATES, same-issue and foreign-tenant edges"
+        },
+        {
+          "file": "tests/integration/indexes.test.ts",
+          "name": "A2-06 page queries stay bounded at 1 and 100 rows, including keyset seeks and inaccessible projects"
+        },
+        {
+          "file": "tests/integration/indexes.test.ts",
+          "name": "A2-06 valid tenant-first unique keys, active-only filtering, separate GIN indexes and delivery readiness"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/010_projects.sql",
+        "packages/db/migrations/011_issues.sql",
+        "packages/db/migrations/012_comments.sql",
+        "packages/db/migrations/014_rate_limits.sql",
+        "packages/domain/src/permissions.ts",
+        "packages/domain/src/search.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A2-06",
       "kind": "requirement",
@@ -1669,12 +1699,71 @@
       "package": "T04"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P1-01",
+        "AC-B3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/activity-api.test.ts",
+          "name": "B3-02 Q1-02: comment and transition commit together, Unicode limits count code points"
+        },
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "B3-02 P1-02 AC-P1-01: two close transitions require an explicit choice and resolution, reject without mutation"
+        },
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "B3-01 B3-02 AC-B3-01 Q2-02 Q2-03: exercise all STANDARD arcs, rollback, event payloads, replay, reopen"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "B3-01 B3-02 STANDARD installs exactly six arcs and requires a resolution when closing"
+        },
+        {
+          "file": "tests/integration/transitions-coverage.test.ts",
+          "name": "B3-01 B3-02: mismatched transition, forbidden resolution and inactive resolution never change issue history"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "B3-01 B3-02 P1-02 AC-P1-01 один статус назначения допускает несколько разных переходов с резолюцией"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T04 B3-01 B3-02 AC-B3-01 переходы, обязательная резолюция и возврат в работу"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/comments.ts",
+        "apps/api/src/issues.ts",
+        "packages/contracts/src/issues.ts",
+        "apps/web/src/MoveIssue.tsx"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B3-02",
       "kind": "requirement",
@@ -1682,12 +1771,61 @@
       "package": "T04"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-B1-01",
+        "AC-B2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "W1-01 W1-03 AC-B1-01 B2-06: validate edit and assignment, viewer reads only, tenant boundary and home favorites"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "W1-01 A3-01 Q2-02 форма готовит только разрешённую команду и сохраняет явную очистку полей"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "W1-01 W1-02 валидация полей и точных ссылок на задачу"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T04 W1-01 W1-02 W1-03 B2-05 AC-B2-01 Q2-02 создание, безопасная разметка и постоянная ссылка"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/issue-read.ts",
+        "packages/contracts/src/issues.ts",
+        "apps/web/src/IssueForm.tsx",
+        "apps/web/src/IssueCard.tsx",
+        "apps/web/src/IssueParts.tsx",
+        "apps/web/src/IssueTable.tsx"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W1-01",
       "kind": "requirement",
@@ -1731,12 +1869,62 @@
       "package": "T04"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-B1-01",
+        "AC-B2-01",
+        "AC-A3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "W1-01 W1-03 AC-B1-01 B2-06: validate edit and assignment, viewer reads only, tenant boundary and home favorites"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "W1-03 B2-05 оценка времени не теряет секунды при смене локали, срок сравнивается по зоне"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T04 W1-01 W1-02 W1-03 B2-05 AC-B2-01 Q2-02 создание, безопасная разметка и постоянная ссылка"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T04 A3-04 W1-03 AC-A3-01 новая версия не стирает ввод и требует подтверждения"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/issue-read.ts",
+        "packages/contracts/src/issues.ts",
+        "apps/web/src/IssueForm.tsx",
+        "apps/web/src/IssueCard.tsx",
+        "apps/web/src/IssueParts.tsx",
+        "apps/web/src/IssueTable.tsx"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W1-03",
       "kind": "requirement",
@@ -1819,12 +2007,61 @@
       "package": "T04"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-01",
+        "AC-B3-01",
+        "AC-B2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "Q2-01 Q2-02 Q2-03 AC-Q2-01 Q2-04 P1-01 P1-02 P1-06: North and South SHOP-42, board and search agree at each version"
+        },
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "B3-01 B3-02 AC-B3-01 Q2-02 Q2-03: exercise all STANDARD arcs, rollback, event payloads, replay, reopen"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "W1-01 A3-01 Q2-02 форма готовит только разрешённую команду и сохраняет явную очистку полей"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T04 W1-01 W1-02 W1-03 B2-05 AC-B2-01 Q2-02 создание, безопасная разметка и постоянная ссылка"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/src/seed-issues.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/search.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/issues.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q2-02",
       "kind": "requirement",
@@ -1832,12 +2069,41 @@
       "package": "T04"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-01",
+        "AC-B3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "Q2-01 Q2-02 Q2-03 AC-Q2-01 Q2-04 P1-01 P1-02 P1-06: North and South SHOP-42, board and search agree at each version"
+        },
+        {
+          "file": "tests/integration/issues.test.ts",
+          "name": "B3-01 B3-02 AC-B3-01 Q2-02 Q2-03: exercise all STANDARD arcs, rollback, event payloads, replay, reopen"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "W4-01 W4-03 Q2-03: field projection and literal quick search never expose hidden rows"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/src/seed-issues.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/search.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/issues.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q2-03",
       "kind": "requirement",
@@ -1967,12 +2233,67 @@
       "package": "T04"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W2-01",
+        "AC-W3-01",
+        "AC-A1-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/activity-api.test.ts",
+          "name": "A3-06: real HTTP SSE resumes missed changes with an opaque Last-Event-ID and no payload"
+        },
+        {
+          "file": "tests/integration/activity-api.test.ts",
+          "name": "A3-06: stream positions belong to a user, omit hidden events, reset after grant changes or expiration"
+        },
+        {
+          "file": "tests/unit/web-discussion.test.ts",
+          "name": "A3-06 X1-07 клиент перечитывает доступные ресурсы и игнорирует данные из SSE"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T05 W2-01 W2-02 A3-06 X1-07 AC-W2-01 личный черновик, упоминание, ответы и события двух участников"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T06 W3-01 AC-W3-01 A3-06 назначение из строки обновляет одну карточку на открытой доске"
+        },
+        {
+          "file": "tests/e2e/m1-user-flow.spec.ts",
+          "name": "T07 AC-A1-01 A1-01 A3-06 Q2-04 от нового проекта до завершения и повторного входа через интерфейс"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/signals.ts",
+        "apps/api/src/stream.ts",
+        "apps/web/src/LiveSync.tsx",
+        "apps/web/src/change-signals.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "A3-06",
       "kind": "requirement",
@@ -1980,12 +2301,83 @@
       "package": "T05"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/activity-api.test.ts",
+          "name": "AC-W2-01 W2-01 W2-02 X1-07: comment commands, personal drafts, typed history, deduplication and visibility after revocation"
+        },
+        {
+          "file": "tests/integration/discussion.test.ts",
+          "name": "W2-01 AC-W2-01 private drafts and hidden internal discussions"
+        },
+        {
+          "file": "tests/integration/discussion.test.ts",
+          "name": "W2-01 guests can post shared comments only and only to their invited project"
+        },
+        {
+          "file": "tests/integration/discussion.test.ts",
+          "name": "W2-01 Q1-02 Markdown, same-issue root replies, moderation, versions and deletion tombstone"
+        },
+        {
+          "file": "tests/integration/discussion.test.ts",
+          "name": "W2-01 X1-07 stable mentions ignore code spans, revoked access, deleted comments and hidden recipients"
+        },
+        {
+          "file": "tests/unit/web-discussion.test.ts",
+          "name": "W2-01 AC-W2-01 черновики разделены по пользователю, организации, задаче и удаляются при выходе"
+        },
+        {
+          "file": "tests/unit/web-discussion.test.ts",
+          "name": "W2-01 B1-03 права на свою запись и на модерацию чужой записи разделены"
+        },
+        {
+          "file": "tests/unit/web-discussion.test.ts",
+          "name": "W2-01 Q1-02 ответы всегда указывают на корень и сохраняют ограничения родителя"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "W2-01 Q1-02 адреса ссылок ограничены, упоминания хранят стабильный идентификатор"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T05 W2-01 W2-02 A3-06 X1-07 AC-W2-01 личный черновик, упоминание, ответы и события двух участников"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/comments.ts",
+        "packages/domain/src/notifications.ts",
+        "apps/api/src/discussion.ts",
+        "apps/web/src/Discussion.tsx",
+        "apps/web/src/Markdown.tsx",
+        "apps/web/src/discussion-model.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W2-01",
       "kind": "requirement",
@@ -1993,12 +2385,53 @@
       "package": "T05"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/activity-api.test.ts",
+          "name": "AC-W2-01 W2-01 W2-02 X1-07: comment commands, personal drafts, typed history, deduplication and visibility after revocation"
+        },
+        {
+          "file": "tests/integration/discussion.test.ts",
+          "name": "W2-02 AC-W2-01 one issue change per command, newest first, real author and permitted fields only"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T05 W2-01 W2-02 A3-06 X1-07 AC-W2-01 личный черновик, упоминание, ответы и события двух участников"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/comments.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/transitions.ts",
+        "apps/web/src/IssueCard.tsx"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W2-02",
       "kind": "requirement",
@@ -2006,12 +2439,60 @@
       "package": "T05"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/activity-api.test.ts",
+          "name": "AC-W2-01 W2-01 W2-02 X1-07: comment commands, personal drafts, typed history, deduplication and visibility after revocation"
+        },
+        {
+          "file": "tests/integration/discussion.test.ts",
+          "name": "W2-01 X1-07 stable mentions ignore code spans, revoked access, deleted comments and hidden recipients"
+        },
+        {
+          "file": "tests/integration/discussion.test.ts",
+          "name": "X1-07 AC-W2-01 assignment wins over mentions and one notification per event, recipient and channel"
+        },
+        {
+          "file": "tests/unit/web-discussion.test.ts",
+          "name": "A3-06 X1-07 клиент перечитывает доступные ресурсы и игнорирует данные из SSE"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T05 W2-01 W2-02 A3-06 X1-07 AC-W2-01 личный черновик, упоминание, ответы и события двух участников"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/notifications.ts",
+        "apps/api/src/discussion.ts",
+        "apps/web/src/Notifications.tsx"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X1-07",
       "kind": "requirement",
@@ -2019,12 +2500,65 @@
       "package": "T05"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/activity-api.test.ts",
+          "name": "AC-W2-01 W2-01 W2-02 X1-07: comment commands, personal drafts, typed history, deduplication and visibility after revocation"
+        },
+        {
+          "file": "tests/integration/discussion.test.ts",
+          "name": "W2-01 AC-W2-01 private drafts and hidden internal discussions"
+        },
+        {
+          "file": "tests/integration/discussion.test.ts",
+          "name": "W2-02 AC-W2-01 one issue change per command, newest first, real author and permitted fields only"
+        },
+        {
+          "file": "tests/integration/discussion.test.ts",
+          "name": "X1-07 AC-W2-01 assignment wins over mentions and one notification per event, recipient and channel"
+        },
+        {
+          "file": "tests/unit/web-discussion.test.ts",
+          "name": "W2-01 AC-W2-01 черновики разделены по пользователю, организации, задаче и удаляются при выходе"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T05 W2-01 W2-02 A3-06 X1-07 AC-W2-01 личный черновик, упоминание, ответы и события двух участников"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/comments.ts",
+        "packages/domain/src/notifications.ts",
+        "apps/api/src/discussion.ts",
+        "apps/web/src/Discussion.tsx",
+        "apps/web/src/Markdown.tsx",
+        "apps/web/src/discussion-model.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W2-01",
       "kind": "check",
@@ -2032,12 +2566,61 @@
       "package": "T05"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/unit/web-auth.test.ts",
+          "name": "B2-03 A3-01 возврат после входа ограничен внутренней страницей организации"
+        },
+        {
+          "file": "tests/unit/web-projects.test.ts",
+          "name": "B2-03 B2-05 ссылка на доску сохраняет board_id, календарная дата не зависит от зоны"
+        },
+        {
+          "file": "tests/unit/web-search.test.ts",
+          "name": "B2-03 W3-01 W4-05 список восстанавливается из URL, сохранённый набор столбцов ограничен каталогом"
+        },
+        {
+          "file": "tests/e2e/m1-projects.spec.ts",
+          "name": "B2-01 B2-03 B2-05: создание проекта с клавиатуры, прямая ссылка, поиск и занятый ключ"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T06 W3-01 W4-01 B2-03 B2-06 список, правка в ячейке, поиск по ключу и избранное"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/projects.ts",
+        "packages/domain/src/issue-read.ts",
+        "apps/web/src/Workspace.tsx",
+        "apps/web/src/Home.tsx",
+        "apps/web/src/issue-context.tsx",
+        "apps/web/src/GlobalSearch.tsx"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B2-03",
       "kind": "requirement",
@@ -2045,12 +2628,87 @@
       "package": "T06"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-B2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "W1-03 B2-05 оценка времени не теряет секунды при смене локали, срок сравнивается по зоне"
+        },
+        {
+          "file": "tests/unit/web-organization.test.ts",
+          "name": "A3-05 B2-05 экран отказа выбирает причину без вывода необработанного текста"
+        },
+        {
+          "file": "tests/unit/web-organization.test.ts",
+          "name": "B2-05 локальные имена и поддерживаемые часовые пояса в профиле"
+        },
+        {
+          "file": "tests/unit/web-projects.test.ts",
+          "name": "B2-03 B2-05 ссылка на доску сохраняет board_id, календарная дата не зависит от зоны"
+        },
+        {
+          "file": "tests/e2e/m1-accessibility.spec.ts",
+          "name": "Q1-08 B2-05: login and workspace present accessible names, contrast and focus without horizontal overflow"
+        },
+        {
+          "file": "tests/e2e/m1-projects.spec.ts",
+          "name": "B2-01 B2-03 B2-05: создание проекта с клавиатуры, прямая ссылка, поиск и занятый ключ"
+        },
+        {
+          "file": "tests/e2e/m1-projects.spec.ts",
+          "name": "B1-03 B2-05: добавление, смена роли и отзыв доступа через настройки в двух сеансах"
+        },
+        {
+          "file": "tests/e2e/m1-search.spec.ts",
+          "name": "W4-01 W4-02 W4-03 W4-05 B2-05: конструктор, JQL, сохранение столбцов и приватность фильтра"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T04 W1-01 W1-02 W1-03 B2-05 AC-B2-01 Q2-02 создание, безопасная разметка и постоянная ссылка"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T07 P1-01 P1-02 B2-05 перенос карточки и смена статуса с клавиатуры не обходят процесс"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "W3-01 B2-05 A3-04 конфликт в ячейке требует явного подтверждения правки"
+        }
+      ],
+      "implementation_files": [
+        "apps/web/src/ui.tsx",
+        "apps/web/src/IssueTable.tsx",
+        "apps/web/src/IssueForm.tsx",
+        "apps/web/src/MoveIssue.tsx",
+        "apps/web/src/styles/base.css",
+        "apps/web/src/locale.tsx"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B2-05",
       "kind": "requirement",
@@ -2058,12 +2716,62 @@
       "package": "T06"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/unit/web-search.test.ts",
+          "name": "B2-03 W3-01 W4-05 список восстанавливается из URL, сохранённый набор столбцов ограничен каталогом"
+        },
+        {
+          "file": "tests/unit/web-search.test.ts",
+          "name": "W3-01 W4-02 сортировка сохраняет исходные условия и строку с ORDER BY в кавычках"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T06 W3-01 AC-W3-01 A3-06 назначение из строки обновляет одну карточку на открытой доске"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "W3-01 B2-05 A3-04 конфликт в ячейке требует явного подтверждения правки"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T06 W3-01 W4-01 B2-03 B2-06 список, правка в ячейке, поиск по ключу и избранное"
+        }
+      ],
+      "implementation_files": [
+        "apps/web/src/IssueTable.tsx",
+        "apps/web/src/search-model.ts",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/LiveSync.tsx",
+        "packages/domain/src/issues.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W3-01",
       "kind": "requirement",
@@ -2071,12 +2779,73 @@
       "package": "T06"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "W4-01 W4-02 W4-03 W4-05: private filters, syntax diagnostics, field projection, ownership, replay and re-evaluation"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "W4-01 W4-03 Q2-03: field projection and literal quick search never expose hidden rows"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "W4-05 W4-01: a saved query re-evaluates permissions and the old cursor expires after access is revoked"
+        },
+        {
+          "file": "tests/unit/jql.test.ts",
+          "name": "W4-01 W4-02: quick search quotes the entire literal and recognizes single issue keys"
+        },
+        {
+          "file": "tests/unit/web-search.test.ts",
+          "name": "W4-01 быстрый поиск распознаёт ключ и экранирует текст как единственное значение"
+        },
+        {
+          "file": "tests/unit/web-search.test.ts",
+          "name": "W4-01 W4-02 W4-03 конструктор не теряет группы, OR, кавычки и текст за пределами своего подмножества"
+        },
+        {
+          "file": "tests/e2e/m1-search.spec.ts",
+          "name": "W4-01 W4-02 W4-03 W4-05 B2-05: конструктор, JQL, сохранение столбцов и приватность фильтра"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T06 W3-01 W4-01 B2-03 B2-06 список, правка в ячейке, поиск по ключу и избранное"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/search.ts",
+        "packages/domain/src/jql.ts",
+        "apps/api/src/search.ts",
+        "apps/web/src/GlobalSearch.tsx",
+        "apps/web/src/SearchPage.tsx",
+        "packages/db/src/seed-search.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W4-01",
       "kind": "requirement",
@@ -2084,12 +2853,79 @@
       "package": "T06"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W4-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "W4-01 W4-02 W4-03 W4-05: private filters, syntax diagnostics, field projection, ownership, replay and re-evaluation"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "AC-W4-01 W4-02 W4-03: first three M1 examples with Anna in UTC on 2026-03-10"
+        },
+        {
+          "file": "tests/unit/jql.test.ts",
+          "name": "W4-01 W4-02: quick search quotes the entire literal and recognizes single issue keys"
+        },
+        {
+          "file": "tests/unit/jql.test.ts",
+          "name": "W4-02 W4-03: AND binds more tightly than OR, groups change precedence, identifiers ignore case"
+        },
+        {
+          "file": "tests/unit/jql.test.ts",
+          "name": "W4-02: complexity limits are exact at 8192 code points, 16 nested groups and 100 conditions"
+        },
+        {
+          "file": "tests/unit/jql.test.ts",
+          "name": "W4-02: diagnostics include one-based Unicode positions, expectations and explanations"
+        },
+        {
+          "file": "tests/unit/web-search.test.ts",
+          "name": "W3-01 W4-02 сортировка сохраняет исходные условия и строку с ORDER BY в кавычках"
+        },
+        {
+          "file": "tests/unit/web-search.test.ts",
+          "name": "W4-01 W4-02 W4-03 конструктор не теряет группы, OR, кавычки и текст за пределами своего подмножества"
+        },
+        {
+          "file": "tests/e2e/m1-search.spec.ts",
+          "name": "W4-01 W4-02 W4-03 W4-05 B2-05: конструктор, JQL, сохранение столбцов и приватность фильтра"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/search.ts",
+        "packages/domain/src/jql.ts",
+        "apps/api/src/search.ts",
+        "apps/web/src/GlobalSearch.tsx",
+        "apps/web/src/SearchPage.tsx",
+        "packages/db/src/seed-search.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W4-02",
       "kind": "requirement",
@@ -2097,12 +2933,83 @@
       "package": "T06"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W4-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "W4-01 W4-02 W4-03 W4-05: private filters, syntax diagnostics, field projection, ownership, replay and re-evaluation"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "A3-02 W4-03: exact keyset ordering preserves microseconds, ties and NULLS LAST in both directions"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "A3-02 W4-03: relative date is frozen for the cursor and calculated in the caller time zone"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "AC-W4-01 W4-02 W4-03: first three M1 examples with Anna in UTC on 2026-03-10"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "W4-01 W4-03 Q2-03: field projection and literal quick search never expose hidden rows"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "W4-03: typed dictionary values, code precedence, ambiguity and priority ranks"
+        },
+        {
+          "file": "tests/unit/jql.test.ts",
+          "name": "W4-02 W4-03: AND binds more tightly than OR, groups change precedence, identifiers ignore case"
+        },
+        {
+          "file": "tests/unit/jql.test.ts",
+          "name": "W4-03: operator and field matrix rejects type errors and unquoted UUID values"
+        },
+        {
+          "file": "tests/unit/web-search.test.ts",
+          "name": "W4-01 W4-02 W4-03 конструктор не теряет группы, OR, кавычки и текст за пределами своего подмножества"
+        },
+        {
+          "file": "tests/e2e/m1-search.spec.ts",
+          "name": "W4-01 W4-02 W4-03 W4-05 B2-05: конструктор, JQL, сохранение столбцов и приватность фильтра"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/search.ts",
+        "packages/domain/src/jql.ts",
+        "apps/api/src/search.ts",
+        "apps/web/src/GlobalSearch.tsx",
+        "apps/web/src/SearchPage.tsx",
+        "packages/db/src/seed-search.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W4-03",
       "kind": "requirement",
@@ -2110,12 +3017,59 @@
       "package": "T06"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "W4-01 W4-02 W4-03 W4-05: private filters, syntax diagnostics, field projection, ownership, replay and re-evaluation"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "W4-05 A3-02 A3-03: private filters protect ownership, versions, linked boards and sensitive terms"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "W4-05 W4-01: a saved query re-evaluates permissions and the old cursor expires after access is revoked"
+        },
+        {
+          "file": "tests/unit/web-search.test.ts",
+          "name": "B2-03 W3-01 W4-05 список восстанавливается из URL, сохранённый набор столбцов ограничен каталогом"
+        },
+        {
+          "file": "tests/e2e/m1-search.spec.ts",
+          "name": "W4-01 W4-02 W4-03 W4-05 B2-05: конструктор, JQL, сохранение столбцов и приватность фильтра"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/013_filters.sql",
+        "packages/domain/src/filters.ts",
+        "apps/api/src/search.ts",
+        "apps/web/src/SearchPage.tsx"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W4-05",
       "kind": "requirement",
@@ -2123,12 +3077,53 @@
       "package": "T06"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/projects-api.test.ts",
+          "name": "B2-01 AC-B2-01 B2-06: one SHOP created through concurrent requests, independent tenant, stable config and favorites"
+        },
+        {
+          "file": "tests/integration/projects.test.ts",
+          "name": "B2-01 AC-B2-01 concurrent project creation leaves one project, scheme, board and assignment"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T04 W1-01 W1-02 W1-03 B2-05 AC-B2-01 Q2-02 создание, безопасная разметка и постоянная ссылка"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/projects.ts",
+        "packages/domain/src/issue-read.ts",
+        "apps/web/src/Workspace.tsx",
+        "apps/web/src/Home.tsx",
+        "apps/web/src/issue-context.tsx",
+        "apps/web/src/GlobalSearch.tsx"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-B2-01",
       "kind": "check",
@@ -2136,12 +3131,48 @@
       "package": "T06"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "P1-01 P1-06 AC-W3-01: independent board cursors, filters before counts, inline assignment updates one card"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T06 W3-01 AC-W3-01 A3-06 назначение из строки обновляет одну карточку на открытой доске"
+        }
+      ],
+      "implementation_files": [
+        "apps/web/src/IssueTable.tsx",
+        "apps/web/src/search-model.ts",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/LiveSync.tsx",
+        "packages/domain/src/issues.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W3-01",
       "kind": "check",
@@ -2149,12 +3180,34 @@
       "package": "T06"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "AC-W4-01 W4-02 W4-03: first three M1 examples with Anna in UTC on 2026-03-10"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "Q2-01 AC-W4-01: isolated search fixture preserves edits and its two historical status changes"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/search.ts",
+        "packages/domain/src/jql.ts",
+        "apps/api/src/search.ts",
+        "apps/web/src/GlobalSearch.tsx",
+        "apps/web/src/SearchPage.tsx",
+        "packages/db/src/seed-search.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W4-01",
       "kind": "check",
@@ -2162,12 +3215,64 @@
       "package": "T06"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W3-01",
+        "AC-Q2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "P1-01 P1-06 AC-W3-01: independent board cursors, filters before counts, inline assignment updates one card"
+        },
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "Q2-01 Q2-02 Q2-03 AC-Q2-01 Q2-04 P1-01 P1-02 P1-06: North and South SHOP-42, board and search agree at each version"
+        },
+        {
+          "file": "tests/unit/web-board.test.ts",
+          "name": "P1-01 фильтры применяются одновременно по названию, ключу, исполнителю и приоритету"
+        },
+        {
+          "file": "tests/unit/web-board.test.ts",
+          "name": "P1-01 P1-06 страницы колонок не дублируют карточку и оставляют только свежую версию"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T07 P1-01 P1-02 B2-05 перенос карточки и смена статуса с клавиатуры не обходят процесс"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/boards.ts",
+        "packages/domain/src/transitions.ts",
+        "apps/api/src/boards.ts",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/MoveIssue.tsx",
+        "apps/web/src/board-model.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P1-01",
       "kind": "requirement",
@@ -2175,12 +3280,64 @@
       "package": "T07"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P1-01",
+        "AC-Q2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "B3-02 P1-02 AC-P1-01: two close transitions require an explicit choice and resolution, reject without mutation"
+        },
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "Q2-01 Q2-02 Q2-03 AC-Q2-01 Q2-04 P1-01 P1-02 P1-06: North and South SHOP-42, board and search agree at each version"
+        },
+        {
+          "file": "tests/unit/web-board.test.ts",
+          "name": "P1-02 AC-P1-01 доска отключает недоступные цели и не запускает переход внутри колонки"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "B3-01 B3-02 P1-02 AC-P1-01 один статус назначения допускает несколько разных переходов с резолюцией"
+        },
+        {
+          "file": "tests/e2e/m1-tasks.spec.ts",
+          "name": "T07 P1-01 P1-02 B2-05 перенос карточки и смена статуса с клавиатуры не обходят процесс"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/boards.ts",
+        "packages/domain/src/transitions.ts",
+        "apps/api/src/boards.ts",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/MoveIssue.tsx",
+        "apps/web/src/board-model.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P1-02",
       "kind": "requirement",
@@ -2188,12 +3345,41 @@
       "package": "T07"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W3-01",
+        "AC-Q2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "P1-01 P1-06 AC-W3-01: independent board cursors, filters before counts, inline assignment updates one card"
+        },
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "Q2-01 Q2-02 Q2-03 AC-Q2-01 Q2-04 P1-01 P1-02 P1-06: North and South SHOP-42, board and search agree at each version"
+        },
+        {
+          "file": "tests/unit/web-board.test.ts",
+          "name": "P1-01 P1-06 страницы колонок не дублируют карточку и оставляют только свежую версию"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/boards.ts",
+        "packages/domain/src/transitions.ts",
+        "apps/api/src/boards.ts",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/MoveIssue.tsx",
+        "apps/web/src/board-model.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P1-06",
       "kind": "requirement",
@@ -2201,12 +3387,71 @@
       "package": "T07"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/activity-api.test.ts",
+          "name": "B3-02 Q1-02: comment and transition commit together, Unicode limits count code points"
+        },
+        {
+          "file": "tests/integration/discussion.test.ts",
+          "name": "W2-01 Q1-02 Markdown, same-issue root replies, moderation, versions and deletion tombstone"
+        },
+        {
+          "file": "tests/integration/limits-api.test.ts",
+          "name": "Q1-02: limits are role-gated, shared between sessions, independent per account, enforced on rejected commands"
+        },
+        {
+          "file": "tests/integration/rate-limits.test.ts",
+          "name": "Q1-02 actual default thresholds and stale administrator context"
+        },
+        {
+          "file": "tests/integration/rate-limits.test.ts",
+          "name": "Q1-02 an aborted business write remains charged, disabled identities cannot consume quota"
+        },
+        {
+          "file": "tests/integration/rate-limits.test.ts",
+          "name": "Q1-02 concurrent settings updates require a fresh version"
+        },
+        {
+          "file": "tests/integration/rate-limits.test.ts",
+          "name": "Q1-02 lowering quota waits for enough slots, denied attempts do not extend the window"
+        },
+        {
+          "file": "tests/integration/rate-limits.test.ts",
+          "name": "Q1-02 tenant defaults, strict fields, manager access, system ceiling, audit and atomic changes"
+        },
+        {
+          "file": "tests/integration/rate-limits.test.ts",
+          "name": "Q1-02 two pools racing on first request share one rolling window, isolated by user, tenant and kind"
+        },
+        {
+          "file": "tests/unit/web-discussion.test.ts",
+          "name": "W2-01 Q1-02 ответы всегда указывают на корень и сохраняют ограничения родителя"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "W2-01 Q1-02 адреса ссылок ограничены, упоминания хранят стабильный идентификатор"
+        }
+      ],
+      "implementation_files": [
+        "apps/api/src/http.ts",
+        "apps/api/src/limits.ts",
+        "packages/domain/src/rate-limits.ts",
+        "apps/web/src/Markdown.tsx",
+        "packages/contracts/src/issues.ts",
+        "packages/contracts/src/discussion.ts",
+        "docs/runbooks/limits.md"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q1-02",
       "kind": "requirement",
@@ -2214,12 +3459,29 @@
       "package": "T07"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/restore.test.ts",
+          "name": "Q1-06 encrypted snapshot restores history, roles and delivery positions in quarantine"
+        }
+      ],
+      "implementation_files": [
+        "packages/adapters/src/backup.ts",
+        "scripts/backup.ts",
+        "scripts/restore.ts",
+        "docs/runbooks/restore.md",
+        "infra/backup/verify.sql"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q1-06",
       "kind": "requirement",
@@ -2227,12 +3489,52 @@
       "package": "T07"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/entrypoints-coverage.test.ts",
+          "name": "B1-01 Q1-08: SMTP delivers a stable Message-ID to an isolated loopback receiver and reports rejections"
+        },
+        {
+          "file": "tests/unit/spec-tools.test.ts",
+          "name": "Q1-08: CI measures server coverage and exercises each supported browser on both core journeys"
+        },
+        {
+          "file": "tests/e2e/m1-accessibility.spec.ts",
+          "name": "Q1-08 B2-05: login and workspace present accessible names, contrast and focus without horizontal overflow"
+        }
+      ],
+      "implementation_files": [
+        ".github/workflows/ci.yml",
+        "scripts/coverage-code.ts",
+        "scripts/e2e.ts",
+        "playwright.config.ts",
+        "apps/web/src/ui.tsx"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q1-08",
       "kind": "requirement",
@@ -2240,12 +3542,55 @@
       "package": "T07"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-01",
+        "AC-A1-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "Q2-01 Q2-02 Q2-03 AC-Q2-01 Q2-04 P1-01 P1-02 P1-06: North and South SHOP-42, board and search agree at each version"
+        },
+        {
+          "file": "tests/e2e/m1-user-flow.spec.ts",
+          "name": "T07 AC-A1-01 A1-01 A3-06 Q2-04 от нового проекта до завершения и повторного входа через интерфейс"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/boards.ts",
+        "packages/domain/src/comments.ts",
+        "apps/web/src/IssueForm.tsx",
+        "apps/web/src/GlobalSearch.tsx",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/Discussion.tsx",
+        "apps/web/src/LiveSync.tsx"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q2-04",
       "kind": "requirement",
@@ -2253,12 +3598,43 @@
       "package": "T07"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/e2e/m1-user-flow.spec.ts",
+          "name": "T07 AC-A1-01 A1-01 A3-06 Q2-04 от нового проекта до завершения и повторного входа через интерфейс"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/boards.ts",
+        "packages/domain/src/comments.ts",
+        "apps/web/src/IssueForm.tsx",
+        "apps/web/src/GlobalSearch.tsx",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/Discussion.tsx",
+        "apps/web/src/LiveSync.tsx"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:15:18.135Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:17:49.973Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:13:15.984Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-A1-01",
       "kind": "check",
@@ -2266,12 +3642,38 @@
       "package": "T07"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "B3-02 P1-02 AC-P1-01: two close transitions require an explicit choice and resolution, reject without mutation"
+        },
+        {
+          "file": "tests/unit/web-board.test.ts",
+          "name": "P1-02 AC-P1-01 доска отключает недоступные цели и не запускает переход внутри колонки"
+        },
+        {
+          "file": "tests/unit/web-issues.test.ts",
+          "name": "B3-01 B3-02 P1-02 AC-P1-01 один статус назначения допускает несколько разных переходов с резолюцией"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/boards.ts",
+        "packages/domain/src/transitions.ts",
+        "apps/api/src/boards.ts",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/MoveIssue.tsx",
+        "apps/web/src/board-model.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P1-01",
       "kind": "check",
@@ -2279,12 +3681,30 @@
       "package": "T07"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/board-search.test.ts",
+          "name": "Q2-01 Q2-02 Q2-03 AC-Q2-01 Q2-04 P1-01 P1-02 P1-06: North and South SHOP-42, board and search agree at each version"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/src/seed-issues.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/search.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/issues.ts"
+      ],
+      "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T18:14:15.755Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-Q2-01",
       "kind": "check",
