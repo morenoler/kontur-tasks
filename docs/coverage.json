@@ -4871,12 +4871,71 @@
       "package": "T09"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/components.test.ts",
+          "name": "W1-09 A3-03: Unicode labels, ordered relations, inactive links and an invalid component roll back together"
+        },
+        {
+          "file": "tests/integration/components.test.ts",
+          "name": "W1-09 B1-04 A3-04: project-scoped directory, permissions, stable pages, deactivation and audit"
+        },
+        {
+          "file": "tests/integration/components.test.ts",
+          "name": "W1-09 W1-04 B1-05: ordered assignment, explicit null and fallback on inaccessible component lead"
+        },
+        {
+          "file": "tests/e2e/m2-components.spec.ts",
+          "name": "W1-09: настройка компонентов, отключение и назначение по умолчанию"
+        },
+        {
+          "file": "tests/e2e/m2-components.spec.ts",
+          "name": "W1-09: порядок компонентов, метки и явный отказ от автоматического назначения"
+        },
+        {
+          "file": "tests/e2e/m2-components.spec.ts",
+          "name": "W1-09 A3-04: конфликт меток сохраняет черновик и позволяет явно подтвердить исправление"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/029_components.sql",
+        "packages/contracts/src/components.ts",
+        "packages/contracts/src/issues.ts",
+        "packages/domain/src/components.ts",
+        "packages/domain/src/issue-tags.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/projects.ts",
+        "packages/domain/src/issue-read.ts",
+        "apps/api/src/components.ts",
+        "apps/web/src/IssueTags.tsx",
+        "apps/web/src/ComponentSettings.tsx",
+        "apps/web/src/IssueForm.tsx"
+      ],
+      "revision": "0a423a326fc4dec04f771e974d61e212e455ca59",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:38:13.138Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:36:09.201Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:40:17.081Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:44:07.938Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W1-09",
       "kind": "requirement",
