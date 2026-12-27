@@ -3883,12 +3883,130 @@
       "package": "T08"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W2-03",
+        "AC-B1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/approvals.test.ts",
+          "name": "W3-04 B1-05: opening an approval requires access for every voter, later revocation hides votes and replay"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "B1-05 W2-03 AC-W2-03: internal attachment inherits the comment ACL before and after delivery and is detached on deletion"
+        },
+        {
+          "file": "tests/integration/home.test.ts",
+          "name": "B2-04 B1-05 AC-B1-02: recent cards, recommendations and latest discussions recheck issue and comment visibility"
+        },
+        {
+          "file": "tests/integration/home.test.ts",
+          "name": "B2-04 B2-06 B1-05: board and filter bookmarks stay personal and respect archival, ownership and deletion"
+        },
+        {
+          "file": "tests/integration/internal.test.ts",
+          "name": "B1-04 B1-05 W2-01: internal permission is independent, thread replies can narrow audience and explicit deny wins"
+        },
+        {
+          "file": "tests/integration/internal.test.ts",
+          "name": "B1-05 W2-01 X1-07 A3-06: internal notes, mentions and live signals follow current audience, even on replay"
+        },
+        {
+          "file": "tests/integration/links.test.ts",
+          "name": "W1-06 B1-05 W2-02: a private endpoint disappears from links, history and command replay after revocation"
+        },
+        {
+          "file": "tests/integration/participation.test.ts",
+          "name": "B1-05 W2-04: internal remarks and restricted linked issues never leak via watchers or participants"
+        },
+        {
+          "file": "tests/integration/permissions.test.ts",
+          "name": "B1-04 B1-05 A3-04: delegated roles add rights without permanent direct membership, DENY wins on every surface"
+        },
+        {
+          "file": "tests/integration/project-archive.test.ts",
+          "name": "B2-06 B1-05 A3-04: archive blocks writes, removes active projections and preserves direct read-only links; restore activates exactly former active records"
+        },
+        {
+          "file": "tests/integration/security.test.ts",
+          "name": "B1-04 B1-05 AC-B1-02 A3-06 W1-04: revoking group membership removes the parent and inherited subtask from all read models"
+        },
+        {
+          "file": "tests/integration/security.test.ts",
+          "name": "B1-04 B1-05 X3-01: group and level administration checks subjects, conflicts, tenant scope, audit and pagination"
+        },
+        {
+          "file": "tests/integration/security.test.ts",
+          "name": "B1-05 A2-03 A3-03: active groups, level edits and parent changes are immediate, isolated and versioned"
+        },
+        {
+          "file": "tests/integration/security.test.ts",
+          "name": "B1-05 W1-01 W1-04: invalid, cross-project or inaccessible levels fail atomically and assignment cannot confer visibility"
+        },
+        {
+          "file": "tests/integration/templates.test.ts",
+          "name": "B2-02 B1-05: recruiting is private on quick create and protects the default security level from deactivation"
+        },
+        {
+          "file": "tests/integration/workflow.test.ts",
+          "name": "B3-03 B3-04 B1-05: private drafts, filtered counts and role revocation for a local company copy"
+        },
+        {
+          "file": "tests/e2e/m2-attachments.spec.ts",
+          "name": "B1-05 AC-B1-02 AC-W2-03 W2-03: файл внутреннего комментария скрывается вместе с правом на заметки"
+        },
+        {
+          "file": "tests/e2e/m2-internal.spec.ts",
+          "name": "B1-05 W2-01 A3-06 заметка и ограниченный ответ исчезают после отзыва отдельного права"
+        },
+        {
+          "file": "tests/e2e/m2-security.spec.ts",
+          "name": "B1-04 B1-05 AC-B1-02 группы, уровень доступа и отзыв открытой карточки без перезагрузки"
+        },
+        {
+          "file": "tests/e2e/m2-templates.spec.ts",
+          "name": "B2-01 B2-02 B1-05 шаблоны проектов связывают подбор персонала с общей схемой и закрывают подзадачи"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/permissions.ts",
+        "packages/domain/src/access.ts",
+        "packages/domain/src/attachment-read.ts",
+        "packages/domain/src/file-transfer.ts",
+        "packages/domain/src/notification-audience.ts",
+        "packages/domain/src/notifications.ts",
+        "packages/domain/src/signals.ts",
+        "packages/domain/src/issue-read.ts",
+        "packages/domain/src/boards.ts",
+        "packages/domain/src/search.ts",
+        "packages/domain/src/exports.ts",
+        "apps/web/src/Attachments.tsx"
+      ],
+      "revision": "7ad6909974ff7ee29177c36c6a58325fa7a09097",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:06:03.419Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:04:25.027Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:08:06.810Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:11:45.455Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "B1-05",
       "kind": "requirement",
@@ -4609,12 +4727,71 @@
       "package": "T08"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W2-03 AC-B1-02: known download, list, metadata and subscription all close when the group is removed"
+        },
+        {
+          "file": "tests/integration/home.test.ts",
+          "name": "B2-04 B1-05 AC-B1-02: recent cards, recommendations and latest discussions recheck issue and comment visibility"
+        },
+        {
+          "file": "tests/integration/participation.test.ts",
+          "name": "AC-B1-02: a queued subscription cannot bypass a group removal or replay its command"
+        },
+        {
+          "file": "tests/integration/security.test.ts",
+          "name": "B1-04 B1-05 AC-B1-02 A3-06 W1-04: revoking group membership removes the parent and inherited subtask from all read models"
+        },
+        {
+          "file": "tests/e2e/m2-attachments.spec.ts",
+          "name": "B1-05 AC-B1-02 AC-W2-03 W2-03: файл внутреннего комментария скрывается вместе с правом на заметки"
+        },
+        {
+          "file": "tests/e2e/m2-security.spec.ts",
+          "name": "B1-04 B1-05 AC-B1-02 группы, уровень доступа и отзыв открытой карточки без перезагрузки"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/permissions.ts",
+        "packages/domain/src/access.ts",
+        "packages/domain/src/attachment-read.ts",
+        "packages/domain/src/file-transfer.ts",
+        "packages/domain/src/notification-audience.ts",
+        "packages/domain/src/notifications.ts",
+        "packages/domain/src/signals.ts",
+        "packages/domain/src/issue-read.ts",
+        "packages/domain/src/boards.ts",
+        "packages/domain/src/search.ts",
+        "packages/domain/src/exports.ts",
+        "apps/web/src/Attachments.tsx"
+      ],
+      "revision": "7ad6909974ff7ee29177c36c6a58325fa7a09097",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:06:03.419Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:04:25.027Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:08:06.810Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:11:45.455Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-B1-02",
       "kind": "check",
@@ -4707,12 +4884,95 @@
       "package": "T09"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W2-03",
+        "AC-B1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/contract/client.test.ts",
+          "name": "A3-01 W2-03: generated upload and download use raw binary bodies, headers and validators"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "B1-05 W2-03 AC-W2-03: internal attachment inherits the comment ACL before and after delivery and is detached on deletion"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "Q1-03 W2-03: bad metadata, quota, expired or altered bodies are rejected before publication"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W2-03 A3-04: a lost response and concurrent upload can only publish the original bytes once"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W2-03 AC-B1-02: known download, list, metadata and subscription all close when the group is removed"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W2-03 Q1-03 AC-W2-03: authenticated one-time upload, ambiguous retry, scan outage and verified private download"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W2-03 Q1-03: bad stored checksum, permission loss and interrupted cleanup never produce a visible file"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W2-03 Q1-03: document links are metadata only and reference holds protect stored versions"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W2-03 Q1-03: wrong file signature and antivirus rejection produce a private reason and purge the object"
+        },
+        {
+          "file": "tests/e2e/m2-attachments.spec.ts",
+          "name": "Q1-03 W2-03: файл в карточке, перетаскивание, ограничение выбора, скачивание и ссылка"
+        },
+        {
+          "file": "tests/e2e/m2-attachments.spec.ts",
+          "name": "B1-05 AC-B1-02 AC-W2-03 W2-03: файл внутреннего комментария скрывается вместе с правом на заметки"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/027_attachments.sql",
+        "packages/contracts/src/attachments.ts",
+        "packages/domain/src/attachment-read.ts",
+        "packages/domain/src/attachment-events.ts",
+        "packages/domain/src/attachments.ts",
+        "packages/domain/src/file-transfer.ts",
+        "packages/domain/src/file-format.ts",
+        "packages/adapters/src/objects.ts",
+        "packages/adapters/src/clamav.ts",
+        "apps/worker/src/files.ts",
+        "apps/api/src/attachments.ts",
+        "apps/web/src/Attachments.tsx",
+        "apps/web/src/use-uploads.ts"
+      ],
+      "revision": "7ad6909974ff7ee29177c36c6a58325fa7a09097",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:06:03.419Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:04:25.027Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:08:06.810Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:11:45.455Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W2-03",
       "kind": "requirement",
@@ -4901,12 +5161,90 @@
       "package": "T09"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W2-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "Q1-03 W2-03: bad metadata, quota, expired or altered bodies are rejected before publication"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W2-03 Q1-03 AC-W2-03: authenticated one-time upload, ambiguous retry, scan outage and verified private download"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W2-03 Q1-03: bad stored checksum, permission loss and interrupted cleanup never produce a visible file"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W2-03 Q1-03: document links are metadata only and reference holds protect stored versions"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W2-03 Q1-03: wrong file signature and antivirus rejection produce a private reason and purge the object"
+        },
+        {
+          "file": "tests/integration/object-storage.test.ts",
+          "name": "Q1-03 Q1-06: a real private bucket stores immutable versions, detects substitution and removes exact copies"
+        },
+        {
+          "file": "tests/unit/clamav.test.ts",
+          "name": "Q1-03: scanner sends framed bytes and accepts only the explicit ClamD success response"
+        },
+        {
+          "file": "tests/unit/file-format.test.ts",
+          "name": "Q1-03: Office packages require their own primary document, bounded contents and valid CRC"
+        },
+        {
+          "file": "tests/unit/file-format.test.ts",
+          "name": "Q1-03: validate the actual image, plain text and PDF format against the extension"
+        },
+        {
+          "file": "tests/e2e/m2-attachments.spec.ts",
+          "name": "Q1-03 W2-03: файл в карточке, перетаскивание, ограничение выбора, скачивание и ссылка"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/027_attachments.sql",
+        "packages/contracts/src/attachments.ts",
+        "packages/domain/src/attachment-read.ts",
+        "packages/domain/src/attachment-events.ts",
+        "packages/domain/src/attachments.ts",
+        "packages/domain/src/file-transfer.ts",
+        "packages/domain/src/file-format.ts",
+        "packages/adapters/src/objects.ts",
+        "packages/adapters/src/clamav.ts",
+        "apps/worker/src/files.ts",
+        "apps/api/src/attachments.ts",
+        "apps/web/src/Attachments.tsx",
+        "apps/web/src/use-uploads.ts"
+      ],
+      "revision": "7ad6909974ff7ee29177c36c6a58325fa7a09097",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:06:03.419Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:04:25.027Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:08:06.810Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:11:45.455Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "Q1-03",
       "kind": "requirement",
@@ -4940,12 +5278,60 @@
       "package": "T09"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "B1-05 W2-03 AC-W2-03: internal attachment inherits the comment ACL before and after delivery and is detached on deletion"
+        },
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W2-03 Q1-03 AC-W2-03: authenticated one-time upload, ambiguous retry, scan outage and verified private download"
+        },
+        {
+          "file": "tests/e2e/m2-attachments.spec.ts",
+          "name": "B1-05 AC-B1-02 AC-W2-03 W2-03: файл внутреннего комментария скрывается вместе с правом на заметки"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/027_attachments.sql",
+        "packages/contracts/src/attachments.ts",
+        "packages/domain/src/attachment-read.ts",
+        "packages/domain/src/attachment-events.ts",
+        "packages/domain/src/attachments.ts",
+        "packages/domain/src/file-transfer.ts",
+        "packages/domain/src/file-format.ts",
+        "packages/adapters/src/objects.ts",
+        "packages/adapters/src/clamav.ts",
+        "apps/worker/src/files.ts",
+        "apps/api/src/attachments.ts",
+        "apps/web/src/Attachments.tsx",
+        "apps/web/src/use-uploads.ts"
+      ],
+      "revision": "7ad6909974ff7ee29177c36c6a58325fa7a09097",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:06:03.419Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:04:25.027Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:08:06.810Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-27T22:11:45.455Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W2-03",
       "kind": "check",
