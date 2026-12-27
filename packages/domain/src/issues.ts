@@ -10,7 +10,6 @@ import { checkVersion, invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
 import { getIssue } from './issue-read.js'
 import {
-  activeProjectMember,
   canAssign,
   issueVisible,
   levelVisible,
@@ -147,11 +146,10 @@ async function validateFields(
   if (input.reporter_id !== undefined && input.reporter_id !== (prior?.reporter_id ?? ctx.user_id)) {
     if (!permissions.includes('issue.report_as')) throw new Problem('FORBIDDEN')
     const target = await tx
-      .selectFrom('project_members as pm')
-      .select('pm.id')
+      .selectFrom('project_access as pm')
+      .select('pm.user_id')
       .where('pm.user_id', '=', input.reporter_id)
       .where('pm.project_id', '=', projectId)
-      .where(activeProjectMember('pm'))
       .executeTakeFirst()
     if (!target) invalid('reporter_id', 'UNAVAILABLE')
   }

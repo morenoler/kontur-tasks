@@ -2,7 +2,7 @@ import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
 import type { Home, Issue, IssueDetail, IssueLink, IssueRef } from '../../contracts/src/types.js'
-import { can, issueVisible, permissionsFor } from './permissions.js'
+import { issueVisible, permissionsFor } from './permissions.js'
 import { projectRows, projectDTO } from './projects.js'
 import { Problem } from './errors.js'
 
@@ -72,7 +72,7 @@ export async function visibleLinks(
     .innerJoin('issues as peer', (j) =>
       j.on(sql<boolean>`peer.id = case when l.source_id=${id}::uuid then l.target_id else l.source_id end`),
     )
-    .innerJoin('project_members as member', 'member.project_id', 'peer.project_id')
+    .innerJoin('project_access as member', 'member.project_id', 'peer.project_id')
     .where('member.user_id', '=', ctx.user_id)
     .where('l.tenant_id', '=', ctx.tenant_id)
     .where((eb) => eb.or([eb('l.source_id', '=', id), eb('l.target_id', '=', id)]))
@@ -86,6 +86,7 @@ export async function visibleLinks(
       'peer.key',
       'peer.summary',
       'member.role',
+      'member.allows','member.denies',
     ])
   if (linkId) query = query.where('l.id', '=', linkId)
   const rows = await query.orderBy('l.created_at').orderBy('l.id').execute()
@@ -95,7 +96,7 @@ export async function visibleLinks(
     kind: row.kind,
     direction: row.kind === 'RELATES' ? 'BOTH' : row.source_id === id ? 'OUTGOING' : 'INCOMING',
     issue: { id: row.peer_id, key: row.key, summary: row.summary },
-    can_remove: writable && can(row.role, 'issue.link'),
+    can_remove: writable && permissionsFor(row).includes('issue.link'),
   }))
 }
 
@@ -121,7 +122,7 @@ export async function getIssue(
   }
   const row = await rows
     .innerJoin('projects as p', 'p.id', 'i.project_id')
-    .innerJoin('project_members as pm', 'pm.project_id', 'p.id')
+    .innerJoin('project_access as pm', 'pm.project_id', 'p.id')
     .innerJoin('users as creator', 'creator.id', 'i.creator_id')
     .innerJoin('users as reporter', 'reporter.id', 'i.reporter_id')
     .leftJoin('resolutions as res', 'res.id', 'i.resolution_id')
@@ -150,6 +151,7 @@ export async function getIssue(
       'creator.name as creator_name',
       'reporter.name as reporter_name',
       'pm.role',
+      'pm.allows','pm.denies',
       'i.archived_at',
       'p.archived_at as project_archived',
       sql<
@@ -168,6 +170,7 @@ export async function getIssue(
   if (!row) throw new Problem('NOT_FOUND')
   const {
     role,
+    allows,denies,
     archived_at,
     project_archived,
     creator_name,
@@ -187,7 +190,7 @@ export async function getIssue(
     .orderBy('child.created_at')
     .orderBy('child.id')
     .execute()
-  const permissions = permissionsFor(role, !!(archived_at || project_archived))
+  const permissions = permissionsFor({role,allows,denies}, !!(archived_at || project_archived))
   return {
     ...data,
     created_at: created_at.toISOString(),

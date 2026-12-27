@@ -40,6 +40,14 @@ export const routes = {
     "PATCH",
     "/api/v1/tenants/{tenant_id}/security-levels/{id}"
   ],
+  "permission.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/permission-scheme"
+  ],
+  "permission.publish": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/permission-scheme"
+  ],
   "limits.get": [
     "GET",
     "/api/v1/tenants/{tenant_id}/limits"

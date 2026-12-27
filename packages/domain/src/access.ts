@@ -16,7 +16,7 @@ import { audit } from './audit.js'
 import { checkVersion, invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
 import { paging } from './members.js'
-import { levelVisible, requireProject } from './permissions.js'
+import { levelVisible, requireAdministrator, requireProject } from './permissions.js'
 
 /** Serialize changes to the authorization graph before taking resource locks.
  * A stale writer must not make an earlier revocation appear to be its own. */
@@ -140,6 +140,7 @@ export async function saveGroup(tx: Tx, ctx: Context, data: z.infer<typeof group
         .values(user_ids.map((user_id) => ({ tenant_id: ctx.tenant_id, group_id: row.id, user_id })))
         .execute()
   }
+  if (change) await requireAdministrator(tx, { groupId: row.id })
   await accessEvent(tx, ctx, 'group', row, { active: row.active, member_count: user_ids?.length })
   return getGroup(tx, ctx, row.id)
 }
@@ -171,7 +172,7 @@ export async function accessOptions(
   return page.finish(result, (row) => row.id)
 }
 
-export async function validateSubjects(tx: Tx, subjects: AccessSubject[], field: string) {
+export async function validateSubjects(tx: Tx, subjects: AccessSubject[], field: string, internal = false) {
   const users: string[] = [],
     groups: string[] = []
   const roles = new Set<string>()
@@ -181,7 +182,7 @@ export async function validateSubjects(tx: Tx, subjects: AccessSubject[], field:
     else if (roles.has(subject.role) || subject.role === 'agent') invalid(field, 'INVALID_ROLE')
     else roles.add(subject.role)
   }
-  await validateUsers(tx, users, field, false)
+  await validateUsers(tx, users, field, internal)
   if (groups.length) {
     const found = await tx
       .selectFrom('groups')

@@ -83,7 +83,7 @@ async function notify(
   // Project access for each recipient is independent from the author's access.
   const allowed = await tx
     .selectFrom('issues as i')
-    .innerJoin('project_members as target', 'target.project_id', 'i.project_id')
+    .innerJoin('project_access as target', 'target.project_id', 'i.project_id')
     .select('target.user_id')
     .where('i.id', '=', issueId)
     .where(issueVisible(ctx, 'i', true, sql`target.user_id`))

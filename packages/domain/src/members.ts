@@ -1,3 +1,4 @@
+import { requireAdministrator } from './permissions.js'
 import { ensureCompatibleRole } from './projects.js'
 import { sql } from 'kysely'
 import type { z } from 'zod'
@@ -94,6 +95,7 @@ export async function changeMember(
       .set({ role, state, version: version + 1, updated_at: new Date() })
       .where('id', '=', id)
       .execute()
+    if (state==='DISABLED')await requireAdministrator(tx,{userId:before.user_id})
     const action = leave ? 'membership.left' : 'membership.updated'
     const changes = { before: { role: before.role, state: before.state }, after: { role, state } }
     await audit(tx, ctx, {

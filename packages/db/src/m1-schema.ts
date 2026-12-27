@@ -67,6 +67,7 @@ declare module './index.js' {
       template_revision: Generated<number>
       next_number: Version
       scheme_id: string
+      permission_scheme_id: string | null
       settings: Generated<Json>
       archived_at: Date | null
     }

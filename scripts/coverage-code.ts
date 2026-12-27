@@ -30,6 +30,7 @@ const critical = {
       'members',
       'password',
       'permissions',
+      'policy',
       'recovery',
       'session',
     ]),

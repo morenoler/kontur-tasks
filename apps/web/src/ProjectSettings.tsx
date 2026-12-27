@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Member, ProjectDetail, ProjectRole, ProjectUser } from '../../../packages/contracts/src/types.js'
 import { LevelSettings } from './AccessSettings'
+import { PermissionSettings } from './PermissionSettings'
 import { Loading } from './frame'
 import { common, useText } from './locale'
 import { errorKey } from './organization'
@@ -110,29 +111,31 @@ function AccessEditor({ project, close }: { project: ProjectDetail; close: () =>
   const invalidate = useInvalidate()
   const refreshAccess = useRefreshAccess()
   const [initial, setInitial] = useState(project)
-  const [draft, setDraft] = useState(project.members)
+  const original=initial.direct_members??initial.members
+  const direct=project.direct_members??project.members
+  const [draft, setDraft] = useState(direct)
   const [review, setReview] = useState<MembershipPreview | null>(null)
   const preview = useCommand<MembershipPreview>(setReview)
   const save = useCommand<ProjectDetail | { access_lost: true }>(async (result) => {
-    const mineRemoved = ('access_lost' in result && result.access_lost) || !draft.some(({ id }) => id === session.user.id)
+    const mineRemoved = 'access_lost' in result && result.access_lost
     close()
     notify(t('membershipSaved'))
     if (mineRemoved) navigate(path('/home'), { replace: true })
-    const previousRole = initial.members.find(({ id }) => id === session.user.id)?.role
+    const previousRole = original.find(({ id }) => id === session.user.id)?.role
     const nextRole = draft.find(({ id }) => id === session.user.id)?.role
     await refreshAccess(mineRemoved || previousRole !== nextRole)
   })
   const busy = save.isPending || preview.isPending
   const reason = save.error ?? preview.error
   const stale = initial.version !== project.version || errorKey(reason) === 'stale'
-  const changes = memberDifferences(initial.members, draft)
+  const changes = memberDifferences(original, draft)
   const reload = () => { void invalidate('/projects/' + project.id) }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
     if (stale) {
       if (project.version === initial.version) { reload(); return }
-      setDraft(latestWithDraft(initial.members, draft, project.members))
+      setDraft(latestWithDraft(original, draft, direct))
       setInitial(project)
       setReview(null)
       preview.reset()
@@ -153,7 +156,7 @@ function AccessEditor({ project, close }: { project: ProjectDetail; close: () =>
       {stale ? <>
         <Problem reason={{ status: 412 }}>{t('membershipUpdated')}</Problem>
         <h3>{t('conflicts')}</h3>
-        <Differences changes={memberDifferences(initial.members, project.members)} />
+        <Differences changes={memberDifferences(original, direct)} />
         <h3>{t('review')} · {changes.length}</h3>
         <Differences changes={changes} />
       </> : review ? <>
@@ -247,6 +250,7 @@ export function ProjectSettings({ project }: { project: ProjectDetail }) {
       </dl>
     </section>
     <ProjectTeam project={project} editable />
+    <PermissionSettings project={project} />
     <LevelSettings project={project} />
     {editing && <RenameProject project={project} close={() => setEditing(false)} />}
   </div>

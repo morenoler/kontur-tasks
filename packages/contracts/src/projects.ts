@@ -57,6 +57,7 @@ export const projectDetail = project.extend({
   statuses: z.array(status),
   resolutions: z.array(dictionary),
   members: z.array(projectUser),
+  direct_members: z.array(projectUser).optional(),
   settings: z.record(z.string(), z.unknown()),
 })
 const assignmentResult = z.union([

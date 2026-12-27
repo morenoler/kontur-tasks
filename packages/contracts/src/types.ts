@@ -78,6 +78,7 @@ export interface ProjectDetail extends Project {
   statuses: Status[]
   resolutions: DictionaryEntry[]
   members: ProjectUser[]
+  direct_members?: ProjectUser[]
   settings: Record<string, unknown>
 }
 export interface IssueRef {

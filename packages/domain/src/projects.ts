@@ -9,7 +9,7 @@ import { requireManager, type Context } from './context.js'
 import { checkVersion, invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
 import { paging } from './members.js'
-import { activeProjectMember, can, permissionsFor, projectVisible, requireProject } from './permissions.js'
+import { permissionsFor, requireAdministrator, requireProject, type ProjectGrant } from './permissions.js'
 
 const name = z
   .string()
@@ -364,9 +364,10 @@ export function projectRows(tx: Tx, ctx: Context, activeOnly: boolean) {
   return tx
     .selectFrom('projects as p')
     .innerJoin('boards as b', 'b.project_id', 'p.id')
-    .innerJoin('project_members as pm', 'pm.project_id', 'p.id')
+    .innerJoin('project_access as pm', 'pm.project_id', 'p.id')
     .where('pm.user_id', '=', ctx.user_id)
-    .where(projectVisible(ctx, 'p', activeOnly))
+    .where('p.tenant_id', '=', ctx.tenant_id)
+    .$if(activeOnly, (b) => b.where('p.archived_at', 'is', null))
     .select([
       'p.id',
       'p.key',
@@ -377,16 +378,18 @@ export function projectRows(tx: Tx, ctx: Context, activeOnly: boolean) {
       'p.version',
       'p.archived_at',
       'pm.role',
+      'pm.allows',
+      'pm.denies',
       sql<boolean>`exists(select 1 from public.favorites f where f.project_id = p.id
         and f.tenant_id = p.tenant_id and f.user_id = ${ctx.user_id}::uuid)`.as('favorite'),
     ])
 }
 
-type ProjectRow = Omit<Project, 'permissions' | 'archived_at' | 'version'> & {
-  role: ProjectRole
-  version: string
-  archived_at: Date | null
-}
+type ProjectRow = Omit<Project, 'permissions' | 'archived_at' | 'version'> &
+  ProjectGrant & {
+    version: string
+    archived_at: Date | null
+  }
 export function projectDTO(row: ProjectRow): Project {
   return {
     id: row.id,
@@ -398,7 +401,7 @@ export function projectDTO(row: ProjectRow): Project {
     favorite: row.favorite,
     version: Number(row.version),
     archived_at: row.archived_at?.toISOString() ?? null,
-    permissions: permissionsFor(row.role, !!row.archived_at),
+    permissions: permissionsFor(row, !!row.archived_at),
   }
 }
 
@@ -427,16 +430,39 @@ async function visibleMembers(
   archived: boolean,
 ): Promise<ProjectUser[]> {
   let query = tx
-    .selectFrom('project_members as pm')
+    .selectFrom('project_access as pm')
     .innerJoin('users as u', 'u.id', 'pm.user_id')
-    .select(['u.id', 'u.name', 'pm.role'])
+    .select(['u.id', 'u.name', 'pm.role', 'pm.allows', 'pm.denies'])
     .where('pm.project_id', '=', projectId)
-    .where(activeProjectMember('pm'))
     .orderBy('u.name')
     .orderBy('u.id')
   if (ctx.role === 'guest') query = query.where('u.id', '=', ctx.user_id)
   const rows = await query.execute()
-  return rows.map((user) => ({ ...user, assignable: can(user.role, 'issue.assignable', archived) }))
+  return rows.map((user) => ({
+    id: user.id,
+    name: user.name,
+    role: user.role,
+    assignable: permissionsFor(user, archived).includes('issue.assignable'),
+  }))
+}
+
+/** Only direct assignments belong in a membership replacement form. Reusing
+ * the effective roster there would convert a temporary group grant to a direct one. */
+async function directMembers(tx: Tx, projectId: string, members: ProjectUser[]): Promise<ProjectUser[]> {
+  const assignable = new Set(members.filter((m) => m.assignable).map((m) => m.id))
+  const rows = await tx
+    .selectFrom('project_members as pm')
+    .innerJoin('users as u', 'u.id', 'pm.user_id')
+    .innerJoin('memberships as m', 'm.user_id', 'pm.user_id')
+    .select(['u.id', 'u.name', 'pm.role'])
+    .where('pm.project_id', '=', projectId)
+    .where('pm.state', '=', 'ACTIVE')
+    .where('u.state', '=', 'ACTIVE')
+    .where('m.state', '=', 'ACTIVE')
+    .orderBy('u.name')
+    .orderBy('u.id')
+    .execute()
+  return rows.map((user) => ({ ...user, assignable: assignable.has(user.id) }))
 }
 
 export async function projectUsers(tx: Tx, ctx: Context, projectId: string): Promise<ProjectUser[]> {
@@ -474,14 +500,19 @@ export async function getProject(tx: Tx, ctx: Context, id: string): Promise<Proj
       .orderBy('position')
       .orderBy('id')
       .execute()
+  const project = projectDTO(row)
+  const members = await visibleMembers(tx, ctx, id, !!row.archived_at)
   return {
-    ...projectDTO(row),
+    ...project,
     settings: row.settings,
     types: typeRows,
     statuses: statusRows,
     priorities: await dictionary('priorities'),
     resolutions: await dictionary('resolutions'),
-    members: await visibleMembers(tx, ctx, id, !!row.archived_at),
+    members,
+    ...(project.permissions.includes('project.configure') && {
+      direct_members: await directMembers(tx, id, members),
+    }),
   }
 }
 
@@ -638,7 +669,14 @@ export async function replaceMembers(
   const requested = new Map(members.map((row) => [row.user_id, row.role]))
   if (preview) {
     const previous = await visibleMembers(tx, ctx, id, false)
-    return { removed: previous.filter((row) => !requested.has(row.id)) }
+    const retained = await tx
+      .selectFrom('project_access')
+      .select('user_id')
+      .where('project_id', '=', id)
+      .where('delegated', '=', true)
+      .execute()
+    const delegated = new Set(retained.map((r) => r.user_id))
+    return { removed: previous.filter((row) => !requested.has(row.id) && !delegated.has(row.id)) }
   }
   const old = await tx
     .selectFrom('project_members')
@@ -669,6 +707,7 @@ export async function replaceMembers(
   }
   if (removed.length || changed.length) {
     await grantMembers(tx, ctx.tenant_id, id, changed)
+    await requireAdministrator(tx, { projectId: id })
     const changes = [
       ...removed.map((row) => ({ user_id: row.user_id, from: row.role, to: null })),
       ...changed.map((row) => ({
@@ -681,7 +720,13 @@ export async function replaceMembers(
       roles: changes,
     })
   }
-  if (!requested.has(ctx.user_id)) return { removed: [], access_lost: true }
+  const retainsAccess = await tx
+    .selectFrom('project_access')
+    .select('user_id')
+    .where('project_id', '=', id)
+    .where('user_id', '=', ctx.user_id)
+    .executeTakeFirst()
+  if (!retainsAccess) return { removed: [], access_lost: true }
   return getProject(tx, ctx, id)
 }
 

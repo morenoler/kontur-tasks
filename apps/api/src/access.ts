@@ -1,3 +1,5 @@
+import type { PolicyInput } from '../../../packages/contracts/src/policy.js'
+import { getPolicy, publishPolicy } from '../../../packages/domain/src/policy.js'
 import type { z } from 'zod'
 import type { groupPatch, levelPatch, PageQuery } from '../../../packages/contracts/src/access.js'
 import {
@@ -13,6 +15,15 @@ import { requireProject } from '../../../packages/domain/src/permissions.js'
 import type { Routes } from './http.js'
 
 export function registerAccess(routes: Routes) {
+  routes.tenant('permission.get', ({ tx, actor, params, query }) =>
+    getPolicy(tx, actor, params.id!, (query as { version?: number }).version),
+  )
+  routes.tenant(
+    'permission.publish',
+    ({ tx, actor, params, version, body }) =>
+      publishPolicy(tx, actor, params.id!, version!, body as PolicyInput),
+    ({ tx, actor, params }) => requireProject(tx, actor, params.id!, 'project.configure'),
+  )
   routes.tenant('group.list', ({ tx, actor, secret, query }) =>
     listGroups(tx, actor, secret, query as PageQuery),
   )
