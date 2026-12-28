@@ -1561,6 +1561,18 @@
         {
           "file": "tests/integration/project-search.test.ts",
           "name": "B2-03 B2-06 A3-03: project search ranks a key before partial matches and binds pagination to the selection"
+        },
+        {
+          "file": "tests/e2e/m2-archive.spec.ts",
+          "name": "B2-06 архив проекта, прямые ссылки только для чтения и восстановление"
+        },
+        {
+          "file": "tests/e2e/m2-home.spec.ts",
+          "name": "B2-04 B2-06 недавние карточки, обсуждения и личное избранное для доски и фильтра"
+        },
+        {
+          "file": "tests/e2e/m2-project-search.spec.ts",
+          "name": "B2-03 B2-04 B2-05 B2-06: поиск проектов за первой страницей, быстрый переход, архив и возврат в каталог"
         }
       ],
       "implementation_files": [
@@ -1590,6 +1602,30 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T14:46:11.426Z",
           "note": "Дополнительно на b6feed3cefdf4d37eee02d2f0acdb05ed64cbe49 Курсор связан с фильтром, текущим пользователем и организацией."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/axfull.json \"tests/integration/board-ranks.test.ts\" \"tests/integration/board-settings.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/project-search.test.ts\" \"tests/integration/project-sections.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:19:46.579Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 проверены изменения доски, архива, поиска и разделов проекта вместе с контрактами и модульными тестами. Всего выполнено 265 проверок."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:31:53.442Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:45:14.784Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:58:36.885Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
         }
       ],
       "open_questions": [],
@@ -2899,6 +2935,34 @@
         {
           "file": "tests/unit/web-contrast.test.ts",
           "name": "Q1-08 B2-05: theme text including hints, selected options and status labels meets the contrast minimum"
+        },
+        {
+          "file": "tests/e2e/m2-board-accessibility.spec.ts",
+          "name": "Q1-08 B2-05 P1-02: доступность доски, управления карточкой и поиска с клавиатуры"
+        },
+        {
+          "file": "tests/e2e/m2-components.spec.ts",
+          "name": "B2-05 Q2-04: загрузка компонентов не сдвигает кнопку доступа во время нажатия"
+        },
+        {
+          "file": "tests/e2e/m2-links.spec.ts",
+          "name": "W1-06 W1-03 W2-02 B2-05 поиск связанной задачи, обратная подпись, отмена и удаление"
+        },
+        {
+          "file": "tests/e2e/m2-project-accessibility.spec.ts",
+          "name": "Q1-08 B2-03 B2-05: доступность каталога, бэклога, меню разделов и отчётов с узким окном"
+        },
+        {
+          "file": "tests/e2e/m2-project-search.spec.ts",
+          "name": "B2-03 B2-04 B2-05 B2-06: поиск проектов за первой страницей, быстрый переход, архив и возврат в каталог"
+        },
+        {
+          "file": "tests/e2e/m2-project-sections.spec.ts",
+          "name": "B2-03 B2-05: вкладки проекта · клавиатура и полный список на узком экране"
+        },
+        {
+          "file": "tests/e2e/m2-project-sections.spec.ts",
+          "name": "B2-03 B2-05 P4-01: нажатие на крайнюю вкладку не сдвигает её до перехода"
         }
       ],
       "implementation_files": [
@@ -2924,7 +2988,10 @@
         "apps/web/src/IdeaLayouts.tsx",
         "apps/web/src/IdeaDetail.tsx",
         "apps/web/src/Releases.tsx",
-        "apps/web/src/ProjectSections.tsx"
+        "apps/web/src/ProjectSections.tsx",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/issue-context.tsx",
+        "apps/web/src/IssueParts.tsx"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -2977,6 +3044,30 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T14:46:11.426Z",
           "note": "Дополнительно на b6feed3cefdf4d37eee02d2f0acdb05ed64cbe49 Читаемость подписей на светлых фонах, цветов статусов и фокуса."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/axfull.json \"tests/integration/board-ranks.test.ts\" \"tests/integration/board-settings.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/project-search.test.ts\" \"tests/integration/project-sections.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:19:46.579Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 проверены изменения доски, архива, поиска и разделов проекта вместе с контрактами и модульными тестами. Всего выполнено 265 проверок."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:31:53.442Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:45:14.784Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:58:36.885Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
         }
       ],
       "open_questions": [],
@@ -3575,6 +3666,10 @@
         {
           "file": "tests/e2e/m1-tasks.spec.ts",
           "name": "T07 P1-01 P1-02 B2-05 перенос карточки и смена статуса с клавиатуры не обходят процесс"
+        },
+        {
+          "file": "tests/e2e/m2-board-accessibility.spec.ts",
+          "name": "Q1-08 B2-05 P1-02: доступность доски, управления карточкой и поиска с клавиатуры"
         }
       ],
       "implementation_files": [
@@ -3583,7 +3678,8 @@
         "apps/api/src/boards.ts",
         "apps/web/src/Board.tsx",
         "apps/web/src/MoveIssue.tsx",
-        "apps/web/src/board-model.ts"
+        "apps/web/src/board-model.ts",
+        "apps/web/src/issue-context.tsx"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -3606,6 +3702,30 @@
           "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
           "exit_code": 0,
           "finished_at": "2026-12-27T18:13:15.984Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/axfull.json \"tests/integration/board-ranks.test.ts\" \"tests/integration/board-settings.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/project-search.test.ts\" \"tests/integration/project-sections.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:19:46.579Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 проверены изменения доски, архива, поиска и разделов проекта вместе с контрактами и модульными тестами. Всего выполнено 265 проверок."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:31:53.442Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:45:14.784Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:58:36.885Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
         }
       ],
       "open_questions": [],
@@ -3777,6 +3897,14 @@
         {
           "file": "tests/unit/web-contrast.test.ts",
           "name": "Q1-08 B2-05: theme text including hints, selected options and status labels meets the contrast minimum"
+        },
+        {
+          "file": "tests/e2e/m2-board-accessibility.spec.ts",
+          "name": "Q1-08 B2-05 P1-02: доступность доски, управления карточкой и поиска с клавиатуры"
+        },
+        {
+          "file": "tests/e2e/m2-project-accessibility.spec.ts",
+          "name": "Q1-08 B2-03 B2-05: доступность каталога, бэклога, меню разделов и отчётов с узким окном"
         }
       ],
       "implementation_files": [
@@ -3785,7 +3913,10 @@
         "scripts/e2e.ts",
         "playwright.config.ts",
         "apps/web/src/ui.tsx",
-        "apps/web/src/styles/base.css"
+        "apps/web/src/styles/base.css",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/issue-context.tsx",
+        "apps/web/src/IssueParts.tsx"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -3814,6 +3945,30 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T14:46:11.426Z",
           "note": "Дополнительно на b6feed3cefdf4d37eee02d2f0acdb05ed64cbe49 Проверены коэффициенты контрастности текста темы на основных и цветных подложках."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/axfull.json \"tests/integration/board-ranks.test.ts\" \"tests/integration/board-settings.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/project-search.test.ts\" \"tests/integration/project-sections.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:19:46.579Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 проверены изменения доски, архива, поиска и разделов проекта вместе с контрактами и модульными тестами. Всего выполнено 265 проверок."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:31:53.442Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:45:14.784Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:58:36.885Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
         }
       ],
       "open_questions": [],
