@@ -11,6 +11,7 @@ import { ProgramForm, periods, programs, programPath, periodPath, portfolioInter
 import PortfolioPeriod from './PortfolioPeriod'
 import PortfolioScope from './PortfolioScope'
 import PortfolioHistory from './PortfolioHistory'
+import PortfolioImport from './PortfolioImport'
 import { useServiceQuery } from './service-common'
 import { Blank, More, Problem } from './ui'
 import { useInvalidate, usePages, useSite } from './work-context'
@@ -67,6 +68,7 @@ function Programs({ filter }: { filter: string }) {
         <Link className="button compact" to={path('/plans')}>
           {t('plans')}
         </Link>
+        <PortfolioImport />
         {goal.isSuccess && <Link to={path('/goals/' + goal.data.id)}>{goal.data.name}</Link>}
       </div>
       {!filter && !allowed && (

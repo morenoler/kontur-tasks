@@ -40,6 +40,18 @@ const words = {
   affects_ids: ['Затронутые версии', 'Affected versions'],
   component_ids: ['Компоненты', 'Components'],
   type_id: ['Тип', 'Type'],
+  external_id: ['Внешний идентификатор', 'External ID'],
+  work_action: ['Действие', 'Action'],
+  transition_path: ['Путь по статусам', 'Status path'],
+  work_assignee: ['Исполнитель', 'Assignee'],
+  resolution_id: ['Резолюция', 'Resolution'],
+  team_id: ['Команда', 'Team'],
+  CREATE: ['Создать работу', 'Create work item'],
+  UPDATE: ['Сверить и обновить', 'Review and update'],
+  KEEP: ['Сохранить локальную версию', 'Keep local version'],
+  mappingChanged: ['Привязка изменилась. Проверьте файл повторно', 'Mapping changed. Check the file again'],
+  boardMissing: ['Работа не попадает на доску команды', 'Work item is outside the team board'],
+  needResolution: ['Выберите резолюцию для перехода', 'Select a resolution for this transition'],
   parent_id: ['Родитель', 'Parent'],
   status_id: ['Статус', 'Status'],
   secure: ['Сопоставьте ограничения видимости', 'Map visibility levels'],
@@ -98,10 +110,15 @@ function Row({ row, names }: { row: BatchItem; names: Record<string, string> }) 
     return Object.hasOwn(names, String(v)) ? names[String(v)]! : String(v)
   }
   const entry = row.preview
-  const order = ['project_id', 'security_level_id', 'parent_id', 'type_id', 'status_id']
+  const order = entry?.after.work_action
+    ? ['external_id', 'work_action', 'summary', 'team_id', 'status_id', 'transition_path', 'type_id']
+    : ['project_id', 'security_level_id', 'parent_id', 'type_id', 'status_id']
   const priority = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length)
   const fields = entry
     ? [...new Set([...Object.keys(entry.before), ...Object.keys(entry.after)])]
+        .filter(
+          (k) => entry.after.work_action !== 'CREATE' || (entry.after[k] != null && entry.after[k] !== false),
+        )
         .filter((k) => JSON.stringify(entry.before[k]) !== JSON.stringify(entry.after[k]))
         .sort((a, b) => priority(a) - priority(b))
     : []
@@ -125,6 +142,9 @@ function Row({ row, names }: { row: BatchItem; names: Record<string, string> }) 
     READERS_WOULD_EXPAND: 'wider',
     REPARENT_CHILDREN: 'reparent',
     MAPPING_REQUIRED: 'mapping',
+    MAPPING_CHANGED: 'mappingChanged',
+    NOT_ON_TEAM_BOARD: 'boardMissing',
+    RESOLUTION_REQUIRED: 'needResolution',
     CLONE_RELEASED_FIX: 'clone',
   }
   return (
@@ -157,7 +177,12 @@ function Row({ row, names }: { row: BatchItem; names: Record<string, string> }) 
               <div className="batch-change">
                 <span aria-label={t('old')}>{render(entry.before[field])}</span>
                 <ArrowRight size={15} aria-hidden />
-                <strong aria-label={t('next')}>{render(entry.after[field])}</strong>
+                <strong aria-label={t('next')}>
+                  {field === 'work_action' &&
+                  ['CREATE', 'UPDATE', 'KEEP'].includes(String(entry.after[field]))
+                    ? t(entry.after[field] as 'CREATE' | 'UPDATE' | 'KEEP')
+                    : render(entry.after[field])}
+                </strong>
               </div>
             </div>
           ))}

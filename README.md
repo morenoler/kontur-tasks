@@ -105,5 +105,8 @@ pnpm coverage:spec --check
 - [Резервные копии и восстановление](docs/runbooks/restore.md)
 - [Лимиты запросов](docs/runbooks/limits.md)
 - [Логи и метрики](docs/runbooks/observability.md)
+- [Идеи, метрики и прогресс](docs/runbooks/discovery.md)
+- [Отзывы и сигналы](docs/runbooks/feedback.md)
+- [Портфель, согласования и импорт работ](docs/runbooks/portfolio.md)
 - [Архитектурные решения](docs/decisions/0001-runtime.md)
 - [Пакеты работ и критерии приёмки](docs/runbooks/implementation.md)
