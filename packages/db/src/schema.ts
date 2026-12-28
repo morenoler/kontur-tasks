@@ -38,6 +38,7 @@ export type BaseSchema = {
     access_revision: Version
   }
   users: Entity & {
+    directory_owner: Generated<string | null>
     email: string
     name: string
     locale: Generated<string>
@@ -65,6 +66,7 @@ export type BaseSchema = {
       revoked_at: Date | null
     }
   sessions: Token & {
+    identity_org: Generated<string | null>
     csrf_digest: string
     last_seen_at: Generated<Date>
   }
