@@ -29,6 +29,7 @@ async function advanceWorkflow(tx: Tx, ctx: Context, job: StoredJob, limit: numb
     .selectFrom('issues')
     .select(['id', 'status_id'])
     .where('project_id', 'in', scope.targets)
+    .where('purged_at', 'is', null)
     .$if(!!job.cursor_id, (q) => q.where('id', '>', job.cursor_id!))
     .orderBy('id')
     .limit(limit + 1)

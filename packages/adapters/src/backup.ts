@@ -1,3 +1,4 @@
+import { deletionJournal } from './deletion-journal.js'
 import { spawn } from 'node:child_process'
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -59,6 +60,7 @@ export interface BackupOptions {
   pgBin?: string
   sourceObjects?: Config
   restoreObjects?: Config
+  deletionJournalUrl?: string
 }
 
 export { BackupError }
@@ -78,7 +80,16 @@ export function backupConfig(archive: string): BackupOptions {
     const restoreObjects = process.env.RESTORE_S3_BUCKET
       ? readConfig({ ...process.env, S3_BUCKET: process.env.RESTORE_S3_BUCKET })
       : undefined
-    return { archive, adminUrl, appUrl, key, pgBin, sourceObjects, restoreObjects }
+    return {
+      archive,
+      adminUrl,
+      appUrl,
+      key,
+      pgBin,
+      sourceObjects,
+      restoreObjects,
+      deletionJournalUrl: process.env.DELETION_JOURNAL_URL,
+    }
   } catch {
     throw new BackupError('INVALID_CONFIG')
   }
@@ -312,6 +323,8 @@ const digested = new Set([
   'auth_tokens',
   'invitations',
   'lifecycle_events',
+  'issue_purges',
+  'purged_transitions',
   'issues',
   'attachments',
   'attachment_objects',
@@ -609,7 +622,7 @@ export async function restoreBackup(
     const client = new pg.Client({ connectionString: owner.href, connectionTimeoutMillis: 10000 })
     try {
       await client.connect()
-      await beginSnapshot(client, Boolean(manifest.objects.count))
+      await beginSnapshot(client, true)
       const grants = await client.query(
         "SELECT has_database_privilege($1::name,current_database(),'CONNECT') AS allowed",
         [role],
@@ -618,19 +631,26 @@ export async function restoreBackup(
       const actual = await capture(client, role)
       if (!isDeepStrictEqual(actual, manifest.state)) throw new BackupError('DATA_MISMATCH')
       await probeIsolation(client, role, actual)
-      await restoreObjects(
-        client,
-        manifest.snapshot_at,
-        manifest.objects,
-        options.restoreObjects,
-        async (receive) => {
-          const replay = decrypt(file, options.key, checked, receive)
-          while (!(await replay.next()).done) {
-            /* The database stream was already restored. */
-          }
-        },
-      )
-      await client.query('COMMIT')
+      const journal = await deletionJournal(options.deletionJournalUrl ?? options.adminUrl, client)
+      try {
+        await restoreObjects(
+          client,
+          manifest.snapshot_at,
+          manifest.objects,
+          options.restoreObjects,
+          async (receive) => {
+            const replay = decrypt(file, options.key, checked, receive)
+            while (!(await replay.next()).done) {
+              /* The database stream was already restored. */
+            }
+          },
+          journal.apply,
+        )
+        await journal.verify()
+        await client.query('COMMIT')
+      } finally {
+        await journal.close()
+      }
     } finally {
       await client.end()
     }

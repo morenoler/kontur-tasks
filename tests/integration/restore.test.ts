@@ -1,3 +1,6 @@
+import { setup as issueFixture } from '../fixtures/sprints.js'
+import { purgeIssues } from '../../apps/worker/src/deletions.js'
+import { deletionJournal, replayInQuarantine } from '../../packages/adapters/src/deletion-journal.js'
 import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, readdir, rmdir, unlink, writeFile } from 'node:fs/promises'
@@ -372,3 +375,144 @@ for (const files of [false, true])
       }
     },
   )
+
+test(
+  'W5-05 Q1-06: restoration replays a contiguous external journal before copying bytes, preserving holds and later key reservations',
+  { timeout: 120000 },
+  async (t) => {
+    const fixture = await issueFixture(t)
+    const source = { ...fixture, config: fixture.runtime }
+    const directory = await mkdtemp(join(tmpdir(), 'kontur-erase-'))
+    const store = await temporaryObjects(source.config)
+    const dest = await temporaryObjects(source.config)
+    t.after(store.close)
+    t.after(dest.close)
+    const target = 'kontur_restore_' + randomBytes(12).toString('hex') + '_test'
+    const archive = join(directory, 'before.kbackup')
+    const options = {
+      adminUrl: source.adminUrl,
+      appUrl: source.config.DATABASE_URL,
+      archive,
+      key: randomBytes(32),
+      sourceObjects: store.config,
+      restoreObjects: dest.config,
+    }
+    const data = Buffer.from('Private data')
+    const checksum = createHash('sha256').update(data).digest('hex')
+    const objects = privateStore(store.config, store.client)
+    const restored = privateStore(dest.config, dest.client)
+    const erase = async (row: { id: string; version: number }) => {
+      assert.equal(
+        (await source.anna.send('/issues/' + row.id, { method: 'DELETE', version: row.version })).statusCode,
+        200,
+      )
+      await withTenant(source.db, smoke.north, (tx) =>
+        sql`update public.issues set deleted_at=clock_timestamp()-interval '31 days' where id=${row.id}`.execute(
+          tx,
+        ),
+      )
+      assert.equal(await purgeIssues(source.db), 1)
+    }
+    let created = false
+    try {
+      const earlier = await source.add('Удалено до копирования')
+      await erase(earlier)
+      const issue = await source.add('Удалить после создания копии')
+      const addFile = async (hold: boolean) => {
+        const key = smoke.north + '/quarantine/' + randomUUID()
+        const version = await objects.put(key, data, checksum)
+        await withTenant(source.db, smoke.north, async (tx) => {
+          await tx
+            .insertInto('attachment_objects')
+            .values({
+              tenant_id: smoke.north,
+              object_key: key,
+              storage_version: version,
+              sha256: checksum,
+              action: null,
+            })
+            .execute()
+          await tx
+            .insertInto('attachments')
+            .values({
+              tenant_id: smoke.north,
+              issue_id: issue.id,
+              uploader_id: smoke.anna,
+              kind: 'FILE',
+              filename: 'секрет.txt',
+              object_key: key,
+              size_bytes: data.length,
+              media_type: 'text/plain',
+              state: 'READY',
+            })
+            .execute()
+          if (hold)
+            await tx
+              .insertInto('attachment_holds')
+              .values({ tenant_id: smoke.north, object_key: key, expires_at: new Date(Date.now() + 3600000) })
+              .execute()
+        })
+        return key
+      }
+      const purged = await addFile(false)
+      const held = await addFile(true)
+      const before = await createBackup(options)
+      assert.equal(before.objects.count, 2)
+      await erase(issue)
+      const later = await source.add('Выделенный после снимка номер')
+      await erase(later)
+      const after = await createBackup({ ...options, archive: join(directory, 'after.kbackup') })
+      assert.equal(after.objects.count, 1)
+      await restoreBackup(options, target, () => {
+        created = true
+      })
+      const owner = new URL(source.adminUrl)
+      owner.pathname = '/' + target
+      const verify = new pg.Client({ connectionString: owner.href })
+      await verify.connect()
+      try {
+        assert.equal((await verify.query('SELECT count(*)::int AS n FROM issue_purges')).rows[0].n, 3)
+        assert.equal((await verify.query('SELECT count(*)::int AS n FROM attachments')).rows[0].n, 0)
+        assert.equal(
+          (await verify.query('SELECT key FROM issue_keys WHERE key=$1 AND NOT is_current', [later.key]))
+            .rowCount,
+          1,
+        )
+        const row = await verify.query(
+          'SELECT summary,description,creator_id FROM issues WHERE id=$1 AND purged_at IS NOT NULL',
+          [issue.id],
+        )
+        assert.deepEqual(row.rows, [{ summary: '—', description: '', creator_id: null }])
+        assert.equal(await restored.find(purged), null)
+        assert.ok(await restored.find(held))
+        const journal = await deletionJournal(source.adminUrl, verify)
+        try {
+          await journal.apply()
+          await journal.verify()
+          await verify.query('BEGIN')
+          await verify.query('UPDATE tenants SET purge_scope=gen_random_uuid()')
+          await assert.rejects(journal.apply(), { code: 'PURGE_JOURNAL_MISMATCH' })
+          await verify.query('ROLLBACK')
+          await erase(await source.add('Очистка при восстановлении'))
+          await assert.rejects(journal.verify(), { code: 'PURGE_JOURNAL_MISMATCH' })
+        } finally {
+          await journal.close()
+        }
+        const role = decodeURIComponent(new URL(options.appUrl).username)
+        await assert.rejects(
+          replayInQuarantine(verify, decodeURIComponent(owner.username), source.adminUrl),
+          { code: 'ACCESS_MISMATCH' },
+        )
+        await replayInQuarantine(verify, role, source.adminUrl)
+        assert.equal((await verify.query('SELECT count(*)::int AS n FROM issue_purges')).rows[0].n, 4)
+      } finally {
+        await verify.end()
+      }
+    } finally {
+      if (created && /^kontur_restore_[0-9a-f]{24}_test$/.test(target))
+        await source.manager.query('DROP DATABASE ' + pg.escapeIdentifier(target) + ' WITH (FORCE)')
+      for (const name of await readdir(directory)) await unlink(join(directory, name))
+      await rmdir(directory)
+    }
+  },
+)

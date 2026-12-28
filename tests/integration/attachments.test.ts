@@ -1,3 +1,4 @@
+import { purgeIssues } from '../../apps/worker/src/deletions.js'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import { test, type TestContext } from 'node:test'
@@ -491,4 +492,36 @@ test('AC-W1-03 W1-07 W2-03: cloning gives ready attachments independent lifetime
   assert.equal((await anna.send(content(copy.id))).statusCode, 404)
   assert.deepEqual((await anna.send(content(fileId))).rawPayload, bytes)
   assert.equal((await objects()).filter((o) => o.storage_version && !o.purged_at).length, 1)
+})
+
+test('W5-05 W2-03: final deletion releases bytes only after the last independent clone', async (t) => {
+  const { db, anna, store, objects, reserve, send, drain, issue } = await setup(t)
+  const id = await reserve()
+  await send(id)
+  await drain()
+  const key = (await objects())[0]!.object_key
+  const clone = await anna.send(
+    issue + '/clone',
+    post({ summary: 'Отдельная копия', include: ['ATTACHMENTS'] }, 1),
+  )
+  assert.equal(clone.statusCode, 201, clone.body)
+  const copy = '/issues/' + clone.json().issue.id
+  const erase = async (path: string) => {
+    const row = (await anna.send(path)).json()
+    assert.equal((await anna.send(path, remove(row.version))).statusCode, 200)
+    await withTenant(db, smoke.north, (tx) =>
+      sql`update public.issues set deleted_at=clock_timestamp()-interval '31 days' where id=${row.id}`.execute(
+        tx,
+      ),
+    )
+    assert.equal(await purgeIssues(db), 1)
+    await drain()
+  }
+  await erase(issue)
+  assert.ok(await store.find(key))
+  const second = (await anna.send(copy + '/attachments')).json().data[0]
+  assert.deepEqual((await anna.send(content(second.id))).rawPayload, bytes)
+  await erase(copy)
+  assert.equal(await store.find(key), null)
+  assert.ok((await objects())[0]!.purged_at)
 })

@@ -160,7 +160,7 @@ async function migrate(
     on prepared.job_id=${jobId ?? null}::uuid and prepared.issue_id=i.id and prepared.tenant_id=i.tenant_id and prepared.from_status_id=i.status_id
    left join mapping m on prepared.id is null and m.from_status_id=i.status_id
    join public.statuses s on s.tenant_id=i.tenant_id and s.id=coalesce(prepared.to_status_id,m.to_status_id,i.status_id)
-   where i.tenant_id=${ctx.tenant_id}::uuid and i.project_id=any(${scope.targets}::uuid[])
+   where i.tenant_id=${ctx.tenant_id}::uuid and i.project_id=any(${scope.targets}::uuid[]) and i.purged_at is null
  ), changed as (
    update public.issues i set
      workflow_version_id=${workflow}::uuid,status_id=o.target,version=i.version+1,updated_at=statement_timestamp(),

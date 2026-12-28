@@ -1,3 +1,4 @@
+import { purgeIssues } from './deletions.js'
 import { deliverDigests } from './digests.js'
 import { processFiles } from './files.js'
 import { privateStore } from '../../../packages/adapters/src/objects.js'
@@ -41,6 +42,7 @@ try {
           (await drainAccountMail(db, config, send)) +
           (await runJobBatch(db, { signal: abort.signal })) +
           (await deliverDigests(db, new Date(), abort.signal)) +
+          (await purgeIssues(db, abort.signal)) +
           (await processFiles(db, store, scan, abort.signal))
         pause = done > 0 ? 50 : 750
       } catch {

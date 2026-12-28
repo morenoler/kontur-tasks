@@ -10,6 +10,7 @@ export class BackupError extends Error {
       | 'SCHEMA_MISMATCH'
       | 'ACCESS_MISMATCH'
       | 'DATA_MISMATCH'
+      | 'PURGE_JOURNAL_MISMATCH'
       | 'MISSING_OBJECT_BACKUP'
       | 'DATABASE_ERROR'
       | 'STORAGE_ERROR',

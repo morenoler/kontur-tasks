@@ -72,7 +72,7 @@ async function setup(t: TestContext) {
   }
   const child = info.types.find((x) => x.level === -1)!.id
   const epic = info.types.find((x) => x.level === 1)!.id
-  return { ...f, anna, ivan, config, make, board, add, plan, child, epic, info }
+  return { ...f, anna, ivan, runtime: f.config, config, make, board, add, plan, child, epic, info }
 }
 
 export { project, post, patch, members, dates, start, complete, step, finish, setup }

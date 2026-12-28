@@ -105,7 +105,8 @@ async function* entries(client: pg.Client, at: string) {
   await client.query(
     `DECLARE backup_objects NO SCROLL CURSOR FOR
     SELECT o.id, o.tenant_id, o.object_key, o.storage_version,
-      CASE WHEN o.purged_at IS NULL AND min(a.size_bytes)=max(a.size_bytes)
+      CASE WHEN o.purged_at IS NULL AND min(a.size_bytes) IS NULL THEN o.retained_bytes
+           WHEN o.purged_at IS NULL AND min(a.size_bytes)=max(a.size_bytes)
            THEN min(a.size_bytes) END AS size_bytes, o.sha256
     FROM public.attachment_objects o LEFT JOIN public.attachments a USING (tenant_id,object_key)
     GROUP BY o.id
@@ -179,6 +180,7 @@ export async function restoreObjects(
   summary: z.infer<typeof objectSummary>,
   target: Config | undefined,
   replay: (receive: ObjectReceiver) => Promise<void>,
+  applyDeletions: () => Promise<void>,
 ) {
   const actual = new ObjectIndex()
   for await (const file of entries(client, at)) actual.add(file)
@@ -190,11 +192,24 @@ export async function restoreObjects(
       (comparison.sha256 !== summary.sha256 || comparison.bytes !== summary.bytes))
   )
     throw new BackupError('DATA_MISMATCH')
+  // Validate the snapshot first. Apply the newer journal before writing any bytes.
+  await applyDeletions()
   if (summary.mode === 'none') return
   if (!target) throw new BackupError('MISSING_OBJECT_BACKUP')
   const store = privateStore(target)
   try {
     await replay(async (entry, data) => {
+      const erased = await client.query(
+        `UPDATE public.attachment_objects o
+        SET action=NULL,purged_at=clock_timestamp(),storage_version=NULL,lease_id=NULL,lease_until=NULL
+        WHERE o.tenant_id=$1 AND o.id=$2 AND o.action='PURGE' AND o.retained_bytes IS NOT NULL
+          AND NOT EXISTS (SELECT FROM public.attachments a WHERE a.tenant_id=o.tenant_id
+            AND a.object_key=o.object_key AND a.deleted_at IS NULL AND a.state<>'REJECTED')
+          AND NOT EXISTS (SELECT FROM public.attachment_holds h WHERE h.tenant_id=o.tenant_id
+            AND h.object_key=o.object_key AND h.expires_at>clock_timestamp())`,
+        [entry.tenant_id, entry.id],
+      )
+      if (erased.rowCount) return
       const version = await store.put(entry.object_key, data, entry.sha256)
       await store.get(entry.object_key, version, entry.size_bytes, entry.sha256)
       const updated = await client.query(

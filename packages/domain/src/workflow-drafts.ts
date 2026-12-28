@@ -91,6 +91,7 @@ export async function publishDraft(tx: Tx, ctx: Context, id: string, version: nu
     (await tx
       .selectFrom('issues')
       .where('project_id', 'in', s.targets)
+      .where('purged_at', 'is', null)
       .select('id')
       .offset(500)
       .limit(1)
