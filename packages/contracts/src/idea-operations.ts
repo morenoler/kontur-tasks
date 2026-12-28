@@ -68,6 +68,7 @@ const card: Idea = {
   updated_at: '2026-12-01T00:00:00Z',
 }
 const updated = { ...card, version: 2 }
+export const relatedIdeaExample = { body: input, result: updated }
 const issue = { id: uid, key: 'SHOP-42', summary: 'Подставить последний адрес' }
 export const ideaOperations: Operation[] = [
   {

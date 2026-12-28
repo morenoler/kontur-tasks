@@ -175,6 +175,9 @@ const collections = new Map<string, string>([
   ['workflowDraft.create', 'drafts'],
   ['security.create', 'security-levels'],
   ['idea.create', 'ideas'],
+  ['feedback.register', 'feedback/sources'],
+  ['feedback.import', 'feedback/items'],
+  ['feedback.createIdea', 'ideas'],
   ['discovery.createView', 'discovery/views'],
 ])
 function createdLocation(operation: string, tenant: string, path: string, id: string) {

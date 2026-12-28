@@ -1,4 +1,5 @@
 import { registerDiscovery } from './discovery.js'
+import { registerFeedback } from './feedback.js'
 import { registerIdeas } from './ideas.js'
 import { registerServiceBrands } from './service-brands.js'
 import { registerAssetAql } from './asset-aql.js'
@@ -58,6 +59,7 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   registerProjects(routes)
   registerDiscovery(routes)
   registerIdeas(routes)
+  registerFeedback(routes)
   registerServiceBrands(routes)
   registerAssetAql(routes)
   registerAssetImports(routes)

@@ -92,6 +92,66 @@ export const routes = {
     "GET",
     "/api/v1/tenants/{tenant_id}/ideas/{id}/progress"
   ],
+  "feedback.sources": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/feedback/sources"
+  ],
+  "feedback.register": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/feedback/sources"
+  ],
+  "feedback.source": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/feedback/sources/{id}"
+  ],
+  "feedback.inbox": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/feedback/items"
+  ],
+  "feedback.import": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/feedback/items"
+  ],
+  "feedback.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/feedback/items/{id}"
+  ],
+  "feedback.revise": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/feedback/items/{id}"
+  ],
+  "feedback.audience": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/feedback/items/{id}/audience"
+  ],
+  "feedback.signals": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/feedback/signals"
+  ],
+  "feedback.createSignal": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/feedback/signals"
+  ],
+  "feedback.signal": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/feedback/signals/{id}"
+  ],
+  "feedback.createIdea": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/feedback/signals/{id}/ideas"
+  ],
+  "idea.signals": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/signals"
+  ],
+  "idea.attachSignal": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/signals"
+  ],
+  "idea.detachSignal": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/signals/{signal_id}"
+  ],
   "service.organizationOptions": [
     "GET",
     "/api/v1/tenants/{tenant_id}/service/brands/{id}/organization-options"
