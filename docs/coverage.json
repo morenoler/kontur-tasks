@@ -2875,6 +2875,18 @@
         {
           "file": "tests/integration/project-search.test.ts",
           "name": "B2-03 B2-06 A3-03: project search ranks a key before partial matches and binds pagination to the selection"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-01 B2-03: вид изменения определяется участием в плане, поиск не зависит от регистра и не меняет порядок"
+        },
+        {
+          "file": "tests/e2e/m4-plan-links.spec.ts",
+          "name": "P3-01 B2-03 B2-05: неверная ссылка на сценарий не открывает и не изменяет другой вариант"
+        },
+        {
+          "file": "tests/e2e/m4-plan-links.spec.ts",
+          "name": "P3-01 B2-03 B2-05 Q1-08: сравнение по прямой ссылке за первой страницей каталога, поиск и смена сторон"
         }
       ],
       "implementation_files": [
@@ -2890,7 +2902,13 @@
         "apps/web/src/ProjectReports.tsx",
         "apps/web/src/report-location.ts",
         "apps/web/src/projects.ts",
-        "apps/web/src/project-context.tsx"
+        "apps/web/src/project-context.tsx",
+        "apps/web/src/Plans.tsx",
+        "apps/web/src/PlanCompare.tsx",
+        "apps/web/src/PlanScope.tsx",
+        "apps/web/src/plan-model.ts",
+        "packages/domain/src/plan-read.ts",
+        "packages/contracts/src/plan-model.ts"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -2925,6 +2943,30 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T14:46:11.426Z",
           "note": "Дополнительно на b6feed3cefdf4d37eee02d2f0acdb05ed64cbe49 Поиск по ключу и названию на всех страницах каталога, отдельная выдача архива."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/plfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:22:19.186Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли 318 проверок Node, включая сравнение независимых планов, отсутствие закрытых задач в обоих направлениях и сохранение действующих назначений при ошибке."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:25:00.375Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:28:00.986Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:31:07.850Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
         }
       ],
       "open_questions": [],
@@ -3090,6 +3132,18 @@
         {
           "file": "tests/e2e/m3-dashboard-review.spec.ts",
           "name": "P5-07 B2-06 B2-05: архивная панель доступна только для чтения, удаление показывает состав и возвращает фокус"
+        },
+        {
+          "file": "tests/e2e/m4-plan-links.spec.ts",
+          "name": "P3-01 B2-03 B2-05: неверная ссылка на сценарий не открывает и не изменяет другой вариант"
+        },
+        {
+          "file": "tests/e2e/m4-plan-links.spec.ts",
+          "name": "P3-01 B2-03 B2-05 Q1-08: сравнение по прямой ссылке за первой страницей каталога, поиск и смена сторон"
+        },
+        {
+          "file": "tests/e2e/m4-plan-links.spec.ts",
+          "name": "P3-01 B2-05: неоднозначная ссылка сравнения не подменяет выбранный сценарий, ошибку можно исправить"
         }
       ],
       "implementation_files": [
@@ -3131,7 +3185,13 @@
         "apps/web/src/DashboardReview.tsx",
         "apps/web/src/dashboard-layout.ts",
         "packages/domain/src/dashboard-read.ts",
-        "packages/domain/src/dashboard-write.ts"
+        "packages/domain/src/dashboard-write.ts",
+        "apps/web/src/Plans.tsx",
+        "apps/web/src/PlanCompare.tsx",
+        "apps/web/src/PlanScope.tsx",
+        "apps/web/src/plan-model.ts",
+        "packages/domain/src/plan-read.ts",
+        "packages/contracts/src/plan-model.ts"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -3310,6 +3370,30 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T17:13:29.001Z",
           "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/plfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:22:19.186Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли 318 проверок Node, включая сравнение независимых планов, отсутствие закрытых задач в обоих направлениях и сохранение действующих назначений при ошибке."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:25:00.375Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:28:00.986Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:31:07.850Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
         }
       ],
       "open_questions": [],
@@ -4274,6 +4358,14 @@
         {
           "file": "tests/e2e/m6-work-accessibility.spec.ts",
           "name": "Q1-08 B2-05 X4-01 X4-02: доступность настройки модели и ручного выбора предложений"
+        },
+        {
+          "file": "tests/integration/features.test.ts",
+          "name": "X3-02 AC-X3-01 Q1-08: две транзакции претендуют на последнее списание, повтор ключа и откат не меняют счётчик"
+        },
+        {
+          "file": "tests/e2e/m4-plan-links.spec.ts",
+          "name": "P3-01 B2-03 B2-05 Q1-08: сравнение по прямой ссылке за первой страницей каталога, поиск и смена сторон"
         }
       ],
       "implementation_files": [
@@ -4291,7 +4383,9 @@
         "apps/web/src/IdeaLayouts.tsx",
         "apps/web/src/Portfolio.tsx",
         "apps/web/src/AiAdmin.tsx",
-        "apps/web/src/AiEditor.tsx"
+        "apps/web/src/AiEditor.tsx",
+        "apps/web/src/PlanScope.tsx",
+        "apps/web/src/styles/plans.css"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -4380,6 +4474,30 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T16:41:11.580Z",
           "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 56 проверок M6, включая доступность идей, портфеля, модели и ручного выбора правок."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/plfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:22:19.186Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли 318 проверок Node, включая сравнение независимых планов, отсутствие закрытых задач в обоих направлениях и сохранение действующих назначений при ошибке."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:25:00.375Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:28:00.986Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:31:07.850Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
         }
       ],
       "open_questions": [],
@@ -11412,6 +11530,30 @@
         {
           "file": "tests/unit/web-plans.test.ts",
           "name": "P3-01 P3-02 даты на шкале включительны, обрезка сохраняет границы и порядок столбцов"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-01 B2-03: вид изменения определяется участием в плане, поиск не зависит от регистра и не меняет порядок"
+        },
+        {
+          "file": "tests/e2e/m4-plan-links.spec.ts",
+          "name": "P3-01 B2-03 B2-05: неверная ссылка на сценарий не открывает и не изменяет другой вариант"
+        },
+        {
+          "file": "tests/e2e/m4-plan-links.spec.ts",
+          "name": "P3-01 B2-03 B2-05 Q1-08: сравнение по прямой ссылке за первой страницей каталога, поиск и смена сторон"
+        },
+        {
+          "file": "tests/e2e/m4-plan-links.spec.ts",
+          "name": "P3-01 B2-05: неоднозначная ссылка сравнения не подменяет выбранный сценарий, ошибку можно исправить"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-01 P3-03 P3-04 AC-P3-01 AC-Q2-04: два источника, ёмкость, сравнение и отзыв устаревшей публикации"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-01 P3-02 P3-05 AC-P3-03: цикл блокирует расчёт, общий выпуск сохраняет локальные даты"
         }
       ],
       "implementation_files": [
@@ -11420,7 +11562,12 @@
         "packages/domain/src/plan-graph.ts",
         "packages/domain/src/plan-snapshots.ts",
         "packages/domain/src/plan-differences.ts",
-        "apps/web/src/PlanCompare.tsx"
+        "apps/web/src/PlanCompare.tsx",
+        "apps/web/src/Plans.tsx",
+        "apps/web/src/PlanScope.tsx",
+        "apps/web/src/plan-model.ts",
+        "packages/domain/src/plan-read.ts",
+        "packages/contracts/src/plan-model.ts"
       ],
       "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
       "evidence": [
@@ -11428,6 +11575,30 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T06:15:46.638Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/plfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:22:19.186Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли 318 проверок Node, включая сравнение независимых планов, отсутствие закрытых задач в обоих направлениях и сохранение действующих назначений при ошибке."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:25:00.375Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:28:00.986Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:31:07.850Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
         }
       ],
       "open_questions": [],
