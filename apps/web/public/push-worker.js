@@ -1,3 +1,4 @@
+/* global self, URL */
 'use strict'
 function localPath(value) {
   if (typeof value !== 'string' || !/^\/t\/[\w-]+\//.test(value) || value.includes('\\')) return
