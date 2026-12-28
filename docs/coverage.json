@@ -7172,12 +7172,85 @@
       "package": "T11"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W5-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08 W5-01 W5-02 AC-W5-02: a parent and two children move atomically with no audience expansion, old links resolve by current access"
+        },
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08 W5-02: custom fields survive explicit mapping, dropping values is previewed and duplicate targets are rejected"
+        },
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08 W5-02: explicit field losses and project-specific component and release mappings, immutable published FIX"
+        },
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08 W5-02: interruption while writing the last child rolls back the family, aliases and number allocation"
+        },
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08 W5-02: stale child, a new dependency, open sprint and unlinked epic prevent a partial move"
+        },
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08: a released FIX returns 409 and proposes a clone before materializing the move"
+        },
+        {
+          "file": "tests/e2e/m2-batches.spec.ts",
+          "name": "W1-08 W5-01 W5-02 AC-W5-02: перенос семьи с явным выбором видимости и переход по старому ключу"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/039_batch_plans.sql",
+        "packages/contracts/src/batches.ts",
+        "packages/domain/src/batch-preview.ts",
+        "packages/domain/src/batch-store.ts",
+        "packages/domain/src/batch-worker.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/job-store.ts",
+        "apps/api/src/jobs.ts",
+        "apps/worker/src/jobs.ts",
+        "apps/web/src/BatchReview.tsx",
+        "apps/web/src/BulkActions.tsx",
+        "apps/web/src/IssueTable.tsx",
+        "apps/web/src/Jobs.tsx",
+        "packages/domain/src/batch-sources.ts",
+        "packages/domain/src/move.ts",
+        "packages/domain/src/move-fields.ts",
+        "packages/domain/src/move-options.ts",
+        "apps/web/src/MoveFields.tsx",
+        "packages/domain/src/issue-read.ts"
+      ],
+      "revision": "07087b9c40fab8deb298f72076638d01cc5b4b4b",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:11:00.092Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:06:51.656Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:13:48.939Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:20:43.320Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W1-08",
       "kind": "requirement",
@@ -7347,12 +7420,86 @@
       "package": "T11"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W5-01",
+        "AC-W5-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/batches.test.ts",
+          "name": "W5-01 AC-W5-01: JQL admits exactly one thousand rows and rejects the next one before saving another plan"
+        },
+        {
+          "file": "tests/integration/batches.test.ts",
+          "name": "W5-01 W5-02 AC-W5-01: reject 1001 unique ids, isolate stale versions, replay one confirmed plan without duplicate writes"
+        },
+        {
+          "file": "tests/integration/batches.test.ts",
+          "name": "W5-01 W5-02: materialized JQL, signed paging, case-insensitive list operations and independent security command"
+        },
+        {
+          "file": "tests/integration/batches.test.ts",
+          "name": "W5-01 W5-02: transitions require a matching immutable workflow, never run on preview, respect expiry and cancellation"
+        },
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08 W5-01 W5-02 AC-W5-02: a parent and two children move atomically with no audience expansion, old links resolve by current access"
+        },
+        {
+          "file": "tests/e2e/m2-batches.spec.ts",
+          "name": "W5-01 W5-02 AC-W5-01: выбор строк, подтверждение плана и конфликт независимой задачи"
+        },
+        {
+          "file": "tests/e2e/m2-batches.spec.ts",
+          "name": "W1-08 W5-01 W5-02 AC-W5-02: перенос семьи с явным выбором видимости и переход по старому ключу"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/039_batch_plans.sql",
+        "packages/contracts/src/batches.ts",
+        "packages/domain/src/batch-preview.ts",
+        "packages/domain/src/batch-store.ts",
+        "packages/domain/src/batch-worker.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/job-store.ts",
+        "apps/api/src/jobs.ts",
+        "apps/worker/src/jobs.ts",
+        "apps/web/src/BatchReview.tsx",
+        "apps/web/src/BulkActions.tsx",
+        "apps/web/src/IssueTable.tsx",
+        "apps/web/src/Jobs.tsx",
+        "packages/domain/src/batch-sources.ts",
+        "packages/domain/src/move.ts",
+        "packages/domain/src/move-fields.ts",
+        "packages/domain/src/move-options.ts",
+        "apps/web/src/MoveFields.tsx",
+        "packages/domain/src/issue-read.ts"
+      ],
+      "revision": "07087b9c40fab8deb298f72076638d01cc5b4b4b",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:11:00.092Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:06:51.656Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:13:48.939Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:20:43.320Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W5-01",
       "kind": "requirement",
@@ -7360,12 +7507,114 @@
       "package": "T11"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W5-01",
+        "AC-W5-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/batches.test.ts",
+          "name": "W5-01 W5-02 AC-W5-01: reject 1001 unique ids, isolate stale versions, replay one confirmed plan without duplicate writes"
+        },
+        {
+          "file": "tests/integration/batches.test.ts",
+          "name": "W5-01 W5-02: materialized JQL, signed paging, case-insensitive list operations and independent security command"
+        },
+        {
+          "file": "tests/integration/batches.test.ts",
+          "name": "W5-01 W5-02: transitions require a matching immutable workflow, never run on preview, respect expiry and cancellation"
+        },
+        {
+          "file": "tests/integration/batches.test.ts",
+          "name": "W5-02: a transient worker error preserves successful groups, retries only pending rows with current permissions"
+        },
+        {
+          "file": "tests/integration/batches.test.ts",
+          "name": "W5-02: archive and delete group all current subtasks, reject new dependencies and skip revoked permissions"
+        },
+        {
+          "file": "tests/integration/csv.test.ts",
+          "name": "W5-03 W5-02: stale parent skips all descendants and preserves unrelated changes"
+        },
+        {
+          "file": "tests/integration/csv.test.ts",
+          "name": "W5-03 W5-02: typed data, keys reserved between preview and execution, access revoked before import"
+        },
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08 W5-01 W5-02 AC-W5-02: a parent and two children move atomically with no audience expansion, old links resolve by current access"
+        },
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08 W5-02: custom fields survive explicit mapping, dropping values is previewed and duplicate targets are rejected"
+        },
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08 W5-02: explicit field losses and project-specific component and release mappings, immutable published FIX"
+        },
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08 W5-02: interruption while writing the last child rolls back the family, aliases and number allocation"
+        },
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08 W5-02: stale child, a new dependency, open sprint and unlinked epic prevent a partial move"
+        },
+        {
+          "file": "tests/e2e/m2-batches.spec.ts",
+          "name": "W5-01 W5-02 AC-W5-01: выбор строк, подтверждение плана и конфликт независимой задачи"
+        },
+        {
+          "file": "tests/e2e/m2-batches.spec.ts",
+          "name": "W1-08 W5-01 W5-02 AC-W5-02: перенос семьи с явным выбором видимости и переход по старому ключу"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/039_batch_plans.sql",
+        "packages/contracts/src/batches.ts",
+        "packages/domain/src/batch-preview.ts",
+        "packages/domain/src/batch-store.ts",
+        "packages/domain/src/batch-worker.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/job-store.ts",
+        "apps/api/src/jobs.ts",
+        "apps/worker/src/jobs.ts",
+        "apps/web/src/BatchReview.tsx",
+        "apps/web/src/BulkActions.tsx",
+        "apps/web/src/IssueTable.tsx",
+        "apps/web/src/Jobs.tsx",
+        "packages/domain/src/batch-sources.ts",
+        "packages/domain/src/move.ts",
+        "packages/domain/src/move-fields.ts",
+        "packages/domain/src/move-options.ts",
+        "apps/web/src/MoveFields.tsx",
+        "packages/domain/src/issue-read.ts"
+      ],
+      "revision": "07087b9c40fab8deb298f72076638d01cc5b4b4b",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:11:00.092Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:06:51.656Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:13:48.939Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:20:43.320Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W5-02",
       "kind": "requirement",
@@ -7373,12 +7622,108 @@
       "package": "T11"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W5-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/csv.test.ts",
+          "name": "W5-03 AC-W5-03: malformed, cyclic, missing, duplicate and unbound data never writes a plan or issue"
+        },
+        {
+          "file": "tests/integration/csv.test.ts",
+          "name": "W5-03 AC-W5-03: UTF-8 child before parent, preview has no writes, stable numbering and idempotent confirmation"
+        },
+        {
+          "file": "tests/integration/csv.test.ts",
+          "name": "W5-03 W5-02: stale parent skips all descendants and preserves unrelated changes"
+        },
+        {
+          "file": "tests/integration/csv.test.ts",
+          "name": "W5-03 W5-02: typed data, keys reserved between preview and execution, access revoked before import"
+        },
+        {
+          "file": "tests/integration/csv.test.ts",
+          "name": "W5-03: CREATE, UPSERT, explicit allocation for unknown keys, inaccessible matches, input validation and preflight skips"
+        },
+        {
+          "file": "tests/integration/csv.test.ts",
+          "name": "W5-03: key-only references preserve the original parent version and permit a child to move only between equivalent audiences"
+        },
+        {
+          "file": "tests/integration/export.test.ts",
+          "name": "A3-07 W5-03 B1-04: export selected columns only, escape CSV formulas and separators, recheck session and grant on every download"
+        },
+        {
+          "file": "tests/integration/export.test.ts",
+          "name": "A3-07 W5-03: expired snapshots and changed issue visibility block old links, cancelled exports have no result"
+        },
+        {
+          "file": "tests/unit/csv.test.ts",
+          "name": "A3-07 W5-03: typed client distinguishes CSV output from a JSON problem on the same URL"
+        },
+        {
+          "file": "tests/unit/csv.test.ts",
+          "name": "W5-03 AC-W5-03: logical record numbers are independent from dependency order, ambiguous maps and cycles cannot enter the queue"
+        },
+        {
+          "file": "tests/unit/csv.test.ts",
+          "name": "W5-03: CSV quotes delimiters, neutralizes leading whitespace, controls and formula markers"
+        },
+        {
+          "file": "tests/unit/csv.test.ts",
+          "name": "W5-03: UTF-8 BOM, quoting, CRLF, literal newlines, trailing cells and escaped quotes"
+        },
+        {
+          "file": "tests/e2e/m2-batches.spec.ts",
+          "name": "W5-03 AC-W5-03: импорт из файла определяет разделитель, отвергает цикл и создаёт родителя первым"
+        },
+        {
+          "file": "tests/e2e/m2-jobs.spec.ts",
+          "name": "A3-07 W5-03 B1-04 выгрузка CSV из поиска, фоновое задание, выбранные столбцы и защищённая ссылка"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/040_csv_dependencies.sql",
+        "packages/contracts/src/batches.ts",
+        "packages/contracts/src/csv.ts",
+        "packages/domain/src/csv-import.ts",
+        "packages/domain/src/csv-fields.ts",
+        "packages/domain/src/batch-store.ts",
+        "packages/domain/src/batch-worker.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/exports.ts",
+        "apps/api/src/jobs.ts",
+        "apps/worker/src/jobs.ts",
+        "apps/web/src/Jobs.tsx",
+        "apps/web/src/IssueTable.tsx",
+        "apps/web/src/BatchReview.tsx",
+        "apps/web/src/CsvImport.tsx"
+      ],
+      "revision": "07087b9c40fab8deb298f72076638d01cc5b4b4b",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:11:00.092Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:06:51.656Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:13:48.939Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:20:43.320Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W5-03",
       "kind": "requirement",
@@ -7612,12 +7957,67 @@
       "package": "T11"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/batches.test.ts",
+          "name": "W5-01 AC-W5-01: JQL admits exactly one thousand rows and rejects the next one before saving another plan"
+        },
+        {
+          "file": "tests/integration/batches.test.ts",
+          "name": "W5-01 W5-02 AC-W5-01: reject 1001 unique ids, isolate stale versions, replay one confirmed plan without duplicate writes"
+        },
+        {
+          "file": "tests/e2e/m2-batches.spec.ts",
+          "name": "W5-01 W5-02 AC-W5-01: выбор строк, подтверждение плана и конфликт независимой задачи"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/039_batch_plans.sql",
+        "packages/contracts/src/batches.ts",
+        "packages/domain/src/batch-preview.ts",
+        "packages/domain/src/batch-store.ts",
+        "packages/domain/src/batch-worker.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/job-store.ts",
+        "apps/api/src/jobs.ts",
+        "apps/worker/src/jobs.ts",
+        "apps/web/src/BatchReview.tsx",
+        "apps/web/src/BulkActions.tsx",
+        "apps/web/src/IssueTable.tsx",
+        "apps/web/src/Jobs.tsx",
+        "packages/domain/src/batch-sources.ts",
+        "packages/domain/src/move.ts",
+        "packages/domain/src/move-fields.ts",
+        "packages/domain/src/move-options.ts",
+        "apps/web/src/MoveFields.tsx",
+        "packages/domain/src/issue-read.ts"
+      ],
+      "revision": "07087b9c40fab8deb298f72076638d01cc5b4b4b",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:11:00.092Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:06:51.656Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:13:48.939Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:20:43.320Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W5-01",
       "kind": "check",
@@ -7625,12 +8025,63 @@
       "package": "T11"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/move.test.ts",
+          "name": "W1-08 W5-01 W5-02 AC-W5-02: a parent and two children move atomically with no audience expansion, old links resolve by current access"
+        },
+        {
+          "file": "tests/e2e/m2-batches.spec.ts",
+          "name": "W1-08 W5-01 W5-02 AC-W5-02: перенос семьи с явным выбором видимости и переход по старому ключу"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/039_batch_plans.sql",
+        "packages/contracts/src/batches.ts",
+        "packages/domain/src/batch-preview.ts",
+        "packages/domain/src/batch-store.ts",
+        "packages/domain/src/batch-worker.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/transitions.ts",
+        "packages/domain/src/job-store.ts",
+        "apps/api/src/jobs.ts",
+        "apps/worker/src/jobs.ts",
+        "apps/web/src/BatchReview.tsx",
+        "apps/web/src/BulkActions.tsx",
+        "apps/web/src/IssueTable.tsx",
+        "apps/web/src/Jobs.tsx",
+        "packages/domain/src/batch-sources.ts",
+        "packages/domain/src/move.ts",
+        "packages/domain/src/move-fields.ts",
+        "packages/domain/src/move-options.ts",
+        "apps/web/src/MoveFields.tsx",
+        "packages/domain/src/issue-read.ts"
+      ],
+      "revision": "07087b9c40fab8deb298f72076638d01cc5b4b4b",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:11:00.092Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:06:51.656Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:13:48.939Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:20:43.320Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W5-02",
       "kind": "check",
@@ -7638,12 +8089,65 @@
       "package": "T11"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/csv.test.ts",
+          "name": "W5-03 AC-W5-03: malformed, cyclic, missing, duplicate and unbound data never writes a plan or issue"
+        },
+        {
+          "file": "tests/integration/csv.test.ts",
+          "name": "W5-03 AC-W5-03: UTF-8 child before parent, preview has no writes, stable numbering and idempotent confirmation"
+        },
+        {
+          "file": "tests/integration/lifecycle.test.ts",
+          "name": "W5-05 AC-W5-03: restore at 29 days but never at 720 hours even if the cleaner is offline"
+        },
+        {
+          "file": "tests/unit/csv.test.ts",
+          "name": "W5-03 AC-W5-03: logical record numbers are independent from dependency order, ambiguous maps and cycles cannot enter the queue"
+        },
+        {
+          "file": "tests/e2e/m2-batches.spec.ts",
+          "name": "W5-03 AC-W5-03: импорт из файла определяет разделитель, отвергает цикл и создаёт родителя первым"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/037_issue_lifecycle.sql",
+        "packages/db/migrations/038_final_deletions.sql",
+        "packages/db/migrations/040_csv_dependencies.sql",
+        "packages/contracts/src/csv.ts",
+        "packages/domain/src/csv-import.ts",
+        "packages/domain/src/batch-worker.ts",
+        "packages/domain/src/lifecycle.ts",
+        "apps/worker/src/deletions.ts",
+        "apps/web/src/IssueLifecycle.tsx",
+        "apps/web/src/CsvImport.tsx"
+      ],
+      "revision": "07087b9c40fab8deb298f72076638d01cc5b4b4b",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:11:00.092Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:06:51.656Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:13:48.939Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:20:43.320Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W5-03",
       "kind": "check",
