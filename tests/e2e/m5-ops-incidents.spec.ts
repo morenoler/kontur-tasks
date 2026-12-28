@@ -111,12 +111,15 @@ test('S2-04 S2-05: SEV1, публичное сообщение, разбор, п
   await page.goto(url)
   const form = page.getByRole('dialog')
   const record = () => f.call<Incident>('/ops/incidents/' + id)
-  const ack = page.waitForResponse(
-    (r) => r.request().method() === 'POST' && r.url().endsWith('/ops/incidents/' + id + '/ack'),
-    { timeout: 30000 },
-  )
-  await btn(page, 'Принять инцидент').click()
-  const acknowledged = await ack
+  const accept = btn(page, 'Принять инцидент')
+  await expect(accept).toBeEnabled({ timeout: 15000 })
+  const [acknowledged] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/ops/incidents/' + id + '/ack'),
+      { timeout: 30000 },
+    ),
+    accept.press('Enter'),
+  ])
   expect(acknowledged.status()).toBe(200)
   expect(await acknowledged.json()).toMatchObject({ id, state: 'ACKNOWLEDGED' })
   await expect(btn(page, 'Отметить восстановление')).toBeEnabled({ timeout: 15000 })

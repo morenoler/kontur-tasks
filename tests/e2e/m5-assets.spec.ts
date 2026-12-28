@@ -224,7 +224,16 @@ test('AC-Q2-05: клиент запрашивает ноутбук, руково
       ['RESOLUTION', 'COMPLETED'],
     ])
     await reader.bringToFront()
-    await reader.reload()
+    const route = '/portal/' + f.slug + '/requests/' + id + '/loans'
+    const [visible] = await Promise.all([
+      reader.waitForResponse(
+        (r) => r.request().method() === 'GET' && new URL(r.url()).pathname.endsWith(route),
+        { timeout: 30000 },
+      ),
+      reader.goto(f.portalPath + '/requests/' + id),
+    ])
+    expect(visible.status()).toBe(200)
+    expect(await visible.json()).toMatchObject({ data: [{ asset_key: device.asset_key }] })
     const loans = reader.getByRole('region', { name: 'Выданные мне активы' })
     await expect(loans).toContainText(device.asset_key)
     await expect(reader.getByText('Ноутбук готов к выдаче', { exact: true })).toHaveCount(1)
