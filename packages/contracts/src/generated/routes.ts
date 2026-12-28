@@ -492,6 +492,26 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/issues/{id}/transitions"
   ],
+  "issue.lifecycle": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/lifecycle"
+  ],
+  "issue.archive": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/archive"
+  ],
+  "issue.unarchive": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/unarchive"
+  ],
+  "issue.delete": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/issues/{id}"
+  ],
+  "issue.restore": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/restore"
+  ],
   "projectField.list": [
     "GET",
     "/api/v1/tenants/{tenant_id}/projects/{id}/fields"

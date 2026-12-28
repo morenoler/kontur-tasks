@@ -247,6 +247,9 @@ declare module './index.js' {
       remaining_seconds: OptionalInt64
       archived_at: Date | null
       deleted_at: Date | null
+      archive_operation_id: Generated<string | null>
+      trash_operation_id: Generated<string | null>
+      purged_at: Generated<Date | null>
       search_document: GeneratedAlways<string>
     }
     issue_keys: Entity & {

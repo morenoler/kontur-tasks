@@ -1,3 +1,5 @@
+import { lifecycleActions, type LifecycleQuery } from '../../../packages/contracts/src/lifecycle.js'
+import { listLifecycle, changeLifecycle } from '../../../packages/domain/src/lifecycle.js'
 import { conversionOptions, previewConversion, convert } from '../../../packages/domain/src/convert.js'
 import { cloneIssue } from '../../../packages/domain/src/issue-clone.js'
 import { splitIssue } from '../../../packages/domain/src/issue-split.js'
@@ -19,6 +21,13 @@ import { rememberProject } from '../../../packages/domain/src/favorites.js'
 import type { Routes } from './http.js'
 
 export function registerIssues(routes: Routes) {
+  routes.tenant('issue.lifecycle', ({ tx, actor, params, query, secret }) =>
+    listLifecycle(tx, actor, secret, params.id!, query as LifecycleQuery),
+  )
+  for (const action of lifecycleActions)
+    routes.tenant('issue.' + action, ({ tx, actor, params, version }) =>
+      changeLifecycle(tx, actor, params.id!, action, version),
+    )
   for (const action of ['issue.watch', 'issue.vote'] as const)
     routes.tenant(
       action,

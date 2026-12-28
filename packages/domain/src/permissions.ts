@@ -174,21 +174,24 @@ export function commentVisible(ctx: Principal, alias = 'c') {
 export function issueVisible(
   ctx: Principal,
   alias = 'i',
-  activeOnly: boolean | 'archived-project' = true,
+  activeOnly: boolean | 'archived-project' | 'trash' = true,
   subject = sql`${ctx.user_id}::uuid`,
 ) {
   const issue = sql.id(alias)
+  const trash = activeOnly === 'trash'
+  const activeIssue = !trash && activeOnly
   // Share a single role projection between the issue and its inherited level.
   const roles = sql`acl_pa.roles`
   return sql<boolean>`(
-    ${issue}.tenant_id = ${ctx.tenant_id}::uuid AND ${issue}.deleted_at IS NULL
-    ${activeOnly ? sql`AND ${issue}.archived_at IS NULL` : sql``}
+    ${issue}.tenant_id = ${ctx.tenant_id}::uuid AND ${issue}.deleted_at IS ${trash ? sql`NOT NULL` : sql`NULL`}
+    ${trash ? sql`AND ${issue}.purged_at IS NULL` : sql``}
+    ${activeIssue ? sql`AND ${issue}.archived_at IS NULL` : sql``}
     AND EXISTS (
       SELECT 1 FROM public.projects acl_project
       JOIN public.project_access acl_pa ON acl_pa.tenant_id=acl_project.tenant_id AND acl_pa.project_id=acl_project.id
       WHERE acl_project.id = ${issue}.project_id AND acl_project.tenant_id=${issue}.tenant_id
         AND acl_pa.user_id=${subject}
-        ${activeOnly === true ? sql`AND acl_project.archived_at IS NULL` : sql``}
+        ${activeOnly === true || trash ? sql`AND acl_project.archived_at IS NULL` : sql``}
         AND ${levelVisible(sql`${issue}.security_level_id`, subject, roles)}
         AND (
           NOT EXISTS (
@@ -199,8 +202,8 @@ export function issueVisible(
             SELECT 1 FROM public.issues acl_parent
             WHERE acl_parent.id = ${issue}.parent_id AND acl_parent.tenant_id = ${issue}.tenant_id
               AND acl_parent.project_id = ${issue}.project_id
-              AND acl_parent.deleted_at IS NULL AND ${levelVisible(sql`acl_parent.security_level_id`, subject, roles)}
-              ${activeOnly ? sql`AND acl_parent.archived_at IS NULL` : sql``}
+              ${trash ? sql`AND acl_parent.purged_at IS NULL` : sql`AND acl_parent.deleted_at IS NULL`} AND ${levelVisible(sql`acl_parent.security_level_id`, subject, roles)}
+              ${activeIssue ? sql`AND acl_parent.archived_at IS NULL` : sql``}
           )
       )
     )

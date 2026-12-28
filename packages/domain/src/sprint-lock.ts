@@ -103,7 +103,12 @@ export async function participants(tx: Tx, ctx: Context, id: string, lock: boole
     .where((eb) =>
       eb.or([
         eb('i.id', 'in', members),
-        eb.and([eb('it.level', '=', -1), eb('i.parent_id', 'in', members), eb('i.deleted_at', 'is', null)]),
+        eb.and([
+          eb('it.level', '=', -1),
+          eb('i.parent_id', 'in', members),
+          eb('i.deleted_at', 'is', null),
+          eb('i.archived_at', 'is', null),
+        ]),
       ]),
     )
     .select([
