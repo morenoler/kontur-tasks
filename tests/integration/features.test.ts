@@ -15,6 +15,7 @@ import {
   profileSettings,
   updateFeatures,
 } from '../../packages/domain/src/features.js'
+import { emitEvent } from '../../packages/domain/src/events.js'
 import { asMember } from '../../packages/domain/src/context.js'
 import {
   moduleCodes,
@@ -342,4 +343,81 @@ test('X3-02 Q1-07: переход с 049 пересчитывает началь
   assert.deepEqual(await env.upgrade(), [])
   const profile = await asMember(env.db, north, profileSettings)
   assert.deepEqual(profile.usage, { ACTIVE_USERS: 4, JOBS: 1, AI_REQUESTS: 0, STORAGE_BYTES: 0 })
+})
+
+test('X3-02 P5-03 X1-02: отключение интеграций останавливает зависимые правила и отчёт поставки при включённых отчётах и автоматизации', async (t) => {
+  const { anna, db, apply, issue } = await setup(t)
+  const today = new Date().toISOString().slice(0, 10)
+  const query = post({
+    report: 'DELIVERY',
+    source_type: 'PROJECT',
+    source_id: p.north,
+    from: today,
+    to: today,
+    timezone: 'UTC',
+    settings: { service: 'orders', environment: 'prod' },
+  })
+  const report = await anna.send('/reports/query', query)
+  assert.equal(report.statusCode, 200, report.body)
+  const items = '/reports/runs/' + report.json().run_id + '/items?segment=DONE'
+  assert.equal((await anna.send(items)).statusCode, 200)
+  const issue_id = await issue()
+  const draft = {
+    scope: { kind: 'PROJECT', project_id: p.north },
+    actor_id: smoke.anna,
+    name: 'Приём заказа',
+    trigger: { event: 'webhook.received' },
+    nodes: [{ id: 'a', kind: 'comment', visibility: 'SHARED', body: 'Входящий заказ', next: null }],
+  }
+  const created = await anna.send('/rules', post(draft))
+  assert.equal(created.statusCode, 201, created.body)
+  const path = '/rules/' + created.json().id
+  assert.equal((await anna.send(path + '/publish', post({}, 1))).statusCode, 200)
+  await withTenant(db, smoke.north, (tx) =>
+    emitEvent(tx, {
+      tenant_id: smoke.north,
+      actor_id: smoke.anna,
+      aggregate_type: 'connection',
+      aggregate_id: randomUUID(),
+      aggregate_version: 1,
+      event_type: 'hook.received',
+      correlation_id: randomUUID(),
+      payload: { project_id: p.north, issue_id },
+    }),
+  )
+  const profile = await apply({ ...custom({}), modules: moduleCodes.filter((m) => m !== 'INTEGRATIONS') })
+  for (const [url, options] of [
+    ['/reports/query', query],
+    [items, undefined],
+    ['/rules', post(draft)],
+    ['/rules', post({ ...draft, trigger: { event: 'delivery.received' } })],
+    [
+      '/rules',
+      post({
+        ...draft,
+        trigger: { event: 'manual' },
+        nodes: [{ id: 'a', kind: 'http', connection_id: randomUUID(), body: 'Заказ', next: null }],
+      }),
+    ],
+    [path + '/simulate', post({ issue_id })],
+  ] as const) {
+    const res = await anna.send(url, options)
+    assert.equal(res.statusCode, 403, url + ' ' + res.body)
+    assert.equal(res.json().code, 'FEATURE_DISABLED')
+  }
+  assert.equal(
+    (
+      await anna.send(
+        '/reports/query',
+        post({ ...(query.body as object), report: 'QUEUE', settings: undefined }),
+      )
+    ).statusCode,
+    200,
+  )
+  assert.equal(await processRules(db), 0)
+  assert.equal((await anna.send(path + '/runs')).json().data[0].state, 'QUEUED')
+  await apply({ profile: 'SCALE' }, profile.version)
+  await processRules(db)
+  assert.equal((await anna.send(path + '/runs')).json().data[0].state, 'SUCCEEDED')
+  assert.equal((await anna.send('/reports/query', post(query.body))).statusCode, 200)
 })

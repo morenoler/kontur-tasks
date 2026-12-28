@@ -9,6 +9,7 @@ import { audit } from './audit.js'
 import { activeContext, manager, requireManager, type Context } from './context.js'
 import { invalid, Problem, checkVersion } from './errors.js'
 import { emitEvent } from './events.js'
+import { requireFeature } from './features.js'
 import { paging } from './members.js'
 import { requireProject } from './permissions.js'
 import { getPolicy, publishPolicy } from './policy.js'
@@ -92,7 +93,15 @@ async function serviceActor(tx: Tx, ctx: Context, project_id: string) {
   return user_id
 }
 
+export async function requireRuleModules(tx: Tx, ctx: Context, graph: RuleDraft) {
+  if (
+    ['webhook.received', 'delivery.received'].includes(graph.trigger.event) ||
+    graph.nodes.some((n) => n.kind === 'http')
+  )
+    await requireFeature(tx, ctx, 'INTEGRATIONS')
+}
 async function validateReferences(tx: Tx, ctx: Context, projects: string[], graph: RuleDraft) {
+  await requireRuleModules(tx, ctx, graph)
   const { queries, fields } = checkGraph(graph.nodes)
   if (graph.trigger.event === 'schedule') queries.add(graph.trigger.jql)
   for (const query of queries) await prepareSearch(tx, ctx, query)

@@ -6,7 +6,7 @@ import type { RuleNode, RuleStep } from '../../contracts/src/rules.js'
 import { audit } from './audit.js'
 import { emitEvent } from './events.js'
 import { RuleLimit, codeFor, executeStep, type Outcome } from './rule-actions.js'
-import { executionContext, initializeRun, loadTarget } from './rule-queue.js'
+import { availableRule, executionContext, initializeRun, loadTarget } from './rule-queue.js'
 import { projectIds } from './rules.js'
 
 const nil = '00000000-0000-0000-0000-000000000000'
@@ -201,7 +201,7 @@ export async function executeOne(tx: Tx, now: Date) {
     .selectAll('r')
     .select('v.definition')
     .where('r.state', 'in', ['QUEUED', 'RUNNING'])
-    .where(sql<boolean>`public.module_enabled(r.tenant_id,'AUTOMATION')`)
+    .where(availableRule)
     .where('r.next_at', '<=', now)
     .orderBy('r.next_at')
     .orderBy('r.id')

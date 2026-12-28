@@ -71,10 +71,16 @@ async function processOne(tx: Tx, tenant_id: string, limit: number, maintain: bo
     await expireReports(tx)
     await expireBatches(tx)
   }
+  const enabled = sql<boolean>`(jobs.kind<>'REPORT' OR (
+    public.module_enabled(jobs.tenant_id,'REPORTS') AND
+    (public.module_enabled(jobs.tenant_id,'INTEGRATIONS') OR NOT EXISTS (
+      SELECT FROM public.report_runs rr WHERE rr.tenant_id=jobs.tenant_id AND rr.id::text=jobs.parameters->>'run_id'
+      AND coalesce(rr.parameters#>>'{input,report}',rr.parameters->>'report')='DELIVERY'
+    ))))`
   const candidate = await tx
     .selectFrom('jobs')
     .select(['id', 'phase', 'version', 'kind'])
-    .where(sql<boolean>`(kind<>'REPORT' OR public.module_enabled(tenant_id,'REPORTS'))`)
+    .where(enabled)
     .where('state', 'in', pending)
     .orderBy('updated_at')
     .orderBy('id')
@@ -96,6 +102,7 @@ async function processOne(tx: Tx, tenant_id: string, limit: number, maintain: bo
     .selectFrom('jobs')
     .selectAll()
     .where('id', '=', candidate.id)
+    .where(enabled)
     .where('version', '=', candidate.version)
     .where('state', 'in', pending)
     .forUpdate()

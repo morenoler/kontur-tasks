@@ -77,6 +77,12 @@ export async function loadTarget(tx: Tx, row: RuleRunRow, definition: RuleRevisi
   }
 }
 
+// Независимые правила продолжают работать, пока шаги HTTP и события
+// подключений ждут возвращения модуля. Проверяется именно версия запуска.
+export const availableRule = sql<boolean>`(public.module_enabled(r.tenant_id,'AUTOMATION') AND
+  (public.module_enabled(r.tenant_id,'INTEGRATIONS') OR
+   (v.trigger_event NOT IN ('webhook.received','delivery.received') AND
+    NOT v.definition @> '{"nodes":[{"kind":"http"}]}'::jsonb)))`
 export async function scheduleOne(tx: Tx, now: Date) {
   const rule = await tx
     .selectFrom('rules as r')
@@ -87,7 +93,7 @@ export async function scheduleOne(tx: Tx, now: Date) {
     .select(['v.actor_id', 'v.definition'])
     .where('r.next_at', '<=', now)
     .where('r.state', '=', 'ENABLED')
-    .where(sql<boolean>`public.module_enabled(r.tenant_id,'AUTOMATION')`)
+    .where(availableRule)
     .where('v.trigger_event', '=', 'schedule')
     .orderBy('r.next_at')
     .orderBy('r.id')

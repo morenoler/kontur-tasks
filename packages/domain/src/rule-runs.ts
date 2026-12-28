@@ -12,7 +12,7 @@ import { httpActionStatus } from './integration-actions.js'
 import { paging } from './members.js'
 import { commentVisible, issueVisible, requireIssue } from './permissions.js'
 import { codeFor, executeStep, RuleLimit } from './rule-actions.js'
-import { projectIds, readRule } from './rules.js'
+import { projectIds, readRule, requireRuleModules } from './rules.js'
 
 type Query = { limit?: number; cursor?: string }
 function visibleRuns(tx: Tx, ctx: Context) {
@@ -90,6 +90,7 @@ export async function viewRun(tx: Tx, ctx: Context, id: string) {
 
 export async function exampleAccess(tx: Tx, ctx: Context, id: string, issue_id: string, lock = false) {
   const rule = await readRule(tx, ctx, id, lock)
+  await requireRuleModules(tx, ctx, rule)
   const projects = await projectIds(tx, id, rule.revision)
   const issue = await requireIssue(tx, ctx, issue_id)
   if (!projects.includes(issue.project_id) || issue.archived_at) throw new Problem('NOT_FOUND')
@@ -191,6 +192,13 @@ export async function retryRun(tx: Tx, ctx: Context, id: string, version?: numbe
   const run = await runAccess(tx, ctx, id, true)
   checkVersion(run.version, version)
   if (run.state !== 'FAILED' && run.state !== 'UNKNOWN') throw new Problem('CONFLICT')
+  const revision = await tx
+    .selectFrom('rule_versions')
+    .select('definition')
+    .where('rule_id', '=', run.rule_id)
+    .where('revision', '=', run.revision)
+    .executeTakeFirstOrThrow()
+  await requireRuleModules(tx, ctx, revision.definition)
   const actor = await activeContext(tx, { ...ctx, user_id: run.actor_id })
   if (run.state === 'UNKNOWN') {
     const step = await tx

@@ -4,12 +4,14 @@ import type { ReportQuery } from '../../contracts/src/reports.js'
 import { boardSource, matchQuery, requireBoard } from './board-source.js'
 import type { Context } from './context.js'
 import { invalid } from './errors.js'
+import { requireFeature } from './features.js'
 import { getFilter } from './filters.js'
 import { requireProject } from './permissions.js'
 import { readSprint, type SprintBoard } from './sprint-read.js'
 
-type SourceId = Pick<ReportQuery, 'source_type' | 'source_id'>
+type SourceId = Pick<ReportQuery, 'source_type' | 'source_id'> & { report?: unknown }
 export async function sourceAccess(tx: Tx, ctx: Context, source: SourceId) {
+  if (source.report === 'DELIVERY') await requireFeature(tx, ctx, 'INTEGRATIONS')
   const id = source.source_id
   switch (source.source_type) {
     case 'SPRINT': {

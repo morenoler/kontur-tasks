@@ -153,7 +153,7 @@ export async function prepareReport(tx: Tx, ctx: Context, job: StoredJob) {
     .executeTakeFirst()
   if (!run || !run.events || run.expires_at.getTime() <= Date.now()) throw new Problem('LINK_EXPIRED')
   const input = reportQuery.parse(run.parameters.input)
-  const { name } = await sourceAccess(tx, ctx, run)
+  const { name } = await sourceAccess(tx, ctx, { ...run, report: input.report })
   const historical = input.report === 'VELOCITY'
   const scope: ReportScope = {
     name,
@@ -219,7 +219,7 @@ async function authorizedRun(tx: Tx, ctx: Context, id: string) {
     .where('actor_id', '=', ctx.user_id)
     .executeTakeFirst()
   if (!run) throw new Problem('NOT_FOUND')
-  await sourceAccess(tx, ctx, run)
+  await sourceAccess(tx, ctx, { ...run, report: run.parameters.report })
   if (run.expires_at.getTime() <= Date.now() || run.permission_revision !== ctx.access_revision)
     throw new Problem('LINK_EXPIRED')
   const visible = issueVisible(ctx, 'i', false)
