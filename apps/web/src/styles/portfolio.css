@@ -1,0 +1,96 @@
+.pf-page {
+  gap: 20px;
+}
+.pf-page svg {
+  flex-shrink: 0;
+}
+.pf-current {
+  border-left: 4px solid var(--blue);
+}
+.pf-top {
+  align-items: start;
+}
+.pf-check {
+  padding: 9px 4px;
+  align-items: flex-start;
+}
+.pf-check:first-child {
+  padding-top: 0;
+}
+.pf-check + .pf-check,
+.pf-answer + .pf-answer,
+.pf-scope > li + li {
+  border-top: 1px solid var(--line);
+}
+.pf-check input {
+  margin-top: 3px;
+}
+.pf-check small {
+  display: block;
+  margin-top: 4px;
+}
+.pf-pick {
+  max-height: 38vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pf-scope {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.pf-scope > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+}
+.pf-epic {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  flex: 1 1 260px;
+}
+.pf-dates {
+  font-size: 0.91rem;
+  font-variant-numeric: tabular-nums;
+}
+.pf-risk,
+.pf-state.is-DECLINED {
+  color: #b33127;
+}
+.pf-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: #fff3ce;
+  color: #794c00;
+  padding: 4px 9px;
+  border-radius: 8px;
+}
+.pf-state.is-CONFIRMED {
+  background: #dcf6ea;
+}
+.pf-state.is-CONFIRMED,
+.pf-done {
+  color: #046340;
+}
+.pf-state.is-DECLINED {
+  background: #ffebe8;
+}
+.pf-team {
+  gap: 5px;
+}
+.pf-note {
+  white-space: pre-wrap;
+  margin-top: 8px;
+}
+.pf-baseline[open] {
+  border-bottom: 1px solid var(--line);
+}
+.pf-answer {
+  padding: 10px 0;
+}

@@ -44,3 +44,15 @@ export function useOperation(operation: string) {
   const result = useContext(Context)
   return accessFor(result?.isSuccess ? result.data.modules : [])(operation)
 }
+
+export function PortfolioGate({ children, route = false }: { children: ReactNode; route?: boolean }) {
+  return (
+    <FeatureGate module="PORTFOLIO" route={route}>
+      <FeatureGate module="GOALS" route={route}>
+        <FeatureGate module="PLANS" route={route}>
+          {children}
+        </FeatureGate>
+      </FeatureGate>
+    </FeatureGate>
+  )
+}

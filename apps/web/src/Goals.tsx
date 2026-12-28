@@ -1,6 +1,8 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { Bell, KanbanSquare, Link2, Pencil, Plus, Target, Users } from 'lucide-react'
 import { useState } from 'react'
+import { PortfolioGate } from './features'
+import { portfolioText } from './portfolio-text'
 import { Link, NavLink, useParams } from 'react-router-dom'
 import type { BoardView } from '../../../packages/contracts/src/boards.js'
 import type { Goal, Team } from '../../../packages/contracts/src/goals.js'
@@ -172,6 +174,7 @@ function GoalList({ team }: { team?: Team }) {
 function GoalPage({ id }: { id: string }) {
   const t = useText(goalText)
   const { path } = useSite()
+  const portfolio = useText(portfolioText)
   const query = useGoalRecord<Goal>('/goals/' + encodeURIComponent(id))
   const team = useGoalRecord<Team>('/teams/' + query.data?.team_id, !!query.data?.team_id)
   const members = useGoalMembers()
@@ -186,6 +189,11 @@ function GoalPage({ id }: { id: string }) {
       <header className="goal-line">
         <h1>{goal.name}</h1>
         <div className="goal-actions">
+          <PortfolioGate>
+            <Link className="button compact" to={path('/portfolio?goal=' + goal.id)}>
+              {portfolio('nav')}
+            </Link>
+          </PortfolioGate>
           <Subscribe goal={goal} />
           {goal.can_edit && (
             <button className="button" onClick={() => edit({ goal, mode: 'edit' })}>
