@@ -1,0 +1,43 @@
+name: kontur-release
+x-process: &process
+  pull_policy: never
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  stop_grace_period: 60s
+x-application: &application
+  <<: *process
+  env_file:
+    - path: ${KONTUR_RUNTIME_FILE:?select runtime environment}
+      format: raw
+  restart: unless-stopped
+services:
+  migrate:
+    <<: *process
+    image: kontur-tasks-tools:${KONTUR_REVISION:?select build revision}
+    profiles: [setup]
+    env_file:
+      - path: ${KONTUR_MIGRATION_FILE:?select migration environment}
+        format: raw
+  tools:
+    <<: *application
+    image: kontur-tasks-tools:${KONTUR_REVISION:?select build revision}
+    profiles: [setup]
+    restart: "no"
+    command: ["node", "dist/scripts/objects.js"]
+  api:
+    <<: *application
+    image: kontur-tasks-api:${KONTUR_REVISION:?select build revision}
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: "3100"
+    ports:
+      - "127.0.0.1:${KONTUR_HTTP_PORT:-3100}:3100"
+  worker:
+    <<: *application
+    image: kontur-tasks-worker:${KONTUR_REVISION:?select build revision}
