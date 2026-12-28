@@ -130,8 +130,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm release:build
+      - run: pnpm release:build --archive
       - run: pnpm test:release
+      - run: pnpm release:bundle
       - run: cat "reports/release/$(git rev-parse HEAD)/smoke.json"
 
   # Keep the existing required check name. Failed, cancelled or skipped

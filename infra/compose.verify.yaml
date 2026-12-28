@@ -2,12 +2,54 @@
 networks:
   default:
     internal: true
+configs:
+  verify_certificate:
+    file: ${VERIFY_CERTIFICATE:?run test release}
+  verify_edge:
+    file: ./infra/release-edge.mjs
+x-test-ca: &test-ca
+  configs:
+    - source: verify_certificate
+      target: /verify.crt
+  environment:
+    NODE_EXTRA_CA_CERTS: /verify.crt
 services:
+  tools:
+    <<: *test-ca
   api:
+    <<: *test-ca
     ports: !reset []
     restart: "no"
   worker:
+    <<: *test-ca
     restart: "no"
+  edge:
+    image: kontur-tasks-tools:${KONTUR_REVISION:?select build revision}
+    pull_policy: never
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    env_file:
+      - path: ${VERIFY_EDGE_FILE:?run test release}
+        format: raw
+    environment:
+      NODE_EXTRA_CA_CERTS: /verify.crt
+    configs:
+      - source: verify_certificate
+        target: /verify.crt
+      - source: verify_edge
+        target: /verify-edge.mjs
+    networks:
+      default:
+        aliases: [app.release.test, objects.release.test]
+    command: ["node", "/verify-edge.mjs"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('https://objects.release.test:9443/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
+      interval: 1s
+      timeout: 4s
+      retries: 45
   db:
     image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
     env_file:

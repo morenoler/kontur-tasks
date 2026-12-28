@@ -1,13 +1,18 @@
 // Executed on stdin inside the isolated API container by pnpm test:release.
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { setTimeout as wait } from 'node:timers/promises'
 import { createDb, withTenant } from './dist/packages/db/src/index.js'
 import { createFirstOwner } from './dist/packages/domain/src/bootstrap.js'
 
 const env = process.env
-assert.equal(env.NODE_ENV, 'test')
+assert.equal(env.NODE_ENV, 'production')
+assert.equal(env.WEB_ORIGIN, 'https://app.release.test:8443')
+assert.equal(env.S3_ENDPOINT, 'https://objects.release.test:9443')
+assert.equal(env.MAIL_MODE, 'smtp')
+assert.equal(env.VERIFY_TLS_KEY, undefined)
+assert.notEqual(env.NODE_TLS_REJECT_UNAUTHORIZED, '0')
 assert.equal(new URL(env.DATABASE_URL).pathname, '/kontur_release_test')
 assert.equal(new URL(env.DATABASE_URL).hostname, 'db')
 assert(!env.DATABASE_ADMIN_URL && !env.POSTGRES_PASSWORD)
@@ -17,7 +22,7 @@ for (const path of ['.env', '.npmrc', '.git', 'dist/scripts/admin.js', 'dist/app
 }
 
 const get = (path, init) =>
-  fetch('http://127.0.0.1:3100' + path, { redirect: 'error', signal: AbortSignal.timeout(8000), ...init })
+  fetch(env.WEB_ORIGIN + path, { redirect: 'error', signal: AbortSignal.timeout(8000), ...init })
 
 for (const status of ['live', 'ready']) {
   const response = await get('/health/' + status)
@@ -56,11 +61,75 @@ try {
   })
   assert.equal(login.status, 200)
   assert.equal((await login.json()).user.id, owner.user_id)
-  const cookie = login.headers.get('set-cookie')?.split(';')[0]
+  const header = login.headers.get('set-cookie')
+  assert(header && /;\s*Secure(?:;|$)/i.test(header))
+  assert(/;\s*HttpOnly(?:;|$)/i.test(header))
+  assert(/;\s*SameSite=Lax(?:;|$)/i.test(header))
+  const cookie = header.split(';')[0]
   assert(cookie)
+  const crossOrigin = await get('/api/v1/auth/login', {
+    method: 'POST',
+    headers: { origin: 'https://other.release.test', 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  assert.equal(crossOrigin.status, 403)
+  assert(!crossOrigin.headers.has('set-cookie'))
   const me = await get('/api/v1/me', { headers: { cookie } })
   assert.equal(me.status, 200)
-  assert.equal((await me.json()).user.id, owner.user_id)
+  const profile = await me.json()
+  assert.equal(profile.user.id, owner.user_id)
+  assert(profile.csrf_token)
+  assert(me.headers.has('strict-transport-security'))
+  const root = '/api/v1/tenants/' + owner.tenant_id
+  const write = (path, body, version, key = randomUUID()) =>
+    get(root + path, {
+      method: version ? 'PATCH' : 'POST',
+      headers: {
+        origin: env.WEB_ORIGIN,
+        cookie,
+        'x-csrf-token': profile.csrf_token,
+        'idempotency-key': key,
+        'content-type': 'application/json',
+        ...(version ? { 'if-match': '"' + version + '"' } : {}),
+      },
+      body: JSON.stringify(body),
+    })
+  const created = await write('/projects', {
+    name: 'Release checks',
+    key: 'CHECK',
+    kind: 'SOFTWARE',
+    template: 'STANDARD',
+  })
+  assert.equal(created.status, 201)
+  const project = await created.json()
+  const key = randomUUID()
+  const create = () =>
+    write(
+      '/projects/' + project.id + '/issues',
+      {
+        type_id: project.types[0].id,
+        summary: 'Check release',
+      },
+      undefined,
+      key,
+    )
+  const initial = await create()
+  assert.equal(initial.status, 201)
+  assert.equal(initial.headers.get('etag'), '"1"')
+  const issue = await initial.json()
+  const repeated = await create()
+  assert.equal(repeated.status, 201)
+  assert.equal((await repeated.json()).id, issue.id)
+  const path = '/issues/' + issue.id
+  const update = await write(path, { description: 'Confirmed' }, issue.version)
+  assert.equal(update.status, 200)
+  assert.equal(update.headers.get('etag'), '"2"')
+  const stale = await write(path, { description: 'Out of date' }, issue.version)
+  assert.equal(stale.status, 412)
+  assert.equal((await stale.json()).code, 'STALE_VERSION')
+  const after = await get(root + path, { headers: { cookie } })
+  assert.equal(after.status, 200)
+  assert.equal((await after.json()).description, 'Confirmed')
   // The owner command writes to the outbox. Only the live worker can project
   // this event into the tenant's journal.
   let delivered = false

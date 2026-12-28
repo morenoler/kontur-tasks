@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util'
 
 export const targets = ['api', 'worker', 'tools'] as const
 type Target = (typeof targets)[number]
-const source = 'https://github.com/morenoler/kontur-tasks'
+export const source = 'https://github.com/morenoler/kontur-tasks'
 
 export function imageName(target: Target, revision: string) {
   if (!/^[a-f0-9]{40}$/.test(revision)) throw new Error('Expected a full Git commit ID.')

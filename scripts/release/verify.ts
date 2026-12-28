@@ -1,3 +1,5 @@
+import { releaseChecks } from './manifest.js'
+import { localCertificate } from './tls.js'
 import { spawnSync } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -32,6 +34,8 @@ function secret() {
   return value
 }
 async function isolatedCompose() {
+  const tls = await localCertificate(directory)
+  secrets.push(tls.key)
   const admin = secret()
   const data = '@db:5432/kontur_release_test'
   const DATABASE_URL = 'postgresql://kontur_app:' + secret() + data
@@ -42,22 +46,24 @@ async function isolatedCompose() {
       Object.entries(process.env).filter(([name]) => !/^(COMPOSE|KONTUR|VERIFY)_/i.test(name)),
     ),
     KONTUR_REVISION: revision,
+    VERIFY_CERTIFICATE: tls.certificate,
+    VERIFY_EDGE_FILE: await settings('edge', { VERIFY_TLS_KEY: tls.key }),
     KONTUR_RUNTIME_FILE: await settings('runtime', {
       DATABASE_URL,
-      NODE_ENV: 'test',
-      WEB_ORIGIN: 'http://127.0.0.1:3100',
+      NODE_ENV: 'production',
+      WEB_ORIGIN: 'https://app.release.test:8443',
       API_HOST: '0.0.0.0',
       API_PORT: '3100',
       SESSION_SECRET: secret(),
       METRICS_TOKEN: secret(),
-      MAIL_MODE: 'file',
+      MAIL_MODE: 'smtp',
       MAIL_FROM: 'noreply@release.test',
       SMTP_HOST: 'unconfigured',
       SMTP_PORT: '1025',
       CLAMAV_HOST: 'unconfigured',
       S3_ACCESS_KEY,
       S3_SECRET_KEY,
-      S3_ENDPOINT: 'http://objects:9000',
+      S3_ENDPOINT: 'https://objects.release.test:9443',
       S3_BUCKET: 'kontur-release-test',
     }),
     KONTUR_MIGRATION_FILE: await settings('migration', {
@@ -110,7 +116,7 @@ async function verify() {
   const compose = await isolatedCompose()
   try {
     console.log('Preparing disposable PostgreSQL and object storage.')
-    compose(['up', '--detach', '--wait', '--wait-timeout', '90', 'db', 'objects'])
+    compose(['up', '--detach', '--wait', '--wait-timeout', '90', 'db', 'objects', 'edge'])
     console.log('Checking the migration catalogue and replay.')
     const migrate = ['run', '--rm', '-T', 'migrate']
     const first = compose(migrate)
@@ -141,22 +147,11 @@ async function verify() {
           'worker',
           'node',
           '-e',
-          'if(process.env.DATABASE_ADMIN_URL || process.getuid()===0) process.exit(1)',
+          'if(process.env.DATABASE_ADMIN_URL || process.env.VERIFY_TLS_KEY || process.env.NODE_ENV!=="production" || process.getuid()===0) process.exit(1)',
         ])
         return {
           migrations: catalog.length,
-          checks: [
-            'migrations',
-            'replay',
-            'object_versioning',
-            'api',
-            'assets',
-            'metrics',
-            'owner',
-            'session',
-            'worker',
-            'journal_delivery',
-          ],
+          checks: releaseChecks,
         }
       }
       await delay(500)

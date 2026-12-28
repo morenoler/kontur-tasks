@@ -73,7 +73,8 @@ test('Q3-01 Q3-04 Q3-05 AC-Q3-01: handover includes ownership, workflow and mand
   }
   assert.match(history, /T00/)
   const ci = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
-  const commands = z.array(z.object({ run: z.string().optional(), if: z.string().optional() }))
+  const commands = z
+    .array(z.object({ run: z.string().optional(), if: z.string().optional() }))
     .parse(ci.jobs.checks.steps)
     .filter((step) => !step.if || step.if === "matrix.target == 'server'")
   const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
@@ -103,19 +104,35 @@ test('Q1-08: CI measures server coverage and exercises each supported browser on
   const checks = workflow.jobs.checks
   assert.equal(checks.strategy['fail-fast'], false)
   assert.deepEqual(checks.strategy.matrix.target, ['server', 'chromium', 'firefox', 'webkit'])
-  const steps = z.array(z.object({ run: z.string().optional(), if: z.string().optional() })).parse(checks.steps)
-  assert.ok(steps.some(step => step.run === 'pnpm coverage:code' && step.if === "matrix.target == 'server'"))
-  const browser = steps.filter(step => !step.if || step.if === "matrix.target != 'server'").map(step => step.run)
+  const steps = z
+    .array(z.object({ run: z.string().optional(), if: z.string().optional() }))
+    .parse(checks.steps)
+  assert.ok(
+    steps.some((step) => step.run === 'pnpm coverage:code' && step.if === "matrix.target == 'server'"),
+  )
+  const browser = steps
+    .filter((step) => !step.if || step.if === "matrix.target != 'server'")
+    .map((step) => step.run)
   const build = browser.indexOf('pnpm build')
   assert.ok(build > browser.indexOf('pnpm env:init --profile test') && build > 0)
   assert.ok(browser.includes('pnpm exec playwright install --with-deps ${{ matrix.target }}'))
-  for (const milestone of ['M0', 'M1', 'M2 --partial', 'M3 --partial', 'M4 --partial', 'M5 --partial', 'M6 --partial']) {
+  for (const milestone of [
+    'M0',
+    'M1',
+    'M2 --partial',
+    'M3 --partial',
+    'M4 --partial',
+    'M5 --partial',
+    'M6 --partial',
+  ]) {
     const command = 'pnpm test:e2e --milestone ' + milestone + ' --browser ${{ matrix.target }} --reuse-build'
     assert.ok(browser.indexOf(command) > build, command)
   }
-  assert.ok(browser.indexOf(
-    'pnpm test:journeys --story AC-Q2-01 --story AC-Q2-03 --story AC-Q2-06 --browser ${{ matrix.target }} --reuse-build'
-  ) > build)
+  assert.ok(
+    browser.indexOf(
+      'pnpm test:journeys --story AC-Q2-01 --story AC-Q2-03 --story AC-Q2-06 --browser ${{ matrix.target }} --reuse-build',
+    ) > build,
+  )
   assert.deepEqual(workflow.jobs.verify.needs, ['checks', 'release'])
   assert.equal(workflow.jobs.verify.if, 'always()')
   assert.equal(workflow.jobs.verify.steps[0].run, 'test "${{ needs.checks.result }}" = success')
@@ -123,10 +140,14 @@ test('Q1-08: CI measures server coverage and exercises each supported browser on
 
 test('Q3-06: the release check builds a clean deployment and a failed run blocks verification', () => {
   const workflow = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
-  const release = z.array(z.object({ run: z.string().optional() })).parse(workflow.jobs.release.steps)
-    .map(step => step.run)
+  const release = z
+    .array(z.object({ run: z.string().optional() }))
+    .parse(workflow.jobs.release.steps)
+    .map((step) => step.run)
   assert.ok(release.includes('pnpm install --frozen-lockfile'))
-  assert.ok(release.indexOf('pnpm release:build') > release.indexOf('pnpm install --frozen-lockfile'))
-  assert.ok(release.indexOf('pnpm test:release') > release.indexOf('pnpm release:build'))
+  const build = release.indexOf('pnpm release:build --archive')
+  assert.ok(build > release.indexOf('pnpm install --frozen-lockfile'))
+  assert.ok(release.indexOf('pnpm test:release') > build)
+  assert.ok(release.indexOf('pnpm release:bundle') > release.indexOf('pnpm test:release'))
   assert.equal(workflow.jobs.verify.steps[1].run, 'test "${{ needs.release.result }}" = success')
 })
