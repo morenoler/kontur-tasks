@@ -1,3 +1,4 @@
+import { deliverDigests } from './digests.js'
 import { processFiles } from './files.js'
 import { privateStore } from '../../../packages/adapters/src/objects.js'
 import { clamScanner } from '../../../packages/adapters/src/clamav.js'
@@ -39,6 +40,7 @@ try {
           (await drainOnce(db, { signal: abort.signal })) +
           (await drainAccountMail(db, config, send)) +
           (await runJobBatch(db, { signal: abort.signal })) +
+          (await deliverDigests(db, new Date(), abort.signal)) +
           (await processFiles(db, store, scan, abort.signal))
         pause = done > 0 ? 50 : 750
       } catch {

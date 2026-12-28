@@ -9,6 +9,7 @@ import { checkVersion, invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
 import { lockProject } from './issues.js'
 import { requireProject } from './permissions.js'
+import { filterVisible } from './filter-access.js'
 import { prepareSearch } from './search.js'
 
 export function boardHome(input: BoardInput) {
@@ -139,7 +140,7 @@ export async function writeBoard(tx: Tx, actor: Context, input: BoardInput, id?:
       .selectFrom('filters')
       .select('id')
       .where('id', '=', filter_id)
-      .where('owner_id', '=', actor.user_id)
+      .where(filterVisible(actor))
       .forShare()
       .executeTakeFirst()
     if (!filter) throw new Problem('NOT_FOUND')

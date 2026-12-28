@@ -15,7 +15,7 @@ import {
 
 export const address = z.email().max(320)
 const name = z.string().trim().min(1).max(160)
-const timezone = z
+export const timezone = z
   .string()
   .min(1)
   .max(100)

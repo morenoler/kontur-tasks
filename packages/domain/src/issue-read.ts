@@ -1,3 +1,4 @@
+import { filterVisible } from './filter-access.js'
 import { boardFilterVisible } from './board-source.js'
 import { screenFields } from './issue-fields.js'
 import { issueReleaseRefs } from './release-read.js'
@@ -294,7 +295,7 @@ export async function getHome(tx: Tx, ctx: Context): Promise<Home> {
     .innerJoin('filters as saved', 'saved.id', 'f.filter_id')
     .select(['saved.id', 'saved.name'])
     .where('f.user_id', '=', ctx.user_id)
-    .where('saved.owner_id', '=', ctx.user_id)
+    .where(filterVisible(ctx, 'saved'))
     .orderBy('f.created_at', 'desc')
     .orderBy('saved.id')
     .limit(100)

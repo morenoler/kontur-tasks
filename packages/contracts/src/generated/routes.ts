@@ -192,6 +192,34 @@ export const routes = {
     "PATCH",
     "/api/v1/tenants/{tenant_id}/filters/{id}"
   ],
+  "filter.grants": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/filters/{id}/grants"
+  ],
+  "filter.share": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/filters/{id}/grants"
+  ],
+  "filter.subscriptions": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/filters/{id}/subscriptions"
+  ],
+  "filter.subscribe": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/filters/{id}/subscriptions"
+  ],
+  "filter.unsubscribe": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/subscriptions/{id}"
+  ],
+  "digest.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/filter-digests"
+  ],
+  "digest.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/filter-digests/{id}"
+  ],
   "filter.delete": [
     "DELETE",
     "/api/v1/tenants/{tenant_id}/filters/{id}"

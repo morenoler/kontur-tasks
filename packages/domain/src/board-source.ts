@@ -3,6 +3,7 @@ import type {} from '../../db/src/m1-schema.js'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
 import type { BoardRef } from '../../contracts/src/boards.js'
+import { filterVisible } from './filter-access.js'
 import { getFilter } from './filters.js'
 import { Problem } from './errors.js'
 import { requireProject, projectVisible } from './permissions.js'
@@ -12,7 +13,7 @@ import { paging } from './members.js'
 type Source = { home_project_id: string; project_id: string | null; filter_id: string | null }
 export function boardFilterVisible(ctx: Context) {
   return sql<boolean>`(b.filter_id is null or exists (
-    select from public.filters saved where saved.tenant_id=b.tenant_id and saved.id=b.filter_id and saved.owner_id=${ctx.user_id}::uuid
+    select from public.filters saved where saved.tenant_id=b.tenant_id and saved.id=b.filter_id and ${filterVisible(ctx, 'saved')}
  ))`
 }
 function boards(tx: Tx, ctx: Context) {

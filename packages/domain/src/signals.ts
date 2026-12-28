@@ -2,6 +2,8 @@ import type { Tx } from '../../db/src/index.js'
 import { sql } from 'kysely'
 import type { Context } from './context.js'
 import { decodeCursor, encodeCursor } from './pagination.js'
+import { digestVisible } from './subscriptions.js'
+import { filterVisible } from './filter-access.js'
 import { boardFilterVisible } from './board-source.js'
 import { commentVisible, issueVisible, projectVisible } from './permissions.js'
 import { Problem } from './errors.js'
@@ -163,6 +165,15 @@ export async function readSignals(
       'j.aggregate_type',
       'j.aggregate_id',
       'j.aggregate_version',
+      sql<boolean>`j.aggregate_type='digest' and exists (
+        select from public.filter_digests d
+         join public.filter_subscriptions fs on fs.tenant_id=d.tenant_id and fs.id=d.subscription_id
+         join public.filters saved on saved.tenant_id=d.tenant_id and saved.id=fs.filter_id
+         where d.id=j.aggregate_id and ${digestVisible(ctx)})`.as('digest'),
+      sql<boolean>`j.aggregate_type='filter' and exists(
+        select from public.filters saved where saved.id=j.aggregate_id and ${filterVisible(ctx, 'saved')})`.as(
+        'saved',
+      ),
       'p.id as project',
       'rel.id as release',
       'b.id as board',
@@ -180,7 +191,9 @@ export async function readSignals(
     const position = { offset: row.position, revision: ctx.access_revision }
     result.position = position
     let type: string | undefined
-    if (row.release) type = 'release.updated'
+    if (row.digest) type = 'digest.created'
+    else if (row.saved) type = 'filter.updated'
+    else if (row.release) type = 'release.updated'
     else if (row.board) type = 'board.updated'
     else if (row.project) type = 'project.updated'
     else if (row.issue) {

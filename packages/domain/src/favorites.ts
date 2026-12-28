@@ -6,6 +6,7 @@ import { Problem } from './errors.js'
 import { requireProject, requireIssue } from './permissions.js'
 import { emitEvent } from './events.js'
 import type {} from './filters.js'
+import { filterVisible } from './filter-access.js'
 
 export async function requireSubject(tx: Tx, ctx: Context, kind: string, id: string) {
   if (kind === 'project') return requireProject(tx, ctx, id)
@@ -16,7 +17,7 @@ export async function requireSubject(tx: Tx, ctx: Context, kind: string, id: str
       .selectFrom('filters')
       .select('id')
       .where('tenant_id', '=', ctx.tenant_id)
-      .where('owner_id', '=', ctx.user_id)
+      .where(filterVisible(ctx))
       .where('id', '=', id)
       .forKeyShare()
       .executeTakeFirst()
