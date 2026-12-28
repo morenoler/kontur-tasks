@@ -2,12 +2,12 @@ import { validKey } from './issue-model.js'
 
 export const fields = [
   'project', 'issue', 'summary', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority',
-  'resolution', 'parent', 'due', 'created', 'updated',
+  'resolution', 'parent', 'due', 'created', 'updated', 'points', 'labels', 'component', 'fixVersion', 'sprint',
 ] as const
 export type Field = typeof fields[number]
 export const columns = [
   'key', 'summary', 'type', 'project', 'status', 'assignee', 'priority', 'due', 'reporter', 'resolution', 'parent',
-  'created', 'updated',
+  'created', 'updated', 'points', 'labels', 'component', 'fixVersion', 'sprint',
 ] as const
 export type Column = typeof columns[number]
 export const defaultColumns: Column[] = ['key', 'summary', 'status', 'assignee', 'priority', 'due']
@@ -20,8 +20,8 @@ export const emptyClause = (): Clause => ({ field: 'summary', operator: '~', val
 export function operations(field: Field) {
   const values = ['=', '!=']
   if (field === 'summary') values.unshift('~')
-  if (['due', 'created', 'updated', 'priority'].includes(field)) values.push('<', '<=', '>', '>=')
-  if (['assignee', 'resolution', 'parent', 'due', 'project', 'reporter'].includes(field)) {
+  if (['due', 'created', 'updated', 'priority', 'points'].includes(field)) values.push('<', '<=', '>', '>=')
+  if (['assignee', 'resolution', 'parent', 'due', 'project', 'reporter', 'points', 'labels', 'component', 'fixVersion', 'sprint'].includes(field)) {
     values.push('IS EMPTY', 'IS NOT EMPTY')
   }
   return values
@@ -35,6 +35,7 @@ export function asValue(field: Field, input: string) {
   const value = input.trim()
   if (['assignee', 'reporter'].includes(field) && /^currentuser\(\)$/i.test(value)) return 'currentUser()'
   if (['due', 'created', 'updated'].includes(field) && /^startofday\(\)$/i.test(value)) return 'startOfDay()'
+  if (field === 'points' && /^-?\d+(?:[.,]\d+)?$/.test(value)) return value.replace(',', '.')
   return JSON.stringify(value)
 }
 
@@ -101,9 +102,11 @@ export function parseBasic(query: string): Clause[] | null {
     text = text.slice(condition[0].length)
     let value = ''
     if (!operator.endsWith('EMPTY')) {
-      const match = /^(?:"(?:[^"\\]|\\.)*"|currentUser\(\)|startOfDay\(\)|[a-z][a-z0-9_-]*)(?=\s|$)/i.exec(text)
+      const match = /^(?:"(?:[^"\\]|\\.)*"|currentUser\(\)|startOfDay\(\)|-?\d+(?:\.\d+)?|[a-z][a-z0-9_-]*)(?=\s|$)/i.exec(text)
       if (!match) return null
       const token = match[0]
+      if (/^-?\d/.test(token) && field !== 'points') return null
+      if (field === 'points' && !/^-?\d/.test(token)) return null
       if (token.startsWith('"')) {
         try { value = JSON.parse(token) as string } catch { return null }
         if (value !== value.trim() || !asValue(field, value).startsWith('"')) return null

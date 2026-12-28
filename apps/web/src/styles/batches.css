@@ -1,0 +1,30 @@
+.batch-toolbar, .batch-counts { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-block: 12px 8px }
+.batch-counts { margin: 0; font-size: .89rem; padding: 12px 14px; background: var(--aside); border-radius: var(--radius-sm); gap: 6px 16px }
+.batch-counts strong { margin-right: auto }
+.batch-select { width: 40px; min-width: 40px; text-align: center }
+.batch-select input { cursor: pointer; width: 16px; height: 16px; accent-color: var(--blue); vertical-align: middle }
+.batch-rows { max-height: min(46dvh, 550px); overflow-y: auto; scrollbar-width: thin; min-height: 48px; padding: 1px 6px }
+.batch-row { display: grid; grid-template-columns: minmax(108px, 1fr) 3fr; gap: 10px; padding: 13px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; font-size: .91rem }
+.batch-values, .batch-index { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.batch-change { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; white-space: pre-wrap }
+.batch-change strong { font-weight: 560 }
+.batch-change svg { color: var(--text-secondary) }
+.batch-arc { padding: 14px; min-inline-size: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); margin: 0; display: grid; gap: 12px }
+.batch-arc legend { font-size: .84rem; color: var(--text-secondary); padding-inline: 5px }
+@media(max-width: 620px) {
+ .batch-row { grid-template-columns: 1fr }
+ .batch-index { flex-direction: row; justify-content: space-between; align-items: center }
+ .batch-counts strong { width: 100% }
+ .batch-change { gap: 7px }
+}
+
+.dialog.batch-obscured[open] { display: none }
+
+.csv-choices, .csv-columns label { display: grid; gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center }
+.csv-columns { display: grid; gap: 8px }
+.csv-columns label { overflow-wrap: anywhere }
+.csv-columns small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.csv-columns span, .csv-choices label { min-width: 0 }
+.csv-confirm { display: flex; gap: 8px; align-items: flex-start }
+.csv-confirm input { flex-shrink: 0 }
+@media(max-width:480px){ .csv-choices { grid-template-columns: minmax(0,1fr) } }

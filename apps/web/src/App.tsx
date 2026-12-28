@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowRight, ShieldOff } from 'lucide-react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Auth, AuthShell } from './Auth'
@@ -6,7 +6,10 @@ import { authText } from './auth-text'
 import { readTicket, safeReturn, tenantUrl, type Session } from './identity'
 import { useText, useTitle } from './locale'
 import { SessionProvider, useIdentity } from './session'
-import { Workspace } from './Workspace'
+import { AppStatus } from './frame'
+
+const Workspace = lazy(() => import('./Workspace').then(({ Workspace }) => ({ default: Workspace })))
+const PublicForm = lazy(() => import('./PublicForm'))
 
 function NoWorkspace({ session }: { session: Session }) {
   const { logout } = useIdentity()
@@ -53,7 +56,11 @@ function Gate() {
   }
   const tenant = session.tenants.find((item) => item.slug === slug)
   if (!tenant) return <NoWorkspace session={session} />
-  return <Workspace key={session.user.id + ':' + tenant.id} session={session} tenant={tenant} />
+  return (
+    <Suspense fallback={<AppStatus />}>
+      <Workspace key={session.user.id + ':' + tenant.id} session={session} tenant={tenant} />
+    </Suspense>
+  )
 }
 
 function PublicAction() {
@@ -77,6 +84,7 @@ export function App() {
   return (
     <SessionProvider>
       <Routes>
+        <Route path="/forms/:tenant/:form" element={<Suspense fallback={<AppStatus />}><PublicForm /></Suspense>} />
         <Route path="/reset" element={<PublicAction />} />
         <Route path="/invite" element={<PublicAction />} />
         <Route path="/t/:slug/*" element={<Gate />} />

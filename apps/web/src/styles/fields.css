@@ -1,0 +1,34 @@
+.field-settings { min-width: 0 }
+.access-page .field-settings { margin-top: 32px }
+.field-settings > header { gap: 12px; flex-wrap: wrap }
+.field-settings > ul { padding: 0; margin: 0; list-style: none }
+.field-settings > ul > li { display: flex; align-items: center; gap: 8px; padding-block: 12px; border-bottom: 1px solid var(--line) }
+.field-settings > ul > li > div { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.field-settings > ul > li > div strong { font-weight: 550 }
+.field-scope { margin: 0; border-radius: 10px; padding: 10px 16px 14px; border: 1px solid var(--line); min-width: 0 }
+.field-scope legend { font-weight: 600; font-size: .9rem; padding-inline: 5px }
+.field-scope .field { min-width: 0 }
+.field-scope .control { max-width: 100%; min-width: 0 }
+.field-scope .grid-pair { margin-bottom: 14px }
+.field-scope select[multiple] { height: auto }
+.scope-add { align-self: flex-start }
+.rules-row { display: grid; grid-template-columns: minmax(0, 1fr) 80px 100px; gap: 10px; align-items: center; min-height: 42px; font-size: .875rem }
+.rules-row > :not(:first-child) { justify-self: center }
+.rules-row + .rules-row { border-top: 1px solid var(--line) }
+.rules-row.field-hint { font-size: .78rem; min-height: 32px }
+.rules-row input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--primary); cursor: pointer }
+.rules-row .control { height: 32px; padding-block: 3px }
+.field-choice { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 10px }
+.field-choice .control { flex: 1 1 135px }
+.field-choice .check { font-size: .83rem }
+@media (max-width: 540px) {
+ .field-scope { padding: 8px 10px 12px }
+ .rules-row { grid-template-columns: minmax(0,1fr) 55px 82px; gap: 4px; font-size: .82rem; min-height: 45px }
+ .rules-row.field-hint { font-size: .7rem }
+ .rules-row .control { padding-inline: 5px }
+ .rules-row .check { font-size: .8rem; gap: 5px }
+ .field-choice .check { flex-basis: 100% }
+}
+@media (max-width: 370px) {
+ .rules-row { grid-template-columns: minmax(0,1fr) 51px 66px; overflow-wrap: anywhere }
+}

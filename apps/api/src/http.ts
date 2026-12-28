@@ -1,3 +1,4 @@
+import { formGrants } from './form-gate.js'
 import { consumeLimit } from '../../../packages/domain/src/rate-limits.js'
 import { auditFailure } from './audit-failure.js'
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
@@ -62,8 +63,13 @@ async function prepare(
 ): Promise<HttpContext> {
   const { config, db } = services
   const logged =
-    op.scope === 'public' ? null : await authenticate(db, req.cookies[sessionCookie], config.SESSION_SECRET)
-  if (!logged && !['public', 'optional_identity'].includes(op.scope)) throw new Problem('UNAUTHENTICATED')
+    op.scope === 'form'
+      ? (formGrants.get(req)?.session ?? null)
+      : op.scope === 'public'
+        ? null
+        : await authenticate(db, req.cookies[sessionCookie], config.SESSION_SECRET)
+  if (!logged && !['form', 'public', 'optional_identity'].includes(op.scope))
+    throw new Problem('UNAUTHENTICATED')
   if (op.method !== 'GET' && logged) {
     const token = req.headers['x-csrf-token']
     if (typeof token !== 'string' || !equal(token, logged.csrf_token)) throw new Problem('FORBIDDEN')
@@ -75,11 +81,12 @@ async function prepare(
       params[name] = value.toLowerCase()
     }
   }
-  if (logged && params.tenant_id) {
+  if (logged && params.tenant_id && op.scope !== 'form') {
     const kind = op.id === 'search.issues' ? 'search' : op.method === 'GET' || op.read ? 'read' : 'write'
     await consumeLimit(db, { tenant_id: params.tenant_id, user_id: logged.user_id, trace_id: req.id }, kind)
   }
-  const key = hasCommandKey(op) ? header(req, 'idempotency-key') : undefined
+  const keyedRead = op.read && op.accepted && req.headers['idempotency-key'] !== undefined
+  const key = hasCommandKey(op) || keyedRead ? header(req, 'idempotency-key') : undefined
   if (key && (key.length > 255 || !/^[!-~]+$/.test(key))) throw new Problem('BAD_REQUEST')
   let version: number | undefined
   if (op.match) {
@@ -94,20 +101,22 @@ async function prepare(
     (typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length > 0)
   )
     throw new Problem('VALIDATION_ERROR')
-  const body = op.request ? validate(op.request, req.body) : undefined
+  const body = op.requestFormat ? req.body : op.request ? validate(op.request, req.body) : undefined
   const query = op.query ? validate(op.query, req.query) : req.query
   return { req, reply, params, session: logged, body, query, key, version }
 }
 
 export function asResult(op: Operation, value: unknown, location?: string): Result {
-  const status = successStatus(op)
+  const background = op.accepted && typeof value === 'object' && value !== null && 'job_id' in value
+  const status = background ? 202 : successStatus(op)
   const headers: Record<string, string> = {}
   if (location) headers.Location = location
   if (typeof value === 'object' && value && 'version' in value && typeof value.version === 'number')
     headers.ETag = '"' + value.version + '"'
   if (status === 204) return { status }
-  if (op.response && !op.format) {
-    const parsed = op.response.safeParse(value)
+  const schema = background ? op.accepted : op.response
+  if (schema && !op.format) {
+    const parsed = schema.safeParse(value)
     if (!parsed.success) throw new Problem('INTERNAL_ERROR')
     value = parsed.data
   }
@@ -170,13 +179,30 @@ export class Routes {
             op.status === 201 && data && typeof data === 'object' && 'id' in data
               ? (op.id === 'issue.create'
                   ? '/api/v1/tenants/' + tenant_id + '/issues'
-                  : op.id === 'comment.create'
-                    ? '/api/v1/tenants/' + tenant_id + '/comments'
-                    : path) +
+                  : op.id === 'release.create'
+                    ? '/api/v1/tenants/' + tenant_id + '/releases'
+                    : op.id === 'component.create'
+                      ? '/api/v1/tenants/' + tenant_id + '/components'
+                      : op.id === 'worklog.create'
+                        ? '/api/v1/tenants/' + tenant_id + '/worklogs'
+                        : op.id === 'attachment.reserve'
+                          ? '/api/v1/tenants/' + tenant_id + '/attachments'
+                          : op.id === 'comment.create'
+                            ? '/api/v1/tenants/' + tenant_id + '/comments'
+                            : op.id === 'workflowDraft.create'
+                              ? '/api/v1/tenants/' + tenant_id + '/drafts'
+                              : op.id === 'security.create'
+                                ? '/api/v1/tenants/' + tenant_id + '/security-levels'
+                                : path) +
                 '/' +
                 data.id
               : undefined
-          return asResult(op, data, location)
+          const result = asResult(op, data, location)
+          // A read can become a durable job after evaluating the visible
+          // selection. Without a key roll back both the job and its snapshot.
+          if (op.read && op.accepted && result.status === 202 && !ctx.key)
+            throw new Problem('PRECONDITION_REQUIRED')
+          return result
         }
         if (!ctx.key) return execute()
         return runCommand(
@@ -187,9 +213,10 @@ export class Routes {
             method: op.method,
             path,
             key: ctx.key,
-            body: ctx.body,
+            body: op.query ? { body: ctx.body, query: ctx.query } : ctx.body,
             version: ctx.version,
             access_revision: actor.access_revision,
+            onlyAccepted: !!op.read && !!op.accepted,
           },
           execute,
         )

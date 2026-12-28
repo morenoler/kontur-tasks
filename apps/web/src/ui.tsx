@@ -1,6 +1,6 @@
 import { AlertCircle, ChevronDown, CircleSlash, Inbox, LoaderCircle, RotateCw, Search, X, type LucideIcon } from 'lucide-react'
 import {
-  useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode,
+  useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode,
 } from 'react'
 import { failure } from './identity'
 import { common, useText } from './locale'
@@ -14,12 +14,30 @@ export function Avatar({ name, id = name, size = 'regular' }: {
   return <span aria-hidden className={`avatar avatar-${size} tone-${toneIndex(id)}`}>{initials(name) || '–'}</span>
 }
 
-export function Submit({ busy, disabled, children, danger = false, icon: Icon }: {
-  busy: boolean; disabled?: boolean; children: ReactNode; danger?: boolean; icon?: LucideIcon
+// A live update can turn Save into Apply to latest while the user is typing.
+// Keep the shortcut useful, but don't let it silently accept the new revision.
+export function requireConfirmation(event: ReactKeyboardEvent<HTMLFormElement>) {
+  if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.defaultPrevented) return
+  const field = event.target
+  if (field instanceof HTMLButtonElement && field.type === 'submit' && event.repeat) {
+    event.preventDefault()
+    return
+  }
+  const shortcut = field instanceof HTMLTextAreaElement && (event.ctrlKey || event.metaKey)
+  const inlineSelect = field instanceof HTMLSelectElement && event.currentTarget.classList.contains('cell-editor')
+  if (!(field instanceof HTMLInputElement || inlineSelect || shortcut)) return
+  event.preventDefault()
+  event.stopPropagation()
+  event.currentTarget.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus()
+}
+
+export function Submit({ busy, disabled, waiting, children, danger = false, icon: Icon }: {
+  busy: boolean; disabled?: boolean; waiting?: boolean; children: ReactNode; danger?: boolean; icon?: LucideIcon
 }) {
   return <button type="submit" className={'button ' + (danger ? 'danger' : 'primary')}
-    disabled={disabled || busy} aria-busy={busy}>
-    {busy ? <LoaderCircle size={16} aria-hidden className="spin" /> : Icon && <Icon aria-hidden size={16} />}
+    disabled={disabled || busy} aria-busy={busy || !!waiting} aria-disabled={waiting || undefined}
+    onClick={waiting ? e => e.preventDefault() : undefined}>
+    {busy || waiting ? <LoaderCircle size={16} aria-hidden className="spin" /> : Icon && <Icon aria-hidden size={16} />}
     {children}
   </button>
 }
@@ -69,6 +87,15 @@ export function Dialog({ title, children, onClose, busy, size = 'regular', class
   </dialog>
 }
 
+// WebKit can focus a containing dialog or scroll region between pointerdown
+// and click. Removing the popup on that focus event swallows the selection.
+// A real press on the backdrop still dismisses it via pointerdown.
+export function outsidePopup(event: Event, root: HTMLElement | null) {
+  const target = event.target
+  if (!root || !(target instanceof Node) || root.contains(target)) return false
+  return event.type !== 'focusin' || !target.contains(root)
+}
+
 export function Dropdown({ label, trigger, children, buttonClass = 'button', side = 'end', className = '', disabled }: {
   label: string; trigger: ReactNode; children: (close: () => void) => ReactNode
   buttonClass?: string; side?: 'start' | 'end'; className?: string; disabled?: boolean
@@ -84,10 +111,8 @@ export function Dropdown({ label, trigger, children, buttonClass = 'button', sid
   useEffect(() => {
     if (!open) return
     function outside(event: Event) {
-      if(event.type==='focusin' && event.target===document.body)return
-      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false)
+      if (outsidePopup(event, root.current)) setOpen(false)
     }
-    // WebKit can leave the document body focused after a pointer selection.
     function escape(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       event.preventDefault()

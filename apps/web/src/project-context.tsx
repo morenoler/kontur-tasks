@@ -1,17 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import {
-  Aperture, Boxes, BriefcaseBusiness, Check, CodeXml, Compass, Gem, Layers3, LoaderCircle, Orbit, Plus,
+  Aperture, Boxes, BriefcaseBusiness, Check, Code2, Compass, Gem, Layers3, LoaderCircle, Orbit, Plus,
   ShoppingBag, Star, type LucideIcon,
 } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { DictionaryEntry, Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { failure } from './identity'
 import { useLocale, useText } from './locale'
-import { canManageTeam, toneIndex } from './organization'
+import { toneIndex, canManageTeam } from './organization'
+import { templates, templateKinds } from '../../../packages/contracts/src/templates'
+import type { SchemeItem } from '../../../packages/contracts/src/projects.js'
 import { projectText } from './project-text'
 import { projectKinds, projectRoute, validProjectKey, validProjectName } from './projects'
-import { Cancel, Dialog, Problem, Submit } from './ui'
+import { Cancel, Dialog, More, Problem, Submit } from './ui'
+import { Loading } from './frame'
 import { useCommand, useInvalidate, usePages, useRefreshAccess, useSite } from './work-context'
 import './styles/projects.css'
 
@@ -29,12 +32,14 @@ export function ProjectMark({ project, size = 'regular' }: {
 }
 
 export function Favorite({ item, kind }: {
-  item: { id: string; favorite: boolean }; kind: 'project' | 'issue'
+  item: { id: string; favorite: boolean }; kind: 'project' | 'issue' | 'board' | 'filter'
 }) {
   const t = useText(projectText)
   const invalidate = useInvalidate()
-  const save = useCommand(async () => { await invalidate('/home', '/projects', '/issues') })
-  const title = t(item.favorite ? 'removeFavorite' : 'addFavorite')
+  const save = useCommand(async () => { await invalidate('/home', '/' + kind + 's') })
+  const title = kind === 'board' ? t(item.favorite ? 'unstarBoard' : 'starBoard')
+    : kind === 'filter' ? t(item.favorite ? 'unstarFilter' : 'starFilter')
+    : t(item.favorite ? 'removeFavorite' : 'addFavorite')
   return <>
     <button className={'icon-button favorite-button' + (item.favorite ? ' starred' : '')}
       type="button" aria-label={title} aria-pressed={item.favorite} title={title} disabled={save.isPending}
@@ -57,14 +62,34 @@ export function useCatalogLabel() {
   ), [locale])
 }
 
+export const templateHints = {
+  STANDARD: 'standardHint', CLASSIC: 'classicHint', BLANK: 'blankHint', SCRUM: 'scrumHint',
+  KANBAN: 'kanbanHint', MARKETING: 'marketingHint', RECRUITING: 'recruitingHint', PROCUREMENT: 'procurementHint',
+} as const
+
 function CreateProject({ close }: { close: () => void }) {
   const t = useText(projectText)
-  const { path, notify } = useSite()
+  const { path, notify, tenant } = useSite()
   const navigate = useNavigate()
   const refreshAccess = useRefreshAccess()
   const [name, setName] = useState('')
   const [key, setKey] = useState('')
   const [kind, setKind] = useState<Project['kind']>('SOFTWARE')
+  const [template, setTemplate] = useState<ProjectDetail['template']>('STANDARD')
+  const [mode, setMode] = useState<Project['management_mode']>('TEAM')
+  const [schemeId, setSchemeId] = useState('')
+  const admin = canManageTeam(tenant.role)
+  const schemes = usePages<SchemeItem>('/schemes?management_mode=COMPANY&limit=100', admin && mode === 'COMPANY')
+  function chooseScheme(id: string) {
+    const item = schemes.items.find(row => row.id === id)
+    setSchemeId(id)
+    if (item) { setKind(item.kind); setTemplate(item.template) }
+  }
+  function chooseTemplate(value: ProjectDetail['template']) {
+    setTemplate(value)
+    const suggested = templateKinds[value]
+    if (suggested) setKind(suggested)
+  }
   const [checked, setChecked] = useState(false)
   const save = useCommand<Project>(async (project) => {
     await refreshAccess()
@@ -85,7 +110,9 @@ function CreateProject({ close }: { close: () => void }) {
       return
     }
     save.mutate({ path: '/projects', options: {
-      method: 'POST', body: { name: name.trim(), key, kind, template: 'STANDARD' },
+      method: 'POST', body: { name: name.trim(), key, kind, template, ...(admin && mode === 'COMPANY' && {
+        management_mode: mode, scheme_id: schemeId || undefined,
+      }) },
     } })
   }
   return <Dialog title={t('newProject')} onClose={close} busy={save.isPending}>
@@ -104,12 +131,12 @@ function CreateProject({ close }: { close: () => void }) {
           ? <span className="field-error" role="alert">{t(taken ? 'keyTaken' : 'keyInvalid')}</span>
           : <span className="field-hint">{t('keyHint')} {validKey && <strong>{t('keyExample')} · {key}-1</strong>}</span>}
       </label>
-      <fieldset className="kind-options">
+      <fieldset className="kind-options" disabled={!!schemeId}>
         <legend>{t('kind')}</legend>
         <div className="grid-pair">
           {projectKinds.map((value) => {
             const software = value === 'SOFTWARE'
-            const Icon = software ? CodeXml : BriefcaseBusiness
+            const Icon = software ? Code2 : BriefcaseBusiness
             return <label className="kind-option" key={value}>
               <input className="sr-only" type="radio" name="kind" checked={kind === value} onChange={() => setKind(value)} />
               <span><Icon size={18} aria-hidden />{t(value)}{kind === value && <Check size={15} aria-hidden />}</span>
@@ -118,7 +145,36 @@ function CreateProject({ close }: { close: () => void }) {
           })}
         </div>
       </fieldset>
-      <p className="small muted">{t('workflow')} · {t('defaultWorkflow')}</p>
+      <label className="field">{t('template')}
+        <select className="control" disabled={!!schemeId} value={template}
+          onChange={event => chooseTemplate(event.target.value as ProjectDetail['template'])}>
+          {templates.map(key => <option value={key} key={key}>{t(key)}</option>)}
+        </select>
+        <span className="field-hint">{t(templateHints[template])}</span>
+      </label>
+      {admin && <label className="field">{t('management')}
+        <select className="control" value={mode} onChange={event => {
+          setMode(event.target.value as Project['management_mode'])
+          setSchemeId('')
+        }}>
+          <option value="TEAM">{t('TEAM')}</option>
+          <option value="COMPANY">{t('COMPANY')}</option>
+        </select>
+      </label>}
+      {admin && mode === 'COMPANY' && <>
+        <label className="field">{t('sharedScheme')}
+          <select className="control" value={schemeId} onChange={event => chooseScheme(event.target.value)}>
+            <option value="">{t('newScheme')}</option>
+            {schemes.items.map(item => <option key={item.id} value={item.id}>
+              {item.name} · {t(item.template)} · {t('revision')} {item.revision}
+            </option>)}
+          </select>
+        </label>
+        <p className="field-hint">{t('sharedHint')}</p>
+        {schemes.isPending && <Loading />}
+        {schemes.isError && <Problem reason={schemes.error} retry={() => void schemes.refetch()} />}
+        <More list={schemes} />
+      </>}
       {save.isError && !taken && <Problem reason={save.error} />}
       <div className="dialog-actions">
         <Cancel onClick={close} disabled={save.isPending} />
@@ -135,12 +191,21 @@ function useIndex() {
 type Projects = ReturnType<typeof useIndex> & { create: (() => void) | null }
 const ProjectsContext = createContext<Projects | null>(null)
 
+export function useOrganizationPermissions() {
+  const { key, api } = useSite()
+  const resource = '/organization/permissions'
+  return useQuery({
+    queryKey: [...key, resource],
+    queryFn: ({ signal }) => api.request<{permissions:string[]}>(resource, { signal }),
+  })
+}
+
 export function ProjectsProvider({ children }: { children: ReactNode }) {
-  const { tenant } = useSite()
+  const access = useOrganizationPermissions()
   const [creating, setCreating] = useState(false)
   const result = useIndex()
   const open = useCallback(() => setCreating(true), [])
-  const create = canManageTeam(tenant.role) ? open : null
+  const create = access.data?.permissions.includes('project.create') ? open : null
   return <ProjectsContext.Provider value={{ ...result, create }}>
     {children}
     {creating && create && <CreateProject close={() => setCreating(false)} />}
@@ -163,16 +228,20 @@ export function useProject(id?: string) {
 }
 
 export function useProjectByKey(key: string) {
-  const { items, hasNextPage, fetchNextPage, isFetching, isError, error, refetch } = useProjects()
-  const selected = useMemo(() => items.find((item) => item.key === key.toUpperCase()), [key, items])
-  useEffect(() => {
-    if (!selected && hasNextPage && !isFetching && !isError) void fetchNextPage()
-  }, [selected, hasNextPage, isFetching, isError, fetchNextPage])
-  const detail = useProject(selected?.id)
-  const missing = !selected && !isFetching && !hasNextPage
+  const { items, isPending } = useProjects()
+  const { key: scope, api } = useSite()
+  const normalized = key.toUpperCase()
+  const selected = items.find((item) => item.key === normalized)
+  // A direct link can refer to an archived project or to a later page of the index.
+  const resource = selected ? '/projects/' + selected.id : '/projects/by-key/' + encodeURIComponent(normalized)
+  const valid = validProjectKey(normalized)
+  const detail = useQuery({
+    queryKey: [...scope, resource], enabled: !isPending && valid,
+    queryFn: ({ signal }) => api.request<ProjectDetail>(resource, { signal }),
+  })
   return {
     project: detail.data,
-    reason: error ?? detail.error ?? (missing ? { status: 404 } : null),
-    retry: () => { void (selected ? detail.refetch() : refetch()) },
+    reason: valid ? detail.error : { status: 404 },
+    retry: () => { if (valid) void detail.refetch() },
   }
 }

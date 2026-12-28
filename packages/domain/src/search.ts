@@ -14,11 +14,19 @@ import type { Context } from './context.js'
 import { invalid, Problem } from './errors.js'
 import { decodeCursor, encodeCursor, pageResult, pageSize } from './pagination.js'
 import { catalogVisible, issueVisible } from './permissions.js'
+import { customPlan, customSort, customTest, type CustomPlan } from './search-custom.js'
+import { historical } from './search-history.js'
+import { inCollection, manyValues, neighbors, resolveSets } from './search-multiple.js'
 import { dateAt, dateRange } from './time.js'
 import {
   jqlError,
   parseJql,
   searchFields,
+  customField,
+  multipleField,
+  operands,
+  type Value,
+  type ScalarField,
   type Comparison,
   type Condition,
   type Expression,
@@ -36,6 +44,11 @@ export interface SearchInput {
 
 export type SearchRow = { id: string; key: string; version: number } & Partial<{
   project: string
+  points: number | null
+  labels: string[]
+  component: string[]
+  sprint: string[]
+  fixVersion: string[]
   issue: string
   summary: string
   type: IssueType
@@ -69,8 +82,9 @@ type Entry = {
 }
 const catalogField = (field: Field): field is CatalogField => Object.hasOwn(catalogTables, field)
 
-const columns: Record<Field, Fragment> = {
+const columns: Record<ScalarField, Fragment> = {
   project: sql`p.key`,
+  points: sql`i.points`,
   issue: sql`i.key`,
   summary: sql`i.summary`,
   type: sql`i.type_id`,
@@ -85,7 +99,7 @@ const columns: Record<Field, Fragment> = {
   created: sql`i.created_at`,
   updated: sql`i.updated_at`,
 }
-const sortColumns: Record<Field, Fragment> = {
+const sortColumns: Record<ScalarField, Fragment> = {
   ...columns,
   type: sql`ty.position`,
   status: sql`s.position`,
@@ -100,7 +114,7 @@ function dictionary(alias: 'ty' | 's' | 'pr' | 'r') {
   return sql`jsonb_build_object('id', ${d}.id, 'name', ${d}.name, 'name_en', ${d}.name_en, 'code', ${d}.code)`
 }
 
-const projection: Record<Field, Fragment> = {
+const projection: Record<ScalarField, Fragment> = {
   ...columns,
   type: sql`(${dictionary('ty')} || jsonb_build_object('level', ty.level))`,
   status: sql`(${dictionary('s')} || jsonb_build_object('category', s.category))`,
@@ -113,9 +127,11 @@ const projection: Record<Field, Fragment> = {
   updated: sql`to_char(i.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
 }
 
-function project(fields: SearchField[]) {
+function project(ctx: Context, fields: SearchField[]) {
   const pairs = fields.flatMap((field) =>
-    field === 'key' || field === 'id' ? [] : [sql`${field}::text`, projection[field]],
+    field === 'key' || field === 'id'
+      ? []
+      : [sql`${field}::text`, multipleField(field) ? manyValues(ctx, field, true) : projection[field]],
   )
   return pairs.length ? sql`jsonb_build_object(${sql.join(pairs)})` : sql`'{}'::jsonb`
 }
@@ -148,8 +164,7 @@ function conditions(expr: Expression): Condition[] {
   return expr.kind === 'condition' ? [expr] : expr.children.flatMap(conditions)
 }
 
-function byVisibleName(rows: Entry[], condition: Condition): Entry {
-  const value = condition.value!
+function byVisibleName(rows: Entry[], condition: Condition, value: Value): Entry {
   const visible = rows.filter((entry) => entry.field === condition.field)
   const key = value.text.toLowerCase()
   if (value.kind === 'uuid') {
@@ -183,8 +198,8 @@ function byVisibleName(rows: Entry[], condition: Condition): Entry {
 export async function prepareSearch(tx: Tx, ctx: Context, text: string) {
   const query = parseJql(text)
   const clauses = conditions(query.where)
-  const work = clauses.filter((clause) => clause.value && catalogField(clause.field))
-  const resolved = new Map<Condition, Entry>()
+  const work = clauses.filter((clause) => operands(clause).length && catalogField(clause.field))
+  const resolved = new Map<Value, Entry>()
   if (work.length) {
     const sources = [...new Set(work.map((item) => item.field).filter(catalogField))]
     const selects = sources.map(
@@ -194,12 +209,23 @@ export async function prepareSearch(tx: Tx, ctx: Context, text: string) {
     `,
     )
     const { rows } = await sql<Entry>`${sql.join(selects, sql` UNION ALL `)}`.execute(tx)
-    for (const clause of work) resolved.set(clause, byVisibleName(rows, clause))
+    for (const clause of work)
+      for (const value of operands(clause)) resolved.set(value, byVisibleName(rows, clause, value))
   }
-  return { ...query, clauses, resolved }
+  const custom = await customPlan(tx, ctx, clauses, query.order)
+  const sets = await resolveSets(tx, ctx, query.where, clauses)
+  return { ...query, clauses, resolved, custom, sets }
 }
 
-type Evaluation = { user: string; today: string; midnight: string; resolved: Map<Condition, Entry> }
+type Evaluation = {
+  actor: Context
+  instant: string
+  today: string
+  midnight: string
+  resolved: Map<Value, Entry>
+  custom: CustomPlan
+  sets: Map<Value, string>
+}
 
 const comparisons: Record<Exclude<Comparison, '~'>, Fragment> = {
   '=': sql`=`,
@@ -216,18 +242,38 @@ function compile(node: Expression, context: Evaluation): Fragment {
     return sql`(${sql.join(children, node.kind === 'or' ? sql` OR ` : sql` AND `)})`
   }
   const { field, operator, value } = node
+  if (customField(field))
+    return customTest(node, context.actor, context.custom, context.today, context.midnight)
+  if (multipleField(field)) return inCollection(context.actor, node, field, context.sets)
+  if (node.set?.kind === 'linkedIssues') return neighbors(context.actor, node.set.key, operator === 'NOT IN')
   let column = columns[field]
+  function parameterOf(v: Value) {
+    if (v.kind === 'currentUser') return context.actor.user_id
+    if (v.kind === 'startOfDay') return field === 'due' ? context.today : context.midnight
+    return context.resolved.get(v)?.id ?? v.text
+  }
+  if (operator === 'CHANGED' || operator === 'WAS')
+    return historical(node, context.instant, context.midnight, value ? parameterOf(value) : undefined)
+  if (operator === 'IN' || operator === 'NOT IN') {
+    const values = operands(node)
+    const negative = operator === 'NOT IN'
+    if (field === 'parent') {
+      const tests = values.map((v) =>
+        v.kind === 'uuid' ? sql`parent.id=${v.text}::uuid` : sql`parent.key=${v.text}`,
+      )
+      return sql`${negative ? sql`not` : sql``} (${sql.join(tests, sql` or `)})`
+    }
+    return sql`${column} ${negative ? sql`not` : sql``} in (${sql.join(values.map(parameterOf))})`
+  }
   if (!value) return operator === 'IS EMPTY' ? sql`${column} IS NULL` : sql`${column} IS NOT NULL`
   if (operator === '~') {
     const escaped = '%' + value.text.replace(/[!%_]/g, '!$&') + '%'
     return sql`lower(i.summary) LIKE lower(${escaped}::text COLLATE pg_catalog."pg_c_utf8") ESCAPE '!'`
   }
 
-  let parameter: string | number = value.text
-  if (value.kind === 'currentUser') parameter = context.user
-  if (value.kind === 'startOfDay') parameter = field === 'due' ? context.today : context.midnight
+  let parameter: string | number = parameterOf(value)
   if (field === 'parent' && value.kind === 'uuid') column = sql`parent.id`
-  const match = context.resolved.get(node)
+  const match = context.resolved.get(value)
   if (match) {
     if (field === 'priority' && operator !== '=' && operator !== '!=') {
       column = sortColumns.priority
@@ -245,12 +291,12 @@ const positionSchema = z.strictObject({
 })
 type Position = z.infer<typeof positionSchema>
 
-function seek(order: Sort[], position: Position) {
+function seek(order: Sort[], position: Position, sortBy: (f: Field) => Fragment) {
   // For each component a null follows any non-null, regardless of direction. UUID is always ascending.
   let after = sql`i.id > ${position.id}::uuid`
   for (let index = order.length - 1; index >= 0; index--) {
     const { field, direction } = order[index]!
-    const column = sortColumns[field]
+    const column = sortBy(field)
     const key = position.keys[index]!
     const op = direction === 'ASC' ? sql`>` : sql`<`
     after =
@@ -267,6 +313,43 @@ type Result = {
   version: string
   projection: Partial<SearchRow>
   keys: (string | null)[]
+}
+
+export async function searchPlan(tx: Tx, ctx: Context, jql: string, fields: SearchField[], instant: string) {
+  const query = await prepareSearch(tx, ctx, jql)
+  const today = dateAt(instant, ctx.timezone)
+  const predicate = compile(query.where, {
+    resolved: query.resolved,
+    actor: ctx,
+    instant,
+    sets: query.sets,
+    custom: query.custom,
+    today,
+    midnight: dateRange(today, today, ctx.timezone).start,
+  })
+  const needed = new Set<SearchField>([
+    ...fields,
+    ...[...query.order, ...query.clauses].map((item) => item.field).filter((f) => !customField(f)),
+  ])
+  const sortBy = (field: Field): Fragment =>
+    customField(field)
+      ? customSort(ctx, query.custom, field)
+      : multipleField(field)
+        ? manyValues(ctx, field, false)
+        : sortColumns[field]
+  const terms = query.order.map(
+    ({ field, direction }) => sql`${sortBy(field)} ${direction === 'ASC' ? sql`ASC` : sql`DESC`} NULLS LAST`,
+  )
+  return { query, predicate, terms, needed, sortBy }
+}
+export function projectedFields(ctx: Context, fields: SearchField[]) {
+  return { projection: project(ctx, fields), sources: joins(ctx, new Set(fields)) }
+}
+export async function selectedIssues(tx: Tx, ctx: Context, jql: string, instant: string, project?: string) {
+  const { predicate, terms, needed } = await searchPlan(tx, ctx, jql, [], instant)
+  return sql`SELECT i.id,i.tenant_id,i.project_id,i.version,row_number() over(order by ${sql.join(terms)},i.id) as position
+    FROM public.issues i ${joins(ctx, needed)}
+    WHERE ${issueVisible(ctx)} ${project ? sql`AND i.project_id=${project}::uuid` : sql``} AND (${predicate})`
 }
 
 export async function searchIssues(
@@ -290,32 +373,15 @@ export async function searchIssues(
     if (!parsed.success) throw new Problem('CURSOR_INVALID')
     position = parsed.data
   }
-  const query = await prepareSearch(tx, ctx, input.jql)
-  if (position && position.keys.length !== query.order.length) throw new Problem('CURSOR_INVALID')
   const instant = position?.instant ?? now.toISOString()
-  const today = dateAt(instant, ctx.timezone)
-  const predicate = compile(query.where, {
-    resolved: query.resolved,
-    user: ctx.user_id,
-    today,
-    midnight: dateRange(today, today, ctx.timezone).start,
-  })
-
-  const needed = new Set<SearchField>([
-    ...fields,
-    ...query.order.map((item) => item.field),
-    ...query.clauses.map((item) => item.field),
-  ])
-  const terms = query.order.map(
-    ({ field, direction }) =>
-      sql`${sortColumns[field]} ${direction === 'ASC' ? sql`ASC` : sql`DESC`} NULLS LAST`,
-  )
+  const { query, predicate, terms, needed, sortBy } = await searchPlan(tx, ctx, input.jql, fields, instant)
+  if (position && position.keys.length !== query.order.length) throw new Problem('CURSOR_INVALID')
   // Use database text for opaque sort positions to preserve all PostgreSQL timestamp microseconds.
-  const keyParts = query.order.map(({ field }) => sql`(${sortColumns[field]})::text`)
+  const keyParts = query.order.map(({ field }) => sql`(${sortBy(field)})::text`)
   const { rows } = await sql<Result>`
-    SELECT i.id, i.key, i.version, ${project(fields)} AS projection, ARRAY[${sql.join(keyParts)}] AS keys
+    SELECT i.id, i.key, i.version, ${project(ctx, fields)} AS projection, ARRAY[${sql.join(keyParts)}] AS keys
     FROM issues i ${joins(ctx, needed)}
-    WHERE ${issueVisible(ctx)} AND (${predicate}) ${position ? sql`AND ${seek(query.order, position)}` : sql``}
+    WHERE ${issueVisible(ctx)} AND (${predicate}) ${position ? sql`AND ${seek(query.order, position, sortBy)}` : sql``}
     ORDER BY ${sql.join(terms)}, i.id ASC
     LIMIT ${limit + 1}
   `.execute(tx)

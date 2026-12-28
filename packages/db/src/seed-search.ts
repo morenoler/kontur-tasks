@@ -1,3 +1,6 @@
+import { sql } from 'kysely'
+import { boardInput } from '../../contracts/src/boards.js'
+import { writeBoard } from '../../domain/src/board-settings.js'
 import { randomUUID } from 'node:crypto'
 import type { Config } from '../../adapters/src/config.js'
 import type { Issue } from '../../contracts/src/types.js'
@@ -129,6 +132,125 @@ export async function seedSearch(db: Db, config: Config, password?: string): Pro
         throw new Error('Unexpected search fixture sequence')
       await historicalStatus(tx, ctx, first, 'DOING', new Date('2026-03-09T12:00:00Z'))
       await historicalStatus(tx, ctx, third, 'DONE', new Date('2026-03-01T12:00:00Z'))
+      await planningHistory(tx, ctx, project.id, first.id, second.id, third.id)
     },
   )
+}
+
+/** Import the pre-existing links and sprint membership without adding live edits
+ * to the five historical issue events in the acceptance fixture. */
+async function planningHistory(
+  tx: Tx,
+  ctx: Context,
+  project_id: string,
+  first: string,
+  second: string,
+  third: string,
+) {
+  const tenant_id = ctx.tenant_id
+  await tx
+    .insertInto('issue_links')
+    .values({ tenant_id, source_id: first, target_id: second, kind: 'BLOCKS' })
+    .execute()
+  for (const [name, ids] of [
+    ['2.1', [third]],
+    ['2.2', [first, second]],
+  ] as const) {
+    const { id } = await tx
+      .insertInto('releases')
+      .values({ tenant_id, project_id, name })
+      .returning('id')
+      .executeTakeFirstOrThrow()
+    await tx
+      .insertInto('issue_releases')
+      .values(
+        ids.map((issue_id) => ({ tenant_id, project_id, issue_id, release_id: id, kind: 'FIX' as const })),
+      )
+      .execute()
+  }
+  const statuses = await tx
+    .selectFrom('statuses as s')
+    .innerJoin('project_statuses as p', 'p.status_id', 's.id')
+    .where('p.project_id', '=', project_id)
+    .select(['s.id', 's.category'])
+    .execute()
+  const board = await writeBoard(
+    tx,
+    ctx,
+    boardInput.parse({
+      name: 'SHOP · Спринты',
+      project_id,
+      kind: 'SCRUM',
+      estimate_unit: 'COUNT',
+      columns: ['TODO', 'IN_PROGRESS', 'DONE'].map((name) => ({
+        name,
+        status_ids: statuses.filter((s) => s.category === name).map((s) => s.id),
+      })),
+    }),
+  )
+  for (const [issue_id, state, day, end] of [
+    [third, 'CLOSED', '2026-02-28', '2026-03-02'],
+    [first, 'ACTIVE', '2026-03-09', '2026-03-22'],
+  ] as const) {
+    const start = new Date(day + 'T09:00:00Z')
+    const ends_at = new Date(end + 'T18:00:00Z')
+    const closed_at = state === 'CLOSED' ? ends_at : null
+    const { id: sprint_id } = await tx
+      .insertInto('sprints')
+      .values({
+        tenant_id,
+        board_id: board.id,
+        name: 'SHOP · ' + day,
+        state: 'ACTIVE',
+        estimate_unit: 'COUNT',
+        starts_at: start,
+        started_at: start,
+        ends_at,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow()
+    await tx
+      .insertInto('sprint_memberships')
+      .values({ tenant_id, issue_id, sprint_id, joined_at: start, left_at: closed_at })
+      .execute()
+    const row = await tx
+      .selectFrom('issues as i')
+      .select([sql<Record<string, unknown>>`public.sprint_measure(i,'COUNT')`.as('measure')])
+      .where('i.id', '=', issue_id)
+      .executeTakeFirstOrThrow()
+    const current = row.measure
+    const initial = {
+      ...current,
+      status_id: statuses.find((s) => s.category === 'TODO')!.id,
+      category: 'TODO',
+      resolution_id: null,
+    }
+    const ref = { tenant_id, issue_id, sprint_id }
+    await tx
+      .insertInto('sprint_events')
+      .values([
+        { ...ref, event_type: 'START', occurred_at: start, before_data: null, after_data: initial },
+        {
+          ...ref,
+          event_type: 'STATUS',
+          occurred_at: new Date(closed_at ? '2026-03-01T12:00:00Z' : '2026-03-09T12:00:00Z'),
+          before_data: initial,
+          after_data: current,
+        },
+      ])
+      .execute()
+    if (closed_at) {
+      await tx
+        .insertInto('sprint_events')
+        .values({
+          ...ref,
+          event_type: 'FINISH',
+          occurred_at: closed_at,
+          before_data: null,
+          after_data: current,
+        })
+        .execute()
+      await tx.updateTable('sprints').set({ state, closed_at }).where('id', '=', sprint_id).execute()
+    }
+  }
 }

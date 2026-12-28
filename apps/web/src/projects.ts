@@ -71,7 +71,7 @@ export function membershipBody(members: ProjectUser[], preview = false) {
   }
 }
 
-export function projectRoute(project: Pick<Project, 'key' | 'board_id'>, view = 'summary') {
+export function projectRoute(project: Pick<Project, 'key' | 'board_id' | 'start_view'>, view: string = project.start_view ?? 'summary') {
   const path = '/p/' + encodeURIComponent(project.key) + '/' + view
   return view === 'board' ? path + '?board_id=' + encodeURIComponent(project.board_id) : path
 }

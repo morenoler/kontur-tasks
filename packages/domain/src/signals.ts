@@ -2,7 +2,10 @@ import type { Tx } from '../../db/src/index.js'
 import { sql } from 'kysely'
 import type { Context } from './context.js'
 import { decodeCursor, encodeCursor } from './pagination.js'
-import { issueVisible, projectVisible } from './permissions.js'
+import { digestVisible } from './subscriptions.js'
+import { filterVisible } from './filter-access.js'
+import { boardFilterVisible } from './board-source.js'
+import { commentVisible, issueVisible, projectVisible } from './permissions.js'
 import { Problem } from './errors.js'
 
 export interface StreamPosition {
@@ -88,7 +91,7 @@ export async function readSignals(
   if (ctx.access_revision !== last.revision) return single(await tail(tx, ctx), 'access_changed')
   const batch = tx
     .selectFrom('event_journal')
-    .select(['position', 'aggregate_type', 'aggregate_id', 'aggregate_version', 'event_type'])
+    .select(['position', 'event_id', 'aggregate_type', 'aggregate_id', 'aggregate_version', 'event_type'])
     .where('tenant_id', '=', ctx.tenant_id)
     .where('position', '>', last.offset)
     .orderBy('position')
@@ -97,10 +100,7 @@ export async function readSignals(
   const rows = await tx
     .selectFrom(batch)
     .leftJoin('comments as c', (j) =>
-      j
-        .onRef('c.id', '=', 'j.aggregate_id')
-        .on('j.aggregate_type', '=', 'comment')
-        .on('c.visibility', '=', 'SHARED'),
+      j.onRef('c.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'comment').on(commentVisible(ctx)),
     )
     .leftJoin('notifications as n', (j) =>
       j
@@ -108,7 +108,45 @@ export async function readSignals(
         .on('j.aggregate_type', '=', 'notification')
         .on('n.user_id', '=', ctx.user_id)
         .on(
-          sql<boolean>`(n.comment_id is null or exists(select 1 from public.comments nc where nc.id=n.comment_id and nc.visibility='SHARED' and nc.deleted_at is null))`,
+          sql<boolean>`(n.comment_id is null or exists(select 1 from public.comments nc
+            where nc.id=n.comment_id and nc.issue_id=n.issue_id and nc.tenant_id=n.tenant_id
+            and ${commentVisible(ctx, 'nc')} and nc.deleted_at is null))`,
+        ),
+    )
+    .leftJoin('outbox_events as interaction', (j) =>
+      j
+        .onRef('interaction.id', '=', 'j.event_id')
+        .on(
+          sql<boolean>`(j.aggregate_type='issue_vote' OR (j.aggregate_type='issue_watch' AND interaction.actor_id=${ctx.user_id}::uuid))`,
+        ),
+    )
+    .leftJoin('attachments as file', (j) =>
+      j.onRef('file.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'attachment')
+        .on(sql<boolean>`(file.uploader_id=${ctx.user_id}::uuid OR (file.state='READY' AND j.event_type IN ('attachment.ready','attachment.removed')))
+        AND (file.comment_id IS NULL OR EXISTS (SELECT 1 FROM public.comments fc WHERE fc.id=file.comment_id
+          AND fc.tenant_id=file.tenant_id AND fc.deleted_at IS NULL AND ${commentVisible(ctx, 'fc')}))`),
+    )
+    .leftJoin('approvals as a', (j) =>
+      j.onRef('a.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'approval'),
+    )
+    .leftJoin('sprints as sp', (j) =>
+      j.onRef('sp.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'sprint'),
+    )
+    .leftJoin('boards as b', (j) =>
+      j
+        .on(sql<boolean>`b.id=case when j.aggregate_type='board' then j.aggregate_id else sp.board_id end`)
+        .on(boardFilterVisible(ctx))
+        .on(
+          sql<boolean>`exists(select from public.projects bp where bp.id=b.home_project_id and ${projectVisible(ctx, 'bp', true)})`,
+        ),
+    )
+    .leftJoin('releases as rel', (j) =>
+      j
+        .onRef('rel.id', '=', 'j.aggregate_id')
+        .on('j.aggregate_type', '=', 'release')
+        .on('j.event_type', '!=', 'release.membership')
+        .on(
+          sql<boolean>`exists(select from public.projects rp where rp.id=rel.project_id and ${projectVisible(ctx, 'rp', true)})`,
         ),
     )
     .leftJoin('projects as p', (j) =>
@@ -117,7 +155,7 @@ export async function readSignals(
     .leftJoin('issues as i', (j) =>
       j
         .on(
-          sql<boolean>`i.id = case when j.aggregate_type='issue' then j.aggregate_id else coalesce(c.issue_id,n.issue_id) end`,
+          sql<boolean>`i.id = case when j.aggregate_type='issue' then j.aggregate_id else coalesce(c.issue_id,n.issue_id,a.issue_id,file.issue_id,(interaction.payload->>'issue_id')::uuid) end`,
         )
         .on(issueVisible(ctx)),
     )
@@ -127,8 +165,20 @@ export async function readSignals(
       'j.aggregate_type',
       'j.aggregate_id',
       'j.aggregate_version',
+      sql<boolean>`j.aggregate_type='digest' and exists (
+        select from public.filter_digests d
+         join public.filter_subscriptions fs on fs.tenant_id=d.tenant_id and fs.id=d.subscription_id
+         join public.filters saved on saved.tenant_id=d.tenant_id and saved.id=fs.filter_id
+         where d.id=j.aggregate_id and ${digestVisible(ctx)})`.as('digest'),
+      sql<boolean>`j.aggregate_type='filter' and exists(
+        select from public.filters saved where saved.id=j.aggregate_id and ${filterVisible(ctx, 'saved')})`.as(
+        'saved',
+      ),
       'p.id as project',
+      'rel.id as release',
+      'b.id as board',
       'i.id as issue',
+      'i.version as issue_version',
       'n.id as notification',
       'c.id as comment',
     ])
@@ -141,18 +191,26 @@ export async function readSignals(
     const position = { offset: row.position, revision: ctx.access_revision }
     result.position = position
     let type: string | undefined
-    if (row.project) type = 'project.updated'
+    if (row.digest) type = 'digest.created'
+    else if (row.saved) type = 'filter.updated'
+    else if (row.release) type = 'release.updated'
+    else if (row.board) type = 'board.updated'
+    else if (row.project) type = 'project.updated'
     else if (row.issue) {
       if (row.notification)
         type = row.event_type === 'notification.created' ? 'notification.created' : 'notification.updated'
       else if (row.comment) type = 'comment.changed'
+      else if (['approval', 'issue_watch', 'issue_vote', 'attachment'].includes(row.aggregate_type))
+        type = 'issue.updated'
       else if (row.aggregate_type === 'issue')
         type = row.event_type === 'issue.created' ? 'issue.created' : 'issue.updated'
     }
     if (type)
       result.messages.push({
         position,
-        signal: { type, id: row.aggregate_id, version: Number(row.aggregate_version) },
+        signal: ['approval', 'issue_watch', 'issue_vote', 'attachment'].includes(row.aggregate_type)
+          ? { type, id: row.issue!, version: Number(row.issue_version) }
+          : { type, id: row.aggregate_id, version: Number(row.aggregate_version) },
       })
   }
   return result

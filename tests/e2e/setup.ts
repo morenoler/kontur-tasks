@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { asMember } from '../../packages/domain/src/context.js'
 import { setLimits } from '../../packages/domain/src/rate-limits.js'
+import { deliverDigests } from '../../apps/worker/src/digests.js'
 import { drainOnce } from '../../apps/worker/src/delivery.js'
+import { processFiles } from '../../apps/worker/src/files.js'
+import { temporaryObjects } from '../fixtures/objects.js'
+import { privateStore, type ObjectStore } from '../../packages/adapters/src/objects.js'
+import { runJobBatch } from '../../apps/worker/src/jobs.js'
 import { randomBytes } from 'node:crypto'
 import { mkdtemp, readdir, rename, rmdir, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -14,10 +19,12 @@ import { seedSmoke, smoke } from '../../packages/db/src/seed.js'
 import { temporaryDatabase } from '../fixtures/database.js'
 
 /** One real HTTP service, a private database and a mail sink per test run. */
-export async function startM0(staticRoot?: string) {
+export async function startM0(staticRoot?: string, files = false) {
   const cluster = await temporaryDatabase()
   const config = { ...cluster.config, API_HOST: '127.0.0.1', demo: false, MAIL_MODE: 'file' as const }
   let server: Awaited<ReturnType<typeof createServer>> | undefined
+  let objects: Awaited<ReturnType<typeof temporaryObjects>> | undefined
+  let store: ObjectStore | undefined
   let mailbox: string | undefined
   let stopping = false
   let mailPump: Promise<void> | undefined
@@ -30,7 +37,12 @@ export async function startM0(staticRoot?: string) {
       await server?.app.close()
     } finally {
       try {
-        await cluster.close()
+        store?.close()
+        try {
+          await objects?.close()
+        } finally {
+          await cluster.close()
+        }
       } finally {
         if (mailbox) {
           for (const name of await readdir(mailbox)) {
@@ -55,12 +67,29 @@ export async function startM0(staticRoot?: string) {
         await rename(staging, join(directory, id + '.json'))
       })
       if (!stopping) await drainOnce(cluster.db)
+      if (!stopping) await runJobBatch(cluster.db, { steps: 20 })
+      // Advance only the digest scheduler on this disposable host. This
+      // exercises real weekly delivery without waiting for a wall-clock slot.
+      if (!stopping && files) await deliverDigests(cluster.db, new Date(Date.now() + 8 * 86400000))
+      // Only this disposable test host supplies a deterministic verdict.
+      // Transport failures and the ClamD protocol are exercised separately.
+      if (!stopping && store) await processFiles(cluster.db, store, async () => 'CLEAN')
       if (!stopping) await delay(150)
     }
   }
 
   try {
     const password = randomBytes(24).toString('base64url')
+    if (files) {
+      objects = await temporaryObjects(cluster.config)
+      Object.assign(config, {
+        S3_ACCESS_KEY: objects.config.S3_ACCESS_KEY,
+        S3_SECRET_KEY: objects.config.S3_SECRET_KEY,
+        S3_ENDPOINT: objects.config.S3_ENDPOINT,
+        S3_BUCKET: objects.config.S3_BUCKET,
+      })
+      store = privateStore(config)
+    }
     await seedSmoke(cluster.db, config, password)
     // A whole suite shares one administrator and runs at machine speed on a disposable DB.
     // The integration suite separately exercises all default quotas over the real HTTP pipeline.

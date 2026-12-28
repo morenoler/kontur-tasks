@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
+import { catalogKind } from '../packages/contracts/src/dictionaries.js'
 import openapiTS, { astToString } from 'openapi-typescript'
 import {
   operations,
@@ -60,6 +61,8 @@ export function generateSpec() {
       schemas: { Problem: schema(errorSchema) },
       securitySchemes: {
         session: { type: 'apiKey', in: 'cookie', name: 'kontur_session' },
+        formToken: { type: 'apiKey', in: 'header', name: 'X-Form-Token' },
+        formSession: { type: 'apiKey', in: 'cookie', name: 'kontur_form' },
         metrics: { type: 'http', scheme: 'bearer' },
       },
     },
@@ -75,7 +78,11 @@ function operationDoc(op: Operation) {
       name,
       in: 'path',
       required: true,
-      schema: { type: 'string', ...(name === 'id' || name.endsWith('_id') ? { format: 'uuid' } : {}) },
+      schema: {
+        type: 'string',
+        ...(name === 'id' || name.endsWith('_id') ? { format: 'uuid' } : {}),
+        ...(name === 'kind' && op.id.startsWith('catalog.') ? { enum: catalogKind.options } : {}),
+      },
     })
   }
   if (op.query) {
@@ -87,11 +94,13 @@ function operationDoc(op: Operation) {
   function header(name: string, required = true) {
     parameters.push({ name, in: 'header', required, schema: { type: 'string' } })
   }
+  if (op.scope === 'form') header('X-Form-Token', false)
   if (op.format === 'text/event-stream') header('Last-Event-ID', false)
   if (op.method !== 'GET') {
     header('Origin')
-    if (op.scope !== 'public') header('X-CSRF-Token', op.scope !== 'optional_identity')
+    if (op.scope !== 'public') header('X-CSRF-Token', op.scope !== 'optional_identity' && op.scope !== 'form')
     if (hasCommandKey(op)) header('Idempotency-Key')
+    else if (op.read && op.accepted) header('Idempotency-Key', false)
     if (op.match) header('If-Match')
   }
   const responses: Record<string, unknown> = {}
@@ -113,6 +122,8 @@ function operationDoc(op: Operation) {
       ? { content: { [op.format ?? json]: { schema: schema(op.response), examples: examples(ok) } } }
       : {}),
   }
+  if (op.accepted)
+    responses[202] = { description: descriptions[202], content: { [json]: { schema: schema(op.accepted) } } }
   const errors = new Set([
     400,
     404,
@@ -122,7 +133,7 @@ function operationDoc(op: Operation) {
     ...(op.scope !== 'public' ? [401, 403] : []),
     ...(op.method === 'GET' ? [] : [403, 409, 413, 422]),
     ...(op.query ? [409, 422] : []),
-    ...(hasCommandKey(op) ? [428] : []),
+    ...(hasCommandKey(op) || (op.read && op.accepted) ? [428] : []),
     ...(op.match ? [412] : []),
     ...(op.errors ?? []),
     ...op.examples.map((e) => e.status ?? ok).filter((status) => status >= 400),
@@ -145,17 +156,19 @@ function operationDoc(op: Operation) {
         ? []
         : op.scope === 'metrics'
           ? [{ metrics: [] }]
-          : op.scope === 'optional_identity'
-            ? [{}, { session: [] }]
-            : [{ session: [] }],
+          : op.scope === 'form'
+            ? [{ session: [] }, { formToken: [], ...(op.id === 'form.submit' && { formSession: [] }) }]
+            : op.scope === 'optional_identity'
+              ? [{}, { session: [] }]
+              : [{ session: [] }],
     parameters,
     ...(op.request
       ? {
           requestBody: {
             required: true,
             content: {
-              [json]: {
-                schema: schema(op.request, 'input'),
+              [op.requestFormat ?? json]: {
+                schema: op.requestFormat ? { type: 'string', format: 'binary' } : schema(op.request, 'input'),
                 examples: Object.fromEntries(
                   op.examples.flatMap((e, i) =>
                     e.body === undefined ? [] : [['case' + (i + 1), { value: e.body }]],
@@ -180,7 +193,11 @@ export async function publish(check = false) {
     JSON.stringify(
       Object.fromEntries(
         operations
-          .filter((o) => o.path.startsWith('/api/v1/') && !o.format)
+          .filter(
+            (o) =>
+              o.path.startsWith('/api/v1/') &&
+              (!o.format || o.format === 'text/csv' || o.format === 'application/octet-stream'),
+          )
           .map((o) => [o.id, [o.method, o.path]]),
       ),
       null,

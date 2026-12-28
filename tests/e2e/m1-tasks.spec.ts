@@ -104,12 +104,14 @@ test('T04 W1-01 W1-02 W1-03 B2-05 AC-B2-01 Q2-02 создание, безопа�
     .fill('**Оплата**\n\n[тест](javascript:alert(1)) <script>document.body.remove()</script>')
   await form.locator('select[name="assignee_id"]').selectOption(ivan.user_id)
   await form.locator('input[name="due_date"]').fill('2027-01-15')
+  const submit = form.getByRole('button', { name: 'Создать задачу' })
+  await expect(submit).toBeEnabled()
   await capture(page, 'create-issue')
   const [response] = await Promise.all([
     page.waitForResponse(
       (result) => result.request().method() === 'POST' && result.url().endsWith('/issues'),
     ),
-    form.getByRole('button', { name: 'Создать задачу' }).press('Enter'),
+    submit.press('Enter'),
   ])
   expect(response.status()).toBe(201)
   const issue = (await response.json()) as IssueDetail
@@ -164,6 +166,15 @@ test('T04 A3-04 W1-03 AC-A3-01 новая версия не стирает вв�
   const form = page.getByRole('dialog', { name: 'Изменить задачу' })
   const field = form.getByLabel('Название', { exact: true })
   await field.fill('Новая обложка заказа')
+  await expect(form.getByRole('button', { name: 'Сохранить', exact: true })).toBeEnabled()
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/configuration?**', async (route) => {
+    await pending
+    await route.continue()
+  })
   const remote = await call<IssueDetail>(
     '/issues/' + issue.id,
     'PATCH',
@@ -181,6 +192,17 @@ test('T04 A3-04 W1-03 AC-A3-01 новая версия не стирает вв�
     })
   await expect(form.locator('.conflict')).toContainText(remote.description)
   await expect(field).toHaveValue('Новая обложка заказа')
+  // Enter in the input must not turn the stale draft into a confirmed overwrite.
+  const apply = form.getByRole('button', { name: 'Применить к новой версии' })
+  try {
+    await field.press('Enter')
+    await expect(apply).toBeFocused({ timeout: 2000 })
+    await expect(apply).toBeDisabled()
+  } finally {
+    release()
+  }
+  await expect(apply).toBeEnabled()
+  expect((await call<IssueDetail>('/issues/' + issue.id)).version).toBe(remote.version)
   await capture(page, 'conflict')
   const [response] = await Promise.all([
     page.waitForResponse(
@@ -210,11 +232,14 @@ test('T04 W1-04 AC-W1-02 B1-03 подзадача наследует проек�
   await expect(form.getByRole('combobox', { name: 'Проект', exact: true })).toBeDisabled()
   await expect(form.locator('[name="parent_id"]')).toHaveValue(issue.key)
   await form.getByLabel('Название', { exact: true }).fill('Подготовить показ')
+  const createChild = form.getByRole('button', { name: 'Создать задачу' })
+  // A key press, unlike a click, does not wait for the type-specific form to finish loading.
+  await expect(createChild).toBeEnabled()
   const [response] = await Promise.all([
     page.waitForResponse(
       (response) => response.request().method() === 'POST' && response.url().endsWith('/issues'),
     ),
-    form.getByRole('button', { name: 'Создать задачу' }).press('Enter'),
+    createChild.press('Enter'),
   ])
   expect(response.status()).toBe(201)
   const child = (await response.json()) as IssueDetail
@@ -439,6 +464,67 @@ test('T05 W2-01 W2-02 A3-06 X1-07 AC-W2-01 личный черновик, упо
   }
 })
 
+test('T06 W3-01 AC-W3-01 A3-06 назначение из строки обновляет одну карточку на открытой доске', async ({
+  page,
+}) => {
+  const { call, create, key, ivan } = await setup(page, 'ASSIGN')
+  const issue = await create('Разобрать возврат')
+  const board = await page.context().newPage()
+  try {
+    const path = '/t/north/p/' + key
+    await board.goto(path + '/board')
+    const card = board.locator('[data-card-key="' + issue.key + '"]')
+    await expect(card.locator('.card-person')).toHaveAttribute('title', 'Анна')
+    await page.goto(path + '/list')
+    const row = page.getByRole('row').filter({ hasText: issue.key })
+    const edit = row.getByRole('button', { name: 'Изменить · Исполнитель · ' + issue.key })
+    const field = row.getByRole('combobox', { name: 'Исполнитель' })
+    const writes: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'PATCH' && request.url().endsWith('/issues/' + issue.id))
+        writes.push(request.url())
+    })
+    await edit.press('Enter')
+    await field.selectOption(ivan.user_id)
+    await field.press('Escape')
+    await expect(edit).toBeFocused()
+    await expect(row.locator('.col-assignee')).toContainText('Анна')
+    expect(writes).toHaveLength(0)
+    await edit.press('Enter')
+    await field.selectOption(ivan.user_id)
+    await field.press('Enter')
+    await expect(row.locator('.col-assignee .person')).toContainText('Иван')
+    await expect(card.locator('.card-person')).toHaveAttribute('title', 'Иван')
+    await expect(card).toHaveCount(1)
+    expect(writes).toHaveLength(1)
+    expect(await call('/issues/' + issue.id)).toMatchObject({ assignee_id: ivan.user_id, version: 2 })
+  } finally {
+    await board.close()
+  }
+})
+
+test('W3-01 B2-05 A3-04 конфликт в ячейке требует явного подтверждения правки', async ({ page }) => {
+  const { call, create, key } = await setup(page, 'MERGE')
+  const issue = await create('Исходное название')
+  await page.goto('/t/north/p/' + key + '/list')
+  const row = page.getByRole('row').filter({ hasText: issue.key })
+  await row.getByRole('button', { name: 'Изменить · Название · ' + issue.key }).press('Enter')
+  const field = row.getByRole('textbox', { name: 'Название' })
+  const confirm = row.getByRole('button', { name: 'Применить к новой версии' })
+  await field.fill('Локальная правка')
+  const path = '/issues/' + issue.id
+  const remote = await call<IssueDetail>(path, 'PATCH', { summary: 'Согласовано коллегой' }, issue.version)
+  await expect(row.getByRole('alert')).toContainText(remote.summary)
+  await expect(confirm).toBeEnabled()
+  await field.press('Enter')
+  await expect(confirm).toBeFocused()
+  await expect(field).toHaveValue('Локальная правка')
+  expect((await call<IssueDetail>(path)).version).toBe(remote.version)
+  await confirm.press('Enter')
+  await expect(row.locator('.row-summary')).toHaveText('Локальная правка')
+  expect((await call<IssueDetail>(path)).version).toBe(remote.version + 1)
+})
+
 test('T06 W3-01 W4-01 B2-03 B2-06 список, правка в ячейке, поиск по ключу и избранное', async ({ page }) => {
   const { call, create, key } = await setup(page, 'GRID')
   const issue = await create('Разобрать запросы по авторизации')
@@ -507,4 +593,122 @@ test('T06 W3-01 W4-01 B2-03 B2-06 список, правка в ячейке, п
   await search.press('Enter')
   await expect(page).toHaveURL(origin + '/t/north/i/' + issue.key)
   await expect(page.getByRole('heading', { name: updated })).toBeVisible()
+})
+
+test('W2-01 B2-05 выбор упоминания не перехватывает следующий фокус отправки', async ({ page }) => {
+  const { create, ivan } = await setup(page, 'FOCUS')
+  const issue = await create('Быстрая отправка после упоминания')
+  await page.goto('/t/north/i/' + issue.key)
+  const input = page.getByRole('textbox', { name: 'Комментарий', exact: true })
+  await input.fill('Проверить отчёт')
+  await input.press('Home')
+  await page.getByRole('button', { name: 'Упомянуть участника' }).click()
+  const option = page.locator('.mention-menu').getByRole('button', { name: 'Иван', exact: true })
+  const send = page.getByRole('button', { name: 'Отправить' })
+  await expect(option).toBeVisible()
+  // Reproduce a quick focus change between selecting an item and the next
+  // paint, independently of timing on the CI worker or the browser engine.
+  await option.evaluate(async (item) => {
+    const submit = item.closest('form')!.querySelector<HTMLButtonElement>('button[type="submit"]')!
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        submit.focus()
+        requestAnimationFrame(() => resolve())
+      })
+      if (item instanceof HTMLElement) item.click()
+    })
+  })
+  await expect(input).toHaveValue('@[Иван](user:' + ivan.user_id + ') Проверить отчёт')
+  expect(await send.evaluate((button) => document.activeElement === button)).toBe(true)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.thread .mention')).toHaveText('Иван')
+})
+
+test('T05 W2-01 A3-04 после правки комментария удаление использует подтверждённую версию даже при задержке списка', async ({
+  page,
+}) => {
+  const { call, create } = await setup(page, 'SLOW')
+  const issue = await create('Доставка')
+  const path = '/issues/' + issue.id + '/comments'
+  const comment = await call<IssueComment>(path, 'POST', { body: 'Первая версия', visibility: 'SHARED' })
+  await page.goto('/t/north/i/' + issue.key)
+  const thread = page.locator('.thread > .comment')
+  await thread.getByRole('button', { name: 'Изменить комментарий' }).click()
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**' + path + '*', async (route) => {
+    if (route.request().method() === 'GET') await gate
+    await route.continue().catch(() => {})
+  })
+  try {
+    await thread.getByRole('textbox').fill('Вторая версия')
+    const [saved] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().endsWith('/comments/' + comment.id) && r.request().method() === 'PATCH',
+      ),
+      thread.getByRole('button', { name: 'Сохранить', exact: true }).press('Enter'),
+    ])
+    expect(saved.status()).toBe(200)
+    await thread.getByRole('button', { name: 'Удалить комментарий' }).press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Удалить комментарий' })
+    await expect(dialog.locator('.removal-preview')).toHaveText('Вторая версия', { timeout: 2000 })
+    const [removed] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().endsWith('/comments/' + comment.id) && r.request().method() === 'DELETE',
+      ),
+      dialog.getByRole('button', { name: 'Удалить комментарий' }).press('Enter'),
+    ])
+    expect(removed.request().headers()['if-match']).toBe('"2"')
+    expect(removed.status()).toBe(204)
+  } finally {
+    release()
+  }
+  await expect(thread).toContainText('Комментарий удалён')
+})
+
+test('T04 A3-04 фокус подтверждения при событии во время незавершённой записи', async ({ page }) => {
+  const { create, call } = await setup(page, 'SSE')
+  const issue = await create('Товар')
+  await page.goto('/t/north/i/' + issue.key)
+  await page.getByRole('button', { name: 'Изменить задачу' }).press('Enter')
+  const form = page.getByRole('dialog', { name: 'Изменить задачу' })
+  const input = form.getByLabel('Название', { exact: true })
+  await input.fill('Мой вариант')
+  const path = '/issues/' + issue.id
+  let begin!: () => void, release!: () => void
+  const inFlight = new Promise<void>((resolve) => {
+    begin = resolve
+  })
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**' + path, async (route) => {
+    if (route.request().method() === 'PATCH') {
+      begin()
+      await gate
+    }
+    await route.continue().catch(() => {})
+  })
+  const response = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith(path))
+  const save = form.getByRole('button', { name: 'Сохранить', exact: true })
+  await expect(save).toBeEnabled()
+  await save.press('Enter')
+  await inFlight
+  const apply = form.getByRole('button', { name: 'Применить к новой версии' })
+  try {
+    await call(path, 'PATCH', { summary: 'Другая версия' }, issue.version)
+    await expect(form.locator('.conflict')).toContainText('Другая версия')
+    await input.press('Enter')
+    await expect(apply).toBeFocused({ timeout: 2000 })
+    await expect(apply).toBeDisabled()
+  } finally {
+    release()
+  }
+  expect((await response).status()).toBe(412)
+  await expect(input).toHaveValue('Мой вариант')
+  await expect(apply).toBeEnabled()
+  await expect(apply).toBeFocused()
+  expect((await call<IssueDetail>(path)).summary).toBe('Другая версия')
 })

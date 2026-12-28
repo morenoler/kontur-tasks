@@ -16,7 +16,12 @@ export async function auditFailure(
   if (op.method === 'GET' || op.read || !op.path.includes('{tenant_id}')) return
   const restricted =
     op.scope === 'administrator' ||
-    ['project.edit', 'project.assignments', 'organization.leave'].includes(op.id)
+    (op.id.startsWith('form.') && op.scope !== 'form') ||
+    op.id.startsWith('security.') ||
+    op.id.startsWith('projectField.') ||
+    op.id.startsWith('permission.') ||
+    ['project.archive', 'project.restore'].includes(op.id) ||
+    ['project.create', 'project.edit', 'project.assignments', 'organization.leave'].includes(op.id)
   if (!restricted) return
   const params = req.params as Record<string, string>
   const tenant_id = params.tenant_id

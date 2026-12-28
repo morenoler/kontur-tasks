@@ -1,0 +1,33 @@
+.board-options {
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding-top: 18px;
+}
+.board-options > button { align-self: flex-start }
+.board-settings .field { min-width: 0; overflow-wrap: anywhere }
+.board-settings .muted { font-size: .9rem; color: var(--muted) }
+.board-checks, .board-order { display: flex; align-items: center }
+.board-checks { flex-wrap: wrap; gap: 14px 20px; margin: 3px 0 8px }
+.board-order { align-self: end; justify-content: end; padding-bottom: 2px }
+.board-limit, .board-rule { display: grid; gap: 8px; align-items: end }
+.board-limit { grid-template-columns: minmax(140px,1fr) 104px 115px 124px auto }
+.board-limit .check { min-height: 37px; font-size: .84rem }
+.board-limit .field { font-size: .82rem }
+.board-rule { grid-template-columns: minmax(0,1fr) minmax(0,1.75fr) auto }
+.board-limit .control { padding-inline: 8px }
+@media (max-width: 755px) {
+  .board-limit, .board-rule {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+    border-radius: 10px;
+    padding: 12px;
+    background: #f5f7fb;
+  }
+  .board-limit > :first-child, .board-rule > * { grid-column: 1/-1 }
+  .board-limit .field { font-size:.86rem }
+  .board-limit .check { font-size:.82rem }
+  .board-settings .grid-pair { grid-template-columns: 1fr }
+}

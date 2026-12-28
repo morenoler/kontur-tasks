@@ -122,6 +122,16 @@
 .related-link > svg { color: var(--muted) }
 .related-link:last-child { border-bottom: 1px solid var(--line) }
 .related-link:hover { color: var(--blue); text-decoration: none; background: var(--aside) }
+.linked-row, .selected-peer {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  padding: 8px 4px; border-top: 1px solid var(--line); overflow-wrap: anywhere;
+}
+.linked-peer { display: grid; gap: 3px; color: var(--text); font-size: .92rem }
+.linked-peer .issue-key { margin-right: 5px }
+.issue-link-form { overflow-wrap: anywhere }
+.issue-link-form .peer-results { max-height: 32dvh; overflow-y: auto; margin-top: 7px }
+.peer-results .menu-item { align-items: baseline; white-space: normal; overflow-wrap: anywhere }
+.selected-peer { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--aside) }
 .history-feed { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); margin-top: 14px }
 .history-row { display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 10px; color: var(--text-secondary) }
 .history-heading { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; font-size: .9rem; margin-top: 3px }
@@ -158,3 +168,19 @@
   .issue-drawer .dialog-head h2 { width: auto }
   .issue-field-heading { min-height: 22px }
 }
+
+.custom-fields, .custom-options { min-width: 0; margin: 0; padding: 0; border: 0 }
+.custom-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr)) }
+.custom-fields > legend { font-weight: 600; padding: 0; margin: 0 0 10px }
+.custom-fields .field { min-width: 0; overflow-wrap: anywhere }
+.custom-options .check { font-weight: 400 }
+.custom-fields .control { min-width: 0; max-width: 100%; text-overflow: ellipsis }
+.custom-content { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0 }
+
+.issue-actions .button[aria-pressed="true"] { background: var(--blue-subtle); color: var(--blue-strong); border-color: var(--blue) }
+.issue-actions .button[aria-disabled="true"] { opacity: .65; cursor: progress }
+
+.lifecycle-title { overflow-wrap: anywhere }
+.lifecycle-list article { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line) }
+.lifecycle-list article > div { flex: 1 1 290px; min-width: 0 }
+.lifecycle-list article p { margin: 4px 0 0 }

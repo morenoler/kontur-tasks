@@ -1,13 +1,16 @@
 import { useMutation } from '@tanstack/react-query'
+import {ListChecks} from 'lucide-react'
 import {
-  Building2, Check, ChevronsUpDown, Folders, History, House, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users,
+  BookOpen, Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
 } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
+import { sections, safeOrder } from '../../../packages/contracts/src/navigation'
+import { commandKey, commandsText } from './command-model'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { LanguageSwitch, Loading, Logo } from './frame'
 import { tenantUrl, type Session, type Tenant } from './identity'
 import { useText } from './locale'
-import { CreateButton, IssueProvider, issueBackground } from './issue-context'
+import { CreateButton, editableTarget, IssueProvider, issueBackground } from './issue-context'
 import { GlobalSearch } from './GlobalSearch'
 import Home from './Home'
 import { searchText } from './search-text'
@@ -28,7 +31,11 @@ import './styles/workspace.css'
 
 const SearchPage = lazy(() => import('./SearchPage'))
 const IssueCard = lazy(() => import('./IssueCard'))
+const Catalogs = lazy(() => import('./Catalogs'))
+const Jobs = lazy(() => import('./Jobs'))
+const Groups = lazy(() => import('./AccessSettings').then(({ Groups }) => ({ default: Groups })))
 const Audit = lazy(() => import('./Audit'))
+const Commands = lazy(() => import('./Commands'))
 
 function OrganizationSwitch({ onNavigate }: { onNavigate?: () => void }) {
   const { session, tenant } = useSite()
@@ -59,7 +66,20 @@ function AccountMenu() {
   const { logout } = useIdentity()
   const t = useText(teamText)
   const leave = useMutation({ mutationFn: logout })
-  return <Dropdown buttonClass="account-toggle" label={t('profile') + ' · ' + user.name}
+  const text = useText(commandsText)
+  const [panel, setPanel] = useState<'palette' | 'help'>()
+  useEffect(() => {
+    function keyboard(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || editableTarget(event.target) || document.querySelector('dialog[open]')) return
+      const key = commandKey(event)
+      if (key !== 'palette' && key !== 'help') return
+      event.preventDefault()
+      setPanel(key)
+    }
+    window.addEventListener('keydown', keyboard)
+    return () => window.removeEventListener('keydown', keyboard)
+  }, [])
+  return <><Dropdown buttonClass="account-toggle" label={t('profile') + ' · ' + user.name}
     className="account-menu" trigger={<Avatar name={user.name} id={user.id} />}>
     {(close) => <>
       <div className="person-copy account-details">
@@ -70,12 +90,21 @@ function AccountMenu() {
       <Link to={path('/profile')} className="menu-item" onClick={close}>
         <UserRound size={16} aria-hidden />{t('profile')}
       </Link>
+      <button type="button" className="menu-item" aria-keyshortcuts="Control+k Meta+k" onClick={() => { close(); setPanel('palette') }}>
+        <Command size={16} aria-hidden />{text('palette')}
+      </button>
+      <button type="button" className="menu-item" aria-keyshortcuts="?" onClick={() => { close(); setPanel('help') }}>
+        <Keyboard size={16} aria-hidden />{text('help')}
+      </button>
       <button className="menu-item" type="button" disabled={leave.isPending} onClick={() => leave.mutate()}>
         <LogOut size={16} aria-hidden />{t('logout')}
       </button>
       {leave.isError && <Problem reason={leave.error} />}
     </>}
   </Dropdown>
+  {panel && <Suspense fallback={<Dialog title={text(panel)} onClose={() => setPanel(undefined)}><Loading /></Dialog>}>
+    <Commands panel={panel} setPanel={setPanel} close={() => setPanel(undefined)} />
+  </Suspense>}</>
 }
 
 function ProjectNav({ onNavigate }: { onNavigate?: () => void }) {
@@ -103,33 +132,49 @@ function ProjectNav({ onNavigate }: { onNavigate?: () => void }) {
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const t = useText(teamText)
-  const { path, tenant } = useSite()
+  const { path, tenant, session: { user } } = useSite()
   const p = useText(projectText)
   const search = useText(searchText)
   const location = useLocation()
   const home = location.pathname === path('/home')
   const favorites = home && new URLSearchParams(location.search).get('tab') === 'favorites'
+  const order = safeOrder(user.preferences.sections, sections)
+  const navigation = {
+    home: <Link className="nav-link" aria-current={home && !favorites ? 'page' : undefined}
+      to={path('/home')} title={t('greeting')} onClick={onNavigate}>
+      <House size={18} aria-hidden /><span>{t('greeting')}</span>
+    </Link>,
+    search: <NavLink className="nav-link" to={path('/search')} title={search('search')} onClick={onNavigate}>
+      <Search size={18} aria-hidden /><span>{search('search')}</span>
+    </NavLink>,
+    favorites: <Link className="nav-link" aria-current={favorites ? 'page' : undefined}
+      to={path('/home?tab=favorites')} title={p('favorites')} onClick={onNavigate}>
+      <Star size={18} aria-hidden /><span>{p('favorites')}</span>
+    </Link>,
+    projects: <ProjectNav onNavigate={onNavigate} />,
+  }
   return <>
     <OrganizationSwitch onNavigate={onNavigate} />
     <nav className="side-nav" aria-label={t('nav')}>
       <div className="nav-block">
-        <Link className="nav-link" aria-current={home && !favorites ? 'page' : undefined}
-          to={path('/home')} title={t('greeting')} onClick={onNavigate}>
-          <House size={18} aria-hidden /><span>{t('greeting')}</span>
-        </Link>
-        <NavLink className="nav-link" to={path('/search')} title={search('search')} onClick={onNavigate}>
-          <Search size={18} aria-hidden /><span>{search('search')}</span>
-        </NavLink>
-        <Link className="nav-link" aria-current={favorites ? 'page' : undefined}
-          to={path('/home?tab=favorites')} title={p('favorites')} onClick={onNavigate}>
-          <Star size={18} aria-hidden /><span>{p('favorites')}</span>
-        </Link>
+        {order.map(section => <Fragment key={section}>{navigation[section]}</Fragment>)}
       </div>
-      <ProjectNav onNavigate={onNavigate} />
       <div className="nav-block nav-footer">
+        {canReadTeam(tenant.role) && <NavLink className="nav-link" title={t('jobs')}
+          to={path('/admin/jobs')} onClick={onNavigate}>
+          <ListChecks size={18} aria-hidden /><span>{t('jobs')}</span>
+        </NavLink>}
         {canReadTeam(tenant.role) && <NavLink className="nav-link" title={t('people')}
           to={path('/admin/members')} onClick={onNavigate}>
           <Users size={18} aria-hidden /><span>{t('people')}</span>
+        </NavLink>}
+        {canManageTeam(tenant.role) && <NavLink className="nav-link" title={t('groups')}
+          to={path('/admin/groups')} onClick={onNavigate}>
+          <UsersRound size={18} aria-hidden /><span>{t('groups')}</span>
+        </NavLink>}
+        {canManageTeam(tenant.role) && <NavLink className="nav-link" title={t('catalogs')}
+          to={path('/admin/catalogs')} onClick={onNavigate}>
+          <BookOpen size={18} aria-hidden /><span>{t('catalogs')}</span>
         </NavLink>}
         {canManageTeam(tenant.role) && <NavLink className="nav-link" title={t('audit')}
           to={path('/admin/audit')} onClick={onNavigate}>
@@ -178,6 +223,9 @@ function Shell() {
           <Route path="search" element={<SearchPage />} />
           <Route path="projects" element={<Projects />} />
           <Route path="p/:key/:view" element={<ProjectPage />} />
+          <Route path="admin/groups" element={<Groups />} />
+          <Route path="admin/catalogs" element={<Catalogs />} />
+          <Route path="admin/jobs" element={<Jobs />} />
           <Route path="admin/audit" element={<Audit />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="admin/members" element={<Members />} />

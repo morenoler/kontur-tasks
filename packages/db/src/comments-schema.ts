@@ -13,6 +13,8 @@ type Authored = Entity & { author_id: string; body: string }
 
 declare module './index.js' {
   interface DB {
+    issue_votes: Omit<Entity, 'updated_at'> & { user_id: string }
+    issue_watchers: Omit<Entity, 'updated_at'> & { user_id: string }
     comments: Authored & {
       parent_id: string | null
       visibility: Generated<'SHARED' | 'INTERNAL'>
@@ -26,7 +28,7 @@ declare module './index.js' {
       actor_id: string
       comment_id: string | null
       channel: Generated<'IN_APP'>
-      kind: 'ASSIGNED' | 'MENTIONED'
+      kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL' | 'PARTICIPATING' | 'WATCHING'
       read: Generated<boolean>
     }
   }

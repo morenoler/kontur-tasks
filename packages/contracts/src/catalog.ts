@@ -1,21 +1,55 @@
+import { viewOperations } from './views.js'
+import { formOperations } from './forms.js'
+import { catalogOperations } from './dictionaries.js'
+import { fieldOperations } from './fields.js'
+import { policyOperations } from './policy.js'
+import { accessOperations } from './access.js'
 import { limitOperations } from './limits.js'
+import { releaseOperations } from './releases.js'
+import { reportOperations } from './reports.js'
+import { sprintOperations } from './sprints.js'
 import { boardOperations } from './boards.js'
 import { searchOperations } from './search.js'
+import { componentOperations } from './components.js'
+import { worklogOperations } from './worklogs.js'
 import { discussionOperations } from './discussion.js'
+import { lifecycleOperations } from './lifecycle.js'
 import { issueOperations } from './issues.js'
 import { projectOperations } from './projects.js'
+import { attachmentOperations } from './attachments.js'
+import { approvalOperations } from './approvals.js'
+import { workflowOperations } from './workflows.js'
+import { batchOperations } from './batches.js'
+import { jobOperations } from './jobs.js'
 import { common, type Operation } from './base.js'
 import { identityOperations } from './identity.js'
 export * from './base.js'
 export const operations: Operation[] = [
+  ...accessOperations,
+  ...policyOperations,
   ...limitOperations,
   ...boardOperations,
+  ...sprintOperations,
+  ...reportOperations,
+  ...releaseOperations,
   ...searchOperations,
   ...common,
   ...identityOperations,
   ...projectOperations,
+  ...workflowOperations,
+  ...approvalOperations,
+  ...attachmentOperations,
+  ...jobOperations,
+  ...batchOperations,
   ...issueOperations,
+  ...lifecycleOperations,
+  ...fieldOperations,
+  ...catalogOperations,
   ...discussionOperations,
+  ...worklogOperations,
+  ...componentOperations,
+  ...viewOperations,
+  ...formOperations,
 ]
 export const hasCommandKey = (op: Operation) =>
   op.method !== 'GET' &&

@@ -1,3 +1,4 @@
+import { workflowNotice, approvalNotice, audienceNotice } from '../../../packages/domain/src/notifications.js'
 import { sql } from 'kysely'
 import { listActiveTenantIds, withTenant, type Db, type Tx } from '../../../packages/db/src/index.js'
 import { projectJournal, type StoredEvent } from '../../../packages/domain/src/events.js'
@@ -286,6 +287,9 @@ export async function drainOnce(db: Db, options: DrainOptions = {}): Promise<num
     throw new RangeError('Invalid delivery batch size or heartbeat')
   }
   const handlers = new Map<string, DeliveryHandler>(Object.entries(options.handlers ?? {}))
+  handlers.set('audience-notice', { kind: 'local', run: (tx, ctx) => audienceNotice(tx, ctx.event) })
+  handlers.set('approval-notice', { kind: 'local', run: (tx, ctx) => approvalNotice(tx, ctx.event) })
+  handlers.set('workflow-notice', { kind: 'local', run: (tx, ctx) => workflowNotice(tx, ctx.event) })
   handlers.set('journal', { kind: 'local', run: (tx, ctx) => projectJournal(tx, ctx.event) })
   const tenants = options.tenantId
     ? (

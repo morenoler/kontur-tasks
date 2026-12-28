@@ -1,0 +1,55 @@
+.report-view { overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+.report-view .dialog-content { color: var(--text); text-align:left; font-size:1rem; font-weight:400 }
+.report-input,.report-options,.report-segments,.report-legend { display:flex; align-items:center; flex-wrap:wrap; gap:10px }
+.report-input { align-items:flex-end }
+.report-input .field { flex:1 1 135px; min-width:0 }
+.report-input .field:first-child { flex:1.5 1 210px }
+.report-input .control { width:100%; min-width:0 }
+.report-options { margin:14px 0; font-size:.88rem; color:var(--text-secondary); gap:8px 20px }
+.report-options label { display:inline-flex; align-items:center; gap:6px; cursor:pointer }
+.report-result { border-top:1px solid var(--line); padding-top:14px }
+.report-result h3 { margin-block:16px 10px; font-size:1.03rem; font-weight:610 }
+.report-totals { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin:0 }
+.report-totals div { background:#f4f7fb; padding:13px 17px; border-radius:10px }
+.report-totals dt { color:var(--muted); font-size:.87rem }
+.report-totals dd { font-size:1.35rem; color:var(--text); font-weight:615; margin:3px 0 0 }
+.report-chart,.report-velocity { border:1px solid var(--line); border-radius:12px; padding:14px 20px; margin-block:12px }
+.report-legend { gap:18px; font-size:.88rem; font-weight:550 }
+.report-legend span::before { content:""; display:inline-block; width:15px; height:4px; border-radius:4px; margin-right:6px; vertical-align:middle; background:currentColor }
+.line-done,.change-JOIN { color:#08735c }
+.line-scope,.change-REESTIMATE { color:#3056c7 }
+.line-remaining,.change-LEAVE { color:#ae4822 }
+.burn-chart { display:block; max-width:100%; width:810px; margin:4px auto }
+.burn-chart text { font-size:11px; fill:var(--muted) }
+.report-detail { border-top:1px solid var(--line); padding-block:8px; color:var(--text-secondary); font-size:.89rem }
+.report-detail summary { cursor:pointer; font-weight:530; color:var(--blue-strong) }
+.report-detail:last-child { padding-bottom:0 }
+.report-detail ol,.report-detail>div,.report-items { max-height:240px; overflow:auto }
+.report-detail ol { padding-left:3.7em; margin:10px 0 0 }
+.change-pages { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-top:8px }
+.change-multiple { color:var(--text-secondary) }
+.report-detail table { width:100%; text-align:right; border-collapse:collapse; white-space:nowrap }
+.report-detail th,.report-detail td { padding:6px; border-bottom:1px solid var(--line) }
+.report-detail th { font-weight:550 }
+.report-detail th:first-child { text-align:left }
+.report-segments .button[aria-pressed=true] { background:var(--blue-subtle); color:var(--blue-strong); border-color:#a8bdf5 }
+.report-items { display:grid; gap:8px; margin-top:14px; font-size:.92rem }
+.report-items a { color:var(--blue-strong); width:fit-content }
+.velocity-row { display:grid; grid-template-columns:minmax(0,23%) 1fr; gap:18px; align-items:center; padding:14px 0; border-top:1px solid var(--line); font-size:.92rem }
+.velocity-bar { display:grid; grid-template-columns:1fr 100px; gap:12px; align-items:center }
+.velocity-bar div { background:#eff2f7; border-radius:4px }
+.velocity-bar span { display:block; height:14px; background:currentColor; border-radius:4px }
+.velocity-bar b { font-size:.875rem; font-weight:600 }
+@media(max-width:700px) {
+ .report-input { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+ .report-input .field:first-child, .report-input .button:nth-child(4) { grid-column:1/-1 }
+ .report-chart,.report-velocity { padding:10px }
+ .report-totals { gap:6px; grid-template-columns:repeat(auto-fit,minmax(94px,1fr)) }
+ .report-totals div { padding:8px 9px }
+ .report-totals dt { font-size:.79rem }
+ .report-totals dd { font-size:1.11rem }
+ .burn-chart text { font-size:17px }
+ .velocity-row { grid-template-columns:1fr; gap:6px }
+ .report-segments .button { font-size:.88rem; flex:auto }
+}
+.report-pending { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-block: 20px }

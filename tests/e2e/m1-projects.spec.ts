@@ -211,7 +211,11 @@ test('B1-03 B2-05: добавление, смена роли и отзыв до�
     await manage.click()
     await expect(dialog.getByRole('button', { name: 'Проверить изменения' })).toBeDisabled()
     const people = dialog.getByRole('searchbox', { name: 'Имя или адрес почты' })
+    const candidate = dialog.getByRole('button').filter({ hasText: owner })
+    await expect(candidate).toBeVisible()
     await people.fill('pavel@south.test')
+    // A person from the previous query must not remain actionable during debounce.
+    expect(await candidate.count()).toBe(0)
     await expect(dialog.getByText('Нет подходящих участников')).toBeVisible()
     await people.fill(owner)
     await dialog.getByRole('button').filter({ hasText: owner }).click()

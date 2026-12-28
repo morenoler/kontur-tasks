@@ -61,6 +61,10 @@ async function step(user: Browser, issue: IssueDetail, to: string) {
 test('Q2-01 W1-02 AC-W1-01 B2-06: two commands allocate 42 and 43, replay preserves the response and configuration version', async (t) => {
   const { db, config, anna, login } = await setup(t)
   await seedIssues(db, config)
+  const payment = (await anna.send('/projects/' + p.north + '/components')).json().data
+  assert.equal(payment.length, 1)
+  assert.equal(payment[0].name, 'Payment')
+  assert.equal(payment[0].auto_assign, false)
   const [a, b] = await Promise.all([
     anna.send(path, create),
     anna.send(path, { ...create, key: 'second-command' }),

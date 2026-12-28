@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { sections } from './navigation.js'
 import {
   id,
   version,
@@ -14,7 +15,7 @@ import {
 
 export const address = z.email().max(320)
 const name = z.string().trim().min(1).max(160)
-const timezone = z
+export const timezone = z
   .string()
   .min(1)
   .max(100)
@@ -30,10 +31,25 @@ const timezone = z
 const locale = z.enum(['ru', 'en'])
 const role = z.enum(['owner', 'admin', 'member', 'guest', 'customer'])
 const state = z.enum(['ACTIVE', 'DISABLED'])
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const preferences = z.strictObject({
   email: z.boolean().optional(),
   assigned: z.boolean().optional(),
   mentions: z.boolean().optional(),
+  workflow: z.boolean().optional(),
+  approvals: z.boolean().optional(),
+  watching: z.boolean().optional(),
+  participating: z.boolean().optional(),
+  sections: z
+    .array(z.enum(sections))
+    .length(sections.length)
+    .refine((items) => new Set(items).size === items.length)
+    .optional(),
+  quiet_hours: z
+    .strictObject({ start: time, end: time })
+    .refine((hours) => hours.start !== hours.end)
+    .nullable()
+    .optional(),
   language: locale.optional(),
 })
 const profile = z.strictObject({

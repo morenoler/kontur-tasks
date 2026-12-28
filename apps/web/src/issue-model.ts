@@ -7,6 +7,7 @@ export interface IssueFields {
   assignee_id: string | null
   reporter_id: string
   parent_id: string | null
+  security_level_id: string | null
   start_date: string | null
   due_date: string | null
   points: number | null
@@ -18,7 +19,7 @@ export interface IssueFields {
 export type IssueField = keyof IssueFields
 export const issueFields: readonly IssueField[] = [
   'summary', 'description', 'priority_id', 'assignee_id', 'reporter_id', 'parent_id', 'start_date', 'due_date',
-  'points', 'original_seconds', 'remaining_seconds', 'flagged',
+  'points', 'original_seconds', 'remaining_seconds', 'flagged', 'security_level_id',
 ]
 export type IssuePatch = Partial<IssueFields>
 export type IssueCreate = IssuePatch & { type_id: string; summary: string }
@@ -35,6 +36,7 @@ export function prepareFields(project: ProjectDetail, userId: string, initial?: 
     summary: initial?.summary ?? '', description: '',
     priority_id: project.priorities.find(({ code }) => code === 'NORMAL')?.id ?? project.priorities[0]?.id ?? '',
     reporter_id: userId, assignee_id: null, parent_id: initial?.parent?.id ?? null,
+    security_level_id: initial?.parent ? null : project.default_security_level_id ?? null,
     start_date: null, due_date: null, points: null, original_seconds: null, remaining_seconds: null, flagged: false,
   }
 }
@@ -52,10 +54,10 @@ export function createBody(typeId: string, baseline: IssueFields, draft: IssueFi
   return { ...changedFields(baseline, draft), summary: draft.summary.trim(), type_id: typeId }
 }
 
-export function isEpic(type?: Pick<IssueType, 'code'>) { return type?.code.toUpperCase() === 'EPIC' }
-export function isSubtask(type?: Pick<IssueType, 'code'>) { return type?.code.toUpperCase() === 'SUBTASK' }
+export function isEpic(type?: Pick<IssueType, 'level'>) { return type?.level === 1 }
+export function isSubtask(type?: Pick<IssueType, 'level'>) { return type?.level === -1 }
 
-export function acceptsParent(type: Pick<IssueType, 'code'>, parent: Pick<IssueType, 'code'>) {
+export function acceptsParent(type: Pick<IssueType, 'level'>, parent: Pick<IssueType, 'level'>) {
   if (isEpic(type) || isSubtask(parent)) return false
   return isSubtask(type) ? !isEpic(parent) : isEpic(parent)
 }
@@ -63,7 +65,7 @@ export function acceptsParent(type: Pick<IssueType, 'code'>, parent: Pick<IssueT
 export function defaultIssueType(types: IssueType[], options?: NewIssue) {
   const suitable = options?.parent ? types.filter((type) => acceptsParent(type, options.parent!.type)) : types
   const preferred = (options?.typeCode ?? 'TASK').toUpperCase()
-  return suitable.find((type) => type.code.toUpperCase() === preferred) ?? suitable[0]
+  return suitable.find((type) => type.code.toUpperCase() === preferred) ?? suitable.find(type => type.level === 0) ?? suitable[0]
 }
 
 export function allowedParent(
@@ -91,7 +93,7 @@ export function movesFor(transitions: Transition[], targets?: readonly string[])
 }
 
 export function needsResolution(transition: Pick<Transition, 'fields' | 'to_status'>) {
-  return transition.to_status.category === 'DONE' || !!transition.fields.resolution_id?.required
+  return transition.fields.resolution_id?.required ?? transition.to_status.category === 'DONE'
 }
 
 export function transitionBody(transition: Transition, resolution: string, comment = '') {

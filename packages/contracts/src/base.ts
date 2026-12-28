@@ -5,6 +5,7 @@ export type Scope =
   | 'metrics'
   | 'identity'
   | 'optional_identity'
+  | 'form'
   | 'organization'
   | 'administrator'
   | 'project'
@@ -23,12 +24,14 @@ export interface Operation {
   summary: string
   scope: Scope
   request?: z.ZodType
+  requestFormat?: 'application/octet-stream'
   query?: z.ZodObject
   response?: z.ZodType
+  accepted?: z.ZodType
   status?: number
   match?: boolean
   read?: boolean
-  format?: 'text/plain' | 'text/event-stream' | 'application/octet-stream'
+  format?: 'text/plain' | 'text/event-stream' | 'application/octet-stream' | 'text/csv'
   examples: [Example, Example]
   errors?: number[]
 }

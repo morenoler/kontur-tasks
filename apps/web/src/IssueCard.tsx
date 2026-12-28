@@ -1,10 +1,22 @@
 import { ArrowLeft, ArrowRight, ChevronRight, Copy, Maximize2, Pencil, Plus, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { CustomDetails, FieldText } from './CustomFields'
+import type { FieldValue } from '../../../packages/contracts/src/fields.js'
+import { LifecycleActions } from './IssueLifecycle'
+import { CloneButton } from './IssueDerivatives'
+import { ConvertIssue } from './ConvertIssue'
+import { IssueReleases } from './IssueReleases'
+import { IssueTags } from './IssueTags'
+import { Worklogs } from './Worklogs'
+import { Attachments } from './Attachments'
+import { IssueParticipation } from './IssueParticipation'
 import type { HistoryEntry, IssueDetail, Person, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
 import { discussionText } from './discussion-text'
 import Discussion from './Discussion'
+import ApprovalPanel from './ApprovalPanel'
+import { LinkedIssues, LinkHistory } from './LinkedIssues'
 import { IssueLink, useIssue, useIssues } from './issue-context'
 import { isEpic, isSubtask, issueRoute, secondsText } from './issue-model'
 import { issueText } from './issue-text'
@@ -12,6 +24,7 @@ import { Due, FlagMark, MoveButton, Priority, TypeIcon } from './IssueParts'
 import { common, useLocale, useText, useTitle } from './locale'
 import { Markdown } from './Markdown'
 import { Favorite, useCatalogLabel, useProject } from './project-context'
+import { projectText } from './project-text'
 import { formatDate, projectRoute } from './projects'
 import { Avatar, Dialog, More, Problem } from './ui'
 import { usePages, useSite } from './work-context'
@@ -23,7 +36,7 @@ function PersonName({ person }: { person: Person | null }) {
   </span> : <span className="person muted"><UserRound size={16} aria-hidden />{t('unassigned')}</span>
 }
 
-function Details({ issue }: { issue: IssueDetail }) {
+function Details({ issue, project }: { issue: IssueDetail; project?: ProjectDetail }) {
   const t = useText(issueText)
   const { locale } = useLocale()
   const label = useCatalogLabel()
@@ -36,12 +49,15 @@ function Details({ issue }: { issue: IssueDetail }) {
       <dt>{t('reporter_id')}</dt><dd><PersonName person={issue.reporter} /></dd>
       {issue.creator.id !== issue.reporter_id && <><dt>{t('creator')}</dt><dd><PersonName person={issue.creator} /></dd></>}
       <dt>{t('priority_id')}</dt><dd><Priority priority={issue.priority} /></dd>
+      {issue.security_level && <><dt>{t('security_level_id')}</dt><dd>{issue.security_level.name}</dd></>}
       <dt>{t('start_date')}</dt><dd><Due value={issue.start_date} done /></dd>
       <dt>{t('due_date')}</dt><dd><Due value={issue.due_date} done={issue.status.category === 'DONE'} /></dd>
       {issue.resolution && <><dt>{t('resolution_id')}</dt><dd>{label(issue.resolution)}</dd></>}
       {issue.points != null && <><dt>{t('points')}</dt><dd>{issue.points.toLocaleString(locale)}</dd></>}
       {issue.original_seconds != null && <><dt>{t('original_seconds')}</dt><dd>{secondsText(issue.original_seconds, locale)}</dd></>}
+      {issue.spent_seconds > 0 && <><dt>{t('spent_seconds')}</dt><dd>{secondsText(issue.spent_seconds, locale)}</dd></>}
       {issue.remaining_seconds != null && <><dt>{t('remaining_seconds')}</dt><dd>{secondsText(issue.remaining_seconds, locale)}</dd></>}
+      <CustomDetails project={project} fields={issue.custom_fields} />
     </dl>
     <dl className="issue-dates">
       <dt>{t('created_at')}</dt><dd>{date(issue.created_at)}</dd>
@@ -60,6 +76,10 @@ function HistoryValue({ value, field, project, issue }: {
   const label = useCatalogLabel()
   const { locale } = useLocale()
   if (value == null || value === '') return <>—</>
+  const custom = issue.custom_fields.find(f => 'cf['+f.id+']' === field)
+  if (custom) return <FieldText field={custom} project={project} value={value as FieldValue} />
+  if ((field === 'labels' || field === 'components') && Array.isArray(value)) return <>{value.join(', ') || '—'}</>
+  if (field === 'link') return <LinkHistory value={value} />
   if (typeof value === 'boolean') return <>{t(value ? 'yes' : 'no')}</>
   if (typeof value === 'number') return <>{field.endsWith('_seconds') ? secondsText(value, locale) : value.toLocaleString(locale)}</>
   if (typeof value === 'string' && (field === 'start_date' || field === 'due_date')) return <Due value={value} done />
@@ -92,7 +112,7 @@ function History({ issue, project }: { issue: IssueDetail; project?: ProjectDeta
   return <div className="history-feed">
     {history.items.map((entry) => {
       const action = entry.action.toUpperCase()
-      const key = action.includes('COMMENT') ? 'commentAction' : action.includes('CREAT') ? 'createdAction'
+      const key = action === 'ISSUE.CONVERTED' ? 'convertedAction' : action === 'ISSUE.WORKLOGGED' ? 'workedAction' : action.includes('COMMENT') ? 'commentAction' : action.includes('CREAT') ? 'createdAction'
         : /TRANSITION|STATUS/.test(action) ? 'movedAction' : 'changedAction'
       return <article className="history-row" key={entry.id}>
         <Avatar name={entry.actor.name} id={entry.actor.id} size="small" />
@@ -101,7 +121,7 @@ function History({ issue, project }: { issue: IssueDetail; project?: ProjectDeta
             <time dateTime={entry.occurred_at}>{formatDate(entry.occurred_at, locale, session.user.timezone, true)}</time>
           </div>
           {Object.entries(entry.changes).map(([field, value]) => <div key={field} className="history-change">
-            <span>{Object.hasOwn(issueText, field) ? t(field as keyof typeof issueText) : field}</span>
+            <span>{field === 'link' ? t('linkChange') : Object.hasOwn(issueText, field) ? t(field as keyof typeof issueText) : issue.custom_fields.find(f => 'cf['+f.id+']' === field)?.name ?? field}</span>
             <span className="history-value"><HistoryValue value={value.from} field={field} project={project} issue={issue} /></span>
             <ArrowRight size={14} aria-hidden />
             <span className="history-value"><HistoryValue value={value.to} field={field} project={project} issue={issue} /></span>
@@ -135,15 +155,15 @@ function RelatedIssues({ issue }: { issue: IssueDetail }) {
 
 function Activity({ issue, project }: { issue: IssueDetail; project?: ProjectDetail }) {
   const t = useText(discussionText)
-  const [history, setHistory] = useState(false)
+  const [tab, setTab] = useState<'comments' | 'history' | 'worklogs'>('comments')
   return <section>
     <div className="view-tabs">
-      <button type="button" className={'view-tab' + (!history ? ' active' : '')} aria-pressed={!history}
-        onClick={() => setHistory(false)}>{t('comments')}</button>
-      <button type="button" className={'view-tab' + (history ? ' active' : '')} aria-pressed={history}
-        onClick={() => setHistory(true)}>{t('history')}</button>
+      {(['comments', 'history', 'worklogs'] as const).map(item =>
+        <button type="button" key={item} className={'view-tab' + (tab === item ? ' active' : '')}
+          aria-pressed={tab === item} onClick={() => setTab(item)}>{t(item)}</button>)}
     </div>
-    {history ? <History issue={issue} project={project} /> : <Discussion issue={issue} project={project} />}
+    {tab === 'history' ? <History issue={issue} project={project} />
+      : tab === 'worklogs' ? <Worklogs issue={issue} /> : <Discussion issue={issue} project={project} />}
   </section>
 }
 
@@ -171,16 +191,25 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
       {editable && <button type="button" className="button compact" onClick={() => edit(issue)}>
         <Pencil size={15} aria-hidden />{t('editIssue')}
       </button>}
+      {editable && project.data && <ConvertIssue key={'type-'+issue.id} issue={issue} project={project.data} />}
+      <CloneButton key={'clone-'+issue.id} issue={issue} />
+      <IssueParticipation key={issue.id} issue={issue} />
+      {project.data && <LifecycleActions issue={issue} project={project.data} key={'lifecycle-'+issue.id} />}
       {issue.flagged && <FlagMark text />}
     </div>
     <div className="issue-layout">
-      <Details issue={issue} />
+      <Details issue={issue} project={project.data} />
       <div className="issue-main">
         <section>
           <h3>{t('description')}</h3>
           {issue.description ? <Markdown>{issue.description}</Markdown> : <p className="muted small">{t('noDescription')}</p>}
         </section>
+        <IssueTags issue={issue} />
+        <IssueReleases key={'releases-'+issue.id} issue={issue} />
+        <Attachments issue={issue} key={'files-'+issue.id} />
+        <ApprovalPanel issue={issue} key={'approvals-' + issue.id} />
         <RelatedIssues issue={issue} />
+        <LinkedIssues issue={issue} key={'links-' + issue.id} />
         <Activity key={issue.id} issue={issue} project={project.data} />
       </div>
     </div>
@@ -215,6 +244,7 @@ export default function IssueCard({ overlay = false }: { overlay?: boolean }) {
   const { path } = useSite()
   const t = useText(issueText)
   const detail = useIssue(issueKey)
+  const projects = useText(projectText)
   const issue = detail.isSuccess ? detail.data : null
   useTitle(issue ? issue.key + ' · ' + issue.summary : t('issue'))
   if (issue && issue.key !== issueKey) {
@@ -226,7 +256,7 @@ export default function IssueCard({ overlay = false }: { overlay?: boolean }) {
     </Link>}
     {issue && <><TypeIcon type={issue.type} />
       <span className="issue-key">{issue.key}</span>
-      <Favorite item={issue} kind="issue" />
+      {issue.archived_at ? <span className="badge">{projects('readOnly')}</span> : <Favorite item={issue} kind="issue" />}
       <CopyLink issueKey={issue.key} />
       {overlay && <Link className="icon-button" to={path(issueRoute(issue.key))} replace
         title={t('fullScreen')} aria-label={t('fullScreen')}>

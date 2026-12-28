@@ -1,9 +1,22 @@
+import { registerForms } from './forms.js'
+import { registerComponents } from './components.js'
+import { registerWorklogs } from './worklogs.js'
+import { registerAttachments } from './attachments.js'
+import { registerFields } from './fields.js'
+import { registerAccess } from './access.js'
 import { registerLimits } from './limits.js'
+import { registerReleases } from './releases.js'
+import { registerReports } from './reports.js'
+import { registerSprints } from './sprints.js'
 import { registerBoards } from './boards.js'
+import { registerViews } from './views.js'
 import { registerSearch } from './search.js'
 import { registerDiscussion } from './discussion.js'
 import { registerIssues } from './issues.js'
 import { registerProjects } from './projects.js'
+import { registerJobs } from './jobs.js'
+import { registerApprovals } from './approvals.js'
+import { registerWorkflows } from './workflows.js'
 import type { FastifyInstance } from 'fastify'
 import { operations } from '../../../packages/contracts/src/catalog.js'
 import { Routes } from './http.js'
@@ -13,9 +26,22 @@ import type { Services } from './services.js'
 export async function registerRoutes(router: FastifyInstance, services: Services) {
   const routes = new Routes(router, services)
   registerIdentity(routes)
+  registerAccess(routes)
   registerProjects(routes)
+  registerJobs(routes)
+  registerWorkflows(routes)
+  registerApprovals(routes)
+  registerAttachments(routes)
+  registerWorklogs(routes)
+  registerComponents(routes)
+  registerForms(routes)
+  registerFields(routes)
   registerLimits(routes)
   registerBoards(routes)
+  registerSprints(routes)
+  registerReports(routes)
+  registerReleases(routes)
+  registerViews(routes)
   registerSearch(routes)
   registerDiscussion(routes)
   registerIssues(routes)

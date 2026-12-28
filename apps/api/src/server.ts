@@ -14,6 +14,7 @@ import { readConfig, acceptsOrigin, type Config } from '../../../packages/adapte
 import { Telemetry } from '../../../packages/adapters/src/observability.js'
 import { Problem } from '../../../packages/domain/src/errors.js'
 import { safeError } from './errors.js'
+import { prepareForm } from './form-gate.js'
 import { registerRoutes } from './routes.js'
 
 @Module({})
@@ -57,6 +58,7 @@ export async function createServer(opts: ServerOptions = {}) {
   server.register(async (router) => {
     router.addHook('onRequest', async (req, reply) => {
       reply.header('X-Request-Id', req.id).header('Cache-Control', 'private, no-store')
+      await prepareForm(req, { db, config, telemetry })
       if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !acceptsOrigin(config, req.headers.origin))
         throw new Problem('FORBIDDEN')
     })
@@ -101,7 +103,7 @@ export async function createServer(opts: ServerOptions = {}) {
       if (
         serve &&
         req.method === 'GET' &&
-        /^(?:\/(?:login|reset|invite)?|\/t\/[\w-]+(?:\/.*)?)$/.test(req.url.split('?')[0]!)
+        /^(?:\/(?:login|reset|invite)?|\/forms\/[\da-f-]{36}\/[\da-f-]{36}|\/t\/[\w-]+(?:\/.*)?)$/i.test(req.url.split('?')[0]!)
       )
         return reply.sendFile('index.html')
       throw new Problem('NOT_FOUND')

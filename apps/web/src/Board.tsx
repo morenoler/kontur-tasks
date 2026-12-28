@@ -4,44 +4,55 @@ import {
 } from '@dnd-kit/core'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import {
-  CalendarDays, Check, ChevronDown, Ellipsis, Filter, Flag, LoaderCircle, UserRound, X,
+  CalendarDays, Check, ChevronDown, Ellipsis, Filter, Flag, LoaderCircle, UserRound, X, Settings2, Plus, TriangleAlert,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { Issue, ProjectDetail, Transition } from '../../../packages/contracts/src/types.js'
-import { allowedTargets, matchesCard, uniqueCards, type BoardFilter } from './board-model'
+import type { BoardRef, BoardLayout } from '../../../packages/contracts/src/boards.js'
+import type { ProjectDetail, Transition } from '../../../packages/contracts/src/types.js'
+import { BoardActions, Order, useCardActions } from './BoardActions'
+import { secondsText } from './issue-model'
+import { allowedTargets, matchesCard, uniqueCards, cardColor, groupCards, type BoardFilter } from './board-model'
 import { boardText } from './board-text'
 import { Loading } from './frame'
 import { IssueLink, useIssues } from './issue-context'
 import { issueText } from './issue-text'
 import { Due, Priority, QuickCreate, StatusBadge, TypeIcon } from './IssueParts'
 import { useLocale, useText } from './locale'
-import { useCatalogLabel } from './project-context'
+import { ReportButton } from './ReportButton'
+import { Favorite, useCatalogLabel } from './project-context'
 import { hasProjectPermission } from './projects'
-import type { Board as BoardData, BoardColumn as ColumnData } from './read-models'
+import type { Board as BoardData, BoardColumn as ColumnData, BoardCard as Issue } from './read-models'
 import { searchText } from './search-text'
 import { Avatar, Dropdown, More, Problem, SearchBox } from './ui'
-import { usePages, useSite } from './work-context'
+import { useCommand, useDebounced, useInvalidate, usePages, useSite } from './work-context'
 import './styles/board.css'
+
+const SprintPanel = lazy(()=>import('./SprintPanel'))
+const BoardSettings = lazy(()=>import('./BoardSettings'))
 
 interface Dragging {
   issue: Issue
   column: string
 }
 
-function CardContent({ issue, multi, allowed, overlay = false }: {
-  issue: Issue; multi: boolean; allowed: boolean; overlay?: boolean
+function CardContent({ issue, multi, allowed, items, overlay = false }: {
+  issue: Issue; multi: boolean; allowed: boolean; items?: Issue[]; overlay?: boolean
 }) {
   const { move, moving } = useIssues()
   const t = useText(boardText)
   const task = useText(issueText)
+  const {locale} = useLocale()
+  const {layout, backlog} = useCardActions()
+  const fields = layout.card_fields
   const title = <><span className="sr-only">{issue.key} · </span>{issue.summary}</>
   const busy = moving === issue.id
   return <>
     <div className="board-card-head">
-      <TypeIcon type={issue.type} />
+      {fields.includes('type') && <TypeIcon type={issue.type} />}
       <span className="issue-key">{issue.key}</span>
       {issue.flagged && <Flag size={14} fill="currentColor" aria-label={task('flagged')} className="flag-mark" />}
+      {items && !overlay && <Order issue={issue} items={items} />}
       {allowed && !overlay && <button className="icon-button card-options" type="button" disabled={busy}
         aria-label={t('move') + ' · ' + issue.key} title={t('move')}
         onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()}
@@ -52,28 +63,35 @@ function CardContent({ issue, multi, allowed, overlay = false }: {
     {overlay ? <span className="card-title">{title}</span> :
       <IssueLink className="card-title" issueKey={issue.key}>{title}</IssueLink>}
     {multi && <div className="board-card-status"><StatusBadge status={issue.status} /></div>}
+    {fields.includes('labels') && !!issue.labels.length && <div className="card-tags">{issue.labels.map(item=><span key={item}>{item}</span>)}</div>}
     <div className="board-card-details">
-      <Priority priority={issue.priority} text={false} />
-      {issue.due_date && <Due value={issue.due_date} done={issue.status.category === 'DONE'} icon={CalendarDays} />}
-      <span className="card-person" title={issue.assignee?.name ?? task('unassigned')}>
+      {fields.includes('priority') && <Priority priority={issue.priority} text={false} />}
+      {(fields.includes('points') || backlog) && issue.points!==null && <span className="card-points" title={task('points')}>{issue.points.toLocaleString(locale)}</span>}
+      {backlog && issue.original_seconds!==null && <span title={task('original_seconds')}>{secondsText(issue.original_seconds,locale)}</span>}
+      {(fields.includes('remaining_seconds') || backlog) && issue.remaining_seconds!==null && <span title={task('remaining_seconds')}>{task('remaining_seconds')} · {secondsText(issue.remaining_seconds,locale)}</span>}
+      {fields.includes('due_date') && issue.due_date && <Due value={issue.due_date} done={issue.status.category === 'DONE'} icon={CalendarDays} />}
+      {fields.includes('assignee') && <span className="card-person" title={issue.assignee?.name ?? task('unassigned')}>
         <span className="sr-only">{task('assignee_id')} · {issue.assignee?.name ?? task('unassigned')}</span>
         {issue.assignee ? <Avatar size="small" name={issue.assignee.name} id={issue.assignee.id} />
           : <span className="empty-avatar"><UserRound size={14} aria-hidden /></span>}
-      </span>
+      </span>}
     </div>
     {busy && <span className="moving-label" role="status"><LoaderCircle className="spin" size={14} aria-hidden />{t('pending')}</span>}
   </>
 }
 
-function Card({ issue, column, allowed }: { issue: Issue; column: ColumnData; allowed: boolean }) {
+function Card({ issue, column, items, allowed }: { issue: Issue; column: ColumnData; items: Issue[]; allowed: boolean }) {
   const { moving } = useIssues()
-  const disabled = !allowed || !!moving
+  const {rankable,layout,busy} = useCardActions()
+  const color = cardColor(issue,layout.color_by)
+  const disabled = (!allowed && !rankable) || !!moving || busy
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: issue.id, data: { issue, column: column.id }, disabled,
   })
   return <article ref={setNodeRef} className={'board-card' + (isDragging ? ' dragging' : '') + (disabled ? '' : ' movable')}
-    aria-busy={moving === issue.id} data-card-key={issue.key} {...listeners}>
-    <CardContent issue={issue} multi={column.statuses.length > 1} allowed={allowed} />
+    style={color?{borderInlineStart:'4px solid '+color}:undefined}
+    aria-busy={moving === issue.id} data-card-id={issue.id} data-lane={issue.lane?.id??''} data-card-key={issue.key} {...listeners}>
+    <CardContent issue={issue} multi={column.statuses.length > 1} allowed={allowed} items={items} />
   </article>
 }
 
@@ -85,10 +103,11 @@ function Column({ column, project, filter, target, resource }: {
   const t = useText(boardText)
   const { locale } = useLocale()
   const { key, api } = useSite()
-  const { setNodeRef, isOver } = useDroppable({ id: column.id, disabled: target === 'source' })
+  const { backlog, grouping, rankable } = useCardActions()
+  const { setNodeRef, isOver } = useDroppable({ id: column.id, disabled: target === 'source' && !rankable })
   const filtered = Boolean(filter.assignee || filter.text || filter.priority)
   const [expanded, setExpanded] = useState(false)
-  const pagePath = resource + '?column_id=' + encodeURIComponent(column.id)
+  const pagePath = resource + (resource.includes('?')?'&':'?') + 'column_id=' + encodeURIComponent(column.id)
   const pages = useInfiniteQuery({
     queryKey: [...key, pagePath],
     queryFn: async ({ signal, pageParam }) => {
@@ -108,9 +127,10 @@ function Column({ column, project, filter, target, resource }: {
   const items = uniqueCards(pageData).filter((card) => matchesCard(card, filter))
   const count = pageData[0]?.count ?? column.count
   const more = expanded ? pages.hasNextPage : column.has_more
-  const canCreate = hasProjectPermission(project, 'issue.create') &&
+  const filteredCount = filtered ? items.length : column.filtered_count
+  const canCreate = !backlog && hasProjectPermission(project, 'issue.create') &&
     column.statuses.some((status) => status.category === 'TODO')
-  const canMove = hasProjectPermission(project, 'issue.transition')
+  const canMove = !backlog && hasProjectPermission(project, 'issue.transition')
   const title = locale === 'en' ? column.name_en || column.name : column.name
   const tone = column.statuses[0]?.category ?? 'TODO'
   function loadMore() {
@@ -124,17 +144,25 @@ function Column({ column, project, filter, target, resource }: {
   }, [filtered, more, pages.isFetching, pages.isError, pages.fetchNextPage])
 
   return <section ref={setNodeRef} className={'board-column tone-' + tone + (target ? ' target-' + target : '') +
-    (isOver && target ? ' is-over' : '')} aria-label={title} data-column={tone}>
+    (isOver && target ? ' is-over' : '')} aria-label={title} data-column-id={column.id} data-column={tone}>
     <header className="board-column-head">
       <span className="column-dot" aria-hidden />
       <h2>{title}</h2>
-      <span className="column-count">{filtered ? items.length.toLocaleString(locale) + ' / ' : ''}{count.toLocaleString(locale)}</span>
+      <span className="column-count">{filtered || filteredCount!==count ? filteredCount.toLocaleString(locale) + ' / ' : ''}{count.toLocaleString(locale)}</span>
     </header>
+    {!backlog && (column.wip_min!==null || column.wip_max!==null) &&
+      <div className={'board-wip'+(column.wip_warning?' warning':'')} role={column.wip_warning?'status':undefined}>
+        {column.wip_warning && <TriangleAlert size={15} aria-hidden/>}
+        WIP {column.wip_count} · {column.wip_min??0}–{column.wip_max??'∞'}{column.wip_warning && ' · '+t('exceeded')}
+      </div>}
     {target && target !== 'source' && <div className="drop-message">
       {t(target === 'available' ? 'canDrop' : target === 'blocked' ? 'disabled' : 'checking')}
     </div>}
     <div className="column-scroll" role="region" aria-label={t('column') + ' · ' + title} tabIndex={0}>
-      {items.map((issue) => <Card issue={issue} key={issue.id} column={column} allowed={canMove} />)}
+      {groupCards(items,grouping).map(group=><Fragment key={group.id}>
+        {grouping!=='NONE' && <h3 className="board-lane">{group.name || t('other')}</h3>}
+        {group.items.map((issue) => <Card issue={issue} key={issue.id} column={column} items={group.items} allowed={canMove} />)}
+      </Fragment>)}
       {!items.length && !pages.isFetching && !pages.isError && <p className="column-empty">
         {t(filtered ? 'matches' : 'empty')}
       </p>}
@@ -154,7 +182,9 @@ function BoardGrid({ board, project, filter, resource }: {
   const t = useText(boardText)
   const { locale } = useLocale()
   const [active, setActive] = useState<Dragging | null>(null)
-  const transitions = usePages<Transition>('/issues/' + (active?.issue.id ?? '') + '/transitions', !!active)
+  const {rankable,rank,backlog} = useCardActions()
+  const canMove = !backlog && hasProjectPermission(project,'issue.transition')
+  const transitions = usePages<Transition>('/issues/' + (active?.issue.id ?? '') + '/transitions', !!active && canMove)
   const allowed = useMemo(() => active ? allowedTargets(active.column, board.columns, transitions.items) : new Set<string>(),
     [active, board.columns, transitions.items])
   const sensors = useSensors(
@@ -165,10 +195,25 @@ function BoardGrid({ board, project, filter, resource }: {
   function target(column: ColumnData): Target {
     if (!active) return null
     if (active.column === column.id) return 'source'
+    if (!canMove) return 'blocked'
     if (transitions.isPending) return 'pending'
     return allowed.has(column.id) ? 'available' : 'blocked'
   }
+  // A fast release can precede the next overlay render. Rank by the actual
+  // release point, in the same client coordinates as the card rectangles.
+  const release = useRef<number | null>(null)
+  useEffect(() => {
+    const mouse = (event: MouseEvent) => { release.current = event.clientY }
+    const touch = (event: TouchEvent) => { release.current = event.changedTouches[0]?.clientY ?? null }
+    window.addEventListener('mouseup', mouse, true)
+    window.addEventListener('touchend', touch, true)
+    return () => {
+      window.removeEventListener('mouseup', mouse, true)
+      window.removeEventListener('touchend', touch, true)
+    }
+  }, [])
   function begin(event: DragStartEvent) {
+    release.current = null
     const data = event.active.data.current
     if (data?.issue && data.column) setActive({ issue: data.issue as Issue, column: data.column as string })
   }
@@ -177,6 +222,20 @@ function BoardGrid({ board, project, filter, resource }: {
     const to = board.columns.find((column) => column.id === event.over?.id)
     const destination = to && target(to)
     setActive(null)
+    if (to && destination==='source' && rankable) {
+      const pos=event.active.rect.current.translated
+      const dropY = release.current ?? (pos ? pos.top + pos.height / 2 : null)
+      if(dropY === null) return
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-column-id="'+to.id+'"] [data-card-id]'))
+        .filter(card=>card.dataset.lane===(active.issue.lane?.id??''))
+      const next=cards[cards.findIndex(card=>card.dataset.cardId===active.issue.id)+1]?.dataset.cardId??null
+      const before = cards.find(card=>{
+        const rect = card.getBoundingClientRect()
+        return card.dataset.cardId!==active.issue.id && dropY < rect.top + rect.height / 2
+      })?.dataset.cardId??null
+      if(next!==before) rank(active.issue.id,before,backlog)
+      return
+    }
     if (!to || (destination !== 'available' && destination !== 'pending')) return
     move({ issue: active.issue, targets: to.statuses.map((status) => status.id), auto: true })
   }
@@ -212,8 +271,35 @@ export default function Board({ project }: { project: ProjectDetail }) {
   const label = useCatalogLabel()
   const [params, setParams] = useSearchParams()
   const boardId = params.get('board_id') ?? project.board_id
-  const allowed = !!boardId && boardId === project.board_id
-  const resource = '/boards/' + encodeURIComponent(boardId)
+  const allowed = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(boardId)
+  const choices = usePages<BoardRef>('/projects/'+project.id+'/boards')
+  const [editor,setEditor] = useState<{board:BoardData;create:boolean}|null>(null)
+  const manage = hasProjectPermission(project,'board.manage')
+  const backlog = params.get('view')==='BACKLOG'
+  const sprintId=params.get('sprint_id')
+  const [placement,setPlacement]=useState<Issue|null>(null)
+  const searchTerm = useDebounced(params.get('q')?.trim()??'')
+  const quick = params.get('quick_filter_ids')?.split(',').filter(Boolean)??[]
+  const group = params.get('group_by') as BoardLayout['swimlanes']|'VERSION'|null
+  const options = new URLSearchParams()
+  if (backlog) {
+    options.set('view','BACKLOG')
+    if (searchTerm) options.set('q',searchTerm)
+  }
+  if(sprintId && !backlog) options.set('sprint_id',sprintId)
+  if(quick.length) options.set('quick_filter_ids',quick.join(','))
+  if(group) options.set('group_by',group)
+  const path = '/boards/' + encodeURIComponent(boardId)
+  const resource = path + (options.size?'?'+options:'')
+  const invalidate = useInvalidate()
+  const reload = ()=>invalidate(path, '/projects/'+project.id+'/boards')
+  const order = useCommand(reload)
+  function select(id:string) {
+    setEditor(null)
+    setPlacement(null)
+    order.reset()
+    setParams({board_id:id})
+  }
   const board = useQuery({
     queryKey: [...key, resource], queryFn: ({ signal }) => api.request<BoardData>(resource, { signal }), enabled: allowed,
   })
@@ -221,24 +307,57 @@ export default function Board({ project }: { project: ProjectDetail }) {
     text: params.get('q') ?? '', assignee: params.get('assignee') ?? '', priority: params.get('priority') ?? '',
   }
   const mine = filter.assignee === session.user.id
-  const filtered = !!(filter.text || filter.assignee || filter.priority)
+  const data = board.data?.home_project_id===project.id ? board.data : undefined
+  const filtered = !!(filter.text || filter.assignee || filter.priority || quick.length || group || ((backlog || sprintId) && board.isError))
   function change(field: string, value: string) {
     const next = new URLSearchParams(params)
+    if (field==='view' && !value && group==='VERSION') next.delete('group_by')
     if (value) next.set(field, value)
     else next.delete(field)
     setParams(next, { replace: true })
   }
-  if (!allowed) return <Problem reason={{ status: 404 }} />
+  function chooseSprint(value:string) {
+    const next=new URLSearchParams(params)
+    next.set('board_id',boardId)
+    next.delete('view')
+    next.delete('sprint_id')
+    if(value!=='BACKLOG' && group==='VERSION') next.delete('group_by')
+    if(value==='BACKLOG') next.set('view','BACKLOG')
+    else if(value) next.set('sprint_id',value)
+    setPlacement(null)
+    order.reset()
+    setParams(next)
+  }
+  if (!allowed || (board.isSuccess && !data)) return <Problem reason={{ status: 404 }} />
 
   return <section className="board" aria-label={t('title')}>
+    <div className="board-picker">
+      <select className="control" aria-label={t('choose')} value={boardId} onChange={e=>select(e.target.value)}>
+        {!choices.items.some(b=>b.id===boardId) && <option value={boardId}>{data?.name??t('title')}</option>}
+        {choices.items.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
+      </select>
+      <More list={choices}/>
+      {data && !project.archived_at && <Favorite kind="board" item={data} />}
+      {data && <ReportButton kind="BOARD" id={data.id} name={data.name} unit={data.estimate_unit} velocity={data.kind==='SCRUM'} quick={data.quick_filters.filter(f=>quick.includes(f.id))}/>}
+      {data?.layout.backlog && <div className="board-switch">
+        <button className="button" type="button" aria-pressed={!backlog} onClick={()=>change('view','')}>{t('live')}</button>
+        <button className="button" type="button" aria-pressed={backlog} onClick={()=>change('view','BACKLOG')}>{t('backlog')}</button>
+      </div>}
+      {manage && data && <div className="board-manage">
+        <button type="button" className="icon-button" title={t('configure')} aria-label={t('configure')} onClick={()=>setEditor({board:data,create:false})}><Settings2 size={18}/></button>
+        <button type="button" className="icon-button" title={t('create')} aria-label={t('create')} onClick={()=>setEditor({board:data,create:true})}><Plus size={19}/></button>
+      </div>}
+    </div>
+    {data?.unmapped_statuses?.length ? <p className="board-diagnostic">{t('unmapped')} · {data.unmapped_statuses.map(s=>label(s)).join(', ')}</p> : null}
+    {choices.isError && <Problem reason={choices.error} retry={()=>void choices.refetch()}/>}
     <div className="page-toolbar board-toolbar">
       <SearchBox label={t('find')} value={filter.text} clear={t('clearSearch')} onChange={(value) => change('q', value)} />
-      <button className={'button ' + (mine ? 'mine' : '')} type="button" aria-pressed={mine}
+      <button aria-label={t('mine')} title={t('mine')} className={'button board-mine ' + (mine ? 'mine' : '')} type="button" aria-pressed={mine}
         onClick={() => change('assignee', mine ? '' : session.user.id)}>
-        {mine ? <Check size={16} aria-hidden /> : <UserRound size={16} aria-hidden />}{t('mine')}
+        {mine ? <Check size={16} aria-hidden /> : <UserRound size={16} aria-hidden />}<span>{t('mine')}</span>
       </button>
       <Dropdown className="list-filter-menu" label={t('filters')} side="start" trigger={<>
-        <Filter size={15} aria-hidden />{t('filters')}
+        <Filter size={15} aria-hidden /><span>{t('filters')}</span>
         <ChevronDown size={14} aria-hidden />
       </>}>
         {() => <>
@@ -256,11 +375,39 @@ export default function Board({ project }: { project: ProjectDetail }) {
           </label>
         </>}
       </Dropdown>
+      {data && <select className="control board-groups" aria-label={t('swimlanes')} value={group??data.layout.swimlanes} onChange={e=>change('group_by',e.target.value===data.layout.swimlanes?'':e.target.value)}>
+        {backlog&&<option value="VERSION">{t('VERSION')}</option>}
+        {(['NONE','ASSIGNEE','EPIC','QUERY'] as const).map(k=>k!=='QUERY'||data.layout.swimlanes==='QUERY'||data.layout.lanes.length ?
+          <option key={k} value={k}>{k==='NONE'?t('flat'):t(k)}</option>:null)}
+      </select>}
+      {data?.quick_filters.map(f=><button type="button" key={f.id} aria-pressed={quick.includes(f.id)} className={'button'+(quick.includes(f.id)?' mine':'')}
+        onClick={()=>change('quick_filter_ids',(quick.includes(f.id)?quick.filter(id=>id!==f.id):[...quick,f.id]).join(','))}>
+          {quick.includes(f.id)&&<Check size={15}/>} {f.name}
+      </button>)}
       {filtered && <button type="button" className="icon-button" title={t('reset')} aria-label={t('reset')}
-        onClick={() => setParams({ board_id: boardId }, { replace: true })}><X size={16} aria-hidden /></button>}
+        onClick={() => setParams({ board_id: boardId, ...(backlog && board.isSuccess ? {view:'BACKLOG'}:{}), ...(sprintId && board.isSuccess ? {sprint_id:sprintId}:{}) }, { replace: true })}><X size={16} aria-hidden /></button>}
     </div>
     {board.isPending && <Loading />}
     {board.isError && <Problem reason={board.error} retry={() => void board.refetch()} />}
-    {board.isSuccess && <BoardGrid key={boardId} board={board.data} project={project} filter={filter} resource={resource} />}
+    {order.isError && <Problem reason={order.error} retry={()=>{order.reset(); void reload()}}/>}
+    {data?.kind==='SCRUM' && <Suspense fallback={<Loading/>}>
+      <SprintPanel key={data.id} board={data} value={backlog?'BACKLOG':sprintId??''} select={chooseSprint}
+        canManage={hasProjectPermission(project,'sprint.manage')} issue={placement} clear={()=>setPlacement(null)}/>
+    </Suspense>}
+    {data && <BoardActions.Provider value={{
+      layout:data.layout, backlog, grouping:group??data.layout.swimlanes, busy:order.isPending,
+      editable:hasProjectPermission(project,'issue.edit'),rankable:hasProjectPermission(project,'board.rank'),
+      split: backlog && hasProjectPermission(project,'issue.create') && (data.kind==='SCRUM'||hasProjectPermission(project,'board.rank'))
+        ? {id:data.id,version:data.version,canPlan:data.kind==='SCRUM' && hasProjectPermission(project,'sprint.manage')} : undefined,
+      place: data.kind==='SCRUM' && hasProjectPermission(project,'sprint.manage')?setPlacement:undefined,
+      rank:(issue_id,before_issue_id,in_backlog)=>order.mutate({
+        path:path+'/rank',options:{method:'PUT',version:data.version,body:{issue_id,before_issue_id,in_backlog: data.kind==='KANBAN' && in_backlog}},
+      },{onError:()=>void reload()}),
+    }}>
+      <BoardGrid key={resource} board={data} project={project} filter={filter} resource={resource} />
+    </BoardActions.Provider>}
+    {manage && editor && data && <Suspense fallback={<Loading/>}>
+      <BoardSettings initial={editor.board} current={data} create={editor.create} close={()=>setEditor(null)} saved={select}/>
+    </Suspense>}
   </section>
 }

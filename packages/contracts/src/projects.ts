@@ -1,4 +1,7 @@
+import { templates, boardKinds } from './templates.js'
 import { z } from 'zod'
+import { notificationEvents, recipientGroups } from './notification-rules.js'
+import { projectViews, validProjectOrder } from './navigation.js'
 import {
   id,
   version,
@@ -20,13 +23,53 @@ export const projectUser = person.extend({ role: projectRole, assignable: z.bool
 const projectName = z.string().trim().min(1).max(120)
 const projectKey = z.string().regex(/^[A-Z][A-Z0-9]{1,9}$/)
 const kind = z.enum(['SOFTWARE', 'BUSINESS'])
+export const projectTemplate = z.enum(templates)
+export const schemeQuery = pageQuery.extend({ management_mode: z.enum(['TEAM', 'COMPANY']).optional() })
+const schemeItem = z.strictObject({
+  id,
+  name: z.string(),
+  management_mode: z.enum(['TEAM', 'COMPANY']),
+  revision: version,
+  template: projectTemplate,
+  kind,
+})
+export type SchemeItem = z.infer<typeof schemeItem>
 export const newProject = z.strictObject({
   key: projectKey,
   name: projectName,
   kind,
-  template: z.literal('STANDARD'),
+  template: projectTemplate,
+  management_mode: z.enum(['TEAM', 'COMPANY']).optional(),
+  scheme_id: id.optional(),
 })
-export const projectPatch = z.strictObject({ name: projectName })
+const projectView = z.enum(projectViews)
+export const projectNavigation = z
+  .strictObject({
+    tabs: z.array(projectView).refine(validProjectOrder),
+    start_view: projectView,
+  })
+  .refine((data) => data.tabs.includes(data.start_view))
+export const notificationRules = z.partialRecord(
+  z.enum(notificationEvents),
+  z
+    .array(z.enum(recipientGroups))
+    .max(recipientGroups.length)
+    .refine((groups) => new Set(groups).size === groups.length),
+)
+export const projectPatch = z
+  .strictObject({
+    name: projectName.optional(),
+    navigation: projectNavigation.optional(),
+    notifications: notificationRules.optional(),
+    default_assignee_id: id.nullable().optional(),
+  })
+  .refine(
+    (data) =>
+      data.name !== undefined ||
+      data.navigation !== undefined ||
+      data.notifications !== undefined ||
+      data.default_assignee_id !== undefined,
+  )
 export const assignments = z.strictObject({
   members: z
     .array(z.strictObject({ user_id: id, role: projectRole }))
@@ -47,16 +90,26 @@ export const project = access.extend({
   kind,
   management_mode: z.enum(['TEAM', 'COMPANY']),
   board_id: id,
+  start_view: projectView.optional(),
   version,
   favorite: z.boolean(),
   archived_at: dateTime.nullable(),
 })
 export const projectDetail = project.extend({
+  template: projectTemplate,
+  template_revision: z.int().positive(),
+  scheme_id: id,
+  scheme_revision: version,
+  default_security_level_id: id.nullable().optional(),
+  default_assignee_id: id.nullable().optional(),
+  board_kind: z.enum(boardKinds),
+  can_restore: z.boolean().optional(),
   types: z.array(type),
   priorities: z.array(dictionary),
   statuses: z.array(status),
   resolutions: z.array(dictionary),
   members: z.array(projectUser),
+  direct_members: z.array(projectUser).optional(),
   settings: z.record(z.string(), z.unknown()),
 })
 const assignmentResult = z.union([
@@ -78,6 +131,11 @@ const sample = {
 }
 const detail = {
   ...sample,
+  template: 'STANDARD',
+  template_revision: 1,
+  scheme_id: uid,
+  scheme_revision: 1,
+  board_kind: 'BASIC',
   types: [{ id: uid, code: 'BUG', name: 'Ошибка', name_en: 'Bug', level: 0 }],
   priorities: [{ id: uid, code: 'NORMAL', name: 'Обычный', name_en: 'Normal' }],
   statuses: [{ id: uid, code: 'TODO', name: 'Открыта', name_en: 'Open', category: 'TODO' }],
@@ -89,14 +147,97 @@ const path = tenant + '/projects'
 const scope = 'project'
 const missing = errorCase(404, 'NOT_FOUND')
 const stale = errorCase(412, 'STALE_VERSION')
+const archived = {
+  ...detail,
+  archived_at: '2026-12-27T18:55:00Z',
+  version: 2,
+  can_restore: true,
+  permissions: ['project.view'],
+}
+export const projectQuery = pageQuery.extend({
+  archived: z.enum(['true', 'false']).optional(),
+  permission: z.literal('data.export').optional(),
+})
+const impact = z.strictObject({ id, version, visible_issues: z.int().nonnegative(), archived: z.boolean() })
+export type ArchiveImpact = z.infer<typeof impact>
 export const projectOperations: Operation[] = [
+  {
+    id: 'scheme.list',
+    method: 'GET',
+    path: tenant + '/schemes',
+    scope: 'administrator',
+    query: schemeQuery,
+    summary: 'Получить доступные схемы проектов и номера ревизий',
+    response: pageOf(schemeItem),
+    examples: [
+      {
+        query: { management_mode: 'COMPANY' },
+        result: {
+          data: [
+            {
+              id: uid,
+              name: 'Подбор',
+              management_mode: 'COMPANY',
+              revision: 1,
+              template: 'RECRUITING',
+              kind: 'BUSINESS',
+            },
+          ],
+          next_cursor: null,
+          has_more: false,
+        },
+      },
+      errorCase(403, 'FORBIDDEN'),
+    ],
+  },
+  {
+    id: 'project.byKey',
+    method: 'GET',
+    path: path + '/by-key/{key}',
+    scope,
+    summary: 'Открыть проект по ключу, включая архивный',
+    response: projectDetail,
+    examples: [{ result: archived }, missing],
+  },
+  {
+    id: 'project.impact',
+    method: 'GET',
+    path: path + '/{id}/archive-impact',
+    scope,
+    summary: 'Проверить доступные задачи перед изменением состояния проекта',
+    response: impact,
+    examples: [
+      { result: { id: uid, version: 1, visible_issues: 5, archived: false } },
+      errorCase(403, 'FORBIDDEN'),
+    ],
+  },
+  {
+    id: 'project.archive',
+    method: 'POST',
+    path: path + '/{id}/archive',
+    scope,
+    match: true,
+    summary: 'Архивировать проект',
+    response: projectDetail,
+    examples: [{ result: archived }, stale],
+  },
+  {
+    id: 'project.restore',
+    method: 'POST',
+    path: path + '/{id}/restore',
+    scope,
+    match: true,
+    summary: 'Восстановить проект из архива',
+    response: projectDetail,
+    examples: [{ result: { ...detail, version: 3 } }, stale],
+  },
   {
     id: 'project.list',
     method: 'GET',
     path,
     scope: 'organization',
     summary: 'Доступные проекты',
-    query: pageQuery,
+    query: projectQuery,
     response: pageOf(project),
     examples: [
       { result: { data: [sample], has_more: false, next_cursor: null } },
@@ -107,7 +248,7 @@ export const projectOperations: Operation[] = [
     id: 'project.create',
     method: 'POST',
     path,
-    scope: 'administrator',
+    scope: 'organization',
     summary: 'Создать проект с рабочим процессом и доской',
     request: newProject,
     response: projectDetail,
@@ -134,7 +275,7 @@ export const projectOperations: Operation[] = [
     method: 'PATCH',
     path: path + '/{id}',
     scope,
-    summary: 'Изменить название проекта',
+    summary: 'Изменить название, порядок вкладок или начальную вкладку проекта',
     request: projectPatch,
     response: projectDetail,
     match: true,
@@ -175,7 +316,7 @@ export const projectOperations: Operation[] = [
     method: 'PUT',
     path: tenant + '/favorites/{kind}/{id}',
     scope,
-    summary: 'Добавить проект или задачу в избранное',
+    summary: 'Добавить в избранное проект, задачу, доску или фильтр',
     status: 204,
     examples: [{}, missing],
   },
@@ -184,7 +325,7 @@ export const projectOperations: Operation[] = [
     method: 'DELETE',
     path: tenant + '/favorites/{kind}/{id}',
     scope,
-    summary: 'Убрать проект или задачу из избранного',
+    summary: 'Убрать из избранного проект, задачу, доску или фильтр',
     status: 204,
     examples: [{}, missing],
   },

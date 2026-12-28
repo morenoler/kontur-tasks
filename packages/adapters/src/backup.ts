@@ -1,3 +1,4 @@
+import { deletionJournal } from './deletion-journal.js'
 import { spawn } from 'node:child_process'
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -7,6 +8,16 @@ import { pipeline } from 'node:stream/promises'
 import { isDeepStrictEqual } from 'node:util'
 import pg from 'pg'
 import { z } from 'zod'
+import { BackupError } from './backup-error.js'
+import {
+  ObjectDecoder,
+  checkDestination,
+  objectSummary,
+  restoreObjects,
+  writeObjects,
+  type ObjectReceiver,
+} from './backup-files.js'
+import { readConfig, type Config } from './config.js'
 import { readCatalog } from '../../db/src/catalog.js'
 import { assertApplicationRole } from '../../db/src/role.js'
 
@@ -37,8 +48,7 @@ const manifestSchema = z.strictObject({
   application: z.string().min(1),
   dump: z.strictObject({ bytes: z.number().int().positive(), sha256 }),
   state: stateSchema,
-  // New archive versions will require a matching object version and checksum for every attachment.
-  objects: z.strictObject({ mode: z.literal('none'), count: z.literal(0) }),
+  objects: objectSummary,
 })
 
 export type BackupManifest = z.infer<typeof manifestSchema>
@@ -48,27 +58,12 @@ export interface BackupOptions {
   archive: string
   key: Buffer
   pgBin?: string
+  sourceObjects?: Config
+  restoreObjects?: Config
+  deletionJournalUrl?: string
 }
 
-export class BackupError extends Error {
-  constructor(
-    readonly code:
-      | 'INVALID_CONFIG'
-      | 'INVALID_ARCHIVE'
-      | 'ARCHIVE_EXISTS'
-      | 'TARGET_EXISTS'
-      | 'TOOL_FAILED'
-      | 'UNSUPPORTED_POSTGRES'
-      | 'SCHEMA_MISMATCH'
-      | 'ACCESS_MISMATCH'
-      | 'DATA_MISMATCH'
-      | 'MISSING_OBJECT_BACKUP'
-      | 'DATABASE_ERROR'
-      | 'STORAGE_ERROR',
-  ) {
-    super(code)
-  }
-}
+export { BackupError }
 
 export function backupConfig(archive: string): BackupOptions {
   const {
@@ -80,7 +75,24 @@ export function backupConfig(archive: string): BackupOptions {
   if (!archive || !adminUrl || !appUrl || !keyText) throw new BackupError('INVALID_CONFIG')
   const key = Buffer.from(keyText, 'base64')
   if (key.length !== 32 || key.toString('base64') !== keyText) throw new BackupError('INVALID_CONFIG')
-  return { archive, adminUrl, appUrl, key, pgBin }
+  try {
+    const sourceObjects = process.env.S3_BUCKET ? readConfig() : undefined
+    const restoreObjects = process.env.RESTORE_S3_BUCKET
+      ? readConfig({ ...process.env, S3_BUCKET: process.env.RESTORE_S3_BUCKET })
+      : undefined
+    return {
+      archive,
+      adminUrl,
+      appUrl,
+      key,
+      pgBin,
+      sourceObjects,
+      restoreObjects,
+      deletionJournalUrl: process.env.DELETION_JOURNAL_URL,
+    }
+  } catch {
+    throw new BackupError('INVALID_CONFIG')
+  }
 }
 
 function urls(options: BackupOptions) {
@@ -178,7 +190,14 @@ async function append(file: FileHandle, data: Buffer) {
     offset += bytesWritten
   }
 }
-async function seal(file: FileHandle, header: Buffer, key: Buffer, index: number, type: 1 | 2, body: Buffer) {
+async function seal(
+  file: FileHandle,
+  header: Buffer,
+  key: Buffer,
+  index: number,
+  type: 1 | 2 | 3 | 4,
+  body: Buffer,
+) {
   if (!body.length || body.length > maxRecord) throw new BackupError('STORAGE_ERROR')
   const prefix = Buffer.alloc(5)
   prefix[0] = type
@@ -194,7 +213,10 @@ async function* decrypt(
   file: FileHandle,
   secret: Buffer,
   expected?: Verified,
+  receive?: ObjectReceiver,
 ): AsyncGenerator<Buffer, Verified> {
+  const objects = new ObjectDecoder(receive)
+  let startedFiles = false
   const { size } = await file.stat()
   let offset = 0
   async function take(length: number) {
@@ -220,7 +242,8 @@ async function* decrypt(
     const prefix = await take(5)
     const type = prefix[0]
     const length = prefix.readUInt32BE(1)
-    if (!length || length > maxRecord || (type !== 1 && type !== 2)) throw new BackupError('INVALID_ARCHIVE')
+    if (!length || length > maxRecord || (type !== 1 && type !== 2 && type !== 3 && type !== 4))
+      throw new BackupError('INVALID_ARCHIVE')
     const encrypted = await take(length)
     const tag = await take(tagBytes)
     let plaintext: Buffer
@@ -232,7 +255,12 @@ async function* decrypt(
     } catch {
       throw new BackupError('INVALID_ARCHIVE')
     }
-    if (type === 1) {
+    if (type === 3 || type === 4) {
+      if (!bytes) throw new BackupError('INVALID_ARCHIVE')
+      startedFiles = true
+      await objects.accept(type, plaintext)
+    } else if (type === 1) {
+      if (startedFiles) throw new BackupError('INVALID_ARCHIVE')
       if (!index && plaintext.subarray(0, 5).toString('ascii') !== 'PGDMP')
         throw new BackupError('INVALID_ARCHIVE')
       hash.update(plaintext)
@@ -243,6 +271,7 @@ async function* decrypt(
         const manifest = manifestSchema.parse(JSON.parse(plaintext.toString('utf8')))
         if (
           offset !== size ||
+          !isDeepStrictEqual(objects.finish(), manifest.objects) ||
           manifest.dump.bytes !== bytes ||
           manifest.dump.sha256 !== hash.digest('hex') ||
           (expected && !isDeepStrictEqual(expected.manifest, manifest))
@@ -294,6 +323,13 @@ const digested = new Set([
   'auth_tokens',
   'invitations',
   'lifecycle_events',
+  'issue_purges',
+  'purged_transitions',
+  'issues',
+  'attachments',
+  'attachment_objects',
+  'attachment_holds',
+  'worklogs',
 ])
 function digest(value: unknown) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex')
@@ -317,8 +353,8 @@ async function tableDigest(client: pg.Client, name: string) {
   return hash.digest('hex')
 }
 
-async function beginSnapshot(client: pg.Client) {
-  await client.query(`BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+async function beginSnapshot(client: pg.Client, writable = false) {
+  await client.query(`BEGIN ISOLATION LEVEL REPEATABLE READ ${writable ? 'READ WRITE' : 'READ ONLY'};
     SET LOCAL TIME ZONE 'UTC'; SET LOCAL DateStyle TO 'ISO,YMD';
     SET LOCAL lock_timeout='30s'; SET LOCAL search_path=pg_catalog,public`)
   const { rows } = await client.query<{ version: number }>(
@@ -364,8 +400,7 @@ async function capture(client: pg.Client, role: string): Promise<BackupManifest[
       'SELECT count(*)::text AS total FROM public.' + pg.escapeIdentifier(name),
     )
     const total = rows[0]!.total
-    if (['attachments', 'file_objects'].includes(name) && total !== '0')
-      throw new BackupError('MISSING_OBJECT_BACKUP')
+    if (name === 'file_objects' && total !== '0') throw new BackupError('MISSING_OBJECT_BACKUP')
     tables.push({
       name,
       scoped,
@@ -464,6 +499,9 @@ async function writeBackup(options: BackupOptions, file: FileHandle, onSnapshot?
       if (process.exitCode === null) process.kill()
       await success
     }
+    const objects = await writeObjects(client, at.toISOString(), options.sourceObjects, (type, body) =>
+      seal(file, header, key, index++, type, body),
+    )
     const manifest = manifestSchema.parse({
       format: 1,
       postgres: 17,
@@ -472,7 +510,7 @@ async function writeBackup(options: BackupOptions, file: FileHandle, onSnapshot?
       application: role,
       dump: { bytes, sha256: hash.digest('hex') },
       state,
-      objects: { mode: 'none', count: 0 },
+      objects,
     })
     await seal(file, header, key, index, 2, Buffer.from(JSON.stringify(manifest)))
     await file.sync()
@@ -557,6 +595,7 @@ export async function restoreBackup(
     if (manifest.owner !== user || manifest.application !== role) throw new BackupError('ACCESS_MISMATCH')
     const expected = (await readCatalog()).map(({ name, checksum }) => ({ name, checksum }))
     if (!isDeepStrictEqual(expected, manifest.state.migrations)) throw new BackupError('SCHEMA_MISMATCH')
+    if (manifest.objects.count) await checkDestination(options.restoreObjects, options.sourceObjects)
     await manager.connect()
     const status = await manager.query(
       `SELECT current_setting('server_version_num')::int AS version,
@@ -583,7 +622,7 @@ export async function restoreBackup(
     const client = new pg.Client({ connectionString: owner.href, connectionTimeoutMillis: 10000 })
     try {
       await client.connect()
-      await beginSnapshot(client)
+      await beginSnapshot(client, true)
       const grants = await client.query(
         "SELECT has_database_privilege($1::name,current_database(),'CONNECT') AS allowed",
         [role],
@@ -592,7 +631,26 @@ export async function restoreBackup(
       const actual = await capture(client, role)
       if (!isDeepStrictEqual(actual, manifest.state)) throw new BackupError('DATA_MISMATCH')
       await probeIsolation(client, role, actual)
-      await client.query('COMMIT')
+      const journal = await deletionJournal(options.deletionJournalUrl ?? options.adminUrl, client)
+      try {
+        await restoreObjects(
+          client,
+          manifest.snapshot_at,
+          manifest.objects,
+          options.restoreObjects,
+          async (receive) => {
+            const replay = decrypt(file, options.key, checked, receive)
+            while (!(await replay.next()).done) {
+              /* The database stream was already restored. */
+            }
+          },
+          journal.apply,
+        )
+        await journal.verify()
+        await client.query('COMMIT')
+      } finally {
+        await journal.close()
+      }
     } finally {
       await client.end()
     }
@@ -625,6 +683,8 @@ export async function runBackupCli(mode: 'backup' | 'restore', args: string[]) {
         snapshot_at: manifest.snapshot_at,
         tables: manifest.state.tables.length,
         bytes: manifest.dump.bytes,
+        objects: manifest.objects.count,
+        object_bytes: manifest.objects.mode === 'embedded' ? manifest.objects.bytes : 0,
         quarantined: mode === 'restore',
       }),
     )

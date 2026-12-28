@@ -66,6 +66,7 @@ export interface Project {
   name: string
   kind: 'SOFTWARE' | 'BUSINESS'
   management_mode: 'TEAM' | 'COMPANY'
+  start_view?: import('./navigation.js').ProjectView
   board_id: string
   version: number
   permissions: string[]
@@ -73,11 +74,20 @@ export interface Project {
   archived_at: string | null
 }
 export interface ProjectDetail extends Project {
+  template: import('./templates.js').ProjectTemplate
+  scheme_id: string
+  scheme_revision: number
+  board_kind: import('./templates.js').BoardKind
+  default_security_level_id?: string | null
+  default_assignee_id?: string | null
+  template_revision: number
+  can_restore?: boolean
   types: IssueType[]
   priorities: DictionaryEntry[]
   statuses: Status[]
   resolutions: DictionaryEntry[]
   members: ProjectUser[]
+  direct_members?: ProjectUser[]
   settings: Record<string, unknown>
 }
 export interface IssueRef {
@@ -103,7 +113,19 @@ export interface Issue extends IssueRef {
   points: number | null
   updated_at: string
 }
+export interface IssueLink {
+  id: string
+  version: number
+  kind: 'BLOCKS' | 'DUPLICATES' | 'RELATES'
+  direction: 'OUTGOING' | 'INCOMING' | 'BOTH'
+  issue: IssueRef
+  can_remove: boolean
+}
 export interface IssueDetail extends Issue {
+  custom_fields: import('./fields.js').DisplayField[]
+  archived_at: string | null
+  security_level_id: string | null
+  security_level: { id: string; name: string } | null
   description: string
   creator: Person
   reporter: Person
@@ -113,26 +135,45 @@ export interface IssueDetail extends Issue {
   resolved_at: string | null
   parent: IssueRef | null
   children: IssueRef[]
+  links: IssueLink[]
   permissions: string[]
   start_date: string | null
   created_at: string
   favorite: boolean
+  watching: boolean
+  voted: boolean
+  vote_count: number
   original_seconds: number | null
   remaining_seconds: number | null
+  spent_seconds: number
+  components: import('./components.js').ComponentRef[]
+  releases: import('./releases.js').IssueReleases
 }
 export interface Transition {
   id: string
+  assign_current?: boolean
   code: string
   name: string
   name_en: string
   to_status: Status
-  fields: { resolution_id?: { required: boolean; options: DictionaryEntry[] } }
+  fields: {
+    custom_fields?: import('./fields.js').DisplayField[]
+    resolution_id?: { required: boolean; options: DictionaryEntry[] }
+  }
   workflow_version_id: string
 }
 export interface Home {
   issues: Issue[]
   recent_projects: Project[]
-  favorites: { projects: Project[]; issues: IssueRef[] }
+  recent_issues: IssueRef[]
+  recommendations: IssueRef[]
+  discussions: (IssueRef & { commented_at: string })[]
+  favorites: {
+    projects: Project[]
+    issues: IssueRef[]
+    boards: { id: string; name: string; project_key: string }[]
+    filters: { id: string; name: string }[]
+  }
 }
 export interface AuditEntry {
   id: string
@@ -146,6 +187,7 @@ export interface AuditEntry {
   changes: Record<string, unknown>
 }
 export interface IssueComment {
+  attachment_count?: number
   id: string
   issue_id: string
   parent_id: string | null

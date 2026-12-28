@@ -1,3 +1,4 @@
+import { screenFields, historyKey } from './issue-fields.js'
 import type {} from '../../db/src/comments-schema.js'
 import { sql } from 'kysely'
 import type { HistoryEntry, IssueComment } from '../../contracts/src/types.js'
@@ -5,10 +6,12 @@ import type { Page } from '../../contracts/src/client.js'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
 import { checkVersion, invalid, Problem } from './errors.js'
+import { detachCommentFiles } from './attachment-events.js'
+import { forAudience } from './notification-audience.js'
 import { emitEvent } from './events.js'
 import { paging } from './members.js'
 import { notifyMentions } from './notifications.js'
-import { issueVisible, requireIssue } from './permissions.js'
+import { commentVisible, issueVisible, requireIssue } from './permissions.js'
 
 type Query = { limit?: number; cursor?: string }
 type Input = { body: string; visibility: 'SHARED' | 'INTERNAL'; parent_id?: string | null }
@@ -25,8 +28,7 @@ function checkBody(body: string, draft = false) {
   }
 }
 
-// M1 software/business projects expose only SHARED. Replies cannot turn an
-// unavailable parent into a visible thread. A deleted root remains a tombstone.
+// A deleted root remains a tombstone in its original audience.
 function visibleComments(tx: Tx, ctx: Context) {
   return tx
     .selectFrom('comments as c')
@@ -42,14 +44,14 @@ function visibleComments(tx: Tx, ctx: Context) {
       'c.body',
       'c.visibility',
       'c.updated_at',
+      sql<number>`(select count(*)::int from public.attachments att where att.tenant_id=c.tenant_id and att.comment_id=c.id and att.deleted_at IS NULL and (att.state='READY' or att.uploader_id=${ctx.user_id}::uuid))`.as(
+        'attachment_count',
+      ),
       'c.deleted_at',
       sql<string>`to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`.as('created_at'),
     ])
-    .where('c.visibility', '=', 'SHARED')
-    .where(issueVisible(ctx, 'i', false)).where(sql<boolean>`(c.parent_id IS NULL OR EXISTS (
-      SELECT 1 FROM public.comments root WHERE root.tenant_id=c.tenant_id AND root.issue_id=c.issue_id
-        AND root.id=c.parent_id AND root.parent_id IS NULL AND root.visibility='SHARED'
-    ))`)
+    .where(commentVisible(ctx))
+    .where(issueVisible(ctx, 'i', false))
 }
 
 type CommentRow = Awaited<ReturnType<ReturnType<typeof visibleComments>['executeTakeFirstOrThrow']>>
@@ -61,6 +63,7 @@ function comment(row: CommentRow): IssueComment {
     version: Number(row.version),
     author: { id: row.author_id, name: row.name },
     body: row.deleted_at ? '' : row.body,
+    ...(row.attachment_count && !row.deleted_at && { attachment_count: row.attachment_count }),
     visibility: row.visibility,
     created_at: row.created_at,
     updated_at: row.updated_at.toISOString(),
@@ -73,7 +76,7 @@ async function authorizedComment(tx: Tx, ctx: Context, id: string, edit: boolean
   const row = await (lock ? query.forUpdate('c') : query).executeTakeFirst()
   if (!row) throw new Problem('NOT_FOUND')
   if (edit) {
-    const access = await requireIssue(tx, ctx, row.issue_id, 'comment.shared')
+    const access = await requireIssue(tx, ctx, row.issue_id, commentAction(row.visibility))
     if (row.author_id !== ctx.user_id && !access.permissions.includes('comment.moderate'))
       throw new Problem('FORBIDDEN')
   }
@@ -106,17 +109,27 @@ export async function getComments(
 }
 
 async function changed(tx: Tx, ctx: Context, row: CommentRow, action: 'created' | 'updated' | 'deleted') {
-  const event = await emitEvent(tx, {
-    tenant_id: ctx.tenant_id,
-    actor_id: ctx.user_id,
-    aggregate_type: 'comment',
-    aggregate_id: row.id,
-    aggregate_version: row.version,
-    event_type: 'comment.' + action,
-    correlation_id: ctx.trace_id,
-    payload: { issue_id: row.issue_id, visibility: row.visibility, parent_id: row.parent_id },
-  })
+  const payload = { issue_id: row.issue_id, visibility: row.visibility, parent_id: row.parent_id }
+  const delivery = await forAudience(tx, ctx, row.issue_id, 'comment.' + action, payload)
+  const event = await emitEvent(
+    tx,
+    {
+      tenant_id: ctx.tenant_id,
+      actor_id: ctx.user_id,
+      aggregate_type: 'comment',
+      aggregate_id: row.id,
+      aggregate_version: row.version,
+      event_type: 'comment.' + action,
+      correlation_id: ctx.trace_id,
+      payload: delivery.payload,
+    },
+    delivery.consumers,
+  )
   if (action !== 'deleted') await notifyMentions(tx, ctx, row.issue_id, event, row.body)
+}
+
+export function commentAction(visibility: Input['visibility']) {
+  return visibility === 'INTERNAL' ? 'comment.internal' : 'comment.shared'
 }
 
 export async function createComment(
@@ -125,8 +138,7 @@ export async function createComment(
   issueId: string,
   input: Input,
 ): Promise<IssueComment> {
-  await requireIssue(tx, ctx, issueId, 'comment.shared')
-  if (input.visibility !== 'SHARED') throw new Problem('FORBIDDEN')
+  await requireIssue(tx, ctx, issueId, commentAction(input.visibility))
   checkBody(input.body)
   if (input.parent_id) {
     const parent = await tx
@@ -134,7 +146,7 @@ export async function createComment(
       .select('id')
       .where('id', '=', input.parent_id)
       .where('issue_id', '=', issueId)
-      .where('visibility', '=', 'SHARED')
+      .where('visibility', 'in', input.visibility === 'SHARED' ? ['SHARED'] : ['SHARED', 'INTERNAL'])
       .where('parent_id', 'is', null)
       .where('deleted_at', 'is', null)
       .forShare()
@@ -191,11 +203,19 @@ export async function deleteComment(tx: Tx, ctx: Context, id: string, version?: 
     .set({ body: '', deleted_at: now, updated_at: now, version: sql<string>`version+1` })
     .where('id', '=', id)
     .execute()
+  await detachCommentFiles(tx, ctx, id)
   await changed(tx, ctx, await requireComment(tx, ctx, id, false), 'deleted')
 }
 
+export async function requireDraftAuthor(tx: Tx, ctx: Context, issueId: string) {
+  const access = await requireIssue(tx, ctx, issueId)
+  if (!access.permissions.some((p) => p === 'comment.shared' || p === 'comment.internal'))
+    throw new Problem('FORBIDDEN')
+  return access
+}
+
 export async function getDraft(tx: Tx, ctx: Context, issueId: string): Promise<{ body: string }> {
-  await requireIssue(tx, ctx, issueId, 'comment.shared')
+  await requireDraftAuthor(tx, ctx, issueId)
   return (
     (await tx
       .selectFrom('comment_drafts')
@@ -212,7 +232,7 @@ export async function saveDraft(
   issueId: string,
   body: string,
 ): Promise<{ body: string }> {
-  await requireIssue(tx, ctx, issueId, 'comment.shared')
+  await requireDraftAuthor(tx, ctx, issueId)
   checkBody(body, true)
   if (!body.trim()) {
     await tx
@@ -261,6 +281,8 @@ const publicFields = [
   'points',
   'original_seconds',
   'remaining_seconds',
+  'spent_seconds',
+  'components',
   'labels',
   'parent_id',
   'workflow_version_id',
@@ -280,7 +302,16 @@ export async function getHistory(
     .selectFrom('issue_changes as h')
     .innerJoin('users as u', 'u.id', 'h.actor_id')
     .innerJoin('issues as i', 'i.id', 'h.issue_id')
+    .leftJoin('issues as linked', (j) =>
+      j
+        .on(
+          sql<boolean>`linked.id = case when h.kind in ('issue.linked','issue.unlinked')
+         then coalesce(h.after_data->>'linked_issue_id', h.before_data->>'linked_issue_id')::uuid end`,
+        )
+        .on(issueVisible(ctx, 'linked')),
+    )
     .select([
+      'linked.key as linked_key',
       'h.id',
       'h.issue_id',
       'h.issue_version',
@@ -295,7 +326,19 @@ export async function getHistory(
     ])
     .where('h.issue_id', '=', issueId)
     .where(issueVisible(ctx, 'i', false))
-    .where('h.kind', 'in', ['issue.created', 'issue.updated', 'issue.transitioned'])
+    .where((eb) =>
+      eb.or([
+        eb('h.kind', 'in', [
+          'issue.created',
+          'issue.updated',
+          'issue.worklogged',
+          'issue.converted',
+          'issue.transitioned',
+          'issue.workflow_changed',
+        ]),
+        eb('linked.id', 'is not', null),
+      ]),
+    )
   if (last) rows = rows.where(sql<boolean>`(h.occurred_at,h.id)<(${last.at}::timestamptz,${last.id}::uuid)`)
   const data = await rows
     .orderBy('h.occurred_at', 'desc')
@@ -320,9 +363,25 @@ export async function getHistory(
         ).map((row) => row.id)
       : [],
   )
+  const custom = data.some((entry) => Object.keys(entry.after_data).some((k) => k.startsWith('cf[')))
+    ? (
+        await screenFields(
+          tx,
+          ctx,
+          { project_id: grant.project_id, type_id: grant.type_id, issue_id: issueId },
+          'VIEW',
+        )
+      ).map((f) => historyKey(f.id))
+    : []
   const entries: HistoryEntry[] = data.map((row) => {
     const changes: HistoryEntry['changes'] = {}
-    for (const field of publicFields) {
+    if (row.linked_key) {
+      const added = row.kind === 'issue.linked'
+      const { kind, direction } = added ? row.after_data : row.before_data
+      const link = { key: row.linked_key, kind, direction }
+      changes.link = added ? { from: null, to: link } : { from: link, to: null }
+    }
+    for (const field of [...publicFields, ...custom]) {
       if (!Object.hasOwn(row.before_data, field) && !Object.hasOwn(row.after_data, field)) continue
       const from = row.before_data[field] ?? null
       const to = row.after_data[field] ?? null

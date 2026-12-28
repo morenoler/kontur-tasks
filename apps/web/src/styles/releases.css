@@ -1,0 +1,68 @@
+.release-view,.release-sheet,.release-list,.release-links { min-width:0; overflow-wrap:anywhere }
+.release-view { max-width:1220px; width:100% }
+.release-toolbar,.release-sheet header,.release-actions,.release-links>div,.release-period,.release-legend { display:flex; align-items:center; gap:9px; flex-wrap:wrap }
+.release-toolbar { margin-bottom:18px }
+.release-toolbar h2 { margin-right:auto; font-size:1.24rem }
+.release-body { display:grid; grid-template-columns:minmax(240px,28%) minmax(0,1fr); gap:20px; align-items:start }
+.release-body .blank { min-height:310px }
+.release-list { display:grid; gap:7px; overflow:auto; max-height:66dvh; padding:3px }
+.release-list>p { padding:12px }
+.release-list>button { display:grid; gap:9px; text-align:left; background:var(--surface); padding:14px; border-radius:10px; border:1px solid var(--line); cursor:pointer; color:var(--text); min-width:0 }
+.release-list>button:hover { background:#f7f9fc }
+.release-list>button[aria-pressed=true] { background:#f3f6ff; border-color:#839fe9; color:var(--blue-strong) }
+.release-list>button>span { display:flex; align-items:center; gap:6px; justify-content:space-between; color:var(--muted); flex-wrap:wrap; font-size:.9rem }
+.release-state,.release-tag { background:#ebeff6; color:#435777; font-size:.81rem; padding:4px 8px; border-radius:6px; display:inline-flex; gap:5px; align-items:center; font-weight:550 }
+.release-state.state-RELEASED { background:#e3f6ed; color:#086749 }
+.release-sheet { display:flex; flex-direction:column; gap:16px; border:1px solid var(--line); padding:22px 25px; border-radius:12px; background:var(--surface); margin-top:3px }
+.release-sheet h2 { font-size:1.35rem }
+.release-sheet h3 { font-size:1rem; margin-block:12px }
+.release-sheet .release-back { display:none }
+.release-sheet .view-tabs { margin:0; flex-wrap:wrap; gap:0 16px }
+.release-sheet .view-tab { border:0; background:none; cursor:pointer }
+.release-period:empty { display:none }
+.release-period { gap:6px 18px }
+.release-description { color:var(--text-secondary); white-space:pre-line; font-size:.94rem }
+.release-progress { background:#f6f8fb; padding:14px 17px; border-radius:10px }
+.release-progress>div:first-child { display:flex; align-items:center; justify-content:space-between }
+.release-progress b { font-size:1.24rem; color:var(--text) }
+.release-bar { display:flex; border-radius:5px; overflow:hidden; margin:10px 0; height:9px; background:#e0e5ed }
+.release-DONE { background:#1c976f }
+.release-IN_PROGRESS { background:#476ce1 }
+.release-TODO { background:#adbacc }
+.release-legend,.release-risk { font-size:.87rem; color:var(--text-secondary) }
+.release-legend { gap:5px 14px }
+.release-legend i { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px }
+.release-risk summary { cursor:pointer; color:var(--blue-strong); padding-block:4px }
+.release-items { display:grid }
+.release-items a { display:grid; grid-template-columns:auto 1fr auto; align-items:baseline; gap:5px 12px; border-bottom:1px solid var(--line); padding:12px 0; font-size:.92rem; color:var(--text) }
+.release-items a:first-child { padding-top:4px }
+.release-items a strong { color:var(--blue-strong); font-weight:560 }
+.release-items small,.release-options small { color:var(--muted) }
+.release-links { display:grid; gap:9px }
+.release-links h3 { margin:0 }
+.release-links>div:first-child { justify-content:space-between }
+.release-options,.release-dates { min-width:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+.release-options fieldset,.release-checks { margin:0; min-width:0; border:1px solid var(--line); padding:8px 12px; border-radius:9px; overflow-wrap:anywhere }
+.release-options legend,.release-checks legend { padding-inline:4px; font-size:.9rem; font-weight:570 }
+.release-options label,.release-checks label { display:flex; align-items:flex-start; padding-block:7px; gap:9px; font-size:.905rem; cursor:pointer }
+.release-options input,.release-checks input { flex:none; margin:3px 0 }
+.release-options small { display:block }
+.release-dates label,.release-dates input { min-width:0; width:100% }
+.release-stale { padding:12px; background:#fff5e0; display:grid; justify-items:start; gap:9px; border-radius:9px }
+@media(max-width:850px){
+ .release-body { display:flex; align-items:stretch; flex-direction:column; gap:12px }
+ .release-body .blank,.release-view.has-release .release-list { display:none }
+ .release-toolbar h2 { flex:1 0 100% }
+ .release-toolbar .button { font-size:.86rem; flex:auto; padding-inline:8px }
+ .release-list { max-height:none }
+ .release-sheet { padding:12px; gap:13px }
+ .release-sheet .release-back { display:inline-flex; align-self:flex-start }
+ .release-progress { padding:10px }
+ .release-items a { grid-template-columns:auto 1fr }
+ .release-items small { grid-column:2 }
+}
+@media(max-width:500px){
+ .release-options,.release-dates { grid-template-columns:minmax(0,1fr) }
+ .release-sheet .view-tabs { gap:0 12px }
+ .release-sheet .view-tab { font-size:.88rem }
+}

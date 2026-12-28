@@ -3,11 +3,15 @@ import { useQuery } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Member } from '../../../packages/contracts/src/types.js'
+import { FilterSharing } from './FilterSharing'
+import { DigestInbox } from './FilterDigests'
 import { Loading } from './frame'
+import {ExportControl} from './Jobs'
 import { ColumnChooser, IssueTable } from './IssueTable'
 import { common, useText, useTitle } from './locale'
 import { canReadTeam, errorKey } from './organization'
-import { useCatalogLabel, useProject, useProjects } from './project-context'
+import { ReportButton } from './ReportButton'
+import { Favorite, useCatalogLabel, useProject, useProjects } from './project-context'
 import type { SavedFilter } from './read-models'
 import {
   allIssues, buildFilter, emptyClause, fields, operations, parseBasic, splitOrder, visibleColumns,
@@ -15,7 +19,7 @@ import {
 } from './search-model'
 import { searchText } from './search-text'
 import { teamText } from './team-text'
-import { Blank, Cancel, Dialog, Dropdown, More, Problem, Submit } from './ui'
+import { Blank, Cancel, Dialog, Dropdown, More, Problem, Submit, requireConfirmation } from './ui'
 import { useCommand, useInvalidate, usePages, useSite } from './work-context'
 import './styles/search.css'
 
@@ -34,6 +38,10 @@ function ClauseValue({ clause, change, projectKey }: {
   const isPerson = field === 'assignee' || field === 'reporter'
   const people = usePages<Member>('/members?limit=100', isPerson && canReadTeam(tenant.role))
   const detail = useProject(isDictionary ? project?.id : undefined)
+  const named = field === 'fixVersion' || field === 'component'
+  const scope = projectKey && project?.key === projectKey ? project.id : undefined
+  const choices = usePages<{ id: string; name: string }>(
+    '/projects/' + scope + (field === 'fixVersion' ? '/releases' : '/components') + '?limit=100', named && !!scope)
   const entries = detail.data
   const dict = field === 'type' ? entries?.types : field === 'status' ? entries?.statuses
     : field === 'priority' ? entries?.priorities : entries?.resolutions
@@ -66,7 +74,11 @@ function ClauseValue({ clause, change, projectKey }: {
   return <>
     <input className="control" autoComplete="off" aria-label={name} value={value}
       placeholder={field === 'summary' ? t('searchList') : date ? 'YYYY-MM-DD' : t('value')}
-      list={date || isDictionary ? listId : undefined} onChange={(event) => setValue(event.target.value)} />
+      inputMode={field === 'points' ? 'decimal' : undefined}
+      list={date || isDictionary || (named && scope) ? listId : undefined} onChange={(event) => setValue(event.target.value)} />
+    {named && scope && <datalist id={listId}>
+      {choices.items.map((item) => <option value={item.name} key={item.id} />)}
+    </datalist>}
     {isDictionary && <datalist id={listId}>
       {dict?.map((item) => <option value={item.code} label={label(item)} key={item.id} />)}
     </datalist>}
@@ -202,7 +214,7 @@ function FilterDialog({ source, removing, jql, selected, close, done, reload }: 
   const [name, setName] = useState(source?.name ?? '')
   const [copy, setCopy] = useState(false)
   const save = useCommand<SavedFilter | undefined>(async (response) => {
-    await invalidate('/filters')
+    await invalidate('/filters', '/home', '/boards/', '/sprints/', '/filter-digests')
     close()
     notify(t(removing ? 'removed' : 'saved'))
     done(response)
@@ -221,7 +233,8 @@ function FilterDialog({ source, removing, jql, selected, close, done, reload }: 
     }, { onError: (reason) => { if (errorKey(reason) === 'stale') reload() } })
   }
   return <Dialog size="small" title={t(title)} onClose={close} busy={save.isPending}>
-    <form className="dialog-form" onSubmit={submit}>
+    <form className="dialog-form" onSubmit={submit}
+      onKeyDownCapture={stale ? requireConfirmation : undefined}>
       {stale && <div className="conflict" role="alert">
         <strong>{team('staleCurrent')} · {source.name}</strong><code>{source.jql}</code>
         <span>{source.columns.join(', ')}</span>
@@ -269,16 +282,20 @@ export default function SearchPage() {
     setParams(next)
   }
   return <section className="page search-page">
-    <header className="page-head"><h1>{saved?.name ?? t('search')}</h1><FiltersMenu /></header>
+    <header className="page-head"><h1>{saved?.name ?? t('search')}</h1><div className="search-menus"><DigestInbox /><FiltersMenu /></div></header>
     {id && filter.isPending ? <Loading /> : id && filter.isError ?
       <Problem reason={filter.error} retry={() => void filter.refetch()} /> : <>
       <QueryEditor key={[id, jql, advanced].join(':')} query={jql} advanced={advanced} run={run} />
       <div className="page-toolbar list-toolbar">
         <button type="button" className="button compact" onClick={() => setDialog('save')}>
-          <Bookmark size={15} aria-hidden />{t(saved ? 'filterEdit' : 'newFilter')}
+          <Bookmark size={15} aria-hidden />{t(saved && saved.role !== 'VIEW' ? 'filterEdit' : 'newFilter')}
         </button>
-        {saved && <button type="button" className="icon-button" onClick={() => setDialog('delete')}
+        {saved?.role === 'OWNER' && <button type="button" className="icon-button" onClick={() => setDialog('delete')}
           aria-label={t('filterDelete')} title={t('filterDelete')}><Trash2 size={16} aria-hidden /></button>}
+        {saved && <Favorite kind="filter" item={saved} />}
+        {saved && <FilterSharing filter={saved} key={saved.id} />}
+        {saved && <ReportButton kind="FILTER" id={saved.id} name={saved.name}/>}
+        <ExportControl jql={jql} selected={selected}/>
         <ColumnChooser selected={selected} onChange={(items) => {
           const next = new URLSearchParams(params)
           next.set('columns', items.join(','))
@@ -286,7 +303,7 @@ export default function SearchPage() {
         }} />
       </div>
       <IssueTable query={jql} selected={selected} onSort={run} reset={jql === allIssues ? undefined : () => run(allIssues)} />
-      {dialog && <FilterDialog source={saved} jql={jql} selected={selected} removing={dialog === 'delete'}
+      {dialog && <FilterDialog source={saved?.role === 'VIEW' ? undefined : saved} jql={jql} selected={selected} removing={dialog === 'delete'}
         close={() => setDialog(undefined)} done={(next) => setParams(next?.id ? { filter_id: next.id } : {})}
         reload={() => void filter.refetch()} />}
     </>}

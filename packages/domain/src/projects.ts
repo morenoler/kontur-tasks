@@ -2,14 +2,25 @@ import type {} from '../../db/src/m1-schema.js'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { z } from 'zod'
+import { readRules, type NotificationRules } from '../../contracts/src/notification-rules.js'
+import {
+  newProject,
+  projectNavigation,
+  projectTemplate,
+  notificationRules,
+} from '../../contracts/src/projects.js'
+import { installForm, prepareScheme, presets, templateSettings } from './project-templates.js'
+import { levelVisible, canAssign } from './permissions.js'
+import { projectOrder, safeView, type ProjectNavigation } from '../../contracts/src/navigation.js'
 import type { MembershipRole, Tx } from '../../db/src/index.js'
 import type { Project, ProjectDetail, ProjectRole, ProjectUser } from '../../contracts/src/types.js'
 import { audit } from './audit.js'
-import { requireManager, type Context } from './context.js'
+import type { Context } from './context.js'
+import { requireOrganizationAction } from './organization-policy.js'
 import { checkVersion, invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
 import { paging } from './members.js'
-import { activeProjectMember, can, permissionsFor, projectVisible, requireProject } from './permissions.js'
+import { permissionsFor, requireAdministrator, requireProject, type ProjectGrant } from './permissions.js'
 
 const name = z
   .string()
@@ -17,13 +28,21 @@ const name = z
   .refine(
     (value) => Array.from(value).length >= 1 && Array.from(value).length <= 120 && !/\p{Cc}/u.test(value),
   )
-const creation = z.strictObject({
-  key: z.string().regex(/^[A-Z][A-Z0-9]{1,9}$/),
-  name,
-  kind: z.enum(['SOFTWARE', 'BUSINESS']),
-  template: z.literal('STANDARD'),
-})
-const modification = z.strictObject({ name: name.optional() })
+const creation = newProject.extend({ name })
+const modification = z
+  .strictObject({
+    name: name.optional(),
+    navigation: projectNavigation.optional(),
+    notifications: notificationRules.optional(),
+    default_assignee_id: z.uuid().nullable().optional(),
+  })
+  .refine(
+    (input) =>
+      input.name !== undefined ||
+      input.navigation !== undefined ||
+      input.notifications !== undefined ||
+      input.default_assignee_id !== undefined,
+  )
 const assignment = z.strictObject({
   user_id: z.uuid().transform((value) => value.toLowerCase()),
   role: z.enum(['project_admin', 'member', 'viewer', 'guest']),
@@ -222,7 +241,7 @@ async function lockTenant(tx: Tx, tenantId: string) {
   return tenant
 }
 
-async function projectEvent(
+export async function projectEvent(
   tx: Tx,
   ctx: Pick<Context, 'tenant_id' | 'user_id' | 'trace_id'>,
   id: string,
@@ -255,7 +274,6 @@ export async function provisionProject(
   ids: ProvisionIds,
   initialTeam: Assignment[] = [],
 ): Promise<ProjectDetail> {
-  requireManager(ctx)
   const checked = creation.safeParse(input)
   if (!checked.success) throw new Problem('VALIDATION_ERROR')
   const { key, kind, name: title, template } = checked.data
@@ -271,18 +289,9 @@ export async function provisionProject(
     .where('m.state', '=', 'ACTIVE')
     .executeTakeFirst()
   if (!actor) throw new Problem('NOT_FOUND')
-  requireManager(actor)
-  const catalog = await standard(tx, tenant_id, ids)
-  const schema = await tx
-    .insertInto('schemes')
-    .values({ tenant_id, name: title })
-    .returning('id')
-    .executeTakeFirstOrThrow()
-  const revision = await tx
-    .insertInto('scheme_versions')
-    .values({ tenant_id, scheme_id: schema.id, state: 'PUBLISHED' })
-    .returning('id')
-    .executeTakeFirstOrThrow()
+  await requireOrganizationAction(tx, { ...ctx, role: actor.role }, 'project.create')
+  const stock = await standard(tx, tenant_id, ids)
+  const catalog = await prepareScheme(tx, { ...ctx, role: actor.role }, checked.data, stock)
   const project = await tx
     .insertInto('projects')
     .values({
@@ -292,7 +301,9 @@ export async function provisionProject(
       name: title,
       kind,
       template,
-      scheme_id: schema.id,
+      scheme_id: catalog.id,
+      management_mode: checked.data.management_mode,
+      settings: templateSettings(template),
     })
     .onConflict((c) => c.columns(['tenant_id', 'key']).doNothing())
     .returning(['id', 'version'])
@@ -314,14 +325,21 @@ export async function provisionProject(
       catalog.types.map((type) => ({
         ...scope,
         type_id: type.id,
-        scheme_version_id: revision.id,
-        workflow_version_id: catalog.workflow_version_id,
+        scheme_version_id: catalog.revision_id,
+        workflow_version_id: type.workflow_version_id,
       })),
     )
     .execute()
+  await installForm(tx, ctx, project.id, template, catalog.types)
   const board = await tx
     .insertInto('boards')
-    .values({ ...scope, name: title })
+    .values({
+      ...scope,
+      home_project_id: project.id,
+      is_primary: true,
+      name: title,
+      kind: presets[template].board,
+    })
     .returning('id')
     .executeTakeFirstOrThrow()
   const columnRows = await tx
@@ -354,7 +372,16 @@ export async function provisionProject(
     project.id,
     project.version,
     'project.created',
-    { key, kind, template, role: 'project_admin', initial_team: initialTeam },
+    {
+      key,
+      kind,
+      template,
+      template_revision: 1,
+      management_mode: checked.data.management_mode ?? 'TEAM',
+      scheme_id: catalog.id,
+      role: 'project_admin',
+      initial_team: initialTeam,
+    },
     ctx.user_id,
   )
   return getProject(tx, ctx, project.id)
@@ -363,30 +390,36 @@ export async function provisionProject(
 export function projectRows(tx: Tx, ctx: Context, activeOnly: boolean) {
   return tx
     .selectFrom('projects as p')
-    .innerJoin('boards as b', 'b.project_id', 'p.id')
-    .innerJoin('project_members as pm', 'pm.project_id', 'p.id')
+    .innerJoin('boards as b', 'b.home_project_id', 'p.id')
+    .where('b.is_primary', '=', true)
+    .innerJoin('project_access as pm', 'pm.project_id', 'p.id')
     .where('pm.user_id', '=', ctx.user_id)
-    .where(projectVisible(ctx, 'p', activeOnly))
+    .where('p.tenant_id', '=', ctx.tenant_id)
+    .$if(activeOnly, (b) => b.where('p.archived_at', 'is', null))
     .select([
       'p.id',
       'p.key',
       'p.name',
       'p.kind',
       'p.management_mode',
+      'p.settings',
       'b.id as board_id',
       'p.version',
       'p.archived_at',
       'pm.role',
+      'pm.allows',
+      'pm.denies',
       sql<boolean>`exists(select 1 from public.favorites f where f.project_id = p.id
         and f.tenant_id = p.tenant_id and f.user_id = ${ctx.user_id}::uuid)`.as('favorite'),
     ])
 }
 
-type ProjectRow = Omit<Project, 'permissions' | 'archived_at' | 'version'> & {
-  role: ProjectRole
-  version: string
-  archived_at: Date | null
-}
+type ProjectRow = Omit<Project, 'permissions' | 'archived_at' | 'version'> &
+  ProjectGrant & {
+    version: string
+    archived_at: Date | null
+    settings: Record<string, unknown>
+  }
 export function projectDTO(row: ProjectRow): Project {
   return {
     id: row.id,
@@ -394,11 +427,12 @@ export function projectDTO(row: ProjectRow): Project {
     name: row.name,
     kind: row.kind,
     management_mode: row.management_mode,
+    start_view: safeView(row.settings.start_view),
     board_id: row.board_id,
     favorite: row.favorite,
     version: Number(row.version),
     archived_at: row.archived_at?.toISOString() ?? null,
-    permissions: permissionsFor(row.role, !!row.archived_at),
+    permissions: permissionsFor(row, !!row.archived_at),
   }
 }
 
@@ -406,11 +440,17 @@ export async function listProjects(
   tx: Tx,
   ctx: Context,
   secret: string,
-  params: { limit?: number; cursor?: string } = {},
+  params: { limit?: number; cursor?: string; archived?: 'true' | 'false'; permission?: 'data.export' } = {},
 ) {
   const page = paging(ctx, secret, 'projects', params)
   const last = page.position<{ name: string; id: string }>()
-  let rows = projectRows(tx, ctx, true)
+  const archive = params.archived === 'true'
+  let rows = projectRows(tx, ctx, !archive)
+  if (params.permission)
+    rows = rows.where(
+      sql<boolean>`pm.role<>'guest' and 'data.export'=any(pm.allows) and not ('data.export'=any(pm.denies)) and p.archived_at is null`,
+    )
+  if (archive) rows = rows.where('p.archived_at', 'is not', null)
   if (last) rows = rows.where(sql<boolean>`(p.name,p.id)>(${last.name},${last.id}::uuid)`)
   const data = await rows
     .orderBy('p.name')
@@ -427,16 +467,39 @@ async function visibleMembers(
   archived: boolean,
 ): Promise<ProjectUser[]> {
   let query = tx
-    .selectFrom('project_members as pm')
+    .selectFrom('project_access as pm')
     .innerJoin('users as u', 'u.id', 'pm.user_id')
-    .select(['u.id', 'u.name', 'pm.role'])
+    .select(['u.id', 'u.name', 'pm.role', 'pm.allows', 'pm.denies'])
     .where('pm.project_id', '=', projectId)
-    .where(activeProjectMember('pm'))
     .orderBy('u.name')
     .orderBy('u.id')
   if (ctx.role === 'guest') query = query.where('u.id', '=', ctx.user_id)
   const rows = await query.execute()
-  return rows.map((user) => ({ ...user, assignable: can(user.role, 'issue.assignable', archived) }))
+  return rows.map((user) => ({
+    id: user.id,
+    name: user.name,
+    role: user.role,
+    assignable: permissionsFor(user, archived).includes('issue.assignable'),
+  }))
+}
+
+/** Only direct assignments belong in a membership replacement form. Reusing
+ * the effective roster there would convert a temporary group grant to a direct one. */
+async function directMembers(tx: Tx, projectId: string, members: ProjectUser[]): Promise<ProjectUser[]> {
+  const assignable = new Set(members.filter((m) => m.assignable).map((m) => m.id))
+  const rows = await tx
+    .selectFrom('project_members as pm')
+    .innerJoin('users as u', 'u.id', 'pm.user_id')
+    .innerJoin('memberships as m', 'm.user_id', 'pm.user_id')
+    .select(['u.id', 'u.name', 'pm.role'])
+    .where('pm.project_id', '=', projectId)
+    .where('pm.state', '=', 'ACTIVE')
+    .where('u.state', '=', 'ACTIVE')
+    .where('m.state', '=', 'ACTIVE')
+    .orderBy('u.name')
+    .orderBy('u.id')
+    .execute()
+  return rows.map((user) => ({ ...user, assignable: assignable.has(user.id) }))
 }
 
 export async function projectUsers(tx: Tx, ctx: Context, projectId: string): Promise<ProjectUser[]> {
@@ -444,8 +507,31 @@ export async function projectUsers(tx: Tx, ctx: Context, projectId: string): Pro
   return visibleMembers(tx, ctx, projectId, !!project.archived_at)
 }
 
+export async function getProjectByKey(tx: Tx, ctx: Context, key: string) {
+  const match = await projectRows(tx, ctx, false).where('p.key', '=', key.toUpperCase()).executeTakeFirst()
+  if (!match) throw new Problem('NOT_FOUND')
+  return getProject(tx, ctx, match.id)
+}
+
 export async function getProject(tx: Tx, ctx: Context, id: string): Promise<ProjectDetail> {
-  const row = await projectRows(tx, ctx, false).select('p.settings').where('p.id', '=', id).executeTakeFirst()
+  const row = await projectRows(tx, ctx, false)
+    .innerJoin('scheme_versions as sv', 'sv.scheme_id', 'p.scheme_id')
+    .where('sv.state', '=', 'PUBLISHED')
+    .select([
+      'p.template',
+      'p.template_revision',
+      'p.default_assignee_id',
+      'p.scheme_id',
+      'sv.revision as scheme_revision',
+      'b.kind as board_kind',
+      sql<
+        string | null
+      >`case when ${levelVisible(sql`p.default_security_level_id`, sql`${ctx.user_id}::uuid`)} then p.default_security_level_id end`.as(
+        'default_security_level_id',
+      ),
+    ])
+    .where('p.id', '=', id)
+    .executeTakeFirst()
   if (!row) throw new Problem('NOT_FOUND')
   const typeRows = await tx
     .selectFrom('scheme_bindings as b')
@@ -458,10 +544,10 @@ export async function getProject(tx: Tx, ctx: Context, id: string): Promise<Proj
     .orderBy('t.id')
     .execute()
   const statusRows = await tx
-    .selectFrom('board_column_statuses as b')
+    .selectFrom('project_statuses as b')
     .innerJoin('statuses as s', 's.id', 'b.status_id')
     .select(['s.id', 's.code', 's.name', 's.name_en', 's.category'])
-    .where('b.board_id', '=', row.board_id)
+    .where('b.project_id', '=', id)
     .where('s.active', '=', true)
     .orderBy('s.position')
     .orderBy('s.id')
@@ -474,14 +560,27 @@ export async function getProject(tx: Tx, ctx: Context, id: string): Promise<Proj
       .orderBy('position')
       .orderBy('id')
       .execute()
+  const project = projectDTO(row)
+  const members = await visibleMembers(tx, ctx, id, !!row.archived_at)
   return {
-    ...projectDTO(row),
+    ...project,
+    template: projectTemplate.parse(row.template),
+    template_revision: row.template_revision,
+    scheme_id: row.scheme_id,
+    scheme_revision: row.scheme_revision,
+    board_kind: row.board_kind,
+    default_assignee_id: row.default_assignee_id,
+    ...(row.default_security_level_id && { default_security_level_id: row.default_security_level_id }),
+    ...(row.archived_at && { can_restore: permissionsFor(row).includes('project.configure') }),
     settings: row.settings,
     types: typeRows,
     statuses: statusRows,
     priorities: await dictionary('priorities'),
     resolutions: await dictionary('resolutions'),
-    members: await visibleMembers(tx, ctx, id, !!row.archived_at),
+    members,
+    ...(project.permissions.includes('project.configure') && {
+      direct_members: await directMembers(tx, id, members),
+    }),
   }
 }
 
@@ -490,7 +589,7 @@ async function configurable(tx: Tx, ctx: Context, id: string, version: number) {
   const grant = await requireProject(tx, ctx, id, 'project.configure')
   const current = await tx
     .selectFrom('projects')
-    .select(['name', 'version', 'archived_at'])
+    .select(['name', 'settings', 'version', 'archived_at', 'default_assignee_id'])
     .where('id', '=', grant.id)
     .forNoKeyUpdate()
     .executeTakeFirstOrThrow()
@@ -504,26 +603,58 @@ export async function editProject(
   ctx: Context,
   id: string,
   version: number,
-  input: { name?: string },
+  input: {
+    name?: string
+    navigation?: ProjectNavigation
+    notifications?: NotificationRules
+    default_assignee_id?: string | null
+  },
 ): Promise<ProjectDetail> {
   const current = await configurable(tx, ctx, id, version)
   const checked = modification.safeParse(input)
   if (!checked.success) throw new Problem('VALIDATION_ERROR')
-  const title = checked.data.name
-  if (title && title !== current.name) {
+  const { name: title, navigation, notifications } = checked.data
+  const changes: Record<string, unknown> = {}
+  const tabs = projectOrder(current.settings.tabs)
+  const start_view = safeView(current.settings.start_view)
+  const settings: Record<string, unknown> = { ...current.settings, ...navigation }
+  const default_assignee_id =
+    checked.data.default_assignee_id === undefined
+      ? current.default_assignee_id
+      : (checked.data.default_assignee_id?.toLowerCase() ?? null)
+  if (default_assignee_id !== current.default_assignee_id) {
+    if (default_assignee_id && !(await canAssign(tx, ctx, id, default_assignee_id)))
+      invalid('default_assignee_id', 'NOT_ASSIGNABLE')
+    changes.default_assignee_id = { from: current.default_assignee_id, to: default_assignee_id }
+  }
+  if (notifications) {
+    const from = readRules(current.settings.notifications),
+      to = readRules(notifications)
+    if (JSON.stringify(from) !== JSON.stringify(to)) {
+      changes.notifications = { from, to }
+      settings.notifications = to
+    }
+  }
+  if (title && title !== current.name) changes.name = { from: current.name, to: title }
+  if (
+    navigation &&
+    (navigation.start_view !== start_view || navigation.tabs.some((tab, i) => tab !== tabs[i]))
+  )
+    changes.navigation = { from: { tabs, start_view }, to: navigation }
+  if (Object.keys(changes).length) {
     const changed = await tx
       .updateTable('projects')
       .set({
-        name: title,
+        name: title ?? current.name,
+        default_assignee_id,
+        settings,
         version: sql<string>`version+1`,
         updated_at: new Date(),
       })
       .where('id', '=', id)
       .returning('version')
       .executeTakeFirstOrThrow()
-    await projectEvent(tx, ctx, id, changed.version, 'project.updated', {
-      name: { from: current.name, to: title },
-    })
+    await projectEvent(tx, ctx, id, changed.version, 'project.updated', changes)
   }
   return getProject(tx, ctx, id)
 }
@@ -638,7 +769,14 @@ export async function replaceMembers(
   const requested = new Map(members.map((row) => [row.user_id, row.role]))
   if (preview) {
     const previous = await visibleMembers(tx, ctx, id, false)
-    return { removed: previous.filter((row) => !requested.has(row.id)) }
+    const retained = await tx
+      .selectFrom('project_access')
+      .select('user_id')
+      .where('project_id', '=', id)
+      .where('delegated', '=', true)
+      .execute()
+    const delegated = new Set(retained.map((r) => r.user_id))
+    return { removed: previous.filter((row) => !requested.has(row.id) && !delegated.has(row.id)) }
   }
   const old = await tx
     .selectFrom('project_members')
@@ -669,6 +807,7 @@ export async function replaceMembers(
   }
   if (removed.length || changed.length) {
     await grantMembers(tx, ctx.tenant_id, id, changed)
+    await requireAdministrator(tx, { projectId: id })
     const changes = [
       ...removed.map((row) => ({ user_id: row.user_id, from: row.role, to: null })),
       ...changed.map((row) => ({
@@ -681,7 +820,13 @@ export async function replaceMembers(
       roles: changes,
     })
   }
-  if (!requested.has(ctx.user_id)) return { removed: [], access_lost: true }
+  const retainsAccess = await tx
+    .selectFrom('project_access')
+    .select('user_id')
+    .where('project_id', '=', id)
+    .where('user_id', '=', ctx.user_id)
+    .executeTakeFirst()
+  if (!retainsAccess) return { removed: [], access_lost: true }
   return getProject(tx, ctx, id)
 }
 

@@ -1,0 +1,21 @@
+.worklog-toolbar, .worklog-summary, .worklog-actions, .worklog-estimate { display: flex; align-items: center }
+.worklog-toolbar { flex-wrap: wrap; gap: 12px; justify-content: space-between; padding: 12px 14px; background: var(--aside); border-radius: 10px; margin-bottom: 10px }
+.worklog-summary { gap: 24px; flex-wrap: wrap; font-variant-numeric: tabular-nums; line-height: 1.5 }
+.worklog-entry { display: grid; grid-template-columns: auto 1fr auto auto; align-items: start; min-width: 0; gap: 10px; padding: 14px 0 }
+.worklog-entry + .worklog-entry { border-top: 1px solid var(--line) }
+.worklog-body, .worklog-note { min-width: 0; overflow-wrap: anywhere; line-height: 1.5 }
+.worklog-note { white-space: pre-wrap; font-size: .925rem; margin-top: 4px }
+.worklog-duration { font-variant-numeric: tabular-nums; padding: 3px 8px; color: var(--blue-strong); background: var(--blue-subtle); border-radius: 6px }
+.worklog-inputs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(215px, 1.35fr); gap: 12px }
+.worklog-inputs .field, .worklog-inputs input { min-width: 0; width: 100% }
+.worklog-estimate { font-size: .92rem; gap: 8px; flex-wrap: wrap; color: var(--muted) }
+.worklog-estimate strong { color: var(--text) }
+@media(max-width: 560px) {
+ .worklog-entry { grid-template-columns: auto 1fr auto; gap: 6px }
+ .worklog-actions { grid-column: 3; justify-content: end }
+ .worklog-body { grid-row: span 2 }
+ .worklog-duration { justify-self: end; font-size: .875rem }
+ .worklog-inputs { grid-template-columns: minmax(0, 1fr) }
+ .issue-main .view-tabs { gap: 12px; flex-wrap: wrap }
+ .issue-main .view-tab { padding-inline: 1px }
+}

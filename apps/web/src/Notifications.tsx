@@ -26,13 +26,20 @@ function Entry({ entry, close }: { entry: NotificationItem; close: () => void })
       onError: (reason) => { if (errorKey(reason) === 'stale') void invalidate('/notifications') },
     })
   }
-  const assignment = entry.kind === 'ASSIGNED'
+  const [message, system] = ({
+    ASSIGNED: ['assigned', 'assignedBySystem'],
+    MENTIONED: ['mentioned', 'mentionedBySystem'],
+    WORKFLOW: ['workflow', 'workflowBySystem'],
+    WATCHING:['watching','watchingBySystem'],
+    PARTICIPATING:['participating','participatingBySystem'],
+    APPROVAL: ['approval', 'approvalBySystem'],
+  } as const)[entry.kind]
   return <article className={'notification-entry' + (entry.read ? '' : ' unread')}>
     <IssueLink className="notification-link" issueKey={entry.issue.key} onClick={() => { markRead(); close() }}>
       {entry.actor ? <Avatar size="small" name={entry.actor.name} id={entry.actor.id} /> : <Bell size={17} aria-hidden />}
       <span className="notification-body">
-        <span>{entry.actor ? <><strong>{entry.actor.name}</strong> {t(assignment ? 'assigned' : 'mentioned')}</>
-          : t(assignment ? 'assignedBySystem' : 'mentionedBySystem')}</span>
+        <span>{entry.actor ? <><strong>{entry.actor.name}</strong> {t(message)}</>
+          : t(system)}</span>
         <span>{entry.issue.key} · {entry.issue.summary}</span>
         <time dateTime={entry.created_at}>{formatDate(entry.created_at, locale, session.user.timezone, true)}</time>
       </span>

@@ -1,3 +1,6 @@
+import { CsvImport } from './CsvImport'
+import { BulkToolbar, togglePicked } from './BulkActions'
+import { LifecycleDirectory } from './IssueLifecycle'
 import { ArrowDown, ArrowUp, Check, Columns3, ListFilter, LoaderCircle, Pencil, Search, X } from 'lucide-react'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -10,7 +13,7 @@ import { issueText } from './issue-text'
 import { Due, MoveButton, Priority, QuickCreate, TypeIcon } from './IssueParts'
 import { common, useLocale, useText } from './locale'
 import { errorKey } from './organization'
-import { useCatalogLabel, useProject, useProjects } from './project-context'
+import { useCatalogLabel, useOrganizationPermissions, useProject, useProjects } from './project-context'
 import { formatDate, hasProjectPermission } from './projects'
 import type { SearchRow } from './read-models'
 import {
@@ -20,7 +23,7 @@ import {
 import { useSearch } from './search-query'
 import { searchText } from './search-text'
 import { teamText } from './team-text'
-import { Avatar, Blank, Dropdown, More, Problem } from './ui'
+import { Avatar, Blank, Dropdown, More, Problem, requireConfirmation } from './ui'
 import { useCommand, useSite } from './work-context'
 import './styles/list.css'
 
@@ -57,7 +60,7 @@ function InputCell({ field, row, project, close }: {
   const dictionary = field === 'assignee' || field === 'priority'
   const details = useProject(dictionary ? project.id : undefined)
   const valid = field !== 'summary' || validSummary(value)
-  const blocked = stale && (latest.isFetching || !latest.data || latest.data.version === version)
+  const blocked = stale && (latest.isFetching || latest.isError || !latest.data || latest.data.version === version)
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (save.isPending || blocked) return
@@ -75,7 +78,9 @@ function InputCell({ field, row, project, close }: {
     onChange: (event: FormEvent<HTMLInputElement | HTMLSelectElement>) => setValue(event.currentTarget.value),
   }
   return <form className="cell-editor" onSubmit={submit}
+    onKeyDownCapture={stale ? requireConfirmation : undefined}
     onKeyDown={(event) => {
+      if (event.nativeEvent.isComposing) return
       if (event.key === 'Escape' && !save.isPending) { event.preventDefault(); close() }
       if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault()
@@ -133,7 +138,7 @@ function EditControl({ children, row, project, column }: {
   </div>
 }
 
-function Row({ row, selected, project }: { row: SearchRow; selected: Column[]; project?: Project }) {
+function Row({ row, selected, project, check }: { row: SearchRow; selected: Column[]; project?: Project; check?:ReactNode }) {
   const { session } = useSite()
   const { locale } = useLocale()
   const t = useText(searchText)
@@ -160,6 +165,11 @@ function Row({ row, selected, project }: { row: SearchRow; selected: Column[]; p
       case 'project': return project?.name ?? row.project ?? '—'
       case 'resolution': return row.resolution ? label(row.resolution) : '—'
       case 'parent': return row.parent ? <IssueLink issueKey={row.parent.key}>{row.parent.key}</IssueLink> : '—'
+      case 'points': return row.points?.toLocaleString(locale) ?? '—'
+      case 'component':
+      case 'sprint':
+      case 'labels':
+      case 'fixVersion': return row[field]?.join(', ') || '—'
       case 'created':
       case 'updated': {
         const value = row[field]
@@ -168,6 +178,7 @@ function Row({ row, selected, project }: { row: SearchRow; selected: Column[]; p
     }
   }
   return <tr>
+    {check && <td className="batch-select">{check}</td>}
     {selected.map((column) => <td className={'col-' + column} key={column}>
       {project && isEditable(column) && hasProjectPermission(project, column === 'assignee' ? 'issue.assign' : 'issue.edit')
         ? <EditControl row={row} project={project} column={column}>{content(column)}</EditControl>
@@ -202,6 +213,13 @@ interface TableProps {
 export function IssueTable({ query, selected, onSort, project, reset }: TableProps) {
   const t = useText(searchText)
   const results = useSearch(query)
+  const bulk = useOrganizationPermissions().data?.permissions.includes('bulk.use')
+  const {locale}=useLocale()
+  const [basket,choose]=useState({query,items:new Map<string,number>()})
+  const picked=basket.query===query?basket.items:new Map<string,number>()
+  const pick=(items:Map<string,number>)=>choose({query,items})
+  const all=results.items.length>0&&results.items.every(r=>picked.has(r.id))
+  const select=locale==='en'?'Select':'Выбрать'
   const projects = useProjects()
   const sort = singleSort(splitOrder(query).order)
   if (results.isPending) return <Loading />
@@ -222,9 +240,14 @@ export function IssueTable({ query, selected, onSort, project, reset }: TablePro
       hint={reset ? t('matchesHint') : project && hasProjectPermission(project, 'issue.create') ? t('noIssuesHint') : undefined}>
       {reset && <button className="button" type="button" onClick={reset}>{t('reset')}</button>}
     </Blank> : <>
+      {bulk && <BulkToolbar query={query} picked={picked} clear={()=>pick(new Map())}/>}
       <div className="table-scroll" tabIndex={0} role="region" aria-label={t('list')}>
         <table className="issue-table" aria-label={t('list')}>
-          <thead><tr>{selected.map((column) => {
+          <thead><tr>{bulk&&<th className="batch-select" scope="col">
+            <input type="checkbox" aria-label={locale==='en'?'Select loaded issues':'Выбрать загруженные задачи'}
+              checked={all} disabled={!all&&results.items.length>1000}
+              onChange={()=>pick(all?new Map():new Map(results.items.map(r=>[r.id,r.version])))}/>
+          </th>}{selected.map((column) => {
             const field = toField(column)
             const sorted = sort?.field === field
             const Icon = sort?.direction === 'DESC' ? ArrowDown : ArrowUp
@@ -236,6 +259,8 @@ export function IssueTable({ query, selected, onSort, project, reset }: TablePro
             </th>
           })}</tr></thead>
           <tbody>{results.items.map((row) => <Row key={row.id} row={row} selected={selected}
+            check={bulk&&<input type="checkbox" aria-label={select+' '+row.key} checked={picked.has(row.id)}
+              disabled={!picked.has(row.id)&&picked.size>=1000} onChange={()=>pick(togglePicked(picked,row))}/>}
             project={project ?? projects.items.find((item) => item.key === row.project)} />)}</tbody>
         </table>
       </div>
@@ -296,6 +321,8 @@ export function ProjectList({ project }: { project: ProjectDetail }) {
       </Dropdown>
       {filtered && <button type="button" className="button plain compact" onClick={reset}>{t('reset')}</button>}
       <ColumnChooser selected={selected} onChange={(next) => update('columns', next.join(','))} />
+      <CsvImport project={project} />
+      <LifecycleDirectory project={project} />
     </div>
     <IssueTable query={query} selected={selected} project={project} reset={filtered ? reset : undefined}
       onSort={(jql) => update('sort', splitOrder(jql).order)} />

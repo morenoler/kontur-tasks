@@ -26,6 +26,7 @@ export function tenantUrl(slug: string, suffix = '/home'): string {
 }
 
 export function safeReturn(raw: unknown) {
+  if (typeof raw === 'string' && /^\/forms\/[a-f0-9-]{36}\/[a-f0-9-]{36}$/i.test(raw)) return raw
   if (typeof raw !== 'string' || !/^\/t\/[\w-]+\//.test(raw)) return undefined
   try {
     const target = new URL(raw, 'https://local.invalid')

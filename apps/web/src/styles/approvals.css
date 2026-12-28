@@ -1,0 +1,30 @@
+.approval-panel { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px }
+.approval-panel h3 { margin: 0 }
+.approval-round { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; padding: 15px; border-radius: var(--radius); border: 1px solid var(--line) }
+.approval-round header, .approval-buttons, .approval-round li, .vote-summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.approval-round header strong { font-weight: 610 }
+.approval-round header .small { margin-left: auto }
+.approval-round.state-OPEN { border-color: #bfcefb }
+.approval-round.state-OPEN .badge { background: var(--blue-subtle); color: var(--blue-strong) }
+.approval-round.state-APPROVED .badge { background: var(--green-bg); color: var(--green) }
+.approval-round.state-REJECTED .badge { background: var(--red-bg); color: var(--red) }
+.approval-round progress { width: 100%; height: 6px; border: 0; border-radius: 5px; overflow: hidden; background: var(--subtle); accent-color: var(--blue) }
+.approval-round progress::-webkit-progress-bar { background: var(--subtle) }
+.approval-round progress::-webkit-progress-value { background: var(--blue) }
+.approval-round progress::-moz-progress-bar { background: var(--blue) }
+.approval-round ul { list-style: none; padding: 0; margin: 0; font-size: .89rem }
+.approval-round li { padding: 9px 0 }
+.approval-round li+li { border-top: 1px solid var(--line) }
+.approval-name { margin-right: auto; overflow-wrap: anywhere; min-width: 0 }
+.approval-round li p { white-space: pre-wrap; overflow-wrap: anywhere; flex-basis: 100%; padding-left: 32px; color: var(--text-secondary) }
+.vote-summary { gap: 5px; color: var(--muted); font-size: .82rem }
+.vote-summary.APPROVE { color: var(--green) }
+.vote-summary.REJECT { color: var(--red) }
+.approval-panel summary { color: var(--blue); cursor: pointer; font-size: .87rem }
+.approval-panel details article { margin-top: 10px }
+@media(max-width: 600px) {
+ .approval-round { padding: 12px }
+ .approval-round header .small, .approval-round li time { margin: 0; width: 100% }
+ .approval-round li time { padding-left: 32px }
+ .approval-buttons .button { flex: 1; min-height: 40px }
+}

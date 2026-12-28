@@ -8,7 +8,9 @@ const password = process.env.KONTUR_E2E_PASSWORD ?? ''
 export async function signIn(page: Page, email = 'anna@north.test') {
   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) || !password)
     throw new Error('Use pnpm test:e2e --milestone M1')
-  await page.goto('/login')
+  // Let the labelled fields below gate interaction. Waiting on every asset's
+  // load event occasionally stalls before WebKit can begin the scenario.
+  await page.goto('/login', { waitUntil: 'domcontentloaded' })
   await page.getByLabel('Рабочая почта', { exact: true }).fill(email)
   await page.getByLabel('Пароль', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Войти', exact: true }).press('Enter')
@@ -30,7 +32,7 @@ export async function signIn(page: Page, email = 'anna@north.test') {
       },
     })
     expect(response.ok(), method + ' ' + path + ' · ' + response.status()).toBeTruthy()
-    return (await response.json()) as T
+    return (response.status() === 204 ? undefined : await response.json()) as T
   }
   return { call, me, root }
 }

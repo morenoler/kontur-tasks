@@ -28,15 +28,13 @@ const engine =
     : process.env.KONTUR_BROWSER === 'webkit'
       ? 'webkit'
       : 'chromium'
+const milestone =
+  process.env.KONTUR_MILESTONE === 'M2' ? 'm2' : process.env.KONTUR_MILESTONE === 'M1' ? 'm1' : 'm0'
 export default defineConfig({
   testDir: './tests/e2e',
-  testMatch: process.env.KONTUR_MILESTONE === 'M1' ? 'm1*.spec.ts' : 'm0.spec.ts',
+  testMatch: milestone + '*.spec.ts',
   outputDir:
-    './test-results/' +
-    (process.env.KONTUR_MILESTONE === 'M1' ? 'm1' : 'm0') +
-    '/' +
-    engine +
-    (process.env.KONTUR_FILTERED === 'yes' ? '-target' : ''),
+    './test-results/' + milestone + '/' + engine + (process.env.KONTUR_FILTERED === 'yes' ? '-target' : ''),
   reporter: [['list'], ['./scripts/playwright-reporter.ts']],
   workers: 1,
   forbidOnly: true,

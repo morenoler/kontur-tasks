@@ -1,3 +1,4 @@
+import { requireAdministrator } from './permissions.js'
 import { ensureCompatibleRole } from './projects.js'
 import { sql } from 'kysely'
 import type { z } from 'zod'
@@ -14,6 +15,7 @@ function members(tx: Tx) {
   return tx
     .selectFrom('memberships as m')
     .innerJoin('users as u', 'u.id', 'm.user_id')
+    .where('u.form_service', '=', false)
     .select(['m.id', 'm.user_id', 'u.name', 'u.email', 'm.role', 'm.state', 'm.version'])
 }
 function memberDTO(row: Omit<Member, 'version'> & { version: string }): Member {
@@ -79,6 +81,7 @@ export async function changeMember(
     .selectFrom('memberships')
     .selectAll()
     .where('id', '=', id)
+    .where('user_id', 'in', tx.selectFrom('users').select('id').where('form_service', '=', false))
     .forUpdate()
     .executeTakeFirst()
   if (!before) throw new Problem('NOT_FOUND')
@@ -94,6 +97,7 @@ export async function changeMember(
       .set({ role, state, version: version + 1, updated_at: new Date() })
       .where('id', '=', id)
       .execute()
+    if (state === 'DISABLED') await requireAdministrator(tx, { userId: before.user_id })
     const action = leave ? 'membership.left' : 'membership.updated'
     const changes = { before: { role: before.role, state: before.state }, after: { role, state } }
     await audit(tx, ctx, {

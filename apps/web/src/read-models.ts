@@ -1,27 +1,19 @@
-import type { Issue, IssueDetail, IssueRef, Person, ProjectUser, Status } from '../../../packages/contracts/src/types.js'
-import type { Page } from './api.js'
+import type { IssueDetail, IssueRef, Person, ProjectUser, Status } from '../../../packages/contracts/src/types.js'
+import type { BoardView } from '../../../packages/contracts/src/boards.js'
 
 export interface MembershipPreview {
   removed: ProjectUser[]
 }
 
-export interface BoardColumn extends Page<Issue> {
-  id: string
-  name: string
-  name_en: string
-  statuses: Status[]
-  count: number
-}
-
-export interface Board {
-  id: string
-  name: string
-  version: number
-  columns: BoardColumn[]
-}
+export type Board = BoardView
+export type BoardColumn = Board['columns'][number]
+export type BoardCard = BoardColumn['data'][number]
 
 export interface SavedFilter {
+  owner_id: string
+  role: 'OWNER' | 'EDIT' | 'VIEW'
   id: string
+  favorite: boolean
   name: string
   jql: string
   columns: string[]
@@ -39,6 +31,11 @@ export interface SearchRow extends IssueRef {
   reporter?: IssueDetail['reporter']
   priority?: IssueDetail['priority']
   resolution?: IssueDetail['resolution']
+  points?: number | null
+  labels?: string[]
+  component?: string[]
+  fixVersion?: string[]
+  sprint?: string[]
   parent?: IssueDetail['parent']
   due?: string | null
   created?: string
@@ -49,7 +46,7 @@ export interface NotificationItem {
   id: string
   issue: IssueRef
   actor: Person
-  kind: 'ASSIGNED' | 'MENTIONED'
+  kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL' | 'PARTICIPATING' | 'WATCHING'
   read: boolean
   created_at: string
   version: number

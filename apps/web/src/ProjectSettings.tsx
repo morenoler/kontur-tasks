@@ -1,18 +1,21 @@
 import { ArrowRight, CircleAlert, Pencil, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { lazy, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Member, ProjectDetail, ProjectRole, ProjectUser } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
 import { common, useText } from './locale'
 import { errorKey } from './organization'
 import { projectText } from './project-text'
+import { ArchiveAction } from './ProjectArchive'
+import { ProjectNotifications } from './ProjectNotifications'
+import { ProjectTabs } from './NavigationSettings'
 import {
   asProjectMember, latestWithDraft, memberDifferences, memberRoles, membershipBody, validProjectName,
   type RoleDifference,
 } from './projects'
 import type { MembershipPreview } from './read-models'
 import { teamText } from './team-text'
-import { Avatar, Blank, Cancel, Dialog, More, Problem, SearchBox, Submit } from './ui'
+import { Avatar, Blank, Cancel, Dialog, More, Problem, SearchBox, Submit, requireConfirmation } from './ui'
 import { useCommand, useDebounced, useInvalidate, usePages, useRefreshAccess, useSite } from './work-context'
 
 function RenameProject({ project, close }: { project: ProjectDetail; close: () => void }) {
@@ -31,7 +34,7 @@ function RenameProject({ project, close }: { project: ProjectDetail; close: () =
   })
   const stale = project.version !== initial.version || errorKey(save.error) === 'stale'
   const valid = validProjectName(name)
-  const reload = () => { void invalidate('/projects/' + project.id) }
+  const reload = () => { void invalidate('/projects/' + project.id, '/projects/by-key/' + project.key) }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setChecked(true)
@@ -42,7 +45,8 @@ function RenameProject({ project, close }: { project: ProjectDetail; close: () =
   }
 
   return <Dialog title={t('editProject')} onClose={close} busy={save.isPending}>
-    <form className="dialog-form" onSubmit={submit} noValidate>
+    <form className="dialog-form" onSubmit={submit} noValidate
+      onKeyDownCapture={stale ? requireConfirmation : undefined}>
       {stale && <>
         <Problem reason={{ status: 412 }} retry={project.version === initial.version ? reload : undefined} />
         <p className="small">{team('staleCurrent')} · <strong>{project.name}</strong></p>
@@ -67,15 +71,16 @@ function PeoplePicker({ selected, add }: { selected: ProjectUser[]; add: (person
   const t = useText(projectText)
   const [query, setQuery] = useState('')
   const search = useDebounced(query.trim())
+  const waiting = search !== query.trim()
   const people = usePages<Member>('/members' + (search ? '?q=' + encodeURIComponent(search) : ''))
   const existing = new Set(selected.map(({ id }) => id))
   const available = people.items.filter((member) => member.state === 'ACTIVE' &&
     memberRoles(member).length > 0 && !existing.has(member.user_id))
   return <div className="picker-section">
     <SearchBox value={query} onChange={setQuery} label={t('peopleSearch')} clear={t('clearSearch')} />
-    {people.isPending && <Loading />}
-    {people.isError && <Problem reason={people.error} retry={() => void people.refetch()} />}
-    {people.isSuccess && <div className="picker-list">
+    {(waiting || people.isPending) && <Loading />}
+    {!waiting && people.isError && <Problem reason={people.error} retry={() => void people.refetch()} />}
+    {!waiting && people.isSuccess && <div className="picker-list">
       {available.map((person) => <button type="button" className="picker-row" key={person.id}
         onClick={() => add(asProjectMember(person))}>
         <Avatar name={person.name} id={person.user_id} size="small" />
@@ -108,29 +113,31 @@ function AccessEditor({ project, close }: { project: ProjectDetail; close: () =>
   const invalidate = useInvalidate()
   const refreshAccess = useRefreshAccess()
   const [initial, setInitial] = useState(project)
-  const [draft, setDraft] = useState(project.members)
+  const original=initial.direct_members??initial.members
+  const direct=project.direct_members??project.members
+  const [draft, setDraft] = useState(direct)
   const [review, setReview] = useState<MembershipPreview | null>(null)
   const preview = useCommand<MembershipPreview>(setReview)
   const save = useCommand<ProjectDetail | { access_lost: true }>(async (result) => {
-    const mineRemoved = ('access_lost' in result && result.access_lost) || !draft.some(({ id }) => id === session.user.id)
+    const mineRemoved = 'access_lost' in result && result.access_lost
     close()
     notify(t('membershipSaved'))
     if (mineRemoved) navigate(path('/home'), { replace: true })
-    const previousRole = initial.members.find(({ id }) => id === session.user.id)?.role
+    const previousRole = original.find(({ id }) => id === session.user.id)?.role
     const nextRole = draft.find(({ id }) => id === session.user.id)?.role
     await refreshAccess(mineRemoved || previousRole !== nextRole)
   })
   const busy = save.isPending || preview.isPending
   const reason = save.error ?? preview.error
   const stale = initial.version !== project.version || errorKey(reason) === 'stale'
-  const changes = memberDifferences(initial.members, draft)
-  const reload = () => { void invalidate('/projects/' + project.id) }
+  const changes = memberDifferences(original, draft)
+  const reload = () => { void invalidate('/projects/' + project.id, '/projects/by-key/' + project.key) }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
     if (stale) {
       if (project.version === initial.version) { reload(); return }
-      setDraft(latestWithDraft(initial.members, draft, project.members))
+      setDraft(latestWithDraft(original, draft, direct))
       setInitial(project)
       setReview(null)
       preview.reset()
@@ -151,7 +158,7 @@ function AccessEditor({ project, close }: { project: ProjectDetail; close: () =>
       {stale ? <>
         <Problem reason={{ status: 412 }}>{t('membershipUpdated')}</Problem>
         <h3>{t('conflicts')}</h3>
-        <Differences changes={memberDifferences(initial.members, project.members)} />
+        <Differences changes={memberDifferences(original, direct)} />
         <h3>{t('review')} · {changes.length}</h3>
         <Differences changes={changes} />
       </> : review ? <>
@@ -226,6 +233,13 @@ export function ProjectTeam({ project, editable = false }: { project: ProjectDet
   </section>
 }
 
+const FormSettings = lazy(() => import('./FormSettings'))
+const ComponentSettings = lazy(() => import('./ComponentSettings'))
+const WorkflowEditor = lazy(() => import('./WorkflowEditor'))
+const FieldSettings = lazy(() => import('./FieldSettings'))
+const LevelSettings = lazy(() => import('./AccessSettings').then(({ LevelSettings }) => ({ default: LevelSettings })))
+const PermissionSettings = lazy(() => import('./PermissionSettings'))
+
 export function ProjectSettings({ project }: { project: ProjectDetail }) {
   const [editing, setEditing] = useState(false)
   const t = useText(projectText)
@@ -241,10 +255,22 @@ export function ProjectSettings({ project }: { project: ProjectDetail }) {
         <dt>{t('projectName')}</dt><dd>{project.name}</dd>
         <dt>{t('projectKey')}</dt><dd>{project.key}</dd>
         <dt>{t('kind')}</dt><dd>{t(project.kind)}</dd>
-        <dt>{t('workflow')}</dt><dd>{t('defaultWorkflow')}</dd>
+        <dt>{t('template')}</dt><dd>{t(project.template)} · {project.template_revision}</dd>
       </dl>
     </section>
     <ProjectTeam project={project} editable />
+    <ProjectTabs project={project} />
+    <ProjectNotifications project={project} />
+    <ComponentSettings project={project} />
+    <FormSettings project={project} />
+    <PermissionSettings project={project} />
+    <LevelSettings project={project} />
+    <FieldSettings project={project} />
+    <WorkflowEditor project={project} />
+    <section className="project-section">
+      <header><h2>{t('archivedProjects')}</h2><ArchiveAction project={project} /></header>
+      <p className="small muted">{t('archiveHint')}</p>
+    </section>
     {editing && <RenameProject project={project} close={() => setEditing(false)} />}
   </div>
 }

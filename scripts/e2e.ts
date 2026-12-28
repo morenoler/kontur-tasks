@@ -23,11 +23,17 @@ async function main() {
       milestone: { type: 'string' },
       browser: { type: 'string', default: 'chromium' },
       'reuse-build': { type: 'boolean', default: false },
+      partial: { type: 'boolean', default: false },
       grep: { type: 'string' },
     },
   })
-  if (!['M0', 'M1'].includes(values.milestone ?? '')) {
-    throw new CheckError('Укажите этап M0 или M1 после --milestone.')
+  if (!['M0', 'M1', 'M2'].includes(values.milestone ?? '')) {
+    throw new CheckError('Укажите этап M0, M1 или M2 после --milestone.')
+  }
+  if (values.milestone === 'M2') {
+    if (!values.partial && !values.grep)
+      throw new CheckError('Приёмка M2 ещё не готова. Для проверки готовых сценариев добавьте --partial.')
+    console.log('Проверка доступных сценариев M2. Этап остаётся открытым.')
   }
   if (!['chromium', 'firefox', 'webkit'].includes(values.browser))
     throw new CheckError('Выберите chromium, firefox или webkit.')
@@ -59,7 +65,7 @@ async function main() {
       )
     }
     const { startM0 } = await import('../tests/e2e/setup.js')
-    const run = await startM0(site)
+    const run = await startM0(site, values.milestone === 'M2')
     try {
       // Error-context accessibility dumps can include the value of a masked password field.
       const env: NodeJS.ProcessEnv = {

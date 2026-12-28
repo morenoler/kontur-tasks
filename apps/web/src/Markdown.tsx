@@ -1,5 +1,5 @@
 import { Bold, Code, Italic, Link2, List, type LucideIcon } from 'lucide-react'
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { issueText } from './issue-text'
@@ -39,16 +39,23 @@ export function MarkdownEditor({ value, onChange, label, rows = 4, placeholder, 
   const t = useText(issueText)
   const ref = useRef<HTMLTextAreaElement>(null)
   const [preview, setPreview] = useState(false)
+  const selection = useRef<ReturnType<typeof surround> | null>(null)
+  useLayoutEffect(() => {
+    // Restore the caret in the same commit as the controlled value. A later
+    // animation frame could take focus back from the next keyboard action.
+    const pending = selection.current
+    selection.current = null
+    const area = ref.current
+    if (!pending || !area || area.hidden || value !== pending.text) return
+    area.focus()
+    area.setSelectionRange(pending.start, pending.end)
+  }, [value])
   function apply(left: string, right = '') {
     const area = ref.current
     if (!area) return
     const result = surround(value, area.selectionStart, area.selectionEnd, left, right)
+    selection.current = result
     onChange(result.text)
-    requestAnimationFrame(() => {
-      if (!area.isConnected) return
-      area.focus()
-      area.setSelectionRange(result.start, result.end)
-    })
   }
   return <div className="field">
     <label htmlFor={id}>{label}</label>

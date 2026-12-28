@@ -1,0 +1,22 @@
+.component-default, .component-option, .component-list li, .tag-strip, .label-input, .issue-tag { display: flex; align-items: center; gap: 8px; min-width: 0 }
+.component-option input { accent-color: var(--blue); width: 16px; height: 16px }
+.component-default { justify-content: space-between; flex-wrap: wrap; padding: 12px 15px; border-radius: 8px; background: var(--aside); line-height: 1.55; margin: 12px 0; overflow-wrap: anywhere }
+.component-list { margin: 0; padding: 0; list-style: none }
+.component-list li { padding: 8px 0; gap: 6px }
+.component-list li + li { border-top: 1px solid var(--line) }
+.component-list li strong, .component-list .component-name { margin-right: auto; overflow-wrap: anywhere }
+.component-list .icon-button, .issue-tag svg { flex: none }
+.project-section .component-list li { flex-wrap: wrap }
+.issue-tag-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start }
+.issue-tag-controls .field, .label-input input { min-width: 0 }
+.issue-tag-controls select { text-overflow: ellipsis }
+.label-input .button { flex-shrink: 0; padding-inline: 10px }
+.tag-strip { flex-wrap: wrap; gap: 6px }
+.issue-tags { display: grid; gap: 10px; margin: 5px 0 15px }
+.issue-tag { border-radius: 6px; background: var(--aside); color: var(--text); font-size: .84rem; padding: 4px 8px; border: 1px solid var(--line); max-width: 100%; overflow-wrap: anywhere }
+.issue-tag.component, button.issue-tag:hover { background: var(--blue-subtle); color: var(--blue-strong); border-color: transparent }
+@media(max-width: 640px) {
+ .issue-tag-controls { grid-template-columns: minmax(0,1fr) }
+ .project-section .component-list li strong { width: 100% }
+ .project-section .component-list li .icon-button { margin-left: auto }
+}

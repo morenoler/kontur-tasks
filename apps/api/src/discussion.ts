@@ -3,6 +3,8 @@ import type { pageQuery } from '../../../packages/contracts/src/base.js'
 import type { inboxQuery, newComment } from '../../../packages/contracts/src/discussion.js'
 import {
   getDraft,
+  requireDraftAuthor,
+  commentAction,
   saveDraft,
   getComments,
   getHistory,
@@ -21,8 +23,6 @@ import type { Routes, TenantContext } from './http.js'
 import { registerStream } from './stream.js'
 
 export function registerDiscussion(routes: Routes) {
-  const writer = ({ tx, actor, params }: TenantContext) =>
-    requireIssue(tx, actor, params.id!, 'comment.shared')
   const editor = ({ tx, actor, params }: TenantContext) => requireComment(tx, actor, params.id!, true)
   routes.tenant('comment.list', ({ tx, actor, secret, params, query }) =>
     getComments(tx, actor, secret, params.id!, query as z.infer<typeof pageQuery>),
@@ -30,7 +30,8 @@ export function registerDiscussion(routes: Routes) {
   routes.tenant(
     'comment.create',
     ({ tx, actor, params, body }) => createComment(tx, actor, params.id!, body as z.infer<typeof newComment>),
-    writer,
+    ({ tx, actor, params, body }) =>
+      requireIssue(tx, actor, params.id!, commentAction((body as z.infer<typeof newComment>).visibility)),
   )
   routes.tenant(
     'comment.edit',
@@ -47,7 +48,7 @@ export function registerDiscussion(routes: Routes) {
   routes.tenant(
     'draft.save',
     ({ tx, actor, params, body }) => saveDraft(tx, actor, params.id!, (body as { body: string }).body),
-    writer,
+    ({ tx, actor, params }) => requireDraftAuthor(tx, actor, params.id!),
   )
   routes.tenant('issue.history', ({ tx, actor, secret, params, query }) =>
     getHistory(tx, actor, secret, params.id!, query as z.infer<typeof pageQuery>),

@@ -113,3 +113,47 @@ a.card-title:hover { text-decoration: none; color: var(--blue) }
   .column-scroll { overscroll-behavior-y: auto }
   .view-board { min-height: 645px; padding-bottom: 11px }
 }
+
+.board-picker, .board-switch, .board-manage, .board-card-actions, .board-wip {
+  display: flex; align-items: center; gap: 6px;
+}
+.board-picker { flex-wrap: wrap; gap: 8px; margin-bottom: 12px }
+.board-picker > .control { width: min(285px,60%); font-weight: 590 }
+.board-manage { margin-left: auto; gap: 2px }
+.board-switch { padding: 3px; border-radius: 9px; background: #eef2f7; gap: 2px }
+.board-switch .button { min-height: 31px; padding: 4px 11px; font-size: .88rem; border-color: transparent }
+.board-switch [aria-pressed="false"] { background: transparent; color: var(--muted); box-shadow: none }
+.board-switch [aria-pressed="true"] { color: var(--blue-strong); box-shadow: var(--shadow-sm) }
+.board-toolbar .board-groups { width: auto; max-width: 100%; font-size: .9rem }
+.board-toolbar .button { overflow-wrap: anywhere; white-space: normal }
+.board-diagnostic { color: #885108; margin-bottom: 12px; font-size: .89rem; overflow-wrap: anywhere }
+.board-wip { margin: -4px 12px 12px; padding: 5px 8px; font-weight: 550; font-size: .82rem; color: var(--text-secondary) }
+.board-wip.warning { background: #fff1d3; border-radius: 7px; color: #81500f }
+.board-column-head h2 { overflow-wrap: anywhere; min-width: 0 }
+.column-count { flex: none }
+.board-card-actions { margin-left: auto; gap: 0 }
+.board-card-actions .icon-button { width: 28px; height: 28px; min-height: 28px; margin-block: -2px }
+.board-card-actions + .card-options { margin-left: 0 }
+.board-moves { display: grid; gap: 8px }
+.board-moves .button { justify-content: flex-start }
+.board-lane { font-size: .86rem; font-weight: 600; color: var(--text-secondary); margin: 4px 4px 0; overflow-wrap: anywhere }
+.card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px }
+.card-tags > span, .card-points { font-size: .77rem; border-radius: 6px; background: #edf1f9; padding: 4px 6px; overflow-wrap: anywhere }
+.card-points { font-weight: 620; color: var(--blue-strong) }
+.board-card-details { font-size: .84rem }
+.board-card-details:empty { display: none }
+@media (max-width:700px) {
+  .board-picker { gap: 5px; margin-bottom: 9px }
+  .board-picker > .control { max-width: calc(100% - 134px) }
+  .board-switch { order: 1; flex: 1 0 100% }
+  .board-switch .button { flex: 1 }
+  .board-card-actions .icon-button { width: 33px; height: 33px; margin-block: -4px }
+  .board-toolbar .searchbox { order: -3; flex: 1 1 calc(100% - 144px); min-width: 122px; width: auto }
+  .board-toolbar .board-mine, .board-toolbar .list-filter-menu { order: -2 }
+  .board-toolbar .board-mine, .board-toolbar .list-filter-menu > .button { width: 40px; min-height: 40px }
+  .board-toolbar .board-mine > span, .board-toolbar .list-filter-menu > .button > span,
+  .board-toolbar .list-filter-menu > .button > svg:last-child { display:none }
+  .board-toolbar > .icon-button { order: -1 }
+  .board-toolbar .board-groups { flex: 1 0 163px; min-width: 0 }
+  .view-board:has(.board-switch) { min-height: 790px }
+}

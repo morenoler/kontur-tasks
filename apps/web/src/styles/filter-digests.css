@@ -1,0 +1,53 @@
+.search-menus, .grant-add, .grant-item, .schedule-confirm, .day-preset {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+}
+.search-page .page-head { flex-wrap: wrap; gap: 10px }
+.search-page .page-head h1 { min-width: 0; overflow-wrap: anywhere }
+.search-menus { flex-wrap: wrap }
+.grant-add { align-items: end }
+.grant-add .field, .grant-item strong { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.grant-item > select { max-width: 48% }
+.grant-item, .schedule-create { border-top: 1px solid var(--line); padding-top: 12px }
+.schedules, .filter-digests, .schedule-create { grid-template-columns: minmax(0, 1fr) }
+.schedule-card {
+  display: grid; grid-template-columns: 18px minmax(0,1fr) 32px; align-items: start;
+  padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); gap: 12px;
+}
+.schedule-card > svg { color: var(--blue); margin-top: 2px }
+.schedule-card > div:not(.schedule-confirm), .digest-heading, .digest-entry > span {
+  display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere;
+}
+.schedule-confirm { grid-column: 1/-1; justify-content: end; flex-wrap: wrap }
+.schedule-card span, .schedules p, .filter-digests .muted { font-size: .886rem; line-height: 1.5 }
+.schedule-zone { display: grid; grid-template-columns: minmax(108px,1fr) minmax(0,2fr); gap: 10px }
+.schedule-zone .field, .schedule-zone input { min-width: 0; max-width: 100% }
+.schedule-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px }
+.day-preset { grid-column: 1/-1; flex-wrap: wrap; margin-bottom: 3px; font-size: .86rem }
+.day-preset strong { margin-right: auto }
+.day-preset button { color: var(--blue); padding: 3px; background: transparent; border: 0; cursor: pointer }
+.schedule-days > button {
+  border: 1px solid var(--line); border-radius: 8px; color: var(--text-secondary); background: var(--surface);
+  min-height: 38px; font-size: .88rem; padding: 0; cursor: pointer;
+}
+.schedule-days > button[aria-pressed=true] { background: var(--blue-subtle); color: var(--blue); border-color: var(--blue); font-weight: 650 }
+.digest-entry, .digest-issues a {
+  display: flex; align-items: center; gap: 12px; padding: 12px; text-align: left; overflow-wrap: anywhere;
+  color: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer;
+}
+.digest-entry { justify-content: space-between }
+.digest-entry:hover, .digest-issues a:hover { background: var(--blue-subtle) }
+.digest-issues { list-style: none; display: grid; gap: 6px; padding: 0; margin: 0 }
+.digest-issues .issue-key { white-space: nowrap; color: var(--blue) }
+.back-digests { justify-self: start }
+.digest-heading a { display: inline-flex; align-items: center; gap: 3px; color: var(--blue); margin-top: 4px }
+@media(max-width: 680px) {
+ .schedule-days { gap: 3px }
+ .schedule-zone { grid-template-columns: minmax(0,1fr) }
+ .digest-trigger span { display: none }
+ .digest-trigger.button { width: 40px; height: 40px; padding: 0 }
+ .grant-item { flex-wrap: wrap }
+ .grant-item strong { flex-basis: 100% }
+ .grant-item > select { max-width: none; flex: 1 }
+ .grant-add { flex-wrap: wrap }
+ .grant-add .field { flex-basis: 100% }
+}

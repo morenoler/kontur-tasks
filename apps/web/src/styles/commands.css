@@ -1,0 +1,20 @@
+.command-dialog .searchbox { width: 100% }
+.command-dialog .problem { margin: 12px 0 }
+.command-options { margin: 12px -5px; max-height: min(360px, 48dvh); overflow-y: auto; overscroll-behavior: contain }
+.command-options > button {
+  border: none; background: none; display: flex; align-items: center; gap: 11px; width: 100%;
+  padding: 10px 12px; text-align: left; color: var(--text); border-radius: 8px; font-size: .94rem;
+}
+.command-options > button svg { flex: none; color: var(--muted) }
+.command-options .truncate { margin-left: auto; font-size: .86rem; max-width: 50% }
+.command-options > button:hover { background: var(--aside) }
+.command-options > button[aria-selected="true"] { background: var(--blue-subtle); color: var(--blue-strong) }
+.command-options > button[aria-selected="true"] svg { color: inherit }
+.command-options kbd { margin-left: auto }
+.command-hints { display: flex; gap: 22px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 14px }
+.command-hints kbd, .shortcut-list kbd, .command-options kbd {
+  font-family: inherit; font-size: .83rem; font-weight: 500; white-space: nowrap; border-radius: 5px; border: 1px solid var(--line);
+  background: var(--aside); padding: 2px 6px; color: var(--text-secondary);
+}
+.shortcut-list > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line) }
+.shortcut-list > button { margin-top: 18px }
