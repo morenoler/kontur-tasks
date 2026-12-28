@@ -1,5 +1,6 @@
 import { boardFilterVisible } from './board-source.js'
 import { screenFields } from './issue-fields.js'
+import { issueReleaseRefs } from './release-read.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
@@ -216,6 +217,7 @@ export async function getIssue(
   const permissions = permissionsFor({ role, allows, denies }, !!(archived_at || project_archived))
   return {
     ...data,
+    releases: await issueReleaseRefs(tx, row.id),
     custom_fields: await screenFields(
       tx,
       ctx,

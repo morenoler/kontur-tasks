@@ -132,6 +132,46 @@ export const routes = {
     "GET",
     "/api/v1/tenants/{tenant_id}/reports/runs/{id}/items"
   ],
+  "release.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/releases"
+  ],
+  "release.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/releases"
+  ],
+  "release.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/releases/{id}"
+  ],
+  "release.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/releases/{id}"
+  ],
+  "release.delete": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/releases/{id}"
+  ],
+  "release.readiness": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/releases/{id}/readiness"
+  ],
+  "release.publish": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/releases/{id}/publish"
+  ],
+  "release.merge": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/releases/{id}/merge"
+  ],
+  "release.archive": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/releases/{id}/archive"
+  ],
+  "release.restore": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/releases/{id}/restore"
+  ],
   "search.issues": [
     "POST",
     "/api/v1/tenants/{tenant_id}/search"
@@ -351,6 +391,10 @@ export const routes = {
   "job.retry": [
     "POST",
     "/api/v1/tenants/{tenant_id}/jobs/{id}/retry"
+  ],
+  "issue.releases": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/releases"
   ],
   "issue.watch": [
     "PUT",

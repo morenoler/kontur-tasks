@@ -138,6 +138,15 @@ export async function readSignals(
           sql<boolean>`exists(select from public.projects bp where bp.id=b.home_project_id and ${projectVisible(ctx, 'bp', true)})`,
         ),
     )
+    .leftJoin('releases as rel', (j) =>
+      j
+        .onRef('rel.id', '=', 'j.aggregate_id')
+        .on('j.aggregate_type', '=', 'release')
+        .on('j.event_type', '!=', 'release.membership')
+        .on(
+          sql<boolean>`exists(select from public.projects rp where rp.id=rel.project_id and ${projectVisible(ctx, 'rp', true)})`,
+        ),
+    )
     .leftJoin('projects as p', (j) =>
       j.onRef('p.id', '=', 'j.aggregate_id').on('j.aggregate_type', '=', 'project').on(projectVisible(ctx)),
     )
@@ -155,6 +164,7 @@ export async function readSignals(
       'j.aggregate_id',
       'j.aggregate_version',
       'p.id as project',
+      'rel.id as release',
       'b.id as board',
       'i.id as issue',
       'i.version as issue_version',
@@ -170,7 +180,8 @@ export async function readSignals(
     const position = { offset: row.position, revision: ctx.access_revision }
     result.position = position
     let type: string | undefined
-    if (row.board) type = 'board.updated'
+    if (row.release) type = 'release.updated'
+    else if (row.board) type = 'board.updated'
     else if (row.project) type = 'project.updated'
     else if (row.issue) {
       if (row.notification)

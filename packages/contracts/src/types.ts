@@ -147,6 +147,7 @@ export interface IssueDetail extends Issue {
   remaining_seconds: number | null
   spent_seconds: number
   components: import('./components.js').ComponentRef[]
+  releases: import('./releases.js').IssueReleases
 }
 export interface Transition {
   id: string

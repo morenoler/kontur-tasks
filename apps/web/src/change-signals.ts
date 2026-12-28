@@ -2,7 +2,7 @@ import type { ChangeSignal } from './read-models.js'
 
 export const signalNames = [
   'issue.created', 'issue.updated', 'comment.changed', 'notification.created', 'notification.updated',
-  'board.updated', 'project.updated', 'access_changed', 'resync_required',
+  'board.updated', 'release.updated', 'project.updated', 'access_changed', 'resync_required',
 ] as const
 
 export function readSignal(name: string, value: string): ChangeSignal {
@@ -20,7 +20,8 @@ export function readSignal(name: string, value: string): ChangeSignal {
 }
 
 export function affectedResources(type: string): string[] {
-  if (type.startsWith('issue.')) return ['/issues/', '/search', '/boards/', '/sprints/', '/home', '/notifications']
+  if (type.startsWith('release.')) return ['/releases/', '/projects/', '/issues/', '/boards/']
+  if (type.startsWith('issue.')) return ['/issues/', '/releases/', '/search', '/boards/', '/sprints/', '/home', '/notifications']
   if (type.startsWith('notification.')) return ['/notifications']
   if (type.startsWith('comment.')) return ['/issues/', '/notifications', '/home']
   if (type.startsWith('board.')) return ['/boards/', '/sprints/', '/projects/', '/home']

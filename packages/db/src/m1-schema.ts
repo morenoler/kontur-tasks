@@ -122,6 +122,37 @@ declare module './index.js' {
       rank_value: ColumnType<string, Int64, Int64>
       in_backlog: Generated<boolean>
     }
+    releases: Entity & {
+      project_id: string
+      name: string
+      description: Generated<string>
+      start_date: string | null
+      target_date: string | null
+      state: Generated<'PLANNED' | 'RELEASED'>
+      released_at: Date | null
+      archived_at: Date | null
+      deleted_at: Date | null
+      merged_into_id: string | null
+    }
+    issue_releases: Entity & {
+      project_id: string
+      issue_id: string
+      release_id: string
+      kind: 'FIX' | 'AFFECTS'
+    }
+    release_snapshots: {
+      tenant_id: string
+      id: Generated<string>
+      version: Version
+      release_id: string
+      created_at: Generated<Date>
+      actor_id: string
+      items: import('../../contracts/src/releases.js').ReleaseIssue[]
+      warnings: import('../../contracts/src/releases.js').ReleaseWarning[]
+      decision: import('../../contracts/src/releases.js').ReleaseDecision
+    }
+    plan_releases: Entity & { scenario_id: string; name: string; target_date: string | null }
+    plan_release_members: Entity & { plan_release_id: string; release_id: string }
     report_runs: {
       id: Generated<string>
       tenant_id: string

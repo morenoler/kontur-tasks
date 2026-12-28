@@ -1,5 +1,6 @@
 import { displayField, fieldValues } from './fields.js'
 import { z } from 'zod'
+import { issueReleases, releaseLinks } from './releases.js'
 import { issueTags, componentRef } from './components.js'
 import {
   dateTime,
@@ -102,6 +103,7 @@ export const issueDetail = issue.extend({
   voted: z.boolean(),
   vote_count: z.int().nonnegative(),
   components: z.array(componentRef),
+  releases: issueReleases,
   spent_seconds: z.int().nonnegative(),
   original_seconds: seconds,
   remaining_seconds: seconds,
@@ -234,6 +236,7 @@ const detail = {
   original_seconds: null,
   remaining_seconds: null,
   components: [],
+  releases: { fix: [], affects: [] },
   spent_seconds: 0,
 }
 const start = {
@@ -252,6 +255,27 @@ const peer = { id: '00000000-0000-4000-8000-000000000002', key: 'PAY-7', summary
 const empty = { data: [], has_more: false, next_cursor: null }
 const toggle = z.strictObject({ enabled: z.boolean() })
 export const issueOperations: Operation[] = [
+  {
+    id: 'issue.releases',
+    scope,
+    method: 'PUT',
+    path: path + '/releases',
+    match: true,
+    summary: 'Заменить версии обнаружения и исправления',
+    request: releaseLinks,
+    response: issueDetail,
+    examples: [
+      {
+        body: { fix_ids: [uid], affects_ids: [] },
+        result: {
+          ...detail,
+          version: 2,
+          releases: { fix: [{ id: uid, name: '2.1', state: 'PLANNED', archived_at: null }], affects: [] },
+        },
+      },
+      errorCase(409, 'CONFLICT'),
+    ],
+  },
   ...(['watch', 'vote'] as const).map((action): Operation => ({
     id: 'issue.' + action,
     scope,
