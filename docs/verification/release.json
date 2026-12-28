@@ -1,0 +1,113 @@
+{
+  "revision": "07705013a9d898e687e061d2c70ad7a565518576",
+  "platform": "win32",
+  "scope": "local",
+  "zip": {
+    "file": "kontur-tasks-07705013a9d898e687e061d2c70ad7a565518576.zip",
+    "sha256": "2f3a409f4071f96a1bff16660fa3e56336e464a6ae1693e1f08eabef4db56a6e"
+  },
+  "images": [
+    {
+      "name": "kontur-tasks-api:07705013a9d898e687e061d2c70ad7a565518576",
+      "id": "sha256:37f29960dbda83ea7aff679ec7ac93739e2e0e52e7f48252d17a5e8fca85dbe2",
+      "platform": "linux/amd64",
+      "user": "node",
+      "entry": "dist/apps/api/src/main.js"
+    },
+    {
+      "name": "kontur-tasks-worker:07705013a9d898e687e061d2c70ad7a565518576",
+      "id": "sha256:516e1d7d2af23afdb917a2156b706c6d805da85f14f1c2e88363a051bf47949c",
+      "platform": "linux/amd64",
+      "user": "node",
+      "entry": "dist/apps/worker/src/main.js"
+    },
+    {
+      "name": "kontur-tasks-tools:07705013a9d898e687e061d2c70ad7a565518576",
+      "id": "sha256:6b97ff092da150c2dceedfc6df7221c8e35488b5116d153a15d6913da06bd18d",
+      "platform": "linux/amd64",
+      "user": "node",
+      "entry": "dist/packages/db/src/migrate.js"
+    }
+  ],
+  "built_at": "2026-12-28T13:21:12.281Z",
+  "archive": {
+    "file": "images.tar",
+    "sha256": "b2683c7465bafde98b0cc73a2cdb17ec3df89471da3473c4cb6b9cd2b2cd0f26"
+  },
+  "migrations": 72,
+  "checks": [
+    "migrations",
+    "replay",
+    "object_versioning",
+    "production_profile",
+    "tls",
+    "secure_cookie",
+    "origin_policy",
+    "api",
+    "assets",
+    "metrics",
+    "owner",
+    "session",
+    "project_create",
+    "issue_replay",
+    "stale_write",
+    "worker",
+    "journal_delivery",
+    "pg_verifybackup",
+    "named_restore_point",
+    "pinned_object",
+    "recovery_quarantine"
+  ],
+  "runs": [
+    {
+      "source": "checkout",
+      "started_at": "2026-12-28T13:21:13.221Z",
+      "finished_at": "2026-12-28T13:21:36.373Z",
+      "physical_recovery": {
+        "last_write_at": "2026-12-28T13:21:30.469Z",
+        "restore_point_at": "2026-12-28T13:21:31.102Z",
+        "reconciled_at": "2026-12-28T13:21:34.916Z",
+        "incident_at": "2026-12-28T13:21:32.764Z",
+        "rpo_ms": 2295,
+        "rto_ms": 2152,
+        "backup_verified": true,
+        "isolated": true,
+        "restored_version": 3,
+        "discarded_version": 4,
+        "object_bytes": 22,
+        "verified_previous_object": true,
+        "history": 3,
+        "active_members": 1,
+        "processed_events": 4,
+        "journal_position": 4,
+        "purges": 0,
+        "repeated_external_attempts": 0
+      }
+    },
+    {
+      "source": "unpacked",
+      "started_at": "2026-12-28T13:22:11.327Z",
+      "finished_at": "2026-12-28T13:22:33.648Z",
+      "physical_recovery": {
+        "last_write_at": "2026-12-28T13:22:28.241Z",
+        "restore_point_at": "2026-12-28T13:22:28.849Z",
+        "reconciled_at": "2026-12-28T13:22:32.383Z",
+        "incident_at": "2026-12-28T13:22:30.362Z",
+        "rpo_ms": 2121,
+        "rto_ms": 2021,
+        "backup_verified": true,
+        "isolated": true,
+        "restored_version": 3,
+        "discarded_version": 4,
+        "object_bytes": 22,
+        "verified_previous_object": true,
+        "history": 3,
+        "active_members": 1,
+        "processed_events": 4,
+        "journal_position": 4,
+        "purges": 0,
+        "repeated_external_attempts": 0
+      }
+    }
+  ]
+}
