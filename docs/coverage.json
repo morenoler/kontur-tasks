@@ -2004,12 +2004,65 @@
         {
           "file": "tests/integration/projects.test.ts",
           "name": "Q2-01 B2-06 local project fixtures reserve 1..41 in both organizations without granting the North owner"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "Q2-01 A1-01 A1-02 B1-01: smoke accounts and memberships are reproducible without overriding local edits"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "Q2-01 B1-01 B1-02: local CLI produces unique passwords only in the private file and never overwrites it"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "Q2-01 Q1-07 B1-01: seed rejects production, remote targets, mismatched connections and occupied data"
+        },
+        {
+          "file": "tests/integration/bootstrap.test.ts",
+          "name": "Q2-01: local service CLI saves separate logins once and rolls back a file collision"
+        },
+        {
+          "file": "tests/integration/example-workspaces.test.ts",
+          "name": "Q2-01: concurrent sprint setup is atomic, keeps backlog edits and the next smoke number"
+        },
+        {
+          "file": "tests/integration/example-workspaces.test.ts",
+          "name": "Q2-01: portfolio keeps a pending and a confirmed team decision independently"
+        },
+        {
+          "file": "tests/integration/example-workspaces.test.ts",
+          "name": "Q2-01: sample setup refuses production, a different database, and reserved slug collisions"
+        },
+        {
+          "file": "tests/integration/example-workspaces.test.ts",
+          "name": "Q2-01: service customers see their own requests and only the public exchange"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "Q2-01 AC-W4-01: isolated search fixture preserves edits and its two historical status changes"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "Q2-01: search cannot claim the reserved smoke number or modify a production profile"
+        },
+        {
+          "file": "tests/unit/journeys.test.ts",
+          "name": "Q2-01 Q3-06: Q2 journeys use the specified milestone and each SHOP-42 starts in a new test database"
         }
       ],
       "implementation_files": [
         "packages/db/src/seed-issues.ts",
         "packages/db/src/seed-projects.ts",
-        "scripts/seed.ts"
+        "scripts/seed.ts",
+        "packages/db/src/seed.ts",
+        "packages/db/src/seed-examples.ts",
+        "packages/db/src/sample-workspace.ts",
+        "packages/db/src/sample-sprint.ts",
+        "packages/db/src/sample-service.ts",
+        "packages/db/src/sample-portfolio.ts",
+        "packages/db/src/seed-search.ts",
+        "docs/runbooks/accounts.md",
+        "tests/e2e/setup.ts"
       ],
       "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
       "evidence": [
@@ -2017,6 +2070,12 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t04core.json tests/integration/issues.test.ts tests/integration/projects-api.test.ts tests/integration/projects.test.ts tests/unit/web-issues.test.ts tests/unit/web-projects.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-27T17:14:29.484Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdexqa.json \"tests/integration/bootstrap.test.ts\" \"tests/integration/example-workspaces.test.ts\" \"tests/integration/search.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T13:54:57.483Z",
+          "note": "Дополнительно на 60f5f84a450f4edf45707bea551ec5b391d5ce49 проверены независимость пяти наборов, вход с разными ролями, повторный запуск, отказ при конфликте файлов и недоступность в production."
         }
       ],
       "open_questions": [],
