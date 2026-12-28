@@ -308,8 +308,22 @@ test('S1-01: агент прикладывает форму отдельно к�
     const extra = reader.locator('details').filter({ hasText: 'Ожидает заполнения' })
     await expect(extra).toHaveCount(1)
     await extra.locator('summary').press('Enter')
-    await extra.getByRole('textbox', { name: 'Тема', exact: true }).fill('Дополнительный адрес')
-    await btn(extra, 'Отправить ответы').press('Enter')
+    const topic = extra.getByRole('textbox', { name: 'Тема', exact: true })
+    await topic.fill('Дополнительный адрес')
+    await expect(topic).toHaveValue('Дополнительный адрес')
+    const submit = btn(extra, 'Отправить ответы')
+    await expect(submit).toBeEnabled()
+    const [response] = await Promise.all([
+      reader.waitForResponse(
+        (r) =>
+          r.request().method() === 'POST' &&
+          r.url().includes('/requests/' + id + '/forms/') &&
+          r.url().endsWith('/answers'),
+        { timeout: 30000 },
+      ),
+      submit.click({ timeout: 20000 }),
+    ])
+    expect(response.status()).toBe(200)
     await expect(reader.locator('summary').filter({ hasText: 'Ответы сохранены' })).toBeVisible()
     const updated = await f.call<ServiceRequest>('/service/requests/' + id)
     expect(updated.forms.find((form) => form.visibility === 'SHARED')?.answers?.summary).toBe(
