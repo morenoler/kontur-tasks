@@ -44,7 +44,7 @@ export function CreateProjectButton() {
 export function ProjectCard({ project }: { project: Project }) {
   const { path } = useSite()
   const t = useText(projectText)
-  return <article className="project-card">
+  return <article className="project-card" aria-label={project.name + ' · ' + project.key}>
     <div className="project-card-head">
       <ProjectMark project={project} />
       <div className="project-card-info">
@@ -55,10 +55,10 @@ export function ProjectCard({ project }: { project: Project }) {
     </div>
     <div className="project-card-links">
       {project.kind === 'DISCOVERY' && !project.archived_at && <FeatureGate module="DISCOVERY">
-        <Link to={path('/discovery/' + project.key + '/list')}><Lightbulb size={15} aria-hidden />{t('ideas')}</Link>
+        <Link to={path('/discovery/' + project.key + '/list')} aria-label={t('ideas') + ' · ' + project.key}><Lightbulb size={15} aria-hidden />{t('ideas')}</Link>
       </FeatureGate>}
-      <Link to={path(projectRoute(project, 'board'))}><Columns3 size={15} aria-hidden />{t('board')}</Link>
-      <Link to={path(projectRoute(project, 'list'))}>
+      <Link to={path(projectRoute(project, 'board'))} aria-label={t('board') + ' · ' + project.key}><Columns3 size={15} aria-hidden />{t('board')}</Link>
+      <Link to={path(projectRoute(project, 'list'))} aria-label={t('list') + ' · ' + project.key}>
         <List size={15} aria-hidden />{t('list')}
       </Link>
     </div>

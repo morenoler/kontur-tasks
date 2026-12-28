@@ -12,6 +12,13 @@ test('B2-06 архив проекта, прямые ссылки только д
     kind: 'BUSINESS',
     template: 'STANDARD',
   })
+  const other = await call<ProjectDetail>('/projects', 'POST', {
+    key: 'Z' + key,
+    name: 'Другая группа ' + key,
+    kind: 'BUSINESS',
+    template: 'STANDARD',
+  })
+  await call('/projects/' + other.id + '/archive', 'POST', undefined, other.version)
   const issue = await call<IssueDetail>('/projects/' + project.id + '/issues', 'POST', {
     type_id: project.types.find((type) => type.level === 0)!.id,
     summary: 'Собрать подписи ' + key,
@@ -39,11 +46,24 @@ test('B2-06 архив проекта, прямые ссылки только д
   await page.getByRole('link', { name: 'Архив проектов', exact: true }).click()
   const entry = page.getByRole('link', { name, exact: true })
   await expect(entry).toBeVisible()
+  for (const item of [project, other]) {
+    const card = page.getByRole('article', { name: item.name + ' · ' + item.key, exact: true })
+    const board = card.getByRole('link', { name: 'Доска · ' + item.key, exact: true })
+    await expect(board).toHaveAttribute('href', '/t/north/p/' + item.key + '/board?board_id=' + item.board_id)
+    await expect(card.getByRole('link', { name: 'Список · ' + item.key, exact: true })).toHaveAttribute(
+      'href',
+      '/t/north/p/' + item.key + '/list',
+    )
+  }
   await entry.click()
-  await page.getByRole('link', { name: 'Доска', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(url + '/summary$'))
+  const sections = page.getByRole('navigation', { name: 'Разделы проекта' })
+  await sections.getByRole('link', { name: 'Доска', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(url + '/board[?]'))
   await expect(page.getByText(issue.summary)).toBeVisible()
   await expect(page.locator('.card-options')).toHaveCount(0)
-  await page.getByRole('link', { name: 'Список', exact: true }).click()
+  await sections.getByRole('link', { name: 'Список', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(url + '/list$'))
   await expect(page.getByText(issue.summary)).toBeVisible()
   await page.goto(card)
   await expect(page.getByRole('heading', { name: issue.summary })).toBeVisible()
