@@ -227,3 +227,86 @@ test('P5-07: dimensions, sources, grants, hidden widget references, saved expres
   assert.equal(hidden.statusCode, 200)
   assert.equal((await ivan.send('/reports/runs/' + report.run_id + '/items?segment=ALL')).statusCode, 410)
 })
+
+test('P5-07 B2-05: slot IDs survive edits, stay local to one dashboard and cannot be repeated or reused after removal', async (t) => {
+  const { anna } = await setup(t)
+  const make = async () =>
+    (await anna.send(base, post({ ...standard, widgets: [number, chart] }))).json<Dashboard>()
+  const first = await make()
+  const second = await make()
+  const path = base + '/' + first.id
+  const [a, b] = first.widgets.map((w) => w.id)
+  const changed = { ...chart, existing_id: b, width: 9, title: 'Изменённый виджет' }
+  const same = { ...number, existing_id: a }
+  for (const widgets of [
+    [changed, changed],
+    [changed, { restricted: true, id: b, width: 1, height: 1 }],
+    [{ ...same, existing_id: second.widgets[0]!.id }],
+    [{ ...changed, existing_id: randomUUID() }],
+  ])
+    assert.equal((await anna.send(path, put(1, { widgets }))).statusCode, 422)
+  assert.deepEqual((await get(anna, path)).widgets, first.widgets)
+  const saved = await anna.send(path, put(1, { widgets: [changed, same, number] }))
+  assert.equal(saved.statusCode, 200, saved.body)
+  const slots = saved.json<Dashboard>().widgets
+  assert.deepEqual(slots.map((w) => w.id).slice(0, 2), [b, a])
+  assert.equal(new Set(slots.map((w) => w.id)).size, 3)
+  assert.ok(!saved.body.includes('existing_id'))
+  assert.equal((await anna.send(path, put(1, { widgets: [same] }))).statusCode, 412)
+  assert.equal((await anna.send(path, put(2, { widgets: [same] }))).statusCode, 200)
+  assert.equal((await anna.send(path, put(3, { widgets: [changed] }))).statusCode, 422)
+  const copy = await anna.send(base, post({ name: 'Копия', copy_from_id: first.id }))
+  assert.notEqual(copy.json<Dashboard>().widgets[0]!.id, a)
+  assert.equal((await anna.send(base, post({ ...standard, widgets: [same] }))).statusCode, 422)
+})
+
+test('P5-07 AC-P5-04: compare a draft only as a current editor, never reveal hidden sources or change the version', async (t) => {
+  const { anna, ivan } = await setup(t)
+  const hidden = await anna.send(
+    '/filters',
+    post({ name: 'Приватный фильтр', jql: 'project=SHOP', columns: ['key'] }),
+  )
+  const personal = { source_type: 'FILTER', source_id: hidden.json().id }
+  const created = await anna.send(
+    base,
+    post({
+      ...shared,
+      grants: [{ subject_id: smoke.ivan, role: 'EDIT' }],
+      widgets: [{ ...number, ...personal, title: 'Личный заголовок' }, chart],
+    }),
+  )
+  assert.equal(created.statusCode, 201, created.body)
+  const { id, widgets } = created.json<Dashboard>()
+  const path = base + '/' + id
+  const visible = { source_type: 'PROJECT', source_id: p.north }
+  const sources = [
+    visible,
+    personal,
+    { ...visible, source_id: p.south },
+    { ...visible, filter_jql: 'summary = (' },
+    { ...visible, source_id: randomUUID() },
+  ]
+  const review = () => ivan.send(path + '/review', { method: 'POST', body: { sources }, noKey: true })
+  const response = await review()
+  assert.equal(response.statusCode, 200, response.body)
+  assert.deepEqual(response.json().allowed, [true, false, false, false, false])
+  assert.deepEqual(response.json().current, await get(ivan, path))
+  assert.equal(response.json().current.version, 1)
+  for (const secret of ['Личный заголовок', 'Приватный фильтр', personal.source_id, 'summary = ('])
+    assert.ok(!response.body.includes(secret))
+  const unchanged = await get(anna, path)
+  assert.equal(unchanged.version, 1)
+  const blind = { ...number, existing_id: widgets[0]!.id }
+  const rejected = await ivan.send(path, put(1, { widgets: [blind] }))
+  assert.ok([403, 404, 422].includes(rejected.statusCode))
+  assert.deepEqual((await get(anna, path)).widgets, unchanged.widgets)
+  assert.equal(
+    (await ivan.send(path + '/review', post({ sources: Array(25).fill(visible) }))).statusCode,
+    422,
+  )
+  assert.equal((await ivan.send(path + '/review', post({ sources: [number] }))).statusCode, 422)
+  assert.equal((await anna.send(path, put(1, { grants: shared.grants }))).statusCode, 200)
+  assert.equal((await review()).statusCode, 403)
+  assert.equal((await anna.send(path, put(2, { visibility: 'PRIVATE' }))).statusCode, 200)
+  assert.equal((await review()).statusCode, 404)
+})

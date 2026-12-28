@@ -6,6 +6,8 @@ import type {
   DashboardGrant,
   DashboardSummary,
   DashboardWidget,
+  LayoutReview,
+  ReviewedLayout,
 } from '../../contracts/src/dashboards.js'
 import type { Context } from './context.js'
 import { paging } from './members.js'
@@ -110,20 +112,39 @@ export function widgetData(w: Widget): DashboardWidget {
     ...(filter_jql && { filter_jql }),
   }
 }
-export async function checkWidgetSource(tx: Tx, ctx: Context, widget: DashboardWidget) {
+export async function checkWidgetSource(tx: Tx, ctx: Context, widget: LayoutReview['sources'][number]) {
   await sourceAccess(tx, ctx, widget)
   if (widget.filter_jql) await matchQuery(tx, ctx, widget.filter_jql, new Date().toISOString())
+}
+async function canReadSource(tx: Tx, ctx: Context, source: LayoutReview['sources'][number]) {
+  try {
+    await checkWidgetSource(tx, ctx, source)
+    return true
+  } catch (error) {
+    if (!(error instanceof Problem) || ![403, 404, 422].includes(error.status)) throw error
+    return false
+  }
+}
+export async function reviewLayout(
+  tx: Tx,
+  ctx: Context,
+  id: string,
+  input: LayoutReview,
+): Promise<ReviewedLayout> {
+  const current = await getDashboard(tx, ctx, id)
+  if (current.role === 'VIEW') throw new Problem('FORBIDDEN')
+  const allowed: boolean[] = []
+  for (const source of input.sources) allowed.push(await canReadSource(tx, ctx, source))
+  return { current, allowed }
 }
 export async function getDashboard(tx: Tx, ctx: Context, id: string): Promise<Dashboard> {
   const row = await visibleDashboard(tx, ctx, id)
   const widgets: Dashboard['widgets'] = []
   for (const raw of await rawWidgets(tx, id)) {
     const widget = widgetData(raw)
-    try {
-      await checkWidgetSource(tx, ctx, widget)
+    if (await canReadSource(tx, ctx, widget)) {
       widgets.push({ ...widget, id: raw.id })
-    } catch (error) {
-      if (!(error instanceof Problem) || ![403, 404, 422].includes(error.status)) throw error
+    } else {
       // The title, query and even the kind of source can reveal private project information.
       widgets.push({ restricted: true, id: raw.id, width: raw.width, height: raw.height })
     }

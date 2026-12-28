@@ -1106,6 +1106,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants/{tenant_id}/dashboards/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Сверить версию панели и доступ редактора к источникам черновика без изменения раскладки */
+        post: operations["dashboard.review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/{tenant_id}/dev/connections/{id}/events": {
         parameters: {
             query?: never;
@@ -19477,6 +19494,8 @@ export interface operations {
                     visibility?: "PRIVATE" | "SHARED" | "PROJECT";
                     widgets?: ({
                         days: number;
+                        /** Format: uuid */
+                        existing_id?: string;
                         filter_jql?: string;
                         group_fields: ("PROJECT" | "STATUS" | "TYPE" | "PRIORITY" | "ASSIGNEE" | "REPORTER" | "LABEL" | "COMPONENT" | "FIX" | "CREATED" | "UPDATED" | "DUE")[];
                         height: number;
@@ -19774,6 +19793,187 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "dashboard.review": {
+        parameters: {
+            query?: never;
+            header: {
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    sources: {
+                        filter_jql?: string;
+                        /** Format: uuid */
+                        source_id: string;
+                        /** @enum {string} */
+                        source_type: "PROJECT" | "BOARD" | "FILTER";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        allowed: boolean[];
+                        current: {
+                            grants?: {
+                                /** @enum {string} */
+                                role: "VIEW" | "EDIT";
+                                /** Format: uuid */
+                                subject_id: string;
+                            }[];
+                            /** Format: uuid */
+                            id: string;
+                            is_default: boolean;
+                            name: string;
+                            /** Format: uuid */
+                            owner_id: string;
+                            project_id: string | null;
+                            /** @enum {string} */
+                            role: "VIEW" | "EDIT" | "OWNER";
+                            version: number;
+                            /** @enum {string} */
+                            visibility: "PRIVATE" | "SHARED" | "PROJECT";
+                            widgets: ({
+                                days: number;
+                                filter_jql?: string;
+                                group_fields: ("PROJECT" | "STATUS" | "TYPE" | "PRIORITY" | "ASSIGNEE" | "REPORTER" | "LABEL" | "COMPONENT" | "FIX" | "CREATED" | "UPDATED" | "DUE")[];
+                                height: number;
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                metric: "COUNT" | "SUM_POINTS" | "SUM_REMAINING" | "SUM_ORIGINAL";
+                                overdue?: boolean;
+                                /** @enum {string} */
+                                period: "ALL" | "CREATED" | "UPDATED";
+                                /** Format: uuid */
+                                source_id: string;
+                                /** @enum {string} */
+                                source_type: "PROJECT" | "BOARD" | "FILTER";
+                                title: string;
+                                /** @enum {string} */
+                                type: "NUMBER" | "TABLE" | "ACTIVITY" | "BAR" | "LINE" | "PIE" | "MATRIX";
+                                width: number;
+                            } | {
+                                height: number;
+                                /** Format: uuid */
+                                id: string;
+                                /** @constant */
+                                restricted: true;
+                                width: number;
+                            })[];
+                        };
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

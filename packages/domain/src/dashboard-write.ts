@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type {
@@ -74,23 +75,34 @@ async function setWidgets(
   widgets: NonNullable<DashboardUpdate['widgets']>,
 ) {
   const current = new Map((await rawWidgets(tx, id)).map((w) => [w.id, w]))
+  // An ID can only identify one of this panel's existing slots, once.
+  function take(widgetId: string) {
+    const row = current.get(widgetId)
+    if (!row) invalid('widgets', 'INVALID_REFERENCE')
+    current.delete(widgetId)
+    return row
+  }
   const rows = []
   for (const widget of widgets) {
     let data: DashboardWidget
+    let previous: string | undefined
     if ('restricted' in widget) {
-      const existing = current.get(widget.id)
-      if (!existing) invalid('widgets', 'INVALID_REFERENCE')
-      current.delete(widget.id)
+      previous = widget.id
+      const existing = take(previous)
       data = { ...widgetData(existing), width: widget.width, height: widget.height }
     } else {
+      const { existing_id, ...values } = widget
+      previous = existing_id
+      if (previous) await checkWidgetSource(tx, ctx, widgetData(take(previous)))
       const n = widget.type === 'MATRIX' ? 2 : ['BAR', 'LINE', 'PIE'].includes(widget.type) ? 1 : 0
       if (widget.group_fields.length !== n) invalid('group_fields', 'INVALID_DIMENSION')
       await checkWidgetSource(tx, ctx, widget)
-      data = widget
+      data = values
     }
     const { period, days, overdue, filter_jql, ...props } = data
     rows.push({
       ...props,
+      id: previous ?? randomUUID(),
       position: rows.length,
       filter_jql: filter_jql ?? null,
       settings: { period, days, overdue },

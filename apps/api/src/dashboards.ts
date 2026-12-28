@@ -2,10 +2,12 @@ import type {
   DashboardInput,
   DashboardList,
   DashboardUpdate,
+  LayoutReview,
 } from '../../../packages/contracts/src/dashboards.js'
 import {
   getDashboard,
   listDashboards,
+  reviewLayout,
   visibleDashboard,
 } from '../../../packages/domain/src/dashboard-read.js'
 import {
@@ -20,6 +22,9 @@ export function registerDashboards(routes: Routes) {
     listDashboards(tx, actor, secret, query as DashboardList),
   )
   routes.tenant('dashboard.get', ({ tx, actor, params }) => getDashboard(tx, actor, params.id!))
+  routes.tenant('dashboard.review', ({ tx, actor, params, body }) =>
+    reviewLayout(tx, actor, params.id!, body as LayoutReview),
+  )
   routes.tenant('dashboard.create', ({ tx, actor, body }) =>
     createDashboard(tx, actor, body as DashboardInput),
   )

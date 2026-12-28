@@ -49,6 +49,10 @@ const dashboard = brief.extend({
   widgets: z.array(z.union([widget.extend({ id }), restricted])),
   grants: sharing.optional(),
 })
+const review = z.strictObject({
+  sources: z.array(widget.pick({ source_type: true, source_id: true, filter_jql: true })).max(24),
+})
+const reviewed = z.strictObject({ current: dashboard, allowed: z.array(z.boolean()).max(24) })
 const create = z.union([
   props.extend({ widgets: z.array(widget).max(24), grants: sharing.optional() }),
   z.strictObject({ copy_from_id: id, name }),
@@ -57,7 +61,7 @@ const update = props
   .partial()
   .extend({
     widgets: z
-      .array(z.union([widget, restricted]))
+      .array(z.union([widget.extend({ existing_id: id.optional() }), restricted]))
       .max(24)
       .optional(),
     grants: sharing.optional(),
@@ -65,6 +69,8 @@ const update = props
   .refine((v) => Object.keys(v).length > 0)
 const list = pageQuery.extend({ project_id: id.optional() })
 export type DashboardInput = z.infer<typeof create>
+export type LayoutReview = z.infer<typeof review>
+export type ReviewedLayout = z.infer<typeof reviewed>
 export type DashboardUpdate = z.infer<typeof update>
 export type DashboardList = z.infer<typeof list>
 export type Dashboard = z.infer<typeof dashboard>
@@ -108,6 +114,17 @@ export const dashboardOperations: Operation[] = [
     status: 201,
     summary: 'Создать панель или приватную копию доступных виджетов',
     examples: [{ body: { ...sample, widgets: [] }, result }, missing],
+  },
+  {
+    ...common,
+    id: 'dashboard.review',
+    method: 'POST',
+    path: item + '/review',
+    read: true,
+    request: review,
+    response: reviewed,
+    summary: 'Сверить версию панели и доступ редактора к источникам черновика без изменения раскладки',
+    examples: [{ body: { sources: [] }, result: { current: result, allowed: [] } }, missing],
   },
   {
     ...common,

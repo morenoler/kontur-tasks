@@ -848,6 +848,10 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/dashboards"
   ],
+  "dashboard.review": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/dashboards/{id}/review"
+  ],
   "dashboard.update": [
     "PUT",
     "/api/v1/tenants/{tenant_id}/dashboards/{id}"
