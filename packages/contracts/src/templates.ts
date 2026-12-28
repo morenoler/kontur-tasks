@@ -7,9 +7,11 @@ export const templates = [
   'MARKETING',
   'RECRUITING',
   'PROCUREMENT',
+  'SERVICE',
 ] as const
 export type ProjectTemplate = (typeof templates)[number]
-export const templateKinds: Partial<Record<ProjectTemplate, 'SOFTWARE' | 'BUSINESS'>> = {
+export const templateKinds: Partial<Record<ProjectTemplate, 'SOFTWARE' | 'BUSINESS' | 'SERVICE'>> = {
+  SERVICE: 'SERVICE',
   SCRUM: 'SOFTWARE',
   KANBAN: 'SOFTWARE',
   MARKETING: 'BUSINESS',

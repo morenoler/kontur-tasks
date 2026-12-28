@@ -42,6 +42,28 @@ const simple: Preset = {
     ['DONE', 'TODO', 'Открыть снова', 'Reopen'],
   ],
 }
+const service: Preset = {
+  code: 'SERVICE',
+  name: 'Обслуживание клиентов',
+  name_en: 'Customer service',
+  initial: 'OPEN',
+  statuses: [
+    ['OPEN', 'Открыта', 'Open', 'TODO'],
+    ['IN_PROGRESS', 'В работе', 'In progress', 'IN_PROGRESS'],
+    ['WAITING_CUSTOMER', 'Ожидает клиента', 'Waiting for customer', 'IN_PROGRESS'],
+    ['RESOLVED', 'Решена', 'Resolved', 'DONE'],
+  ],
+  arcs: [
+    ['OPEN', 'IN_PROGRESS', 'Начать работу', 'Start'],
+    ['OPEN', 'WAITING_CUSTOMER', 'Запросить уточнение', 'Ask customer'],
+    ['OPEN', 'RESOLVED', 'Решить', 'Resolve'],
+    ['IN_PROGRESS', 'WAITING_CUSTOMER', 'Запросить уточнение', 'Ask customer'],
+    ['WAITING_CUSTOMER', 'IN_PROGRESS', 'Продолжить работу', 'Resume'],
+    ['IN_PROGRESS', 'RESOLVED', 'Решить', 'Resolve'],
+    ['WAITING_CUSTOMER', 'RESOLVED', 'Решить', 'Resolve'],
+    ['RESOLVED', 'OPEN', 'Открыть снова', 'Reopen'],
+  ],
+}
 const marketing: Preset = {
   code: 'MARKETING',
   name: 'Маркетинг',
@@ -112,6 +134,7 @@ const procurement: Preset = {
 // and column mappings always read the stored rows, never the seed data.
 export const presets: Record<ProjectTemplate, Template> = {
   STANDARD: { board: 'BASIC' },
+  SERVICE: { board: 'KANBAN', start: 'board', process: service, types: ['TASK', 'BUG', 'SUBTASK'] },
   CLASSIC: { board: 'BASIC', process: classic },
   BLANK: { board: 'BASIC', start: 'summary', process: simple, types: ['TASK'] },
   SCRUM: {

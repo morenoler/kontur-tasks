@@ -2,45 +2,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CircleCheckBig, FileText, Send, ShieldOff } from 'lucide-react'
 import { request } from '../../../packages/contracts/src/client.js'
-import { questionVisible, type FormSchema } from '../../../packages/contracts/src/forms.js'
-import type { DisplayField, FieldValue } from '../../../packages/contracts/src/fields.js'
+import type { FormSchema } from '../../../packages/contracts/src/forms.js'
+import type { FieldValue } from '../../../packages/contracts/src/fields.js'
 import { common, useLocale, useText, useTitle } from './locale'
 import { useIdentity } from './session'
 import { failure, safeReturn } from './identity'
 import { LanguageSwitch, Loading, Logo } from './frame'
 import { FieldInputs } from './CustomFields'
-import { fieldPatch, type Values } from './field-model'
+import { visibleQuestions } from './form-values'
+import type { Values } from './field-model'
 import { Submit } from './ui'
 import { formText } from './form-text'
 import './styles/forms.css'
 
-function visibleQuestions(schema: FormSchema, draft: Values, zone: string) {
-  const fields: DisplayField[] = []
-  const answers: Values = {}
-  const errors: ReturnType<typeof fieldPatch>['errors'] = {}
-  for (const q of schema.questions) {
-    if (!questionVisible(q, answers)) continue
-    const field: DisplayField = {
-      id: q.key,
-      name: q.label,
-      kind: q.kind,
-      value: null,
-      position: fields.length,
-      required: q.required,
-      writable: true,
-      options: q.options.map((o) => ({ ...o, active: true })),
-    }
-    fields.push(field)
-    const next = fieldPatch([field], draft, zone)
-    Object.assign(errors, next.errors)
-    const value = next.body.custom_fields?.[q.key]
-    if (value != null)
-      answers[q.key] = Array.isArray(value)
-        ? q.options.filter((o) => value.includes(o.id)).map((o) => o.id)
-        : value
-  }
-  return { fields, answers, errors }
-}
 function FormPage({ path, token }: { path: string; token: string | null }) {
   const { session } = useIdentity()
   const { locale } = useLocale()

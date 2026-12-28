@@ -56,7 +56,7 @@ export const sandboxPackage = z.strictObject({
   format: z.literal(1),
   source_channel: channel,
   source_sandbox: z.boolean(),
-  project_kind: z.enum(['SOFTWARE', 'BUSINESS']),
+  project_kind: z.enum(['SOFTWARE', 'BUSINESS', 'SERVICE']),
   navigation: projectNavigation,
   workflow: z.strictObject({
     states: z.array(state).min(1).max(100),

@@ -1,3 +1,4 @@
+import { portalMail } from './service-notices.js'
 import type { Tx } from '../../db/src/index.js'
 import type {} from '../../db/src/comments-schema.js'
 import type { Context } from './context.js'
@@ -78,6 +79,8 @@ async function resolve(
   channel: 'EMAIL' | 'PUSH',
   now: Date,
 ): Promise<ChannelDecision> {
+  if (event.aggregate_type === 'portal_notice' && event.event_type === 'portal_notice.created')
+    return channel === 'EMAIL' ? portalMail(tx, event, now) : null
   const digest = event.aggregate_type === 'digest' && event.event_type === 'digest.created'
   if (!digest && (event.aggregate_type !== 'notification' || event.event_type !== 'notification.created'))
     return null

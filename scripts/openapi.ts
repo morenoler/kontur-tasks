@@ -126,8 +126,11 @@ function operationDoc(op: Operation) {
   const media = scim ? scimContent : json
   const personal = acceptsPersonalToken(op)
   const hook = op.id === 'hook.receive'
+  const channel = op.id === 'service.channelReceive'
   if (scim) {
     if (['PATCH', 'PUT', 'DELETE'].includes(op.method)) header('If-Match', false)
+  } else if (channel) {
+    header('X-Timestamp')
   } else if (hook) {
     for (const name of [
       'X-Timestamp',
@@ -238,26 +241,28 @@ function operationDoc(op: Operation) {
     ...(personal ? { 'x-personal-scope': personalScope(op) } : {}),
     security: scim
       ? [{ directoryToken: [] }]
-      : hook
-        ? [
-            { hookSignature: [] },
-            { githubSignature: [] },
-            { gitlabSignature: [] },
-            { gitlabToken: [] },
-            { slackSignature: [] },
-            { teamsSignature: [] },
-          ]
-        : personal
-          ? [{ session: [] }, { personalToken: [] }]
-          : op.scope === 'public'
-            ? []
-            : op.scope === 'metrics'
-              ? [{ metrics: [] }]
-              : op.scope === 'form'
-                ? [{ session: [] }, { formToken: [], ...(op.id === 'form.submit' && { formSession: [] }) }]
-                : op.scope === 'optional_identity'
-                  ? [{}, { session: [] }]
-                  : [{ session: [] }],
+      : channel
+        ? [{ hookSignature: [] }]
+        : hook
+          ? [
+              { hookSignature: [] },
+              { githubSignature: [] },
+              { gitlabSignature: [] },
+              { gitlabToken: [] },
+              { slackSignature: [] },
+              { teamsSignature: [] },
+            ]
+          : personal
+            ? [{ session: [] }, { personalToken: [] }]
+            : op.scope === 'public'
+              ? []
+              : op.scope === 'metrics'
+                ? [{ metrics: [] }]
+                : op.scope === 'form'
+                  ? [{ session: [] }, { formToken: [], ...(op.id === 'form.submit' && { formSession: [] }) }]
+                  : op.scope === 'optional_identity'
+                    ? [{}, { session: [] }]
+                    : [{ session: [] }],
     parameters,
     ...(op.request
       ? {

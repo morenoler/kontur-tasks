@@ -68,6 +68,8 @@ export function usePages<T>(path: string, enabled = true, interval?: (items: T[]
   const { key, api } = useSite()
   const list = useInfiniteQuery({
     queryKey: [...key, path],
+    // Membership changes can revoke access between portal visits.
+    ...(path.startsWith('/portal/') && {gcTime: 0}),
     queryFn: ({ pageParam, signal }) => {
       const cursor = pageParam ? (path.includes('?') ? '&' : '?') + 'cursor=' + encodeURIComponent(pageParam) : ''
       return api.request<Page<T>>(path + cursor, { signal })

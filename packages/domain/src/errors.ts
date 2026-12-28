@@ -9,6 +9,7 @@ export const httpCodes = {
   NOT_FOUND: 404,
   METHOD_NOT_ALLOWED: 405,
   CONFLICT: 409,
+  FORM_CHANGED: 409,
   WORKFLOW_CHANGED: 409,
   CONFIG_MIGRATING: 409,
   KEY_REUSED: 409,
@@ -37,6 +38,10 @@ const messages: Record<keyof typeof httpCodes, [string, string]> = {
   QUOTA_EXCEEDED: ['Достигнут лимит организации', 'The organization quota has been reached'],
   NOT_FOUND: ['Объект не найден', 'Object not found'],
   METHOD_NOT_ALLOWED: ['Метод не поддерживается', 'Unsupported method'],
+  FORM_CHANGED: [
+    'Форма изменилась. Обновите её перед отправкой.',
+    'This form changed. Refresh it before submitting.',
+  ],
   WORKFLOW_CHANGED: ['Обновите список переходов', 'Refresh the available transitions'],
   CONFIG_MIGRATING: [
     'Идёт переключение схемы. Повторите через несколько секунд.',

@@ -1,3 +1,8 @@
+import { serviceUploadOperations } from './service-uploads.js'
+import { serviceOperations } from './service-operations.js'
+import { channelOperations as serviceChannelOperations } from './service-channels.js'
+import { knowledgeOperations } from './service-knowledge.js'
+import { queueOperations } from './service-queues.js'
 import { planOperations } from './plans.js'
 import { scimOperations } from './scim.js'
 import { federationOperations } from './federation.js'
@@ -36,6 +41,11 @@ import { common, type Operation } from './base.js'
 import { identityOperations } from './identity.js'
 export * from './base.js'
 export const operations: Operation[] = [
+  ...serviceUploadOperations,
+  ...serviceOperations,
+  ...queueOperations,
+  ...serviceChannelOperations,
+  ...knowledgeOperations,
   ...dashboardOperations,
   ...sheetOperations,
   ...ruleOperations,

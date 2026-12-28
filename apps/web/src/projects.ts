@@ -1,10 +1,10 @@
 import type { Member, Project, ProjectRole, ProjectUser } from '../../../packages/contracts/src/types.js'
 
-export const projectKinds = ['SOFTWARE', 'BUSINESS'] as const
+export const projectKinds = ['SOFTWARE', 'BUSINESS', 'SERVICE'] as const
 export const internalRoles = ['project_admin', 'member', 'viewer'] as const
 
-export function memberRoles(member: Pick<Member, 'role'> | Pick<ProjectUser, 'role'>): readonly ProjectRole[] {
-  return member.role === 'guest' ? ['guest'] : member.role === 'customer' ? [] : internalRoles
+export function memberRoles(member: Pick<Member, 'role'> | Pick<ProjectUser, 'role'>, service = false): readonly ProjectRole[] {
+  return member.role === 'guest' ? ['guest'] : member.role === 'customer' ? [] : service ? [...internalRoles, 'agent'] : internalRoles
 }
 
 export function asProjectMember(member: Member): ProjectUser {

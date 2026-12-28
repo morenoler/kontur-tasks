@@ -6,6 +6,7 @@ import { FeatureGate } from './features'
 import { Loading } from './frame'
 import { common, useText } from './locale'
 import { errorKey } from './organization'
+import { useFeature } from './features'
 import { projectText } from './project-text'
 import { ArchiveAction } from './ProjectArchive'
 import { ProjectNotifications } from './ProjectNotifications'
@@ -107,6 +108,7 @@ function Differences({ changes }: { changes: RoleDifference[] }) {
 }
 
 function AccessEditor({ project, close }: { project: ProjectDetail; close: () => void }) {
+  const service = useFeature('SERVICE')
   const t = useText(projectText)
   const base = useText(common)
   const navigate = useNavigate()
@@ -187,7 +189,7 @@ function AccessEditor({ project, close }: { project: ProjectDetail; close: () =>
                 const role = event.target.value as ProjectRole
                 setDraft(draft.map((item) => item.id === member.id ? { ...item, role } : item))
               }}>
-              {memberRoles(member).map((role) => <option value={role} key={role}>{t(role)}</option>)}
+              {memberRoles(member, project.kind === 'SERVICE' && (service || member.role === 'agent')).map((role) => <option value={role} key={role}>{t(role)}</option>)}
             </select>
             <button type="button" className="icon-button" title={t('removePerson')}
               aria-label={t('removePerson') + ' · ' + member.name}

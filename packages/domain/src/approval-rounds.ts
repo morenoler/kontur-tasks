@@ -8,11 +8,30 @@ import { emitEvent } from './events.js'
 import { invalid, Problem } from './errors.js'
 import { audit } from './audit.js'
 
+// A named portal voter receives only a decision card for this brand.
+// Keep upgrades and old restoration fixtures independent of M5 tables.
+async function portalVoter(tx: Tx) {
+  const installed = (
+    await sql<{
+      enabled: boolean
+    }>`select to_regclass('public.service_requests') is not null as enabled`.execute(tx)
+  ).rows[0]!.enabled
+  if (!installed) return sql<boolean>`FALSE`
+  return sql<boolean>`EXISTS(
+ SELECT FROM public.service_requests sr
+ JOIN public.portals p ON p.tenant_id=sr.tenant_id AND p.id=sr.portal_id AND p.enabled
+ JOIN public.customer_profiles cp ON cp.tenant_id=p.tenant_id AND cp.brand_id=p.brand_id AND cp.active
+ JOIN public.memberships m ON m.tenant_id=cp.tenant_id AND m.user_id=cp.user_id AND m.state='ACTIVE' AND m.role<>'guest'
+ JOIN public.users u ON u.id=cp.user_id AND u.state='ACTIVE' AND u.email_verified_at IS NOT NULL
+ WHERE sr.tenant_id=i.tenant_id AND sr.issue_id=i.id AND cp.user_id=v.user_id
+ AND public.module_enabled(i.tenant_id,'SERVICE'))`
+}
 type Scope = { issue: string } | { workflow: string }
 // Bulk publication must not issue one command per migrated issue. Voters
 // are frozen at entry. The entire transaction fails on an inaccessible
 // recipient rather than silently lowering the threshold.
 export async function startApprovals(tx: Tx, ctx: Context, scope: Scope) {
+  const portal = await portalVoter(tx)
   const target =
     'issue' in scope ? sql`i.id=${scope.issue}::uuid` : sql`i.workflow_version_id=${scope.workflow}::uuid`
   const result = await sql<{ invalid: boolean }>`
@@ -20,7 +39,7 @@ export async function startApprovals(tx: Tx, ctx: Context, scope: Scope) {
    select i.tenant_id,i.id as issue_id,r.id as rule_id,r.policy,r.quorum,r.voters_source,
      coalesce((select max(a.round) from public.approvals a where a.tenant_id=i.tenant_id and a.issue_id=i.id),0)+1 as next_round,
      exists(select 1 from unnest(r.voters_source) v(user_id)
-       where not ${issueVisible(ctx, 'i', false, sql`v.user_id`)}) as invalid
+       where not ${portal} AND not ${issueVisible(ctx, 'i', false, sql`v.user_id`)}) as invalid
    from public.issues i
    join public.approval_rules r on r.tenant_id=i.tenant_id and r.workflow_version_id=i.workflow_version_id and r.status_id=i.status_id
    where i.tenant_id=${ctx.tenant_id}::uuid and ${target} and i.deleted_at is null
@@ -50,10 +69,11 @@ type Issue = { id: string; workflow_version_id: string; status_id: string }
 // The list and the write path consider current level visibility, including
 // the inherited parent level. Do not disclose who lost access to a voter.
 export async function blockedApprovals(tx: Tx, ctx: Context, issue: Issue) {
+  const portal = await portalVoter(tx)
   const result = await sql<{ status_id: string }>`
  select r.status_id from public.approval_rules r join public.issues i on i.id=${issue.id}::uuid and i.tenant_id=r.tenant_id
  where r.workflow_version_id=${issue.workflow_version_id}::uuid and r.tenant_id=${ctx.tenant_id}::uuid
- and exists(select from unnest(r.voters_source) v(user_id) where not ${issueVisible(ctx, 'i', true, sql`v.user_id`)})`.execute(
+ and exists(select from unnest(r.voters_source) v(user_id) where not ${portal} AND not ${issueVisible(ctx, 'i', true, sql`v.user_id`)})`.execute(
     tx,
   )
   return new Set(result.rows.map((r) => r.status_id))

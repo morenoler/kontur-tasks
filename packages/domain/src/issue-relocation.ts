@@ -1,5 +1,6 @@
 import type { Tx } from '../../db/src/index.js'
 import type {} from '../../db/src/plans-schema.js'
+import type {} from '../../db/src/service-schema.js'
 import type { IssueDetail } from '../../contracts/src/types.js'
 import type { Context } from './context.js'
 import { invalid } from './errors.js'
@@ -14,6 +15,14 @@ export async function checkIssueRelocation(
   issue: IssueDetail,
   target: { project_id: string; type_id: string; level: number },
 ) {
+  if (issue.project_id !== target.project_id || issue.type.id !== target.type_id) {
+    const portal = await tx
+      .selectFrom('service_requests')
+      .select('id')
+      .where('issue_id', '=', issue.id)
+      .executeTakeFirst()
+    if (portal) invalid(target.project_id !== issue.project_id ? 'project_id' : 'type_id', 'SERVICE_REQUEST')
+  }
   if (issue.type.level !== 1) return
   const parent = await tx
     .selectFrom('portfolio_parents as p')

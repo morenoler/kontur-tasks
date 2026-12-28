@@ -15,6 +15,7 @@ import { projectOrder, safeView, type ProjectNavigation } from '../../contracts/
 import type { MembershipRole, Tx } from '../../db/src/index.js'
 import type { Project, ProjectDetail, ProjectRole, ProjectUser } from '../../contracts/src/types.js'
 import { audit } from './audit.js'
+import { requireFeature } from './features.js'
 import type { Context } from './context.js'
 import { requireOrganizationAction } from './organization-policy.js'
 import { checkVersion, invalid, Problem } from './errors.js'
@@ -45,7 +46,7 @@ const modification = z
   )
 const assignment = z.strictObject({
   user_id: z.uuid().transform((value) => value.toLowerCase()),
-  role: z.enum(['project_admin', 'member', 'viewer', 'guest']),
+  role: z.enum(['project_admin', 'member', 'viewer', 'guest', 'agent']),
 })
 const replacement = z.strictObject({ members: z.array(assignment), preview: z.boolean().optional() })
 
@@ -277,6 +278,8 @@ export async function provisionProject(
   const checked = creation.safeParse(input)
   if (!checked.success) throw new Problem('VALIDATION_ERROR')
   const { key, kind, name: title, template } = checked.data
+  if (kind === 'SERVICE') await requireFeature(tx, ctx, 'SERVICE')
+  if ((kind === 'SERVICE') !== (template === 'SERVICE')) invalid('template', 'INCOMPATIBLE')
   const tenant_id = ctx.tenant_id
   await lockTenant(tx, tenant_id)
   const actor = await tx
@@ -663,7 +666,7 @@ export async function editProject(
 }
 
 function compatible(tenantRole: MembershipRole, projectRole: ProjectRole) {
-  if (tenantRole === 'customer' || projectRole === 'agent') return false
+  if (tenantRole === 'customer') return false
   return (tenantRole === 'guest') === (projectRole === 'guest')
 }
 
@@ -691,6 +694,15 @@ export async function ensureCompatibleRole(
 type Assignment = { user_id: string; role: ProjectRole }
 
 async function validateMembers(tx: Tx, projectId: string, requested: Assignment[]) {
+  if (requested.some((m) => m.role === 'agent')) {
+    const service = await tx
+      .selectFrom('projects')
+      .select('id')
+      .where('id', '=', projectId)
+      .where('kind', '=', 'SERVICE')
+      .executeTakeFirst()
+    if (!service) invalid('members', 'INVALID_ASSIGNMENT')
+  }
   const ids = requested.map((row) => row.user_id)
   if (new Set(ids).size !== ids.length) invalid('members', 'DUPLICATE')
   const rows = await tx

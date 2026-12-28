@@ -77,6 +77,8 @@ test('A3-06 X1-07 клиент перечитывает доступные ре�
   assert.deepEqual(affectedResources('notification.created'), ['/notifications'])
   assert.ok(affectedResources('comment.changed').includes('/issues/'))
   assert.ok(affectedResources('issue.created').includes('/boards/'))
+  assert.ok(affectedResources('issue.updated').includes('/service/queues'))
+  assert.ok(affectedResources('comment.changed').includes('/service/requests'))
   assert.ok(affectedResources('project.updated').includes('/projects'))
   assert.deepEqual(affectedResources('resync_required'), [])
 })

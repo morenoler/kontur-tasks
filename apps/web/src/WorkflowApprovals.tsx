@@ -4,6 +4,9 @@ import type { ApprovalRule } from '../../../packages/contracts/src/approvals.js'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import type { WorkflowArc } from '../../../packages/contracts/src/workflows.js'
 import { useText } from './locale'
+import { useFeature } from './features'
+import { useServiceQuery } from './service-common'
+import { Problem } from './ui'
 import { useSite } from './work-context'
 import { useCatalogLabel } from './project-context'
 import { approvalText } from './approval-text'
@@ -28,7 +31,20 @@ export default function WorkflowApprovals({
     const value = view.statuses.find((s) => s.id === id)
     return value ? label(value) : id
   }
-  const members = project.members.filter((m) => m.role !== 'guest')
+  const service = useFeature('SERVICE')
+  const customers = useServiceQuery<{ data: { id: string; name: string }[] }>(
+    '/service/projects/' + project.id + '/voters',
+    service &&
+      project.kind === 'SERVICE' &&
+      project.members.some((m) => m.id === session.user.id && m.role === 'project_admin'),
+  )
+  const internal = project.members.filter((m) => m.role !== 'guest')
+  const members = [
+    ...internal,
+    ...(customers.isSuccess
+      ? customers.data.data.filter((person) => !internal.some((m) => m.id === person.id))
+      : []),
+  ]
   const update = (id: string, approval?: ApprovalRule) =>
     change?.({
       ...data,
@@ -50,6 +66,7 @@ export default function WorkflowApprovals({
   }
   return (
     <div className="wf-block">
+      {customers.isError && <Problem reason={customers.error} retry={() => void customers.refetch()} />}
       {change && (
         <div className="wf-line">
           <p className="small muted">{t('any')}</p>

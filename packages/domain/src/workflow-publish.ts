@@ -7,6 +7,7 @@ import type { Context } from './context.js'
 import { Problem } from './errors.js'
 import { projectEvent } from './projects.js'
 import { getScheme, type Scope } from './workflow-model.js'
+import { serviceWorkflowChanged } from './service-sla.js'
 
 async function install(tx: Tx, tenant_id: string, scope: Scope, graph: WorkflowGraph) {
   let id = scope.id,
@@ -233,6 +234,7 @@ export async function publish(tx: Tx, ctx: Context, scope: Scope, draft: Workflo
     })
   }
   await migrate(tx, ctx, scope, draft, workflow_version_id, jobId)
+  await serviceWorkflowChanged(tx, ctx, workflow_version_id)
   if (draft.graph.states.some((s) => s.approval))
     await startApprovals(tx, ctx, { workflow: workflow_version_id })
   await tx

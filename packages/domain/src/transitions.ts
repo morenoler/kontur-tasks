@@ -12,6 +12,7 @@ import { Problem } from './errors.js'
 import { getIssue } from './issue-read.js'
 import { issueVisible, requireIssue } from './permissions.js'
 import { gate, cancelRound, startApprovals, recordDecision } from './approval-rounds.js'
+import { serviceStatusChanged } from './service-sla.js'
 import { decisionPermissions } from './approval-rules.js'
 import { audit } from './audit.js'
 import { lockIssue, recordIssueChange } from './issues.js'
@@ -116,7 +117,8 @@ export async function transitionIssue(
     .where(sql<boolean>`conditions @> '{"all":[{"op":"children_done"}]}'::jsonb`)
     .executeTakeFirst()
   const { row, grant } = await lockIssue(tx, ctx, id, 'issue.transition', version, !!dependsOnChildren)
-  return perform(tx, ctx, row, grant, command)
+  await perform(tx, ctx, row, grant, command)
+  return getIssue(tx, ctx, { id })
 }
 
 type Locked = Awaited<ReturnType<typeof lockIssue>>
@@ -157,7 +159,7 @@ export async function finishVote(tx: Tx, ctx: Context, locked: Locked, approval_
     target_id: approval_id,
     changes: { executor, transition_id, issue_id: row.id, voter_id: ctx.user_id, decision: vote.decision },
   })
-  return result.version
+  return result
 }
 
 async function prepareTransition(
@@ -305,7 +307,9 @@ async function perform(
     undefined,
     delivery ? ['journal', 'workflow-notice'] : undefined,
   )
+  await serviceStatusChanged(tx, ctx, id, row.status_id, updated.status_id)
   await startApprovals(tx, ctx, { issue: id })
   if (command.comment) await createComment(tx, ctx, id, { body: command.comment, visibility: 'SHARED' })
-  return getIssue(tx, ctx, { id })
+  // A voter may complete the transition without gaining access to the issue.
+  return Number(updated.version)
 }

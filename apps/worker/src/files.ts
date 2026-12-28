@@ -1,3 +1,4 @@
+import { publishUpload } from '../../../packages/domain/src/service-uploads.js'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import type { FileScanner } from '../../../packages/adapters/src/clamav.js'
@@ -54,13 +55,19 @@ async function take(tx: Tx) {
   const file =
     selected.action === 'PURGE'
       ? undefined
-      : await tx
+      : ((await tx
           .selectFrom('attachments')
           .selectAll()
           .where('object_key', '=', key)
           .where('deleted_at', 'is', null)
           .where('state', '=', selected.action === 'SCAN' ? 'SCANNING' : 'PENDING')
-          .executeTakeFirstOrThrow()
+          .executeTakeFirst()) ??
+        (await tx
+          .selectFrom('portal_uploads')
+          .selectAll()
+          .where('object_key', '=', key)
+          .where('attachment_id', 'is', null)
+          .executeTakeFirstOrThrow()))
   const object = await tx
     .updateTable('attachment_objects')
     .set({
@@ -78,7 +85,7 @@ async function inspect(
   store: ObjectStore,
   scan: FileScanner,
   object: StoredObject,
-  file: AttachmentRow,
+  file: Pick<AttachmentRow, 'filename' | 'size_bytes'>,
 ): Promise<AttachmentRow['reason']> {
   if (object.action === 'EXPIRE') return 'EXPIRED'
   try {
@@ -147,7 +154,9 @@ export async function processFiles(db: Db, store: ObjectStore, scan: FileScanner
     try {
       if (file) {
         const reason = await inspect(store, scan, object, file)
-        await withTenant(db, tenant, (tx) => publish(tx, object, file, reason))
+        await withTenant(db, tenant, (tx) =>
+          'audience' in file ? publishUpload(tx, object, file, reason) : publish(tx, object, file, reason),
+        )
       } else {
         const version = object.storage_version ?? (await store.find(object.object_key))
         if (version) await store.remove(object.object_key, version)

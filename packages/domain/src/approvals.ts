@@ -89,10 +89,25 @@ export async function castVote(
   // All writers use project -> issue -> open round. The project lock also
   // stabilizes any children_done condition on the final transition.
   const locked = await lockIssue(tx, ctx, current.id, 'project.view', Number(current.version), true)
+  const issue_version = await recordVote(tx, ctx, locked, id, body, version)
+  const result = await query(tx, ctx, current.id, false).where('a.id', '=', id).executeTakeFirstOrThrow()
+  return { approval: toApproval(result), issue_version }
+}
+
+// Internal voters and invited portal customers use this same command.
+// Each controller proves its own limited access before locking the electorate.
+export async function recordVote(
+  tx: Tx,
+  ctx: Context,
+  locked: Awaited<ReturnType<typeof lockIssue>>,
+  id: string,
+  body: Vote,
+  version: number,
+) {
   const approval = await tx
     .selectFrom('approvals')
     .select(['state', 'version'])
-    .where('issue_id', '=', current.id)
+    .where('issue_id', '=', locked.row.id)
     .where('id', '=', id)
     .forUpdate()
     .executeTakeFirstOrThrow()
@@ -112,7 +127,5 @@ export async function castVote(
     .returning('id')
     .executeTakeFirst()
   if (!voted) throw new Problem('CONFLICT')
-  const issue_version = await finishVote(tx, ctx, locked, id)
-  const result = await query(tx, ctx, current.id, false).where('a.id', '=', id).executeTakeFirstOrThrow()
-  return { approval: toApproval(result), issue_version }
+  return finishVote(tx, ctx, locked, id)
 }

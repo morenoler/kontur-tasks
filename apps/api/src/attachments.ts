@@ -26,9 +26,14 @@ export function registerAttachments(routes: Routes) {
     store.close()
   })
   // Preserve the body stream until CSRF, rate limits and attachment access
-  // have been checked. No other route accepts a binary request.
+  // have been checked. The portal uses this same bounded parser.
   routes.router.addContentTypeParser('application/octet-stream', (req, payload, done) => {
-    if (req.routeOptions.config.operationId !== 'attachment.upload') return done(new Problem('BAD_REQUEST'))
+    if (
+      !['attachment.upload', 'portal.uploadContent', 'service.uploadContent'].includes(
+        req.routeOptions.config.operationId ?? '',
+      )
+    )
+      return done(new Problem('BAD_REQUEST'))
     if (Number(req.headers['content-length']) > maxFileSize) return done(new Problem('PAYLOAD_TOO_LARGE'))
     done(null, payload)
   })
@@ -66,19 +71,22 @@ export function registerAttachments(routes: Routes) {
   })
   routes.add('attachment.content', async (ctx) => {
     const { data, filename } = await downloadContent(db, store, actor(ctx), ctx.params.id!)
-    const encoded = encodeURIComponent(filename).replace(
-      /['()*]/g,
-      (character) => '%' + character.charCodeAt(0).toString(16),
-    )
-    return {
-      status: 200,
-      body: data,
-      headers: {
-        'Content-Disposition': `attachment; filename="download"; filename*=UTF-8''${encoded}`,
-        'Content-Type': 'application/octet-stream',
-        'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy': "default-src 'none'; sandbox",
-      },
-    }
+    return downloadResponse(filename, data)
   })
+}
+export function downloadResponse(filename: string, data: Buffer) {
+  const encoded = encodeURIComponent(filename).replace(
+    /['()*]/g,
+    (character) => '%' + character.charCodeAt(0).toString(16),
+  )
+  return {
+    status: 200,
+    body: data,
+    headers: {
+      'Content-Disposition': `attachment; filename="download"; filename*=UTF-8''${encoded}`,
+      'Content-Type': 'application/octet-stream',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    },
+  }
 }

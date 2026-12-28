@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
-import type { Db } from '../../db/src/index.js'
+import type { AttachmentRow } from '../../db/src/attachment-schema.js'
+import type { Context } from './context.js'
+import type { Db, Tx } from '../../db/src/index.js'
 import type { Subject } from './audit.js'
 import { asMember } from './context.js'
 import { changeState, requestPurge } from './attachment-events.js'
@@ -25,6 +27,24 @@ async function buffer(stream: AsyncIterable<Buffer>) {
   return Buffer.concat(chunks, size)
 }
 
+interface Target {
+  load(
+    tx: Tx,
+    ctx: Context,
+    id: string,
+    lock: boolean,
+  ): Promise<Pick<AttachmentRow, 'version' | 'size_bytes' | 'object_key' | 'state' | 'reason'>>
+  reject(tx: Tx, ctx: Context, id: string, reason: 'SIZE_MISMATCH' | 'CHECKSUM'): Promise<unknown>
+}
+const issueFile: Target = {
+  async load(tx, ctx, id, lock) {
+    return (await requireAttachment(tx, ctx, id, 'upload', lock)).row
+  },
+  reject(tx, ctx, id, reason) {
+    return changeState(tx, ctx, id, 'REJECTED', reason)
+  },
+}
+
 // An upload has one identity, one request fingerprint and one immutable
 // successful response (204). Persist a lease before I/O. A retry following
 // a lost response verifies the existing version instead of replacing it.
@@ -34,16 +54,17 @@ export async function uploadContent(
   actor: Subject,
   command: Command,
   stream: AsyncIterable<Buffer>,
+  target: Target = issueFile,
 ) {
   const { id, version } = command
-  await asMember(db, actor, (tx, ctx) => requireAttachment(tx, ctx, id, 'upload'))
+  await asMember(db, actor, (tx, ctx) => target.load(tx, ctx, id, false))
   const data = await buffer(stream)
   const hash = digest(data),
     key = digest(command.key),
     fingerprint = digest(version + ':' + hash)
   const lease_id = randomUUID()
   const ticket = await asMember(db, actor, async (tx, ctx) => {
-    const { row } = await requireAttachment(tx, ctx, id, 'upload', true)
+    const row = await target.load(tx, ctx, id, true)
     const object = await tx
       .selectFrom('attachment_objects')
       .selectAll()
@@ -77,7 +98,7 @@ export async function uploadContent(
       .where('id', '=', object.id)
       .execute()
     if (mismatch) {
-      await changeState(tx, ctx, id, 'REJECTED', mismatch)
+      await target.reject(tx, ctx, id, mismatch)
       await requestPurge(tx, object.object_key)
     }
     return { mismatch, object }
@@ -99,7 +120,7 @@ export async function uploadContent(
     throw new Problem('DEPENDENCY_UNAVAILABLE')
   }
   await asMember(db, actor, async (tx, ctx) => {
-    await requireAttachment(tx, ctx, id, 'upload', true)
+    await target.load(tx, ctx, id, true)
     const uploaded = await tx
       .updateTable('attachment_objects')
       .set({ storage_version, lease_id: null, lease_until: null, version: sql<string>`version+1` })
@@ -113,8 +134,14 @@ export async function uploadContent(
   })
 }
 
-export async function downloadContent(db: Db, store: ObjectStore, actor: Subject, id: string) {
-  const check = () => asMember(db, actor, (tx, ctx) => downloadInfo(tx, ctx, id))
+export async function downloadContent(
+  db: Db,
+  store: ObjectStore,
+  actor: Subject,
+  id: string,
+  resolve: typeof downloadInfo = downloadInfo,
+) {
+  const check = () => asMember(db, actor, (tx, ctx) => resolve(tx, ctx, id))
   const target = await check()
   const { key, version, size, sha256, filename } = target
   const data = await store.get(key, version, size, sha256).catch(() => {

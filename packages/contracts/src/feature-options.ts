@@ -55,6 +55,7 @@ const modulesByGroup = new Map<string, Feature>([
   ['directory', 'IDENTITY'],
   ['scim', 'IDENTITY'],
   ['service', 'SERVICE'],
+  ['portal', 'SERVICE'],
   ['ai', 'AI'],
 ])
 for (const section of [

@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { FeatureProvider, FeatureGate } from './features'
 import { featureText } from './feature-text'
 import { planText } from './plan-text'
-import {Cable,CalendarRange,LayoutDashboard,ListChecks,SlidersHorizontal,Target} from 'lucide-react'
+import {LifeBuoy,Cable,CalendarRange,LayoutDashboard,ListChecks,SlidersHorizontal,Target} from 'lucide-react'
 import { goalText } from './goal-text'
 import {
   BookOpen, Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
@@ -12,7 +12,7 @@ import { sections, safeOrder } from '../../../packages/contracts/src/navigation'
 import { dashboardText } from './dashboard-text'
 import { integrationText } from './integration-text'
 import { commandKey, commandsText } from './command-model'
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { LanguageSwitch, Loading, Logo } from './frame'
 import { tenantUrl, type Session, type Tenant } from './identity'
 import { useText } from './locale'
@@ -35,6 +35,7 @@ import { Avatar, Dialog, Dropdown, Problem } from './ui'
 import { WorkProvider, useSite } from './work-context'
 import './styles/workspace.css'
 
+const Portal = lazy(() => import('./Portal'))
 const Directory = lazy(() => import('./Directory'))
 const Sandbox = lazy(() => import('./Sandbox'))
 const Plans = lazy(() => import('./Plans'))
@@ -179,6 +180,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         {order.map(section => <Fragment key={section}>{navigation[section]}</Fragment>)}
       </div>
       <div className="nav-block nav-footer">
+        {canReadTeam(tenant.role) && <FeatureGate module="SERVICE"><NavLink className="nav-link" title={p('portal')}
+          to={path('/portal')} onClick={onNavigate}>
+          <LifeBuoy size={18} aria-hidden /><span>{p('portal')}</span>
+        </NavLink></FeatureGate>}
         {tenant.role !== 'customer' && <FeatureGate module="REPORTS"><NavLink className="nav-link" title={panels('dashboards')}
           to={path('/dashboards')} onClick={onNavigate}>
           <LayoutDashboard size={18} aria-hidden /><span>{panels('dashboards')}</span>
@@ -289,5 +294,13 @@ function Shell() {
 }
 
 export function Workspace({ session, tenant }: { session: Session; tenant: Tenant }) {
+  const { pathname } = useLocation()
+  const portal = tenantUrl(tenant.slug, '/portal')
+  // A customer must never start the internal event stream, project index or command providers.
+  if (pathname === portal || pathname.startsWith(portal + '/'))
+    return <WorkProvider session={session} tenant={tenant}>
+      <Suspense fallback={<Loading />}><Portal switcher={<OrganizationSwitch />} /></Suspense>
+    </WorkProvider>
+  if (tenant.role === 'customer') return <Navigate to={portal} replace />
   return <WorkProvider session={session} tenant={tenant}><LiveSync><FeatureProvider><ProjectsProvider><IssueProvider><Shell /></IssueProvider></ProjectsProvider></FeatureProvider></LiveSync></WorkProvider>
 }

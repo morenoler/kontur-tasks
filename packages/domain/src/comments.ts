@@ -12,6 +12,7 @@ import { emitEvent } from './events.js'
 import { paging } from './members.js'
 import { notifyMentions } from './notifications.js'
 import { commentVisible, issueVisible, requireIssue } from './permissions.js'
+import { serviceSharedComment } from './service-sla.js'
 
 type Query = { limit?: number; cursor?: string }
 type Input = { body: string; visibility: 'SHARED' | 'INTERNAL'; parent_id?: string | null }
@@ -169,6 +170,7 @@ export async function createComment(
     .executeTakeFirstOrThrow()
   const row = await requireComment(tx, ctx, created.id, false)
   await changed(tx, ctx, row, 'created')
+  if (input.visibility === 'SHARED') await serviceSharedComment(tx, ctx, issueId)
   return comment(row)
 }
 

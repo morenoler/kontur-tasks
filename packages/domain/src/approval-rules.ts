@@ -75,6 +75,34 @@ export async function validateApprovals(
       .having(sql<number>`count(distinct project_id)`, '=', scope.targets.length)
       .execute()
     for (const v of valid) voters.delete(v.user_id)
+    if (voters.size) {
+      const projects = await tx
+        .selectFrom('projects')
+        .select('kind')
+        .where('id', 'in', scope.targets)
+        .execute()
+      if (projects.length && projects.every((p) => p.kind === 'SERVICE')) {
+        const available = await tx
+          .selectFrom('customer_profiles as c')
+          .innerJoin('portals as p', 'p.brand_id', 'c.brand_id')
+          .innerJoin('brand_routes as r', 'r.brand_id', 'p.brand_id')
+          .innerJoin('memberships as m', 'm.user_id', 'c.user_id')
+          .innerJoin('users as u', 'u.id', 'c.user_id')
+          .select('c.user_id')
+          .where('r.project_id', 'in', scope.targets)
+          .where('c.user_id', 'in', [...voters])
+          .where('c.active', '=', true)
+          .where('p.enabled', '=', true)
+          .where('m.state', '=', 'ACTIVE')
+          .where('m.role', '!=', 'guest')
+          .where('u.state', '=', 'ACTIVE')
+          .where('u.email_verified_at', 'is not', null)
+          .groupBy('c.user_id')
+          .having(sql<number>`count(distinct r.project_id)`, '=', scope.targets.length)
+          .execute()
+        for (const v of available) voters.delete(v.user_id)
+      }
+    }
     for (const [i, s] of graph.states.entries())
       if (s.approval?.voters.some((id) => voters.has(id.toLowerCase())))
         error('states.' + i + '.approval.voters', 'VOTER_UNAVAILABLE')

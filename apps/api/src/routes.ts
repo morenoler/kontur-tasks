@@ -1,3 +1,8 @@
+import { registerServiceUploads } from './service-uploads.js'
+import { registerService } from './service.js'
+import { registerChannels as registerServiceChannels } from './service-channels.js'
+import { registerKnowledge } from './service-knowledge.js'
+import { registerQueues } from './service-queues.js'
 import { registerPlans } from './plans.js'
 import { registerScim } from './scim.js'
 import { registerFederation } from './federation.js'
@@ -42,6 +47,11 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   registerScim(routes)
   registerAccess(routes)
   registerProjects(routes)
+  registerServiceUploads(routes)
+  registerService(routes)
+  registerQueues(routes)
+  registerServiceChannels(routes)
+  registerKnowledge(routes)
   registerDashboards(routes)
   registerSheets(routes)
   registerRules(routes)

@@ -20,7 +20,13 @@ import { seedSmoke, smoke } from '../../packages/db/src/seed.js'
 import { temporaryDatabase } from '../fixtures/database.js'
 
 /** One real HTTP service, a private database and a mail sink per test run. */
-export async function startM0(staticRoot?: string, files = false, automation = false, identity = false) {
+export async function startM0(
+  staticRoot?: string,
+  files = false,
+  automation = false,
+  identity = false,
+  service = false,
+) {
   const cluster = await temporaryDatabase()
   const config = { ...cluster.config, API_HOST: '127.0.0.1', demo: false, MAIL_MODE: 'file' as const }
   // M3 only creates and revokes an outbound subscription. No transport is started here.
@@ -95,6 +101,8 @@ export async function startM0(staticRoot?: string, files = false, automation = f
       store = privateStore(config)
     }
     await seedSmoke(cluster.db, config, password)
+    if (service)
+      await (await import('../fixtures/service-customers.js')).provisionCustomers(cluster.db, password)
     // A whole suite shares one administrator and runs at machine speed on a disposable DB.
     // The integration suite separately exercises all default quotas over the real HTTP pipeline.
     await asMember(

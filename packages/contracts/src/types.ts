@@ -64,7 +64,7 @@ export interface Project {
   id: string
   key: string
   name: string
-  kind: 'SOFTWARE' | 'BUSINESS'
+  kind: 'SOFTWARE' | 'BUSINESS' | 'SERVICE'
   management_mode: 'TEAM' | 'COMPANY'
   start_view?: import('./navigation.js').ProjectView
   board_id: string

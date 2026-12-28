@@ -1,3 +1,4 @@
+import { tickServiceSla } from '../../../packages/domain/src/service-sla.js'
 import { sheetHandler } from './sheets.js'
 import { logWorker } from './worker-log.js'
 import { processRules } from './rules.js'
@@ -73,6 +74,7 @@ try {
       (await drainAccountMail(db, config, send)) +
       (config.sandbox ? 0 : await deliverDigests(db, new Date(), abort.signal)) +
       (await processRules(db, new Date(), abort.signal)) +
+      (await tickServiceSla(db)) +
       (await purgeIssues(db, abort.signal)) +
       (await processFiles(db, store, scan, abort.signal)),
     50,

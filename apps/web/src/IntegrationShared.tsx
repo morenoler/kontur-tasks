@@ -109,7 +109,7 @@ export function CopyField({
     </div>
   )
 }
-export type Issued = { name: string; value?: string; connection_id?: string }
+export type Issued = { name: string; value?: string; connection_id?: string; incomingUrl?: string }
 export function IssuedSecret({ issued, close }: { issued: Issued; close: () => void }) {
   const t = useText(integrationText),
     base = useText(common)
@@ -123,6 +123,7 @@ export function IssuedSecret({ issued, close }: { issued: Issued; close: () => v
     <Dialog title={t('secretHeading')} onClose={dismiss}>
       <div className="dialog-form">
         <strong className="integration-name">{issued.name}</strong>
+        {issued.incomingUrl && <CopyField title="inbound" value={issued.incomingUrl} />}
         {issued.connection_id && (
           <CopyField
             title="inbound"
@@ -133,7 +134,7 @@ export function IssuedSecret({ issued, close }: { issued: Issued; close: () => v
           <>
             <p className="small">{t('onlyOnce')}</p>
             <CopyField
-              title={issued.connection_id ? 'signingSecret' : 'token'}
+              title={issued.connection_id || issued.incomingUrl ? 'signingSecret' : 'token'}
               value={issued.value}
               sensitive
             />

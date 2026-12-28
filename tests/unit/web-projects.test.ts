@@ -23,6 +23,9 @@ test('B1-03 B2-06 доступ к настройкам проекта прове
   assert.ok(hasProjectPermission({ permissions: [operation], archived_at: null }, operation))
   assert.deepEqual(memberRoles({ role: 'guest' }), ['guest'])
   assert.deepEqual(memberRoles({ role: 'customer' }), [])
+  assert.deepEqual(memberRoles({ role: 'customer' }, true), [])
+  assert.deepEqual(memberRoles({ role: 'guest' }, true), ['guest'])
+  assert.deepEqual(memberRoles({ role: 'member' }, true), ['project_admin', 'member', 'viewer', 'agent'])
   assert.deepEqual(memberRoles({ role: 'member' }), ['project_admin', 'member', 'viewer'])
   const member = asProjectMember({ user_id: 'p', email: 'person@example.org', name: 'Павел',
     id: 'm', role: 'guest', state: 'ACTIVE', version: 1 })

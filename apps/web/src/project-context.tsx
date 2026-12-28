@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import {
-  Aperture, Boxes, BriefcaseBusiness, Check, Code2, Compass, Gem, Layers3, LoaderCircle, Orbit, Plus,
+  Aperture, Boxes, BriefcaseBusiness, LifeBuoy, Check, Code2, Compass, Gem, Layers3, LoaderCircle, Orbit, Plus,
   ShoppingBag, Star, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useCallback, useContext, useState, type FormEvent, type ReactNode } from 'react'
@@ -11,6 +11,7 @@ import { useLocale, useText } from './locale'
 import { toneIndex, canManageTeam } from './organization'
 import { templates, templateKinds } from '../../../packages/contracts/src/templates'
 import type { SchemeItem } from '../../../packages/contracts/src/projects.js'
+import { useFeature } from './features'
 import { projectText } from './project-text'
 import { projectKinds, projectRoute, validProjectKey, validProjectName } from './projects'
 import { Cancel, Dialog, More, Problem, Submit } from './ui'
@@ -63,7 +64,7 @@ export function useCatalogLabel() {
 }
 
 export const templateHints = {
-  STANDARD: 'standardHint', CLASSIC: 'classicHint', BLANK: 'blankHint', SCRUM: 'scrumHint',
+  SERVICE: 'serviceTemplateHint', STANDARD: 'standardHint', CLASSIC: 'classicHint', BLANK: 'blankHint', SCRUM: 'scrumHint',
   KANBAN: 'kanbanHint', MARKETING: 'marketingHint', RECRUITING: 'recruitingHint', PROCUREMENT: 'procurementHint',
 } as const
 
@@ -75,6 +76,7 @@ function CreateProject({ close }: { close: () => void }) {
   const [name, setName] = useState('')
   const [key, setKey] = useState('')
   const [kind, setKind] = useState<Project['kind']>('SOFTWARE')
+  const service = useFeature('SERVICE')
   const [template, setTemplate] = useState<ProjectDetail['template']>('STANDARD')
   const [mode, setMode] = useState<Project['management_mode']>('TEAM')
   const [schemeId, setSchemeId] = useState('')
@@ -134,13 +136,17 @@ function CreateProject({ close }: { close: () => void }) {
       <fieldset className="kind-options" disabled={!!schemeId}>
         <legend>{t('kind')}</legend>
         <div className="grid-pair">
-          {projectKinds.map((value) => {
+          {projectKinds.filter(value => service || value !== 'SERVICE').map((value) => {
             const software = value === 'SOFTWARE'
-            const Icon = software ? Code2 : BriefcaseBusiness
+            const Icon = software ? Code2 : value === 'SERVICE' ? LifeBuoy : BriefcaseBusiness
             return <label className="kind-option" key={value}>
-              <input className="sr-only" type="radio" name="kind" checked={kind === value} onChange={() => setKind(value)} />
+              <input className="sr-only" type="radio" name="kind" checked={kind === value} onChange={() => {
+                setKind(value)
+                if (value === 'SERVICE') setTemplate('SERVICE')
+                else if (template === 'SERVICE') setTemplate('STANDARD')
+              }} />
               <span><Icon size={18} aria-hidden />{t(value)}{kind === value && <Check size={15} aria-hidden />}</span>
-              <span className="small">{t(software ? 'softwareHint' : 'businessHint')}</span>
+              <span className="small">{t(software ? 'softwareHint' : value === 'SERVICE' ? 'serviceHint' : 'businessHint')}</span>
             </label>
           })}
         </div>
@@ -148,7 +154,7 @@ function CreateProject({ close }: { close: () => void }) {
       <label className="field">{t('template')}
         <select className="control" disabled={!!schemeId} value={template}
           onChange={event => chooseTemplate(event.target.value as ProjectDetail['template'])}>
-          {templates.map(key => <option value={key} key={key}>{t(key)}</option>)}
+          {templates.filter(key => (key === 'SERVICE') === (kind === 'SERVICE')).map(key => <option value={key} key={key}>{t(key)}</option>)}
         </select>
         <span className="field-hint">{t(templateHints[template])}</span>
       </label>
@@ -165,7 +171,7 @@ function CreateProject({ close }: { close: () => void }) {
         <label className="field">{t('sharedScheme')}
           <select className="control" value={schemeId} onChange={event => chooseScheme(event.target.value)}>
             <option value="">{t('newScheme')}</option>
-            {schemes.items.map(item => <option key={item.id} value={item.id}>
+            {schemes.items.filter(item => service || item.kind !== 'SERVICE').map(item => <option key={item.id} value={item.id}>
               {item.name} · {t(item.template)} · {t('revision')} {item.revision}
             </option>)}
           </select>

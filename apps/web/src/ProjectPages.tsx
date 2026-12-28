@@ -1,4 +1,4 @@
-import { LayoutDashboard, Zap, Archive, CalendarDays, GanttChart, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
+import { LayoutDashboard, LifeBuoy, ListFilter, Zap, Archive, CalendarDays, GanttChart, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
 import { lazy, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom'
 import type { Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
@@ -20,6 +20,8 @@ import { ArchiveAction, ArchivedList } from './ProjectArchive'
 import { usePages, useSite } from './work-context'
 import { scheduleDay } from './view-dates'
 
+const ServiceSettings = lazy(() => import('./ServiceSettings'))
+const ServiceQueues = lazy(() => import('./ServiceQueues'))
 const ProjectViews = lazy(() => import('./ProjectViews'))
 const Rules = lazy(() => import('./Rules'))
 const Releases = lazy(() => import('./Releases'))
@@ -137,6 +139,8 @@ export function ProjectPage() {
   const t = useText(projectText)
   const flow = useText(ruleText)
   const rulesEnabled = useFeature('AUTOMATION')
+  const serviceEnabled = useFeature('SERVICE')
+  const { session } = useSite()
   const { key = '', view = 'summary' } = useParams()
   const [params] = useSearchParams()
   const focus = view === 'calendar' || view === 'timeline' ? scheduleDay(params.get('date')) : null
@@ -157,9 +161,12 @@ export function ProjectPage() {
   const viewKey = project.id + view + (params.get('view_id') ?? '')
   const configure = hasProjectPermission(project, 'project.configure')
   const automation = rulesEnabled && hasProjectPermission(project,'automation.manage')
+  const role = project.members.find(member => member.id === session.user.id)?.role
+  const support = project.kind === 'SERVICE' && !project.archived_at && (role === 'agent' || role === 'project_admin')
   const icons = { summary: PanelsTopLeft, board: Columns3, list: List, releases: Package, calendar: CalendarDays, timeline: GanttChart }
   const sections = [
     ...projectOrder(project.settings.tabs).filter(v=>!project.archived_at || (v!=='timeline'&&v!=='calendar')).map(view => ({ view, icon: icons[view] })),
+    ...(support && serviceEnabled ? [{ view: 'queues', icon: ListFilter }, { view: 'service', icon: LifeBuoy }] as const : []),
     ...(automation ? [{ view: 'automation', icon: Zap } as const] : []),
     ...(configure ? [{ view: 'settings', icon: Settings2 } as const] : []),
   ] as const
@@ -196,6 +203,7 @@ export function ProjectPage() {
       : view === 'list' && project.archived_at ? <ArchivedList project={project} />
       : view === 'list' ? <ProjectViews key={viewKey} project={project} kind="LIST"><ProjectList project={project} /></ProjectViews>
       : (view === 'calendar'||view === 'timeline') && !project.archived_at ? <ProjectViews key={viewKey} project={project} kind={view === 'calendar'?'CALENDAR':'TIMELINE'} />
+      : view === 'service' || view === 'queues' ? <FeatureGate module="SERVICE" route>{!support ? <Problem reason={{ status: 403 }} /> : view === 'queues' ? <ServiceQueues key={project.id} project={project} /> : <ServiceSettings key={project.id} project={project} />}</FeatureGate>
       : view === 'automation' ? <FeatureGate module="AUTOMATION" route>{automation ? <Rules key={project.id} project={project} /> : <Problem reason={{ status: 403 }} />}</FeatureGate>
       : view === 'settings' && configure ? <ProjectSettings project={project} />
       : <Problem reason={{ status: view === 'settings' ? 403 : 404 }} />}

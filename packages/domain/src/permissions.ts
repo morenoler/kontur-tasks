@@ -46,8 +46,8 @@ const grants: Record<ProjectRole, readonly string[]> = {
     'release.manage',
     'automation.manage',
   ],
-  // Agent is a service-project role. No service projects are available in M1.
-  agent: [],
+  // The access view restricts agents to direct SERVICE memberships.
+  agent: member,
 }
 
 export type ProjectGrant = { role: ProjectRole; allows: readonly string[]; denies: readonly string[] }

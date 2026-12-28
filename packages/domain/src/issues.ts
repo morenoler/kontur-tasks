@@ -275,6 +275,7 @@ export async function createServiceRequest(
   formId: string,
   revisionId: string,
   request: CreateIssue,
+  portal?: 'LINK_BEFORE_APPROVAL',
 ) {
   const parsed = submittedIssue.safeParse(request)
   if (!parsed.success) invalid('answers')
@@ -299,7 +300,8 @@ export async function createServiceRequest(
     if (!allowed.has(k)) invalid('answers')
   }
   const project = await lockProject(tx, ctx, binding.project_id, true)
-  return persistCreation(tx, ctx, project, parsed.data, null)
+  const prepared = await prepareCreation(tx, ctx, project, parsed.data, null)
+  return prepared.save!(portal)
 }
 
 type CreationProject = Awaited<ReturnType<typeof lockProject>>
@@ -373,7 +375,8 @@ export async function prepareCreation(
     ...prepared,
     save: plannedParent
       ? undefined
-      : (): Promise<string> => insertCreation(tx, ctx, project, prepared, fixture),
+      : (portal?: 'LINK_BEFORE_APPROVAL'): Promise<string> =>
+          insertCreation(tx, ctx, project, prepared, fixture, portal),
   }
 }
 
@@ -395,6 +398,7 @@ async function insertCreation(
   project: CreationProject,
   prepared: Omit<Awaited<ReturnType<typeof prepareCreation>>, 'save'>,
   fixture?: Fixture,
+  portal?: 'LINK_BEFORE_APPROVAL',
 ): Promise<string> {
   const projectId = project.id
   const { input, type, priority_id, tags, custom, service } = prepared
@@ -440,7 +444,7 @@ async function insertCreation(
     fixture?.at,
   )
   if (!fixture) {
-    if (type.initial_approval) await startApprovals(tx, ctx, { issue: row.id })
+    if (type.initial_approval && !(service && portal)) await startApprovals(tx, ctx, { issue: row.id })
     if (input.assignee_id) await notifyAssignment(tx, ctx, row.id, eventId, input.assignee_id)
     if (!service && input.description) await notifyMentions(tx, ctx, row.id, eventId, input.description)
   }

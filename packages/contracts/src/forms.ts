@@ -44,8 +44,8 @@ const policy = z.strictObject({ enabled: z.boolean() })
 const rule = policy.extend({ version })
 const choice = z.strictObject({ id, name: z.string() })
 const exposed = question.extend({ kind: fieldKind.exclude(['USER']), options: z.array(choice) })
-const schema = z.strictObject({ title, revision_id: id, questions: z.array(exposed) })
-const submission = z.strictObject({
+export const schema = z.strictObject({ title, revision_id: id, questions: z.array(exposed) })
+export const submission = z.strictObject({
   revision_id: id,
   answers: z.record(key, fieldValue).refine((v) => Object.keys(v).length <= 100),
 })

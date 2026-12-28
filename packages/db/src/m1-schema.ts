@@ -76,7 +76,7 @@ declare module './index.js' {
     projects: Entity & {
       key: string
       name: string
-      kind: 'SOFTWARE' | 'BUSINESS'
+      kind: 'SOFTWARE' | 'BUSINESS' | 'SERVICE'
       management_mode: Generated<Mode>
       template: Generated<string>
       template_revision: Generated<number>
