@@ -38,6 +38,7 @@ export async function desk(page: Page, prefix: string) {
   }
 }
 export async function openCustomer(page: Page, email = 'customer@north.test') {
+  await page.bringToFront()
   const accesses: string[] = []
   page.on('request', (req) => {
     const path = new URL(req.url()).pathname

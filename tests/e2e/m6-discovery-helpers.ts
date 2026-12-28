@@ -1,3 +1,4 @@
+import { action } from './action.js'
 import { expect, test, type Page, type Locator } from '@playwright/test'
 import type { ProjectDetail } from '../../packages/contracts/src/types.js'
 import type { DiscoveryConfig } from '../../packages/contracts/src/discovery.js'
@@ -48,18 +49,7 @@ export async function product(page: Page, prefix: string) {
   return { ...f, key, path, base, project, createProject, config, idea }
 }
 
-export async function action(page: Page, submit: Locator, method: string, suffix: string, status = 200) {
-  await expect(submit).toBeEnabled()
-  const [res] = await Promise.all([
-    page.waitForResponse(
-      (r) => r.request().method() === method && new URL(r.url()).pathname.endsWith(suffix),
-      { timeout: 20000 },
-    ),
-    submit.click({ timeout: 15000 }),
-  ])
-  expect(res.status(), method + ' ' + suffix).toBe(status)
-  return res
-}
+export { action }
 
 export async function stage(page: Page, dialog: Locator, id: string, value: string) {
   await field(dialog, 'Следующий этап').selectOption(value)

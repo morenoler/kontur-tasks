@@ -6,6 +6,7 @@ import type { ChannelAck, ChannelIssued } from '../../packages/contracts/src/ser
 import type { Member, Transition } from '../../packages/contracts/src/types.js'
 import { signWebhook } from '../../packages/adapters/src/integration-security.js'
 import { origin } from './m1-api.js'
+import { action } from './action.js'
 import { desk, btn, capture, openCustomer } from './m5-service-helpers.js'
 
 async function clients(f: Awaited<ReturnType<typeof desk>>) {
@@ -62,9 +63,15 @@ test('S1-03: профиль, организация клиента и совме
     const verifyPeer = await openCustomer(peer, 'second@north.test')
     await peer.goto(f.portalPath + '/requests')
     await expect(peer.getByText('Обращений нет', { exact: true })).toBeVisible()
-    await reader.getByLabel('Организация клиента').selectOption(org.id)
-    await btn(reader, 'Сохранить').press('Enter')
+    await reader.bringToFront()
+    const organization = reader.getByLabel('Организация клиента')
+    await organization.selectOption(org.id)
+    await expect(organization).toHaveValue(org.id)
+    const shared = await action(reader, btn(reader, 'Сохранить'), 'PUT', '/share')
+    expect((await shared.json()).shared_org?.id).toBe(org.id)
     await expect(reader.getByText('Доступ обновлён')).toBeVisible()
+    await expect(reader.locator('.svc-line').getByText(org.name, { exact: true })).toBeVisible()
+    await peer.bringToFront()
     await peer.reload()
     await expect(peer.getByRole('link', { name: /Пропал доступ/ })).toBeVisible()
     await f.call(
