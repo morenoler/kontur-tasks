@@ -23,7 +23,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import type { RuleDetail, RuleDraft, RuleNode } from '../../../packages/contracts/src/rules.js'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { failure } from './identity'
@@ -271,9 +271,18 @@ function Graph({
   const { nodes } = value
   const node = nodes.find((n) => n.id === selection) ?? nodes[0]
   const inspector = useRef<HTMLHeadingElement>(null)
+  const focusInspector = useRef(false)
+  // Focus the new heading during the same commit, after closing the picker.
+  // A deferred focus could interrupt someone already typing in the new step.
+  useLayoutEffect(() => {
+    if (!focusInspector.current) return
+    focusInspector.current = false
+    inspector.current?.focus()
+  })
   function inspect(id?: string) {
+    if (id === selection && !adding) inspector.current?.focus()
+    else focusInspector.current = true
     select(id)
-    requestAnimationFrame(() => inspector.current?.focus())
   }
   function create(kind: RuleNode['kind']) {
     if (!adding) return
