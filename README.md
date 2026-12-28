@@ -2,7 +2,7 @@
 
 Приложение для работы над проектами и задачами нескольких независимых организаций. Репозиторий следует [ТЗ версии 1.0](docs/spec.md). Фактическое состояние показывает [журнал](docs/progress.md) и команда `pnpm coverage:spec --summary`. Порядок приёмки описан в [руководстве разработчика](docs/runbooks/implementation.md).
 
-В [руководстве пользователя](docs/guide.md) есть примеры поиска, планирования спринта, работы с датами и импорта CSV.
+В [руководстве пользователя](docs/guide.md) есть примеры для команды проекта, клиентов и специалистов поддержки, руководителей программ и продуктовых команд. См. [справочник прав](docs/permissions.md), [схему базы](docs/schema.md) и [сборку релиза](docs/runbooks/release.md).
 
 [Состояние проекта на 28 декабря](docs/handoff.md) включает сценарии для знакомства, результаты приёмки и порядок обновления существующей установки.
 
@@ -76,6 +76,12 @@ pnpm test:e2e --milestone M1
 pnpm test:e2e --milestone M1 --browser firefox
 pnpm test:e2e --milestone M1 --browser webkit
 pnpm test:e2e --milestone M2 --partial
+pnpm test:e2e --milestone M3 --partial
+pnpm test:e2e --milestone M4 --partial
+pnpm test:e2e --milestone M5 --partial
+pnpm test:e2e --milestone M6 --partial
+pnpm test:journeys --browser chromium
+pnpm docs:schema --check
 pnpm coverage:code
 pnpm test:restore
 pnpm test:load --smoke
@@ -83,11 +89,11 @@ pnpm build
 pnpm coverage:spec --check
 ~~~
 
-Команда `pnpm coverage:code` запускает тесты сервера под V8 и записывает результаты в `coverage/server.json`. Для каждого исполняемого серверного файла требуется минимум 80 % строк. Дополнительно для каждого из модулей B1, B3, W4, P2 и P5 требуется минимум 90 % ветвей. Ключ `--details` выводит пропущенные ветви по файлам.
+Команда `pnpm coverage:code` запускает тесты сервера под V8 и записывает результаты в `coverage/server.json`. Для каждого исполняемого серверного файла требуется минимум 80 % строк. Дополнительно для каждой из [контрольных групп](scripts/coverage-code.ts) B1, B3, W4, P2, P3, P5, S1–S3, X3, X3-quota, X4 и X4-usage требуется минимум 90 % ветвей. Ключ `--details` выводит пропущенные ветви по файлам.
 
 Для полного нагрузочного испытания Q1-04 выполните `pnpm test:load` на отдельном стенде. Профили, подготовка базы и формат отчёта описаны в [инструкции по нагрузочному тестированию](docs/runbooks/load.md).
 
-Браузерные проверки по умолчанию используют Chromium из Playwright либо установленный Edge или Chrome на Windows. Для воспроизведения CI установите все три движка командой `pnpm exec playwright install chromium firefox webkit`. Повторите команды с параметрами `--browser firefox` и `--browser webkit`. После свежего `pnpm build` параметр `--reuse-build` позволяет проверять одну и ту же сборку. Абсолютный путь к локальному Chromium можно передать в PLAYWRIGHT_EXECUTABLE_PATH. Флаг `--partial` запускает реализованные сценарии M2. Для полной приёмки этапа по-прежнему требуется закрыть все пункты его реестра.
+Браузерные проверки по умолчанию используют Chromium из Playwright либо установленный Edge или Chrome на Windows. Для воспроизведения CI установите все три движка командой `pnpm exec playwright install chromium firefox webkit`. Повторите команды с параметрами `--browser firefox` и `--browser webkit`. После свежего `pnpm build` параметр `--reuse-build` позволяет проверять одну и ту же сборку. Абсолютный путь к локальному Chromium можно передать в PLAYWRIGHT_EXECUTABLE_PATH. Флаг `--partial` запускает реализованные сценарии M2–M6. Команда `pnpm test:journeys` отдельно воспроизводит восемь историй Q2 на двух размерах экрана. Для выборочной проверки добавьте `--story AC-Q2-06`. Для полной приёмки этапа по-прежнему требуется закрыть все пункты его реестра.
 
 Для интеграционных проверок файлов нужен реальный S3 на loopback с отдельным бакетом `S3_BUCKET`, имя которого оканчивается на `-test`. По умолчанию используйте `docker compose up -d objects`. На Windows можно указать абсолютный путь к [серверу RustFS](https://docs.rustfs.com/en/installation/windows) в переменной `RUSTFS_TEST_BIN`. Проверен выпуск 1.1.0. Тест сам запускает временный экземпляр со случайными ключами и удаляет его каталог при завершении. Эта переменная применяется только в тестах. Сервис для разработки должен быть запущен независимо.
 
