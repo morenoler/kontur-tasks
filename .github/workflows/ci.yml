@@ -146,13 +146,13 @@ jobs:
           DOCKER_HOST=unix:///nonexistent.sock pnpm release:check "$revision"
           echo "folder=$target" >> "$GITHUB_OUTPUT"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
-      - name: Run the attachment and assistant stories on the packaged images
+      - name: Run the attachment, repository and assistant stories on the packaged images
         working-directory: ${{ steps.delivery.outputs.folder }}
         env:
           KONTUR_REVISION: ${{ steps.delivery.outputs.revision }}
         run: |
           pnpm exec playwright install --with-deps chromium
-          pnpm test:journeys --delivery "$KONTUR_REVISION" --browser chromium --story AC-Q2-02 --story AC-Q2-08
+          pnpm test:journeys --delivery "$KONTUR_REVISION" --browser chromium --story AC-Q2-02 --story AC-Q2-03 --story AC-Q2-08
       - run: cat "reports/release/$(git rev-parse HEAD)/smoke.json"
 
   # Keep the existing required check name. Failed, cancelled or skipped

@@ -58,6 +58,7 @@ export async function withStack<T>(
         WEB_ORIGIN: fixture?.origin ?? 'https://app.release.test:8443',
         ...(token
           ? {
+              INTEGRATION_MASTER_KEY: secret(),
               AI_OLLAMA_URL: 'https://fixtures.release.test:9444',
               AI_OLLAMA_MODELS: 'local-model:v1',
               AI_OLLAMA_TOKEN: token,
