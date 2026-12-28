@@ -69,7 +69,7 @@ export function usePages<T>(path: string, enabled = true, interval?: (items: T[]
   const list = useInfiniteQuery({
     queryKey: [...key, path],
     // Do not retain customer names or excerpts when leaving a protected view.
-    ...((path.startsWith('/portal/') || path.startsWith('/portfolio/') || path.includes('/feedback/') || path.startsWith('/ideas/') && path.endsWith('/signals')) && {gcTime: 0}),
+    ...((path.startsWith('/portal/') || path.startsWith('/ai/') || path.startsWith('/portfolio/') || path.includes('/feedback/') || path.startsWith('/ideas/') && path.endsWith('/signals')) && {gcTime: 0}),
     queryFn: ({ pageParam, signal }) => {
       const cursor = pageParam ? (path.includes('?') ? '&' : '?') + 'cursor=' + encodeURIComponent(pageParam) : ''
       return api.request<Page<T>>(path + cursor, { signal })

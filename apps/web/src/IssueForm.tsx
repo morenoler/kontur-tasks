@@ -2,7 +2,8 @@ import {ordinaryType} from '../../../packages/contracts/src/ops-options.js'
 import { FieldInputs, FieldText, useConfiguration, useCustomDraft } from './CustomFields'
 import type { Values } from './field-model'
 import { CircleAlert, LoaderCircle } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { FeatureGate } from './features'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { IssueDetail, ProjectDetail, Person } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
@@ -23,6 +24,8 @@ import { hasProjectPermission } from './projects'
 import { teamText } from './team-text'
 import { Cancel, Dialog, More, Problem, Submit, requireConfirmation } from './ui'
 import { useCommand, useDebounced, usePages, useRefreshAccess, useSite } from './work-context'
+
+const EditorEntry = lazy(() => import('./AiEditor'))
 
 interface FormProps {
   initial?: NewIssue
@@ -278,7 +281,13 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
       {validation('summary')}
     </label>
     <MarkdownEditor label={t('description')} value={values.description} rows={4} error={message('description')}
-      placeholder={t('descriptionHint')} onChange={(value) => update('description', value)} />
+      placeholder={t('descriptionHint')} onChange={(value) => update('description', value)}
+      extra={(_, range) => !stale && <FeatureGate module="AI"><Suspense fallback={null}>
+        <EditorEntry projectId={project.id} value={values.description} range={range}
+          restricted={!!(editing?.security_level_id || draft.security_level_id || (!editing && isSubtask(type)))}
+          source={editing && { id: editing.id, version: editing.version }}
+          change={(value) => update('description', value)} />
+      </Suspense></FeatureGate>} />
     <div className="grid-pair">
       <div className="field">
         <div className="issue-field-heading">

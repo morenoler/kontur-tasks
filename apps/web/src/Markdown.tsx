@@ -33,7 +33,7 @@ export function Markdown({ children }: { children: string }) {
 
 export function MarkdownEditor({ value, onChange, label, rows = 4, placeholder, error, extra, onSubmit, autoFocus }: {
   value: string; onChange: (value: string) => void; label: string; rows?: number; placeholder?: string
-  error?: string; extra?: (insert: (text: string) => void) => ReactNode; onSubmit?: () => void; autoFocus?: boolean
+  error?: string; extra?: (insert: (text: string) => void, range: () => {start:number;end:number}) => ReactNode; onSubmit?: () => void; autoFocus?: boolean
 }) {
   const id = useId()
   const t = useText(issueText)
@@ -66,7 +66,9 @@ export function MarkdownEditor({ value, onChange, label, rows = 4, placeholder, 
           return <button key={key} type="button" className="icon-button" title={t(key)} aria-label={t(key)}
             onClick={() => apply(tools[key][0], tools[key][1])}><Icon size={15} aria-hidden /></button>
         })}
-        {!preview && extra?.(apply)}
+        {!preview && extra?.(apply, () => ({
+          start: ref.current?.selectionStart ?? 0, end: ref.current?.selectionEnd ?? 0,
+        }))}
         <button type="button" className="button plain compact" onClick={() => setPreview(!preview)}
           aria-pressed={preview}>{t(preview ? 'beginEdit' : 'preview')}</button>
       </div>

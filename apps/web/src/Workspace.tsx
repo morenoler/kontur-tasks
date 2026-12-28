@@ -3,7 +3,8 @@ import { FeatureProvider, FeatureGate, PortfolioGate } from './features'
 import { featureText } from './feature-text'
 import { planText } from './plan-text'
 import { portfolioText } from './portfolio-text'
-import {BriefcaseBusiness,LifeBuoy,Cable,CalendarRange,LayoutDashboard,ListChecks,SlidersHorizontal,Target} from 'lucide-react'
+import { aiText } from './ai-text'
+import {WandSparkles,BriefcaseBusiness,LifeBuoy,Cable,CalendarRange,LayoutDashboard,ListChecks,SlidersHorizontal,Target} from 'lucide-react'
 import { goalText } from './goal-text'
 import {
   BookOpen, Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
@@ -40,6 +41,7 @@ const Discovery = lazy(() => import('./Discovery'))
 const Portal = lazy(() => import('./Portal'))
 const Directory = lazy(() => import('./Directory'))
 const Sandbox = lazy(() => import('./Sandbox'))
+const Assistant = lazy(() => import('./Assistant'))
 const Portfolio = lazy(() => import('./Portfolio'))
 const Plans = lazy(() => import('./Plans'))
 const Goals = lazy(() => import('./Goals'))
@@ -158,6 +160,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const features = useText(featureText)
   const goals = useText(goalText)
   const portfolio = useText(portfolioText)
+  const ai = useText(aiText)
   const plans = useText(planText)
   const location = useLocation()
   const home = location.pathname === path('/home')
@@ -191,6 +194,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         {tenant.role !== 'customer' && <FeatureGate module="REPORTS"><NavLink className="nav-link" title={panels('dashboards')}
           to={path('/dashboards')} onClick={onNavigate}>
           <LayoutDashboard size={18} aria-hidden /><span>{panels('dashboards')}</span>
+        </NavLink></FeatureGate>}
+        {canReadTeam(tenant.role) && <FeatureGate module="AI"><NavLink className="nav-link" title={ai('nav')}
+          to={path('/assistant')} onClick={onNavigate}>
+          <WandSparkles size={18} aria-hidden /><span>{ai('nav')}</span>
         </NavLink></FeatureGate>}
         {canReadTeam(tenant.role) && <PortfolioGate><NavLink className="nav-link" title={portfolio('nav')}
           to={path('/portfolio')} onClick={onNavigate}>
@@ -289,6 +296,7 @@ function Shell() {
           <Route path="home" element={<Home />} />
           <Route path="dashboards" element={<FeatureGate module="REPORTS" route><Dashboards /></FeatureGate>} />
           <Route path="dashboards/:id" element={<FeatureGate module="REPORTS" route><Dashboards /></FeatureGate>} />
+          <Route path="assistant/:id?" element={<FeatureGate module="AI" route><Assistant /></FeatureGate>} />
           <Route path="portfolio/:id?" element={<PortfolioGate route><Portfolio /></PortfolioGate>} />
           <Route path="plans/:id?" element={<FeatureGate module="PLANS" route><Plans /></FeatureGate>} />
           <Route path="goals/:id?" element={<FeatureGate module="GOALS" route><Goals view="goals" /></FeatureGate>} />

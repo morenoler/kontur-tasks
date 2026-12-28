@@ -1,3 +1,5 @@
+import { aiRunner } from '../../apps/worker/src/ai.js'
+import { browserChat } from '../fixtures/browser-chat.js'
 import { processRules } from '../../apps/worker/src/rules.js'
 import { randomUUID } from 'node:crypto'
 import { asMember } from '../../packages/domain/src/context.js'
@@ -26,6 +28,7 @@ export async function startM0(
   automation = false,
   identity = false,
   service = false,
+  assistant = false,
 ) {
   const cluster = await temporaryDatabase()
   const config = { ...cluster.config, API_HOST: '127.0.0.1', demo: false, MAIL_MODE: 'file' as const }
@@ -35,6 +38,8 @@ export async function startM0(
   let objects: Awaited<ReturnType<typeof temporaryObjects>> | undefined
   let store: ObjectStore | undefined
   let mailbox: string | undefined
+  let chat: Awaited<ReturnType<typeof browserChat>> | undefined
+  let runAi: ReturnType<typeof aiRunner> | undefined
   let stopping = false
   let mailPump: Promise<void> | undefined
   let mailFailed = false
@@ -43,7 +48,11 @@ export async function startM0(
     stopping = true
     try {
       await mailPump
-      await server?.app.close()
+      try {
+        await server?.app.close()
+      } finally {
+        await chat?.close()
+      }
     } finally {
       try {
         store?.close()
@@ -84,6 +93,7 @@ export async function startM0(
       // Only this disposable test host supplies a deterministic verdict.
       // Transport failures and the ClamD protocol are exercised separately.
       if (!stopping && store) await processFiles(cluster.db, store, async () => 'CLEAN')
+      if (!stopping && runAi) await runAi()
       if (!stopping) await delay(150)
     }
   }
@@ -99,6 +109,13 @@ export async function startM0(
         S3_BUCKET: objects.config.S3_BUCKET,
       })
       store = privateStore(config)
+    }
+    if (assistant) {
+      chat = await browserChat()
+      config.AI_OLLAMA_URL = chat.origin
+      config.AI_OLLAMA_MODELS = 'local-model:v1'
+      config.AI_OLLAMA_TOKEN = undefined
+      runAi = aiRunner(cluster.db, config)
     }
     await seedSmoke(cluster.db, config, password)
     if (service)

@@ -73,6 +73,7 @@ async function main() {
       ['M3', 'M4', 'M5', 'M6'].includes(values.milestone!),
       values.milestone === 'M4',
       values.milestone === 'M5' || values.milestone === 'M6',
+      values.milestone === 'M6',
     )
     try {
       // Error-context accessibility dumps can include the value of a masked password field.
