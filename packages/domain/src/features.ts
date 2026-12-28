@@ -16,6 +16,8 @@ import { invalidateAccess, lockAccess } from './access.js'
 import { requireManager, type Context } from './context.js'
 import { checkVersion, invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
+import { suspendInference } from './ai-lifecycle.js'
+import { resetDialogues } from './dialogue-state.js'
 
 type Tenant = Pick<Context, 'tenant_id'>
 export async function hasFeature(tx: Tx, tenant: Tenant, feature: Feature) {
@@ -95,6 +97,9 @@ export async function updateFeatures(tx: Tx, ctx: Context, input: ProfileInput, 
   const modules = input.modules ?? preset?.modules
   const limits = input.limits ?? preset?.limits
   if (!modules || !limits) invalid('profile', 'CONFIGURATION_REQUIRED')
+  const removed = (module: Feature) => before.modules.includes(module) && !modules.includes(module)
+  if (removed('AI')) await suspendInference(tx)
+  if (removed('AI') || removed('SERVICE') || removed('FORMS')) await resetDialogues(tx)
   const patch = { profile, modules, version: before.version + 1, updated_at: new Date() }
   const row = await tx
     .insertInto('tenant_features')

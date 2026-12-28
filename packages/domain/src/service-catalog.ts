@@ -10,6 +10,7 @@ import { requirePortal } from './service-access.js'
 import { hasFeature, requireFeature } from './features.js'
 import { sql } from 'kysely'
 import { firstBrandRoute } from './service-brand-match.js'
+import { activePolicy, type AiRuntime } from './ai-settings.js'
 
 export function exposedForm(schema: FrozenForm, revision_id: string): FormSchema {
   return { title: schema.title, revision_id, questions: schema.fields }
@@ -61,6 +62,16 @@ export async function activeOffering(
   revision_id: string,
   channel: ServiceChannel,
 ) {
+  return currentOffering(tx, ctx, slug, id, channel, revision_id)
+}
+export async function currentOffering(
+  tx: Tx,
+  ctx: Context,
+  slug: string,
+  id: string,
+  channel: ServiceChannel,
+  revision_id?: string,
+) {
   const portal = await requirePortal(tx, ctx, slug)
   await requireFeature(tx, ctx, 'FORMS')
   if (!portal.channels.includes(channel)) throw new Problem('FORBIDDEN')
@@ -69,17 +80,24 @@ export async function activeOffering(
     .forShare(['rt', 'f'])
     .executeTakeFirst()
   if (!found) throw new Problem('NOT_FOUND')
-  if (found.form_revision_id !== revision_id) throw new Problem('FORM_CHANGED')
+  if (revision_id !== undefined && found.form_revision_id !== revision_id) throw new Problem('FORM_CHANGED')
   const actor = await useForm(tx, ctx, found)
   return { portal, found, actor }
 }
-export async function customerCatalog(tx: Tx, ctx: Context, slug: string): Promise<PortalCatalog> {
+export async function customerCatalog(
+  tx: Tx,
+  ctx: Context,
+  slug: string,
+  runtime?: AiRuntime,
+): Promise<PortalCatalog> {
   const { channels, id, name, brand_id, theme, locale } = await requirePortal(tx, ctx, slug)
   const portal = { id, slug, name, brand_id, theme, locale }
   const can_upload = await hasFeature(tx, ctx, 'FILES')
   const can_create = channels.includes('PORTAL') && (await hasFeature(tx, ctx, 'FORMS'))
   const services: PortalCatalog['services'] = []
   if (can_create) {
+    const policy = runtime ? (await activePolicy(tx, ctx, runtime))?.policy : undefined
+    const enabled = policy?.field_types.includes('KNOWLEDGE') && policy.monthly_dialogs > 0
     const rows = await offerings(tx, portal.id).orderBy('rt.name').orderBy('rt.id').execute()
     for (const row of rows) {
       try {
@@ -91,6 +109,7 @@ export async function customerCatalog(tx: Tx, ctx: Context, slug: string): Promi
       services.push({
         id: row.id,
         name: row.name,
+        ...(enabled && policy?.project_ids.includes(row.project_id) && { can_ask: true }),
         summary_key: row.schema.questions.find((q) => q.target === 'summary')!.key,
         form: exposedForm(row.schema, row.form_revision_id),
       })

@@ -1,6 +1,7 @@
 import { sql, type ExpressionBuilder } from 'kysely'
 import type { DB, Tx } from '../../db/src/index.js'
 import type { AiFailure } from '../../contracts/src/ai-model.js'
+import { resetDialogues, expireDialogues } from './dialogue-state.js'
 
 export const finishedValues = () => ({
   request: null,
@@ -31,10 +32,17 @@ async function failMatching(tx: Tx, reason: AiFailure, filter: Filter) {
   return Number(cleared.numUpdatedRows)
 }
 
+export async function suspendInference(tx: Tx) {
+  // A temporary profile change must not restart queued work on reactivation.
+  // Preserve already reviewed history and the original retention deadlines.
+  await failMatching(tx, 'UNAVAILABLE', (e) => e('state', 'in', ['CREATED', 'RUNNING']))
+}
+
 export async function resetPending(tx: Tx, retentionHours?: number) {
   // Revocation discards generated content immediately. A new retention rule
   // may shorten, but must never extend, the original storage permission.
   await failMatching(tx, 'UNAVAILABLE', (e) => e.and([]))
+  await resetDialogues(tx, retentionHours)
   if (retentionHours !== undefined) {
     const shortened = sql<Date>`created_at+${retentionHours} * interval '1 hour'`
     await tx
@@ -53,6 +61,7 @@ export async function expireAi(tx: Tx, now: Date) {
     e.and([e('state', '=', 'AWAITING_REVIEW'), e('expires_at', '<=', now)]),
   )
   await tx.deleteFrom('ai_sessions').where('purge_after', '<=', now).execute()
+  await expireDialogues(tx, now)
   // Billing aggregates cover today and the previous 30 UTC days. They contain
   // no source text. A dialogue already closed can never reserve a second slot.
   const start = new Date(now)

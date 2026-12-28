@@ -79,7 +79,13 @@ const request = summary.extend({
   organizations: z.array(link),
   url: z.string(),
 })
-const catalogType = z.strictObject({ id, name: title, summary_key: z.string(), form })
+const catalogType = z.strictObject({
+  id,
+  name: title,
+  summary_key: z.string(),
+  form,
+  can_ask: z.boolean().optional(),
+})
 export const portalList = list(info)
 export const catalog = z.strictObject({
   portal: info,

@@ -44,14 +44,19 @@ import {
   profilePermissions,
 } from '../../../packages/domain/src/service-profiles.js'
 
+import { aiRuntime } from '../../../packages/adapters/src/ai-runtime.js'
+
 const customer = ({ tx, actor, params }: TenantContext) =>
   requirePortalRequest(tx, actor, params.slug!, params.id!)
 const admin = ({ tx, actor, params }: TenantContext) => portalOwner(tx, actor, params.id!, true)
 const agent = ({ tx, actor, params }: TenantContext) => agentRequest(tx, actor, params.id!)
 const org = ({ tx, actor, params }: TenantContext) => orgPortal(tx, actor, params.id!)
 export function registerService(routes: Routes) {
+  const runtime = aiRuntime(routes.services.config)
   routes.tenant('portal.list', ({ tx, actor }) => myPortals(tx, actor))
-  routes.tenant('portal.catalog', ({ tx, actor, params }) => customerCatalog(tx, actor, params.slug!))
+  routes.tenant('portal.catalog', ({ tx, actor, params }) =>
+    customerCatalog(tx, actor, params.slug!, runtime),
+  )
   routes.tenant('portal.requests', ({ tx, actor, params, secret, query }) =>
     customerRequests(tx, actor, secret, params.slug!, query as S.PortalQuery),
   )

@@ -240,6 +240,30 @@ export const routes = {
     "GET",
     "/api/v1/tenants/{tenant_id}/organization/ai/usage"
   ],
+  "portal.dialogueStart": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/portal/{slug}/dialogues"
+  ],
+  "portal.dialogue": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/portal/{slug}/dialogues/{id}"
+  ],
+  "portal.dialogueMessage": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/portal/{slug}/dialogues/{id}/messages"
+  ],
+  "portal.dialogueTransfer": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/portal/{slug}/dialogues/{id}/transfer"
+  ],
+  "portal.dialogueConfirm": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/portal/{slug}/dialogues/{id}/confirm"
+  ],
+  "service.dialogue": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/service/requests/{id}/dialogue"
+  ],
   "service.organizationOptions": [
     "GET",
     "/api/v1/tenants/{tenant_id}/service/brands/{id}/organization-options"

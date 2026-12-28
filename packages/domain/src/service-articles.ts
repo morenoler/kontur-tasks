@@ -221,19 +221,68 @@ export async function suggestArticles(
   input: ArticleQuery,
 ): Promise<{ data: ArticleSuggestion[] }> {
   const portal = await requirePortal(tx, ctx, slug)
+  const q = rankedArticles(tx, ctx, portal, input)
+  return { data: await q.execute() }
+}
+function rankedArticles(
+  tx: Tx,
+  ctx: Context,
+  portal: { id: string; brand_id: string; locale: 'ru' | 'en' },
+  input: ArticleQuery,
+  scenario?: string,
+) {
   const locale = input.language ?? (ctx.locale === 'ru' || ctx.locale === 'en' ? ctx.locale : portal.locale)
   let q = published(tx, ctx, portal).where('r.language', '=', locale)
   if (input.q) {
     const words = [...new Set(input.q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])].slice(0, 20)
-    if (!words.length) return { data: [] }
+    if (!words.length) return q.where(sql<boolean>`false`)
     const lang = locale === 'ru' ? sql`'russian'::regconfig` : sql`'english'::regconfig`
     const query = sql`to_tsquery(${lang},${words.join(' | ')})`
     // PostgreSQL instances initialized with C locale do not fold uppercase Cyrillic letters.
     const doc = sql`(setweight(to_tsvector(${lang},lower(r.title COLLATE pg_catalog."pg_c_utf8")),'A') ||
       setweight(to_tsvector(${lang},lower(r.body COLLATE pg_catalog."pg_c_utf8")),'B'))`
-    q = q.where(sql<boolean>`${doc} @@ ${query}`).orderBy(sql<number>`ts_rank_cd(${doc},${query})`, 'desc')
+    q = q.where(sql<boolean>`${doc} @@ ${query}`)
+    // A brand may provide topic hints for its services. Rank only within
+    // actual question matches. Private configuration never reaches the model.
+    const terms = scenario
+      ?.toLowerCase()
+      .match(/[\p{L}\p{N}]{2,64}/gu)
+      ?.slice(0, 30)
+    if (terms?.length) {
+      const topic = sql`to_tsquery(${lang},${terms.join(' | ')})`
+      q = q.orderBy(sql<number>`ts_rank_cd(${doc},${topic})`, 'desc')
+    }
+    q = q.orderBy(sql<number>`ts_rank_cd(${doc},${query})`, 'desc')
   }
-  return { data: await q.orderBy('r.created_at', 'desc').orderBy('a.id').limit(5).execute() }
+  return q.orderBy('r.created_at', 'desc').orderBy('a.id').limit(5)
+}
+// Customer credentials do not include the internal ai.restricted grant.
+// Restrict before ranking so private articles cannot displace eligible ones.
+export async function dialogueSources(
+  tx: Tx,
+  ctx: Context,
+  portal: { id: string; brand_id: string; locale: 'ru' | 'en' },
+  project: string,
+  question: string,
+  service: string,
+) {
+  const { assistant } = await tx
+    .selectFrom('service_brands')
+    .where('id', '=', portal.brand_id)
+    .select('assistant')
+    .executeTakeFirstOrThrow()
+  return rankedArticles(
+    tx,
+    ctx,
+    portal,
+    { q: Array.from(question).slice(0, 255).join('') },
+    service + ' ' + assistant,
+  )
+    .where('r.audience', '=', 'BRAND')
+    .where('a.project_id', '=', project)
+    .select('r.body')
+    .forShare('a')
+    .execute()
 }
 export async function articleAccess(tx: Tx, ctx: Context, slug: string, id: string, requestId?: string) {
   const portal = await requirePortal(tx, ctx, slug)

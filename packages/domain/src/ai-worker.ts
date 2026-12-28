@@ -23,7 +23,7 @@ async function fail(tx: Tx, id: string, reason: AiFailure) {
     .set({ ...finishedValues(), state: 'FAILED', failure: reason })
     .execute()
 }
-async function holdTenant(tx: Tx, tenant: string) {
+export async function holdTenant(tx: Tx, tenant: string) {
   await tx.selectFrom('tenants').select('id').where('id', '=', tenant).forShare().executeTakeFirstOrThrow()
 }
 

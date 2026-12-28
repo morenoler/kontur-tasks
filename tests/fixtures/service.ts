@@ -11,8 +11,12 @@ import { createPortal } from '../../packages/domain/src/service-admin.js'
 import { addProfile, saveOrg } from '../../packages/domain/src/service-profiles.js'
 import { createPortalRequest } from '../../packages/domain/src/service-requests.js'
 
-export async function serviceFixture(t: TestContext, objects = false) {
-  const f = await apiFixture(t, { objects })
+export async function serviceFixture(
+  t: TestContext,
+  objects = false,
+  ai?: NonNullable<Parameters<typeof apiFixture>[1]>['ai'],
+) {
+  const f = await apiFixture(t, { objects, ...(ai ? { ai } : {}) })
   const [one, two] = await provisionCustomers(f.db, f.password)
   const admin = await f.login()
   const agent = await f.login('ivan@north.test')
