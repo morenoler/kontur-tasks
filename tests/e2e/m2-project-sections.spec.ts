@@ -178,3 +178,27 @@ test('B2-03 B2-05: вкладки проекта · клавиатура и по
   await expect(all).toBeVisible()
   await expect(settings).toBeInViewport({ ratio: 0.99 })
 })
+
+test('B2-03 B2-05 P4-01: нажатие на крайнюю вкладку не сдвигает её до перехода', async ({ page }) => {
+  const { tabs, url } = await prepare(page, 'NRL', 'STANDARD')
+  await page.setViewportSize({ width: 360, height: 690 })
+  await page.goto(url + '/summary')
+  await expect(page.getByRole('button', { name: 'Все разделы проекта' })).toBeVisible()
+  const releases = tabs.getByRole('link', { name: 'Версии', exact: true })
+  await expect(releases).toBeVisible()
+  const spot = await releases.evaluate(async (el) => {
+    await document.fonts.ready
+    const nav = el.parentElement!
+    nav.scrollLeft += el.getBoundingClientRect().right - nav.getBoundingClientRect().right + 2
+    const r = el.getBoundingClientRect()
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+  })
+  await page.mouse.move(spot.x, spot.y)
+  await page.mouse.down()
+  await expect.soft(releases).toBeVisible()
+  const held = await releases.boundingBox()
+  await page.mouse.up()
+  expect.soft(held!.x + held!.width / 2).toBeCloseTo(spot.x, 0)
+  await expect(page).toHaveURL(url + '/releases')
+  await expect(page.getByRole('button', { name: 'Создать версию', exact: true })).toBeVisible()
+})

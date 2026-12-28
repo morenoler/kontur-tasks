@@ -2,7 +2,7 @@
   color-scheme: light;
   --text: #192339;
   --text-secondary: #4a5871;
-  --muted: #647087;
+  --muted: #5d6880;
   --line: #e2e7ef;
   --line-strong: #cbd3df;
   --surface: #fff;
@@ -55,7 +55,7 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: no
 button:disabled { opacity: .56 }
 input, textarea { accent-color: var(--blue) }
 textarea { resize: vertical }
-input::placeholder, textarea::placeholder { color: #707c90; opacity: 1 }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1 }
 a { color: var(--blue); text-decoration: none }
 a:hover { text-decoration: underline; text-underline-offset: 3px }
 img, svg { display: block; max-width: 100%; flex-shrink: 0 }

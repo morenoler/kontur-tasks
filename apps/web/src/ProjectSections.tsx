@@ -68,8 +68,8 @@ export function ProjectSections({ items, active }: { items: Section[]; active: s
     const resize = () => {
       // Measure against the whole row so the button can disappear as soon as the links fit.
       setOverflow(nav.scrollWidth > wrapper.clientWidth + 1)
-      const selected = nav.querySelector('a:focus') ?? nav.querySelector('[aria-current="page"]')
-      if (selected) reveal(nav, selected)
+      const selected = nav.querySelector('a:focus-visible') ?? nav.querySelector('[aria-current="page"]')
+      if (selected && !nav.matches(':active')) reveal(nav, selected)
       edges()
     }
     const observer = new ResizeObserver(resize)
@@ -101,7 +101,12 @@ export function ProjectSections({ items, active }: { items: Section[]; active: s
         className="view-tabs"
         aria-label={t('sections')}
         onKeyDown={step}
-        onFocus={(e) => reveal(e.currentTarget, e.target)}
+        onFocus={(e) => {
+          // Pointer focus happens before click. Recentring under a pressed
+          // pointer would deliver the release to another tab.
+          if (e.target.matches(':focus-visible') && !e.currentTarget.matches(':active'))
+            reveal(e.currentTarget, e.target)
+        }}
       >
         {items.map(({ id, icon: Icon, to, label }) => (
           <NavLink
