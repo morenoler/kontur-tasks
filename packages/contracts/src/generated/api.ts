@@ -188,6 +188,23 @@ export interface paths {
         patch: operations["auth.update"];
         trace?: never;
     };
+    "/api/v1/tenants/{tenant_id}/ai/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Доступные проекты, поля и действия помощника */
+        get: operations["ai.options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/{tenant_id}/approvals/{id}/votes": {
         parameters: {
             query?: never;
@@ -3438,6 +3455,24 @@ export interface paths {
         post?: never;
         /** Отозвать ключ источника */
         delete: operations["ops.revokeSource"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/organization/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Настройки провайдера и список доступных моделей */
+        get: operations["aiAdmin.settings"];
+        /** Включить провайдера с явной политикой или остановить передачу данных */
+        put: operations["aiAdmin.update"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -8243,6 +8278,107 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "ai.options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        allowed_actions: ("CREATE" | "UPDATE" | "COMMENT" | "LINK")[];
+                        available: boolean;
+                        field_types: ("SUMMARY" | "DESCRIPTION" | "STATUS" | "POINTS" | "DUE_DATE" | "SHARED_COMMENTS" | "HISTORY" | "METRICS" | "KNOWLEDGE")[];
+                        max_actions?: number;
+                        model?: string;
+                        projects: {
+                            can_share_restricted: boolean;
+                            /** Format: uuid */
+                            id: string;
+                            key: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19843,7 +19979,7 @@ export interface operations {
                                 conditions: {
                                     all: ({
                                         /** @enum {string} */
-                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                         /** @constant */
                                         op: "permission";
                                     } | {
@@ -20042,7 +20178,7 @@ export interface operations {
                             conditions: {
                                 all: ({
                                     /** @enum {string} */
-                                    action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                                    action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                     /** @constant */
                                     op: "permission";
                                 } | {
@@ -20159,7 +20295,7 @@ export interface operations {
                                 conditions: {
                                     all: ({
                                         /** @enum {string} */
-                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                         /** @constant */
                                         op: "permission";
                                     } | {
@@ -20416,7 +20552,7 @@ export interface operations {
                                 conditions: {
                                     all: ({
                                         /** @enum {string} */
-                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                         /** @constant */
                                         op: "permission";
                                     } | {
@@ -20697,7 +20833,7 @@ export interface operations {
                                 conditions: {
                                     all: ({
                                         /** @enum {string} */
-                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                         /** @constant */
                                         op: "permission";
                                     } | {
@@ -48222,6 +48358,319 @@ export interface operations {
             };
         };
     };
+    "aiAdmin.settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        available: boolean;
+                        enabled: boolean;
+                        models: {
+                            model: string;
+                            /** @constant */
+                            provider: "OLLAMA";
+                        }[];
+                        policy: {
+                            allow_restricted: boolean;
+                            allowed_actions: ("CREATE" | "UPDATE" | "COMMENT" | "LINK")[];
+                            daily_requests: number;
+                            field_types: ("SUMMARY" | "DESCRIPTION" | "STATUS" | "POINTS" | "DUE_DATE" | "SHARED_COMMENTS" | "HISTORY" | "METRICS" | "KNOWLEDGE")[];
+                            max_actions: number;
+                            max_output_tokens: number;
+                            model: string;
+                            monthly_dialogs: number;
+                            pricing: {
+                                currency: string;
+                                input_per_million: number;
+                                output_per_million: number;
+                            };
+                            project_ids: string[];
+                            /** @constant */
+                            provider: "OLLAMA";
+                            retention_hours: number;
+                        } | null;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "aiAdmin.update": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @constant */
+                    enabled: true;
+                    policy: {
+                        allow_restricted: boolean;
+                        allowed_actions: ("CREATE" | "UPDATE" | "COMMENT" | "LINK")[];
+                        daily_requests: number;
+                        field_types: ("SUMMARY" | "DESCRIPTION" | "STATUS" | "POINTS" | "DUE_DATE" | "SHARED_COMMENTS" | "HISTORY" | "METRICS" | "KNOWLEDGE")[];
+                        max_actions: number;
+                        max_output_tokens: number;
+                        model: string;
+                        monthly_dialogs: number;
+                        pricing: {
+                            currency: string;
+                            input_per_million: number;
+                            output_per_million: number;
+                        };
+                        project_ids: string[];
+                        /** @constant */
+                        provider: "OLLAMA";
+                        retention_hours: number;
+                    };
+                } | {
+                    /** @constant */
+                    enabled: false;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        available: boolean;
+                        enabled: boolean;
+                        models: {
+                            model: string;
+                            /** @constant */
+                            provider: "OLLAMA";
+                        }[];
+                        policy: {
+                            allow_restricted: boolean;
+                            allowed_actions: ("CREATE" | "UPDATE" | "COMMENT" | "LINK")[];
+                            daily_requests: number;
+                            field_types: ("SUMMARY" | "DESCRIPTION" | "STATUS" | "POINTS" | "DUE_DATE" | "SHARED_COMMENTS" | "HISTORY" | "METRICS" | "KNOWLEDGE")[];
+                            max_actions: number;
+                            max_output_tokens: number;
+                            model: string;
+                            monthly_dialogs: number;
+                            pricing: {
+                                currency: string;
+                                input_per_million: number;
+                                output_per_million: number;
+                            };
+                            project_ids: string[];
+                            /** @constant */
+                            provider: "OLLAMA";
+                            retention_hours: number;
+                        } | null;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "feature.get": {
         parameters: {
             query?: never;
@@ -61402,7 +61851,7 @@ export interface operations {
                         }[];
                         grants: {
                             /** @enum {string} */
-                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                             /** @enum {string} */
                             effect: "ALLOW" | "DENY";
                             subject: {
@@ -61538,7 +61987,7 @@ export interface operations {
                     }[];
                     grants: {
                         /** @enum {string} */
-                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                         /** @enum {string} */
                         effect: "ALLOW" | "DENY";
                         subject: {
@@ -61578,7 +62027,7 @@ export interface operations {
                         }[];
                         grants: {
                             /** @enum {string} */
-                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                             /** @enum {string} */
                             effect: "ALLOW" | "DENY";
                             subject: {
@@ -69928,7 +70377,7 @@ export interface operations {
                         format: 1;
                         grants: {
                             /** @enum {string} */
-                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                             /** @enum {string} */
                             effect: "ALLOW" | "DENY";
                             /** @enum {string} */
@@ -69976,7 +70425,7 @@ export interface operations {
                                     role: "project_admin" | "member" | "viewer" | "guest" | "agent";
                                 } | {
                                     /** @enum {string} */
-                                    action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                                    action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                     /** @constant */
                                     op: "permission";
                                 } | {
@@ -70256,7 +70705,7 @@ export interface operations {
                         format: 1;
                         grants: {
                             /** @enum {string} */
-                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                             /** @enum {string} */
                             effect: "ALLOW" | "DENY";
                             /** @enum {string} */
@@ -70304,7 +70753,7 @@ export interface operations {
                                     role: "project_admin" | "member" | "viewer" | "guest" | "agent";
                                 } | {
                                     /** @enum {string} */
-                                    action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                                    action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                     /** @constant */
                                     op: "permission";
                                 } | {
@@ -72274,7 +72723,7 @@ export interface operations {
                                 conditions: {
                                     all: ({
                                         /** @enum {string} */
-                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                         /** @constant */
                                         op: "permission";
                                     } | {
@@ -72527,7 +72976,7 @@ export interface operations {
                                 conditions: {
                                     all: ({
                                         /** @enum {string} */
-                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
+                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "ai.restricted" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                         /** @constant */
                                         op: "permission";
                                     } | {

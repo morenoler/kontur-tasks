@@ -204,6 +204,18 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/portfolio/imports/preview"
   ],
+  "aiAdmin.settings": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/organization/ai"
+  ],
+  "aiAdmin.update": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/organization/ai"
+  ],
+  "ai.options": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/ai/options"
+  ],
   "service.organizationOptions": [
     "GET",
     "/api/v1/tenants/{tenant_id}/service/brands/{id}/organization-options"

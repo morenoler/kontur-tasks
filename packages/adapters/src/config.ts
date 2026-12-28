@@ -19,6 +19,12 @@ const schema = z.object({
     .optional(),
   INTEGRATION_MASTER_KEY: z.string().min(48).optional(),
   INTEGRATION_ALLOWED_HOSTS: z.string().max(8192).default(''),
+  AI_OLLAMA_URL: urlOrigin.optional(),
+  AI_OLLAMA_MODELS: z.string().min(1).max(4096).optional(),
+  AI_OLLAMA_TOKEN: z
+    .string()
+    .regex(/^[!-~]{1,4096}$/)
+    .optional(),
   DEMO_ENABLED: z.enum(['true', 'false']).default('false'),
   SANDBOX_ENABLED: z.enum(['true', 'false']).default('false'),
   RELEASE_CHANNEL: z.enum(['stable', 'preview']).default('stable'),
@@ -64,6 +70,25 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   const local = ['development', 'test'].includes(config.NODE_ENV)
   const demo = config.DEMO_ENABLED === 'true'
   const sandbox = config.SANDBOX_ENABLED === 'true'
+  if (config.AI_OLLAMA_URL || config.AI_OLLAMA_MODELS || config.AI_OLLAMA_TOKEN) {
+    const models = config.AI_OLLAMA_MODELS?.split(',').map((s) => s.trim()) ?? []
+    if (
+      !config.AI_OLLAMA_URL ||
+      !models.length ||
+      models.length > 64 ||
+      models.some((m) => !/^([a-zA-Z0-9][a-zA-Z0-9:._/-]{0,119})$/.test(m)) ||
+      new Set(models).size !== models.length
+    )
+      throw new Error('Invalid AI model catalogue')
+    const url = new URL(config.AI_OLLAMA_URL)
+    const loopback = local && isLoopback(url.hostname)
+    if (
+      sandbox ||
+      (config.NODE_ENV === 'test' && !loopback) ||
+      (!loopback && (url.protocol !== 'https:' || !config.AI_OLLAMA_TOKEN))
+    )
+      throw new Error('Invalid AI provider settings')
+  }
   if (sandbox) {
     if (
       config.IDENTITY_REALMS !== undefined ||

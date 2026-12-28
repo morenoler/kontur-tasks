@@ -22309,6 +22309,1327 @@
         }
       }
     },
+    "/api/v1/tenants/{tenant_id}/organization/ai": {
+      "get": {
+        "operationId": "aiAdmin.settings",
+        "summary": "Настройки провайдера и список доступных моделей",
+        "tags": [
+          "aiAdmin"
+        ],
+        "x-scope": "administrator",
+        "x-cases": [
+          {
+            "result": {
+              "version": 1,
+              "enabled": false,
+              "available": false,
+              "models": [],
+              "policy": null
+            }
+          },
+          {
+            "status": 403,
+            "result": {
+              "code": "FORBIDDEN",
+              "message": "FORBIDDEN",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string",
+                            "const": "OLLAMA"
+                          },
+                          "model": {
+                            "type": "string",
+                            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:._/-]{0,119}$"
+                          }
+                        },
+                        "required": [
+                          "provider",
+                          "model"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "policy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "provider": {
+                              "type": "string",
+                              "const": "OLLAMA"
+                            },
+                            "model": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:._/-]{0,119}$"
+                            },
+                            "field_types": {
+                              "minItems": 1,
+                              "maxItems": 9,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "SUMMARY",
+                                  "DESCRIPTION",
+                                  "STATUS",
+                                  "POINTS",
+                                  "DUE_DATE",
+                                  "SHARED_COMMENTS",
+                                  "HISTORY",
+                                  "METRICS",
+                                  "KNOWLEDGE"
+                                ]
+                              }
+                            },
+                            "allowed_actions": {
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "CREATE",
+                                  "UPDATE",
+                                  "COMMENT",
+                                  "LINK"
+                                ]
+                              }
+                            },
+                            "daily_requests": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000
+                            },
+                            "max_output_tokens": {
+                              "type": "integer",
+                              "minimum": 128,
+                              "maximum": 16384
+                            },
+                            "max_actions": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 25
+                            },
+                            "retention_hours": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 720
+                            },
+                            "allow_restricted": {
+                              "type": "boolean"
+                            },
+                            "monthly_dialogs": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "pricing": {
+                              "type": "object",
+                              "properties": {
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "input_per_million": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100000000
+                                },
+                                "output_per_million": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100000000
+                                }
+                              },
+                              "required": [
+                                "currency",
+                                "input_per_million",
+                                "output_per_million"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "project_ids": {
+                              "minItems": 1,
+                              "maxItems": 500,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              }
+                            }
+                          },
+                          "required": [
+                            "provider",
+                            "model",
+                            "field_types",
+                            "allowed_actions",
+                            "daily_requests",
+                            "max_output_tokens",
+                            "max_actions",
+                            "retention_hours",
+                            "allow_restricted",
+                            "monthly_dialogs",
+                            "pricing",
+                            "project_ids"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "enabled",
+                    "available",
+                    "models",
+                    "policy"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "version": 1,
+                      "enabled": false,
+                      "available": false,
+                      "models": [],
+                      "policy": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "FORBIDDEN",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "aiAdmin.update",
+        "summary": "Включить провайдера с явной политикой или остановить передачу данных",
+        "tags": [
+          "aiAdmin"
+        ],
+        "x-scope": "administrator",
+        "x-cases": [
+          {
+            "body": {
+              "enabled": true,
+              "policy": {
+                "provider": "OLLAMA",
+                "model": "local-model",
+                "project_ids": [
+                  "00000000-0000-4000-8000-000000000001"
+                ],
+                "field_types": [
+                  "SUMMARY",
+                  "DESCRIPTION"
+                ],
+                "allowed_actions": [
+                  "CREATE"
+                ],
+                "daily_requests": 100,
+                "max_output_tokens": 2048,
+                "max_actions": 5,
+                "retention_hours": 24,
+                "allow_restricted": false,
+                "monthly_dialogs": 0,
+                "pricing": {
+                  "currency": "RUB",
+                  "input_per_million": 0,
+                  "output_per_million": 0
+                }
+              }
+            },
+            "result": {
+              "version": 2,
+              "enabled": true,
+              "available": true,
+              "models": [
+                {
+                  "provider": "OLLAMA",
+                  "model": "local-model"
+                }
+              ],
+              "policy": {
+                "provider": "OLLAMA",
+                "model": "local-model",
+                "project_ids": [
+                  "00000000-0000-4000-8000-000000000001"
+                ],
+                "field_types": [
+                  "SUMMARY",
+                  "DESCRIPTION"
+                ],
+                "allowed_actions": [
+                  "CREATE"
+                ],
+                "daily_requests": 100,
+                "max_output_tokens": 2048,
+                "max_actions": 5,
+                "retention_hours": 24,
+                "allow_restricted": false,
+                "monthly_dialogs": 0,
+                "pricing": {
+                  "currency": "RUB",
+                  "input_per_million": 0,
+                  "output_per_million": 0
+                }
+              }
+            }
+          },
+          {
+            "status": 412,
+            "result": {
+              "code": "STALE_VERSION",
+              "message": "STALE_VERSION",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "policy": {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string",
+                            "const": "OLLAMA"
+                          },
+                          "model": {
+                            "type": "string",
+                            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:._/-]{0,119}$"
+                          },
+                          "field_types": {
+                            "minItems": 1,
+                            "maxItems": 9,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "SUMMARY",
+                                "DESCRIPTION",
+                                "STATUS",
+                                "POINTS",
+                                "DUE_DATE",
+                                "SHARED_COMMENTS",
+                                "HISTORY",
+                                "METRICS",
+                                "KNOWLEDGE"
+                              ]
+                            }
+                          },
+                          "allowed_actions": {
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "CREATE",
+                                "UPDATE",
+                                "COMMENT",
+                                "LINK"
+                              ]
+                            }
+                          },
+                          "daily_requests": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100000
+                          },
+                          "max_output_tokens": {
+                            "type": "integer",
+                            "minimum": 128,
+                            "maximum": 16384
+                          },
+                          "max_actions": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 25
+                          },
+                          "retention_hours": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 720
+                          },
+                          "allow_restricted": {
+                            "type": "boolean"
+                          },
+                          "monthly_dialogs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1000000
+                          },
+                          "pricing": {
+                            "type": "object",
+                            "properties": {
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              },
+                              "input_per_million": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100000000
+                              },
+                              "output_per_million": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100000000
+                              }
+                            },
+                            "required": [
+                              "currency",
+                              "input_per_million",
+                              "output_per_million"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "project_ids": {
+                            "minItems": 1,
+                            "maxItems": 500,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          }
+                        },
+                        "required": [
+                          "provider",
+                          "model",
+                          "field_types",
+                          "allowed_actions",
+                          "daily_requests",
+                          "max_output_tokens",
+                          "max_actions",
+                          "retention_hours",
+                          "allow_restricted",
+                          "monthly_dialogs",
+                          "pricing",
+                          "project_ids"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "policy"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean",
+                        "const": false
+                      }
+                    },
+                    "required": [
+                      "enabled"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "examples": {
+                "case1": {
+                  "value": {
+                    "enabled": true,
+                    "policy": {
+                      "provider": "OLLAMA",
+                      "model": "local-model",
+                      "project_ids": [
+                        "00000000-0000-4000-8000-000000000001"
+                      ],
+                      "field_types": [
+                        "SUMMARY",
+                        "DESCRIPTION"
+                      ],
+                      "allowed_actions": [
+                        "CREATE"
+                      ],
+                      "daily_requests": 100,
+                      "max_output_tokens": 2048,
+                      "max_actions": 5,
+                      "retention_hours": 24,
+                      "allow_restricted": false,
+                      "monthly_dialogs": 0,
+                      "pricing": {
+                        "currency": "RUB",
+                        "input_per_million": 0,
+                        "output_per_million": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string",
+                            "const": "OLLAMA"
+                          },
+                          "model": {
+                            "type": "string",
+                            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:._/-]{0,119}$"
+                          }
+                        },
+                        "required": [
+                          "provider",
+                          "model"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "policy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "provider": {
+                              "type": "string",
+                              "const": "OLLAMA"
+                            },
+                            "model": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:._/-]{0,119}$"
+                            },
+                            "field_types": {
+                              "minItems": 1,
+                              "maxItems": 9,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "SUMMARY",
+                                  "DESCRIPTION",
+                                  "STATUS",
+                                  "POINTS",
+                                  "DUE_DATE",
+                                  "SHARED_COMMENTS",
+                                  "HISTORY",
+                                  "METRICS",
+                                  "KNOWLEDGE"
+                                ]
+                              }
+                            },
+                            "allowed_actions": {
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "CREATE",
+                                  "UPDATE",
+                                  "COMMENT",
+                                  "LINK"
+                                ]
+                              }
+                            },
+                            "daily_requests": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000
+                            },
+                            "max_output_tokens": {
+                              "type": "integer",
+                              "minimum": 128,
+                              "maximum": 16384
+                            },
+                            "max_actions": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 25
+                            },
+                            "retention_hours": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 720
+                            },
+                            "allow_restricted": {
+                              "type": "boolean"
+                            },
+                            "monthly_dialogs": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "pricing": {
+                              "type": "object",
+                              "properties": {
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "input_per_million": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100000000
+                                },
+                                "output_per_million": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100000000
+                                }
+                              },
+                              "required": [
+                                "currency",
+                                "input_per_million",
+                                "output_per_million"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "project_ids": {
+                              "minItems": 1,
+                              "maxItems": 500,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              }
+                            }
+                          },
+                          "required": [
+                            "provider",
+                            "model",
+                            "field_types",
+                            "allowed_actions",
+                            "daily_requests",
+                            "max_output_tokens",
+                            "max_actions",
+                            "retention_hours",
+                            "allow_restricted",
+                            "monthly_dialogs",
+                            "pricing",
+                            "project_ids"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "enabled",
+                    "available",
+                    "models",
+                    "policy"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "version": 2,
+                      "enabled": true,
+                      "available": true,
+                      "models": [
+                        {
+                          "provider": "OLLAMA",
+                          "model": "local-model"
+                        }
+                      ],
+                      "policy": {
+                        "provider": "OLLAMA",
+                        "model": "local-model",
+                        "project_ids": [
+                          "00000000-0000-4000-8000-000000000001"
+                        ],
+                        "field_types": [
+                          "SUMMARY",
+                          "DESCRIPTION"
+                        ],
+                        "allowed_actions": [
+                          "CREATE"
+                        ],
+                        "daily_requests": 100,
+                        "max_output_tokens": 2048,
+                        "max_actions": 5,
+                        "retention_hours": 24,
+                        "allow_restricted": false,
+                        "monthly_dialogs": 0,
+                        "pricing": {
+                          "currency": "RUB",
+                          "input_per_million": 0,
+                          "output_per_million": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "412": {
+            "description": "Stale version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "STALE_VERSION",
+                      "message": "STALE_VERSION",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/ai/options": {
+      "get": {
+        "operationId": "ai.options",
+        "summary": "Доступные проекты, поля и действия помощника",
+        "tags": [
+          "ai"
+        ],
+        "x-scope": "organization",
+        "x-cases": [
+          {
+            "result": {
+              "available": false,
+              "projects": [],
+              "field_types": [],
+              "allowed_actions": []
+            }
+          },
+          {
+            "status": 403,
+            "result": {
+              "code": "FORBIDDEN",
+              "message": "FORBIDDEN",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "projects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "can_share_restricted": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key",
+                          "name",
+                          "can_share_restricted"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "field_types": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "SUMMARY",
+                          "DESCRIPTION",
+                          "STATUS",
+                          "POINTS",
+                          "DUE_DATE",
+                          "SHARED_COMMENTS",
+                          "HISTORY",
+                          "METRICS",
+                          "KNOWLEDGE"
+                        ]
+                      }
+                    },
+                    "allowed_actions": {
+                      "maxItems": 4,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "CREATE",
+                          "UPDATE",
+                          "COMMENT",
+                          "LINK"
+                        ]
+                      }
+                    },
+                    "max_actions": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 25
+                    },
+                    "model": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:._/-]{0,119}$"
+                    }
+                  },
+                  "required": [
+                    "available",
+                    "projects",
+                    "field_types",
+                    "allowed_actions"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "available": false,
+                      "projects": [],
+                      "field_types": [],
+                      "allowed_actions": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "FORBIDDEN",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tenants/{tenant_id}/service/brands/{id}/organization-options": {
       "get": {
         "operationId": "service.organizationOptions",
@@ -129913,6 +131234,7 @@
                                             "sprint.manage",
                                             "release.manage",
                                             "data.export",
+                                            "ai.restricted",
                                             "automation.manage",
                                             "audit.read",
                                             "plan.manage",
@@ -130137,6 +131459,7 @@
                               "sprint.manage",
                               "release.manage",
                               "data.export",
+                              "ai.restricted",
                               "automation.manage",
                               "audit.read",
                               "plan.manage",
@@ -130833,6 +132156,7 @@
                                               "sprint.manage",
                                               "release.manage",
                                               "data.export",
+                                              "ai.restricted",
                                               "automation.manage",
                                               "audit.read",
                                               "plan.manage",
@@ -131057,6 +132381,7 @@
                                 "sprint.manage",
                                 "release.manage",
                                 "data.export",
+                                "ai.restricted",
                                 "automation.manage",
                                 "audit.read",
                                 "plan.manage",
@@ -149274,6 +150599,7 @@
                               "sprint.manage",
                               "release.manage",
                               "data.export",
+                              "ai.restricted",
                               "automation.manage",
                               "audit.read",
                               "plan.manage",
@@ -149736,6 +151062,7 @@
                             "sprint.manage",
                             "release.manage",
                             "data.export",
+                            "ai.restricted",
                             "automation.manage",
                             "audit.read",
                             "plan.manage",
@@ -149959,6 +151286,7 @@
                               "sprint.manage",
                               "release.manage",
                               "data.export",
+                              "ai.restricted",
                               "automation.manage",
                               "audit.read",
                               "plan.manage",
@@ -190923,6 +192251,7 @@
                                                 "sprint.manage",
                                                 "release.manage",
                                                 "data.export",
+                                                "ai.restricted",
                                                 "automation.manage",
                                                 "audit.read",
                                                 "plan.manage",
@@ -192069,6 +193398,7 @@
                                                 "sprint.manage",
                                                 "release.manage",
                                                 "data.export",
+                                                "ai.restricted",
                                                 "automation.manage",
                                                 "audit.read",
                                                 "plan.manage",
@@ -192907,6 +194237,7 @@
                                                 "sprint.manage",
                                                 "release.manage",
                                                 "data.export",
+                                                "ai.restricted",
                                                 "automation.manage",
                                                 "audit.read",
                                                 "plan.manage",
@@ -193697,6 +195028,7 @@
                                               "sprint.manage",
                                               "release.manage",
                                               "data.export",
+                                              "ai.restricted",
                                               "automation.manage",
                                               "audit.read",
                                               "plan.manage",
@@ -194300,6 +195632,7 @@
                                                 "sprint.manage",
                                                 "release.manage",
                                                 "data.export",
+                                                "ai.restricted",
                                                 "automation.manage",
                                                 "audit.read",
                                                 "plan.manage",
@@ -195621,6 +196954,7 @@
                                                 "sprint.manage",
                                                 "release.manage",
                                                 "data.export",
+                                                "ai.restricted",
                                                 "automation.manage",
                                                 "audit.read",
                                                 "plan.manage",
@@ -196534,6 +197868,7 @@
                                                 "sprint.manage",
                                                 "release.manage",
                                                 "data.export",
+                                                "ai.restricted",
                                                 "automation.manage",
                                                 "audit.read",
                                                 "plan.manage",

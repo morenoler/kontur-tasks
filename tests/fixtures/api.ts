@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import type { FastifyInstance } from 'fastify'
+import type { Config } from '../../packages/adapters/src/config.js'
 import type { Me } from '../../packages/contracts/src/types.js'
 import { temporaryDatabase } from './database.js'
 import { seedSmoke, smoke } from '../../packages/db/src/seed.js'
@@ -74,7 +75,12 @@ export class Browser {
 }
 export async function apiFixture(
   t: TestContext,
-  options: { demo?: boolean; seed?: boolean; objects?: boolean } = {},
+  options: {
+    demo?: boolean
+    seed?: boolean
+    objects?: boolean
+    ai?: Pick<Config, 'AI_OLLAMA_URL' | 'AI_OLLAMA_TOKEN' | 'AI_OLLAMA_MODELS'>
+  } = {},
 ) {
   const cluster = await temporaryDatabase()
   t.after(cluster.close)
@@ -85,7 +91,7 @@ export async function apiFixture(
     ? await (await import('./objects.js')).temporaryObjects(cluster.config)
     : undefined
   if (storage) t.after(storage.close)
-  const config = { ...(storage?.config ?? cluster.config), demo: options.demo ?? false }
+  const config = { ...(storage?.config ?? cluster.config), ...options.ai, demo: options.demo ?? false }
   const { app, server } = await createServer({
     ...cluster,
     config,

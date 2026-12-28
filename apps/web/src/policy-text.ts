@@ -30,6 +30,10 @@ export const actionLabels = {
   'sprint.manage': ['Управлять спринтами', 'Manage sprints'],
   'release.manage': ['Управлять версиями', 'Manage releases'],
   'data.export': ['Выгружать данные', 'Export data'],
+  'ai.restricted': [
+    'Передавать ограниченные задачи провайдеру ИИ',
+    'Send restricted issues to the AI provider',
+  ],
   'automation.manage': ['Настраивать автоматизацию', 'Manage automations'],
   'audit.read': ['Читать аудит проекта', 'View project audit'],
   'plan.manage': ['Управлять планом', 'Manage plan'],

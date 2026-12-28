@@ -30,6 +30,7 @@ export const projectActions = [
   'sprint.manage',
   'release.manage',
   'data.export',
+  'ai.restricted',
   'automation.manage',
   'audit.read',
   'plan.manage',

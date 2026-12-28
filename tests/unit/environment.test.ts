@@ -67,3 +67,40 @@ test('Q1-01: initialization rejects an unsafe test database and incomplete mail 
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('X4-01: provider configuration requires a catalogue and isolated test transport', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kontur-ai-'))
+  try {
+    initEnv('local', dir, {})
+    const env = parseEnv(readFileSync(join(dir, '.env'), 'utf8'))
+    const local = {
+      ...env,
+      AI_OLLAMA_URL: 'http://127.0.0.1:11434',
+      AI_OLLAMA_MODELS: 'company/model:2,custom',
+    }
+    initEnv('test', dir, {})
+    const isolated = parseEnv(readFileSync(join(dir, '.env.test'), 'utf8'))
+    const remote = { ...local, AI_OLLAMA_URL: 'https://ai.example.test', AI_OLLAMA_TOKEN: 'test-credential' }
+    for (const change of [
+      { AI_OLLAMA_URL: undefined },
+      { AI_OLLAMA_URL: 'http://ai.example.test' },
+      { AI_OLLAMA_URL: 'https://ai.example.test' },
+      { AI_OLLAMA_URL: 'http://127.0.0.1:11434/path' },
+      { AI_OLLAMA_MODELS: undefined },
+      { AI_OLLAMA_MODELS: 'a, a' },
+      { AI_OLLAMA_MODELS: 'x,' },
+      { AI_OLLAMA_MODELS: 'x$' },
+      { SANDBOX_ENABLED: 'true' },
+      { ...remote, ...isolated },
+      { ...remote, AI_OLLAMA_TOKEN: 'test-credential\n' },
+    ])
+      assert.throws(
+        () => readConfig({ ...local, ...change }),
+        (e) => e instanceof Error && !e.message.includes('test-credential'),
+      )
+    assert.equal(readConfig({ ...local, ...isolated }).AI_OLLAMA_URL, local.AI_OLLAMA_URL)
+    assert.equal(readConfig(remote).AI_OLLAMA_MODELS, remote.AI_OLLAMA_MODELS)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

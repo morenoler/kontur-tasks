@@ -87,7 +87,11 @@ async function main() {
       delete env.NO_COLOR
       // Browser tests only need the site, ephemeral mailbox and test credentials.
       for (const key of Object.keys(env)) {
-        if (/DATABASE|POSTGRES|DB_PASSWORD|SESSION_SECRET|METRICS_TOKEN|IDENTITY_REALMS|SMTP_|S3_/.test(key))
+        if (
+          /DATABASE|POSTGRES|DB_PASSWORD|SESSION_SECRET|METRICS_TOKEN|IDENTITY_REALMS|AI_OLLAMA_|INTEGRATION_MASTER_KEY|VAPID_PRIVATE_KEY|SMTP_|S3_/.test(
+            key,
+          )
+        )
           delete env[key]
       }
       const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
