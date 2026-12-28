@@ -34,13 +34,26 @@ test('AC-W5-04 W5-04 W5-03: importing each of six archives twice keeps issue and
     }
     const preview = await plan(req, anna, route)
     assert.equal(preview.pending, 2, JSON.stringify(preview))
-    assert.deepEqual(preview.source_report, {
+    const { field_report, ...legacy } = preview.source_report!
+    assert.ok(field_report)
+    assert.deepEqual(legacy, {
       source,
       origin: 'default',
       existing: 0,
       unmapped_fields: ['importance'],
       unmapped_values: [],
     })
+    assert.ok(
+      field_report.some(
+        (f) => f.field === 'importance' && f.target === null && f.status === 'SKIPPED' && f.count === 1,
+      ),
+    )
+    assert.ok(field_report.some((f) => f.target === 'external_id' && f.status === 'MAPPED' && f.count === 2))
+    assert.ok(field_report.some((f) => f.target === 'summary' && f.count === 2))
+    if (source === 'JIRA') {
+      assert.ok(field_report.some((f) => f.target === 'summary' && f.status === 'IMPORTED'))
+      assert.ok(field_report.some((f) => f.target === 'due_date' && f.status === 'MAPPED'))
+    }
     assert.equal(preview.data[0]?.preview?.after.parent_row, 2)
     assert.equal(preview.data[1]?.preview?.after.due_date, '2027-07-14')
     assert.ok(preview.data.every((x) => !x.issue_id))
@@ -100,6 +113,11 @@ test('W5-04 AC-W5-04: mapping failures, deliberate omission, revocation and simu
   const second = await plan(request, anna, route)
   assert.equal(first.pending, 1)
   assert.deepEqual(first.source_report?.unmapped_values, [])
+  const fields = first.source_report!.field_report!
+  assert.ok(fields.some((f) => f.field === 'type' && f.status === 'MAPPED'))
+  for (const field of ['status', 'assignee'])
+    assert.ok(fields.some((f) => f.field === field && f.status === 'SKIPPED'))
+  assert.ok(!JSON.stringify(fields).includes('Никто'))
   assert.equal((await ivan.send('/batches/' + first.id)).statusCode, 404)
   await execute(first)
   await tick()

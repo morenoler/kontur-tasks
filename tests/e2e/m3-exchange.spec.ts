@@ -77,6 +77,13 @@ test('W5-04 AC-W5-04: импорт из Jira, сопоставление неи�
       await preview.press('Enter')
       const modal = page.getByRole('dialog', { name: 'Предпросмотр' })
       await expect(modal).toContainText('importance')
+      await modal.getByText('Перенос полей', { exact: true }).click()
+      const report = modal.getByRole('table', { name: 'Перенос полей' })
+      await expect(report.getByRole('row').filter({ hasText: 'summary' })).toContainText('Без изменений')
+      await expect(report.getByRole('row').filter({ hasText: 'type' })).toContainText('Сопоставлено')
+      await expect(report.getByRole('row').filter({ hasText: 'assignee' })).toContainText('Пропущено')
+      await expect(report.getByRole('row').filter({ hasText: 'importance' })).toContainText('Пропущено')
+      await capture(page, 'source-report')
       return modal
     }
     const modal = await open()

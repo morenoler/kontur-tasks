@@ -1,5 +1,12 @@
 import type { SourceKind, ImportedFile, SourceReport } from '../../contracts/src/source-import.js'
-import { CsvError, readCsv, maxCsvRows, type CsvMapping, arrangeRecords } from '../../contracts/src/csv.js'
+import {
+  CsvError,
+  readCsv,
+  maxCsvRows,
+  type CsvMapping,
+  type CsvColumn,
+  arrangeRecords,
+} from '../../contracts/src/csv.js'
 import type { ProjectDetail } from '../../contracts/src/types.js'
 import { invalid } from './errors.js'
 
@@ -77,7 +84,8 @@ function extractRows(source: SourceKind, file: string) {
   return rows.map((values) => Object.fromEntries(headers.map((key, i) => [key, values[i]])))
 }
 
-export function decodeSource(source: SourceKind, file: string) {
+type Origin = { field: string; target: CsvColumn | null; row: number }
+export function decodeSource(source: SourceKind, file: string, track?: (origin: Origin) => void) {
   const extra = new Set<string>()
   const rows = extractRows(source, file)
   if (!rows.length || rows.length > maxCsvRows) invalid('file', 'BATCH_SIZE')
@@ -99,20 +107,26 @@ export function decodeSource(source: SourceKind, file: string) {
       delete row.customFields
     }
     const available = new Map(Object.keys({ ...row, ...custom }).map((k) => [k.trim().toLowerCase(), k]))
-    const take = (...names: string[]) => {
-      let value: unknown
+    const take = (target: CsvColumn, ...names: string[]) => {
+      let value: unknown, chosen: string | undefined
       for (const name of names) {
         const token = name.toLowerCase(),
           k = available.get(token)
         if (k === undefined) continue
         const v = Object.hasOwn(row, k) ? row[k] : custom[k]
-        if (value == null || value === '') value = v
+        if (value == null || value === '') {
+          if (chosen !== undefined) track?.({ field: chosen, target: null, row: i })
+          value = v
+          chosen = k
+        } else track?.({ field: k, target: null, row: i })
         available.delete(token)
       }
+      if (chosen !== undefined) track?.({ field: chosen, target, row: i })
       return value
     }
     const external_id = scalar(
       take(
+        'external_id',
         ...{
           JIRA: ['key', 'Issue key', 'Ключ задачи', 'id', 'Issue id'],
           TRELLO: ['id', 'Card ID', 'idShort', 'shortLink'],
@@ -124,11 +138,16 @@ export function decodeSource(source: SourceKind, file: string) {
         'external_id',
       ),
     )
-    const title = scalar(take('summary', 'name', 'title', 'Card Name', 'Task Name', 'Тема', 'Заголовок'))
+    const title = scalar(
+      take('summary', 'summary', 'name', 'title', 'Card Name', 'Task Name', 'Тема', 'Заголовок'),
+    )
     if (!external_id || external_id.length > 255) invalid(loc, 'EXTERNAL_ID_REQUIRED')
     if (!title) invalid(loc, 'TITLE_REQUIRED')
-    const body = rich(take('body', 'description', 'desc', 'notes', 'Card Description', 'Описание'))
+    const body = rich(
+      take('description', 'body', 'description', 'desc', 'notes', 'Card Description', 'Описание'),
+    )
     const parent = take(
+      'parent_external_id',
       'parent_external_id',
       'parent',
       'parent_issue',
@@ -142,13 +161,18 @@ export function decodeSource(source: SourceKind, file: string) {
     const parent_external_id = scalar(
       data.key ?? data.gid ?? data.number ?? data.idReadable ?? data.identifier ?? data.id ?? parent,
     )
-    const type = scalar(take('type', 'Issue type', 'Тип задачи', 'resource_subtype'))
-    const status = scalar(take('status', 'state', 'List Name', 'Section/Column', 'Статус'))
-    const assignee = scalar(take('assignee', 'Assignee email', 'Исполнитель'))
-    const tags = labels(take('labels', 'tags', 'Card Labels', 'Метки'))
-    const due = take('due_date', 'dueDate', 'due', 'due_on', 'Due date', 'Срок исполнения')
-    const milestone = source === 'GITHUB' ? asObject(take('milestone')) : {}
-    for (const field of available.values()) if (extra.size < 256) extra.add(field.slice(0, 180))
+    const type = scalar(take('type', 'type', 'Issue type', 'Тип задачи', 'resource_subtype'))
+    const status = scalar(take('status', 'status', 'state', 'List Name', 'Section/Column', 'Статус'))
+    const assignee = scalar(take('assignee', 'assignee', 'Assignee email', 'Исполнитель'))
+    const tags = labels(take('labels', 'labels', 'tags', 'Card Labels', 'Метки'))
+    const due = take('due_date', 'due_date', 'dueDate', 'due', 'due_on', 'Due date', 'Срок исполнения')
+    const milestone = source === 'GITHUB' ? asObject(take('due_date', 'milestone')) : {}
+    for (const field of available.values()) {
+      const short = field.slice(0, 180)
+      if (extra.size >= 256 && !extra.has(short)) continue
+      extra.add(short)
+      track?.({ field: short, target: null, row: i })
+    }
     return {
       source,
       external_id,
@@ -167,9 +191,36 @@ export function decodeSource(source: SourceKind, file: string) {
   return { items, unmapped_fields: [...extra].sort() }
 }
 
+type FieldReport = NonNullable<SourceReport['field_report']>[number]
+// В отчёте остаются названия колонок и количество строк. Исходные адреса
+// исполнителей, описания и значения непринятых полей в нём не хранятся.
+function fieldReport(origins: Origin[], rows: CsvMapping[], items: SourceRow[], matched: Set<string>) {
+  const summary = new Map<string, FieldReport>()
+  for (const origin of origins) {
+    const { row, target } = origin
+    const field = origin.field.slice(0, 180)
+    let status: FieldReport['status'] = 'SKIPPED'
+    if (target && rows[row]![target]) {
+      if (target === 'assignee' || target === 'status' || target === 'type') {
+        if (matched.has(target + '|' + items[row]![target])) status = 'MAPPED'
+      } else status = field.trim().toLowerCase() === target ? 'IMPORTED' : 'MAPPED'
+    }
+    const key = JSON.stringify([field, target, status])
+    const previous = summary.get(key)
+    if (previous) previous.count++
+    else summary.set(key, { field, target, status, count: 1 })
+  }
+  return [...summary.values()].sort(
+    (a, b) => a.field.localeCompare(b.field, 'ru') || a.status.localeCompare(b.status, 'en'),
+  )
+}
+
 export function normalizeImport(input: ImportedFile, info: ProjectDetail) {
   try {
-    const { items, unmapped_fields } = decodeSource(input.source, input.file)
+    const origins: Origin[] = []
+    const { items, unmapped_fields } = decodeSource(input.source, input.file, (origin) =>
+      origins.push(origin),
+    )
     const report: SourceReport = {
       source: input.source,
       origin: input.origin ?? 'default',
@@ -184,17 +235,24 @@ export function normalizeImport(input: ImportedFile, info: ProjectDetail) {
       assignee: input.mapping?.assignees,
     }
     const unresolved = new Set<string>()
+    const matched = new Set<string>()
     function resolve(field: keyof typeof options, value: string) {
       if (!value) return ''
       const lookup = lookups[field]
-      if (lookup && Object.hasOwn(lookup, value)) return lookup[value] ?? ''
+      if (lookup && Object.hasOwn(lookup, value)) {
+        if (lookup[value]) matched.add(field + '|' + value)
+        return lookup[value] ?? ''
+      }
       const candidates: Array<{ id: string; name: string; name_en?: string; code?: string }> = options[field]
       const matches = candidates.filter((r) =>
         [r.id, r.name, r.name_en, r.code].some(
           (s) => s?.normalize('NFC').toLowerCase() === value.normalize('NFC').toLowerCase(),
         ),
       )
-      if (matches.length === 1) return matches[0]!.id
+      if (matches.length === 1) {
+        matched.add(field + '|' + value)
+        return matches[0]!.id
+      }
       const tag = field + '|' + value
       if (!unresolved.has(tag) && unresolved.size < 256) {
         unresolved.add(tag)
@@ -217,6 +275,7 @@ export function normalizeImport(input: ImportedFile, info: ProjectDetail) {
       labels: it.labels.join('|'),
       due_date: it.due_date,
     }))
+    report.field_report = fieldReport(origins, rows, items, matched)
     return { records: arrangeRecords(rows), report }
   } catch (e) {
     if (e instanceof CsvError) invalid(e.row ? 'file.' + e.row : 'file', e.code)

@@ -34,6 +34,51 @@
   background: var(--aside);
   font-family: monospace;
 }
+.source-fields {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.source-fields > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.source-fields-scroll {
+  margin-top: 8px;
+  max-height: 15rem;
+  overflow: auto;
+}
+.source-fields table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  font-size: 0.85rem;
+}
+.source-fields th,
+.source-fields td {
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.source-fields thead th {
+  background: var(--aside);
+  position: sticky;
+  top: 0;
+}
+.source-fields tbody th {
+  font-weight: 500;
+}
+.source-fields tr > :last-child {
+  width: 4rem;
+  text-align: end;
+}
+.source-fields small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
 .source-rows {
   display: grid;
   gap: 8px;
