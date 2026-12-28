@@ -111,8 +111,15 @@ test('S2-04 S2-05: SEV1, публичное сообщение, разбор, п
   await page.goto(url)
   const form = page.getByRole('dialog')
   const record = () => f.call<Incident>('/ops/incidents/' + id)
-  await btn(page, 'Принять инцидент').press('Enter')
-  await expect(btn(page, 'Отметить восстановление')).toBeEnabled()
+  const ack = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/ops/incidents/' + id + '/ack'),
+    { timeout: 30000 },
+  )
+  await btn(page, 'Принять инцидент').click()
+  const acknowledged = await ack
+  expect(acknowledged.status()).toBe(200)
+  expect(await acknowledged.json()).toMatchObject({ id, state: 'ACKNOWLEDGED' })
+  await expect(btn(page, 'Отметить восстановление')).toBeEnabled({ timeout: 15000 })
   await btn(page, 'Привязать обращение').press('Enter')
   await form.getByLabel('Поиск обращения').fill('оплата')
   await form.getByRole('radio', { name: /Не проходит оплата/ }).check()

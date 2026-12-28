@@ -175,8 +175,8 @@
   .audit-header { display: none }
 }
 @media (max-width: 520px) {
-  .project-page > .view-tabs { justify-content: space-between; gap: 8px }
-  .project-page > .view-tabs .view-tab { padding-inline: 3px; gap: 5px }
+  .project-page > .view-tabs { justify-content: space-between; gap: 14px }
+  .project-page > .view-tabs .view-tab { flex: 0 0 auto; padding-inline: 3px; gap: 5px }
   .project-tab-settings { min-width: 38px }
   .project-tab-settings > span { display: none }
 }

@@ -15,7 +15,7 @@ test('S1-01 S1-03 S1-04: клиент через отдельный портал
   await form.getByLabel('Адрес портала').fill(slug)
   await capture(page, 'portal-new')
   const saved = page.waitForResponse(
-    (r) => r.request().method() === 'POST' && r.url().endsWith('/service/portals'),
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/service/brands'),
   )
   await btn(form, 'Создать').press('Enter')
   const portal = (await (await saved).json()) as ServicePortal
@@ -96,7 +96,11 @@ test('S1-01 S1-03 S1-04: клиент через отдельный портал
     await expect(reader.getByText('Обновление снова работает', { exact: true })).toBeVisible()
     await expect(reader.getByRole('link', { name: /Скачать файл · guide.txt/ })).toBeVisible()
     await expect(reader.getByText('Диагностика только для команды')).toHaveCount(0)
-    await reader.getByLabel('Ваш ответ').fill('Спасибо, всё получилось')
+    await reader.bringToFront()
+    const replyBody = reader.getByLabel('Ваш ответ')
+    await expect(replyBody).toBeEditable({ timeout: 20000 })
+    await replyBody.fill('Спасибо, всё получилось', { timeout: 20000 })
+    await expect(replyBody).toHaveValue('Спасибо, всё получилось')
     const reply = reader.waitForResponse(
       (r) => r.request().method() === 'POST' && r.url().endsWith('/replies'),
       { timeout: 30000 },

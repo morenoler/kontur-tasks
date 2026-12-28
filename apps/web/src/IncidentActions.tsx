@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import type {
@@ -22,9 +23,19 @@ type ActionProps = Pick<Props, 'incident' | 'close'>
 
 export function useIncidentAction(incident: Incident, close?: () => void) {
   const refresh = useInvalidate()
-  const save = useCommand<Incident>(async () => {
-    await refresh(
-      '/ops/incidents/' + incident.id,
+  const { key } = useSite()
+  const cache = useQueryClient()
+  const save = useCommand<Incident>(async (result) => {
+    const path = '/ops/incidents/' + incident.id
+    // The command returns a complete, authorized record. Reflect its version
+    // immediately without waiting for the queues and escalation log to refresh.
+    const active = { queryKey: [...key, path], exact: true, type: 'active' as const }
+    await cache.cancelQueries(active)
+    cache.setQueriesData<Incident>(active, (previous) =>
+      previous && previous.version <= result.version ? result : previous,
+    )
+    void refresh(
+      path,
       '/ops/services/' + incident.service_id + '/workspace',
       '/issues',
       '/service/requests',

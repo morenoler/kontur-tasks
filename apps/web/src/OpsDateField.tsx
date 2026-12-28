@@ -60,7 +60,7 @@ export function OpsDateField({
           type="datetime-local"
           value={value}
           aria-label={label}
-          step="0.001"
+          step={value.includes('.') ? '0.001' : '1'}
           aria-invalid={invalid}
           onChange={(e) => change(e.target.value)}
         />
