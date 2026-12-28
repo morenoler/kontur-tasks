@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import type { Plan, PlanOptions, Scenario } from '../../../packages/contracts/src/plans.js'
 import { useText, useLocale, useTitle } from './locale'
+import { failure } from './identity'
 import { canReadTeam } from './organization'
 import { formatDate } from './projects'
 import { PlanProvider, usePlan, usePlanQuery, sources } from './plan-data'
@@ -21,6 +22,13 @@ import { usePages, useSite, useInvalidate } from './work-context'
 import './styles/plans.css'
 
 const tabs = ['timeline', 'program', 'people', 'compare'] as const
+// Keep dialogs mounted across transient background errors only. A denied
+// or missing resource must stop displaying any data from the cache.
+function unavailable(query: { isError: boolean; error: unknown; data: unknown }) {
+  if (!query.isError) return false
+  const status = failure(query.error).status
+  return !query.data || (!!status && status < 500 && status !== 429)
+}
 type Tab = (typeof tabs)[number]
 function PlanList({ options }: { options: PlanOptions }) {
   const t = useText(planText)
@@ -220,7 +228,7 @@ function PlanDetail({ id, options }: { id: string; options: PlanOptions }) {
   function select(scenario: string, next: Tab, other?: string) {
     change({ scenario, tab: next, ...(other ? { compare_to: other } : {}) })
   }
-  if (plan.isError) return <Problem reason={plan.error} retry={refresh} />
+  if (unavailable(plan)) return <Problem reason={plan.error} retry={refresh} />
   if (!plan.data) return <Loading />
   const item = plan.data
   return (
@@ -247,6 +255,10 @@ function PlanDetail({ id, options }: { id: string; options: PlanOptions }) {
           </details>
         </div>
       </header>
+      {plan.isError && <Problem reason={plan.error} retry={refresh} />}
+      {active && !invalid && query.isError && !unavailable(query) && (
+        <Problem reason={query.error} retry={refresh} />
+      )}
       {!active ? (
         <>
           <p role="alert">{t('missingScenario')}</p>
@@ -269,7 +281,7 @@ function PlanDetail({ id, options }: { id: string; options: PlanOptions }) {
             </button>
           </div>
         </>
-      ) : invalid || query.isError ? (
+      ) : invalid || unavailable(query) ? (
         <>
           {invalid ? (
             <p role="alert">{t('invalidComparison')}</p>
@@ -300,10 +312,11 @@ export default function Plans() {
   const t = useText(planText)
   useTitle(t('nav'))
   if (!allowed) return <Problem reason={{ status: 403 }} />
-  if (options.isError) return <Problem reason={options.error} retry={() => void options.refetch()} />
+  if (unavailable(options)) return <Problem reason={options.error} retry={() => void options.refetch()} />
   if (!options.data) return <Loading />
   return (
     <section className="page plan-page">
+      {options.isError && <Problem reason={options.error} retry={() => void options.refetch()} />}
       {id ? <PlanDetail key={id} id={id} options={options.data} /> : <PlanList options={options.data} />}
     </section>
   )

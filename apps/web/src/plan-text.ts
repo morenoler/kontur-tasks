@@ -312,7 +312,6 @@ export const planText = {
     'Сохранён предыдущий текст CSV. Проверьте его перед заменой.',
     'The previous CSV text was kept. Review it before replacing allocations.',
   ],
-  retryPreview: ['Повторить проверку', 'Check again'],
   latestPreview: ['Сверить с новой версией', 'Compare with latest version'],
   latestHint: [
     'Назначения могли измениться. Сверьте черновик с новой версией сценария перед заменой.',

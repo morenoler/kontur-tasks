@@ -441,7 +441,10 @@ export function AssignmentDialog({ csv: upload, close }: { csv: boolean; close: 
           </p>
         )}
         {draft.error != null && (
-          <Problem reason={draft.error}>
+          <Problem
+            reason={draft.error}
+            retry={!review && !busy && !stale ? () => draft.preview() : undefined}
+          >
             {stale ? (
               <>
                 <p>{t('latestHint')}</p>
@@ -449,13 +452,7 @@ export function AssignmentDialog({ csv: upload, close }: { csv: boolean; close: 
                   {t('latestPreview')}
                 </button>
               </>
-            ) : (
-              !review && (
-                <button type="button" className="button" disabled={busy} onClick={() => draft.preview()}>
-                  {t('retryPreview')}
-                </button>
-              )
-            )}
+            ) : null}
           </Problem>
         )}
         <div className="dialog-actions">

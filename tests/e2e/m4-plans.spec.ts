@@ -354,3 +354,73 @@ test('P3-05 B2-05 Q1-08: при замене CSV повторы учитываю
   expect(confirmed.allocations).toHaveLength(2)
   expect(confirmed.people[0]?.seconds).toBe(151200)
 })
+
+test('P3-05 B2-05 A3-04: фоновая ошибка не закрывает импорт, повтор после потери ответа не дублирует замену', async ({
+  page,
+}) => {
+  const { create, call, me, form } = await setup(page, 'PDR')
+  const { route } = await create()
+  await btn(page, 'Занятость').click()
+  await btn(page, 'Импорт CSV').click()
+  const input = form.getByLabel('Текст CSV')
+  const csv = allocationHeader + '\n' + me.user.id + ',2027-01-04,,LEAVE,,,1'
+  await input.fill(csv)
+  let interrupted = 0
+  await page.route(
+    '**' + route,
+    (r) => {
+      interrupted++
+      return r.abort('failed')
+    },
+    { times: 1 },
+  )
+  await page.clock.setFixedTime(new Date(Date.now() + 60000))
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect.poll(() => interrupted).toBe(1)
+  await expect(page.locator('main .problem')).toBeVisible()
+  await expect(input).toHaveValue(csv)
+  const check = btn(form, 'Проверить CSV')
+  const submit = btn(form, 'Заменить назначения')
+  const path = '**' + route + '/allocations/import'
+  await page.route(path, (r) => r.abort('failed'), { times: 1 })
+  await check.click()
+  const alert = form.getByRole('alert')
+  await expect(alert).toBeVisible()
+  await expect(alert).not.toHaveText('')
+  await expect(input).toHaveValue(csv)
+  await btn(form, 'Повторить').click()
+  await form.getByLabel(/Подтверждаю замену/).check()
+  const keys: string[] = []
+  await page.route(path, async (r) => {
+    keys.push(r.request().headers()['idempotency-key']!)
+    if (keys.length > 1) return r.continue()
+    const response = await r.fetch()
+    expect(response.ok()).toBe(true)
+    return r.abort('failed')
+  })
+  await submit.click()
+  await expect(alert).toBeVisible()
+  await expect(alert).not.toHaveText('')
+  await expect(input).toHaveValue(csv)
+  await submit.click()
+  await expect(form).toHaveCount(0)
+  expect(keys[0]).toBeTruthy()
+  expect(keys).toEqual([keys[0], keys[0]])
+  const latest = await call<Scenario>(route)
+  expect(latest.version).toBe(2)
+  expect(latest.allocations).toHaveLength(1)
+  await expect(page.locator('.plan-people')).toContainText('8 ч')
+  await expect(page.locator('main .problem')).toHaveCount(0)
+  await btn(page, 'Импорт CSV').click()
+  await input.fill(csv)
+  await page.route(
+    '**' + route,
+    (r) => r.fulfill({ status: 403, json: { code: 'FORBIDDEN', status: 403 } }),
+    { times: 1 },
+  )
+  await page.clock.setFixedTime(new Date(Date.now() + 120000))
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.locator('main .problem')).toBeVisible()
+  await expect(form).toHaveCount(0)
+  await expect(page.locator('.plan-people')).toHaveCount(0)
+})
