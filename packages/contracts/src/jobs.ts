@@ -14,7 +14,7 @@ import {
 export const accepted = z.strictObject({ job_id: id, status_url: z.string() })
 export type Accepted = z.infer<typeof accepted>
 export const csvExport = z.strictObject({
-  format: z.literal('CSV'),
+  format: z.enum(['CSV', 'XML', 'JSON', 'XLSX', 'DOCX']),
   jql: search.shape.jql,
   columns: search.shape.fields.min(1).refine((fields) => new Set(fields).size === fields.length),
   delimiter: z.enum([',', ';', '\t']).optional(),
@@ -23,6 +23,7 @@ export type CsvExport = z.infer<typeof csvExport>
 const job = z.strictObject({
   id,
   version,
+  format: csvExport.shape.format.optional(),
   kind: z.enum(['WORKFLOW', 'EXPORT', 'BATCH', 'REPORT']),
   state: z.enum(['QUEUED', 'RUNNING', 'SUCCEEDED', 'PARTIAL', 'FAILED', 'CANCELLED']),
   phase: z.enum(['PREPARE', 'SWITCH', 'FINISHED']),
@@ -58,7 +59,7 @@ export const jobOperations: Operation[] = [
     method: 'POST',
     path: tenant + '/exports',
     scope: 'organization',
-    summary: 'Подготовить выбранные столбцы результатов поиска в CSV',
+    summary: 'Подготовить выбранные столбцы в CSV, XML, JSON, XLSX или DOCX',
     request: csvExport,
     status: 202,
     response: accepted,
@@ -69,6 +70,17 @@ export const jobOperations: Operation[] = [
       },
       errorCase(403, 'FORBIDDEN'),
     ],
+  },
+  {
+    id: 'export.file',
+    method: 'GET',
+    path: tenant + '/exports/{id}/file',
+    scope: 'organization',
+    summary: 'Получить выбранный документ после повторной проверки полномочий',
+    format: 'application/octet-stream',
+    response: z.string(),
+    errors: [409, 410],
+    examples: [{ result: '[{"key":"SHOP-42"}]' }, errorCase(410, 'LINK_EXPIRED')],
   },
   {
     id: 'job.result',

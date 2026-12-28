@@ -1,3 +1,5 @@
+import { Temporal } from '@js-temporal/polyfill'
+import { serializeDocument, mime, type Grid, type ExportCell } from './documents.js'
 import { csvCell } from '../../contracts/src/csv.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
@@ -50,7 +52,7 @@ function value(cell: unknown, english: boolean) {
   if (english && 'name_en' in cell) return String(cell.name_en)
   return 'name' in cell ? String(cell.name) : ''
 }
-export async function downloadExport(tx: Tx, ctx: Context, id: string) {
+export async function exportGrid(tx: Tx, ctx: Context, id: string) {
   const access = await tx
     .selectFrom('tenants')
     .select('access_revision')
@@ -65,12 +67,12 @@ export async function downloadExport(tx: Tx, ctx: Context, id: string) {
   if (!job.result_expires_at || job.result_expires_at.getTime() <= Date.now())
     throw new Problem('LINK_EXPIRED')
   await authorizeExport(tx, ctx)
-  const { columns, delimiter = ',' } = csvExport.parse(job.parameters)
+  const { format, columns, delimiter = ',' } = csvExport.parse(job.parameters)
   const { projection, sources } = projectedFields(ctx, columns)
   // Download only the original selection in the original order. A hidden,
   // moved or edited issue invalidates the snapshot; never return a partial file.
-  const { rows } = await sql<{ id: string; key: string; projection: Partial<SearchRow> }>`
- select i.id,i.key,${projection} as projection from public.export_items e
+  const { rows } = await sql<{ id: string; key: string; project_id: string; projection: Partial<SearchRow> }>`
+ select i.id,i.key,i.project_id,${projection} as projection from public.export_items e
  join public.issues i on i.id=e.issue_id and i.tenant_id=e.tenant_id and i.version=e.expected_version
  join (${exportAccess(ctx)}) a on a.project_id=i.project_id
  ${sources} where e.job_id=${id}::uuid and ${issueVisible(ctx)} order by e.position`.execute(tx)
@@ -80,19 +82,55 @@ export async function downloadExport(tx: Tx, ctx: Context, id: string) {
     .select((eb) => eb.fn.countAll().as('n'))
     .executeTakeFirstOrThrow()
   if (Number(total.n) !== rows.length) throw new Problem('CONFLICT')
-  const lines = [columns.map(csvCell).join(delimiter)]
-  for (const { id, key, projection } of rows) {
-    const record = { ...projection, id, key }
-    lines.push(columns.map((name) => csvCell(value(record[name], ctx.locale === 'en'))).join(delimiter))
+  const timezone = ctx.timezone
+  const grid: Grid = {
+    columns,
+    timezone,
+    rows: rows.map(({ id, key, projection }) => {
+      const record = { ...projection, id, key }
+      return columns.map((field): ExportCell => {
+        const cell = record[field]
+        if (cell == null) return null
+        if (typeof cell === 'number') return cell
+        if (field === 'created' || field === 'updated')
+          return Temporal.Instant.from(String(cell))
+            .toZonedDateTimeISO(timezone)
+            .toString({ timeZoneName: 'never', smallestUnit: 'second' })
+        return value(cell, ctx.locale === 'en')
+      })
+    }),
   }
   if (job.result_expires_at.getTime() <= Date.now()) throw new Problem('LINK_EXPIRED')
+  return {
+    grid,
+    format,
+    delimiter,
+    projectIds: [...new Set(rows.map((r) => r.project_id))],
+    expires: job.result_expires_at,
+  }
+}
+
+export async function downloadExport(tx: Tx, ctx: Context, id: string, binary = false) {
+  const { grid, format, delimiter, expires } = await exportGrid(tx, ctx, id)
+  if (binary === (format === 'CSV')) throw new Problem('NOT_FOUND')
+  let data: Buffer, type: string
+  if (format === 'CSV') {
+    const lines = [grid.columns.map(csvCell).join(delimiter)]
+    for (const row of grid.rows) lines.push(row.map((v) => csvCell(String(v ?? ''))).join(delimiter))
+    data = Buffer.from('\ufeff' + lines.join('\r\n') + '\r\n', 'utf8')
+    type = 'text/csv; charset=utf-8'
+  } else {
+    data = serializeDocument(grid, format)
+    type = mime[format]
+  }
+  if (expires.getTime() <= Date.now()) throw new Problem('LINK_EXPIRED')
   await audit(tx, ctx, {
     target_type: 'job',
     target_id: id,
     action: 'job.downloaded',
-    changes: { count: rows.length, columns },
+    changes: { count: grid.rows.length, columns: grid.columns, format },
   })
-  return Buffer.from('\ufeff' + lines.join('\r\n') + '\r\n', 'utf8')
+  return { data, type, extension: format.toLowerCase() }
 }
 
 export async function expireExports(tx: Tx) {

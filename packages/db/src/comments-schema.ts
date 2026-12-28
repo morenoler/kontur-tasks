@@ -22,12 +22,18 @@ declare module './index.js' {
       deleted_at: Date | null
     }
     comment_drafts: Authored
+    push_subscriptions: Omit<Entity, 'issue_id'> & {
+      user_id: string
+      encrypted_subscription: string
+    }
     notifications: Entity & {
       event_id: string
       user_id: string
       actor_id: string
       comment_id: string | null
-      channel: Generated<'IN_APP'>
+      channel: Generated<'IN_APP' | 'EMAIL' | 'PUSH'>
+      device_id: Generated<string | null>
+      message: Generated<string | null>
       kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL' | 'PARTICIPATING' | 'WATCHING'
       read: Generated<boolean>
     }

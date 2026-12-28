@@ -13,6 +13,8 @@ const schema = z.object({
   WEB_ORIGIN: urlOrigin,
   SESSION_SECRET: z.string().min(48),
   METRICS_TOKEN: z.string().min(32),
+  INTEGRATION_MASTER_KEY: z.string().min(48).optional(),
+  INTEGRATION_ALLOWED_HOSTS: z.string().max(8192).default(''),
   DEMO_ENABLED: z.enum(['true', 'false']).default('false'),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).refine((v) => {
     const url = new URL(v)
@@ -24,6 +26,14 @@ const schema = z.object({
       !url.searchParams.has('options'),
     )
   }),
+  VAPID_PUBLIC_KEY: z
+    .string()
+    .regex(/^B[A-Za-z0-9_-]{86}$/)
+    .optional(),
+  VAPID_PRIVATE_KEY: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{43}$/)
+    .optional(),
   MAIL_MODE: z.enum(['file', 'smtp']).default('smtp'),
   SMTP_HOST: host,
   SMTP_PORT: port,
@@ -47,6 +57,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   const config = result.data
   const local = ['development', 'test'].includes(config.NODE_ENV)
   const demo = config.DEMO_ENABLED === 'true'
+  if (Boolean(config.VAPID_PRIVATE_KEY) !== Boolean(config.VAPID_PUBLIC_KEY))
+    throw new Error('Set both VAPID keys')
   if (Boolean(config.SMTP_USER) !== Boolean(config.SMTP_PASSWORD))
     throw new Error('Set both SMTP credentials')
   if (

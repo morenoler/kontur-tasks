@@ -1,3 +1,6 @@
+import { registerRules } from './rules.js'
+import { registerIntegrations } from './integrations.js'
+import { registerChannels } from './channels.js'
 import { registerForms } from './forms.js'
 import { registerComponents } from './components.js'
 import { registerWorklogs } from './worklogs.js'
@@ -28,6 +31,9 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   registerIdentity(routes)
   registerAccess(routes)
   registerProjects(routes)
+  registerRules(routes)
+  registerIntegrations(routes)
+  registerChannels(routes)
   registerJobs(routes)
   registerWorkflows(routes)
   registerApprovals(routes)

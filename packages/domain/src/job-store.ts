@@ -1,3 +1,4 @@
+import { csvExport } from '../../contracts/src/jobs.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { StoredJob } from '../../db/src/jobs-schema.js'
@@ -94,6 +95,7 @@ function dto(ctx: Context, row: StoredJob): Job {
     kind === 'BATCH' && typeof row.parameters.plan_id === 'string'
       ? '/api/v1/tenants/' + row.tenant_id + '/batches/' + row.parameters.plan_id
       : null
+  const format = kind === 'EXPORT' ? csvExport.shape.format.safeParse(row.parameters.format).data : undefined
   const ready =
     state === 'SUCCEEDED' &&
     row.result_expires_at &&
@@ -110,8 +112,14 @@ function dto(ctx: Context, row: StoredJob): Job {
     error_code,
     created_at: created_at.toISOString(),
     updated_at: updated_at.toISOString(),
+    ...(format ? { format } : {}),
     result_url:
-      batch ?? (ready ? address(row.tenant_id, id) + (kind === 'REPORT' ? '/report' : '/result') : null),
+      batch ??
+      (ready && format && format !== 'CSV'
+        ? '/api/v1/tenants/' + row.tenant_id + '/exports/' + id + '/file'
+        : ready
+          ? address(row.tenant_id, id) + (kind === 'REPORT' ? '/report' : '/result')
+          : null),
     result_expires_at: ready ? row.result_expires_at!.toISOString() : null,
   }
 }

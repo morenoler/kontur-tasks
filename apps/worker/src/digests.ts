@@ -55,15 +55,28 @@ async function deliverOne(tx: Tx, tenant_id: string, now: Date) {
     .values({ tenant_id, recipient_id, subscription_id: row.id, scheduled_at: row.next_at, issue_ids })
     .returning(['id', 'version'])
     .executeTakeFirstOrThrow()
-  await emitEvent(tx, {
-    tenant_id,
-    actor_id: null,
-    event_type: 'digest.created',
-    aggregate_type: 'digest',
-    aggregate_id: digest.id,
-    aggregate_version: digest.version,
-    correlation_id: trace_id,
-  })
+  const recipient = await tx
+    .selectFrom('users')
+    .select(['preferences', 'email_verified_at'])
+    .where('id', '=', recipient_id)
+    .executeTakeFirstOrThrow()
+  const consumers =
+    recipient.preferences.email === true && recipient.email_verified_at
+      ? ['journal', 'digest-email']
+      : ['journal']
+  await emitEvent(
+    tx,
+    {
+      tenant_id,
+      actor_id: null,
+      event_type: 'digest.created',
+      aggregate_type: 'digest',
+      aggregate_id: digest.id,
+      aggregate_version: digest.version,
+      correlation_id: trace_id,
+    },
+    consumers,
+  )
   return true
 }
 

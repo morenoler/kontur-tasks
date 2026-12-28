@@ -1,3 +1,4 @@
+import { holdPersonalToken, personalIdentity } from '../../../packages/domain/src/integration-tokens.js'
 import { formGrants } from './form-gate.js'
 import { consumeLimit } from '../../../packages/domain/src/rate-limits.js'
 import { auditFailure } from './audit-failure.js'
@@ -62,19 +63,22 @@ async function prepare(
   reply: FastifyReply,
 ): Promise<HttpContext> {
   const { config, db } = services
-  const logged =
-    op.scope === 'form'
+  const params = req.params as Record<string, string>
+  const bearer = req.headers.authorization
+  if (bearer && req.cookies[sessionCookie]) throw new Problem('FORBIDDEN')
+  const logged = bearer
+    ? await personalIdentity(db, op, uuid.safeParse(params.tenant_id).data, bearer)
+    : op.scope === 'form'
       ? (formGrants.get(req)?.session ?? null)
       : op.scope === 'public'
         ? null
         : await authenticate(db, req.cookies[sessionCookie], config.SESSION_SECRET)
   if (!logged && !['form', 'public', 'optional_identity'].includes(op.scope))
     throw new Problem('UNAUTHENTICATED')
-  if (op.method !== 'GET' && logged) {
+  if (op.method !== 'GET' && logged && !bearer) {
     const token = req.headers['x-csrf-token']
     if (typeof token !== 'string' || !equal(token, logged.csrf_token)) throw new Problem('FORBIDDEN')
   }
-  const params = req.params as Record<string, string>
   for (const [name, value] of Object.entries(params)) {
     if (name === 'id' || name.endsWith('_id')) {
       if (!uuid.safeParse(value).success) throw new Problem('NOT_FOUND')
@@ -168,6 +172,7 @@ export class Routes {
       const tenant_id = ctx.params.tenant_id!
       return asMember(db, { tenant_id, user_id, trace_id: ctx.req.id }, async (tx, actor) => {
         const input = { ...ctx, actor, tx, secret: config.SESSION_SECRET }
+        if (ctx.req.headers.authorization) await holdPersonalToken(tx, requireSession(ctx), op)
         if (op.scope === 'administrator') requireManager(actor)
         if (actor.role === 'customer' && op.scope !== 'portal' && op.id !== 'organization.leave')
           throw new Problem('FORBIDDEN')
@@ -217,6 +222,12 @@ export class Routes {
             version: ctx.version,
             access_revision: actor.access_revision,
             onlyAccepted: !!op.read && !!op.accepted,
+            omitFromReplay:
+              op.id === 'token.create'
+                ? ['token']
+                : op.id === 'connection.create'
+                  ? ['signing_secret']
+                  : undefined,
           },
           execute,
         )

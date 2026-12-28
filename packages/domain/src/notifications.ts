@@ -15,6 +15,7 @@ export interface NotificationItem {
   id: string
   issue: IssueRef
   actor: Person
+  message?: string
   kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL' | 'PARTICIPATING' | 'WATCHING'
   read: boolean
   created_at: string
@@ -40,18 +41,23 @@ function mentioned(body: string) {
 }
 
 async function signal(tx: Tx, ctx: Subject, id: string, version: string) {
-  await emitEvent(tx, {
-    tenant_id: ctx.tenant_id,
-    actor_id: ctx.user_id,
-    aggregate_type: 'notification',
-    aggregate_id: id,
-    aggregate_version: version,
-    event_type: version === '1' ? 'notification.created' : 'notification.updated',
-    correlation_id: ctx.trace_id,
-  })
+  const consumers = version === '1' ? await scheduleChannels(tx, id) : ['journal']
+  await emitEvent(
+    tx,
+    {
+      tenant_id: ctx.tenant_id,
+      actor_id: ctx.user_id,
+      aggregate_type: 'notification',
+      aggregate_id: id,
+      aggregate_version: version,
+      event_type: version === '1' ? 'notification.created' : 'notification.updated',
+      correlation_id: ctx.trace_id,
+    },
+    consumers,
+  )
 }
 
-const preference = {
+export const notificationPreference = {
   ASSIGNED: 'assigned',
   MENTIONED: 'mentions',
   WORKFLOW: 'workflow',
@@ -69,6 +75,7 @@ async function notify(
   eventId: string,
   kind: NotificationItem['kind'],
   ids: Set<string>,
+  ruleMessage?: string,
 ) {
   if (kind !== 'APPROVAL') ids.delete(ctx.user_id)
   if (!ids.size) return
@@ -81,7 +88,7 @@ async function notify(
   if (!source) throw new Problem('NOT_FOUND')
   let comment_id: string | null = null
   let internal = false
-  if (source.aggregate_type === 'attachment') {
+  if (!ruleMessage && source.aggregate_type === 'attachment') {
     const ref = await tx
       .selectFrom('attachments')
       .select('comment_id')
@@ -93,7 +100,9 @@ async function notify(
     if (!ref) return
     comment_id = ref.comment_id
   }
-  if (source.aggregate_type === 'comment' || comment_id) {
+  if (ruleMessage) {
+    if (kind !== 'WORKFLOW') throw new Problem('VALIDATION_ERROR')
+  } else if (source.aggregate_type === 'comment' || comment_id) {
     const comment = await tx
       .selectFrom('comments')
       .select(['id', 'visibility'])
@@ -125,7 +134,9 @@ async function notify(
     .innerJoin('users as recipient', 'recipient.id', 'target.user_id')
     .select('target.user_id')
     .where('i.id', '=', issueId)
-    .where(sql<boolean>`(recipient.preferences -> ${preference[kind]}::text) is distinct from 'false'::jsonb`)
+    .where(
+      sql<boolean>`(recipient.preferences -> ${notificationPreference[kind]}::text) is distinct from 'false'::jsonb`,
+    )
     .where(issueVisible(ctx, 'i', true, sql`target.user_id`))
     .$if(internal, (q) => q.where(internalGrant('target')))
     .where('target.user_id', 'in', [...ids])
@@ -142,6 +153,7 @@ async function notify(
         issue_id: issueId,
         event_id: eventId,
         kind,
+        message: ruleMessage ?? null,
         comment_id,
         created_at: sql<Date>`clock_timestamp()`,
       })),
@@ -212,6 +224,55 @@ export function notifyMentions(tx: Tx, ctx: Context, issueId: string, eventId: s
   return notify(tx, ctx, issueId, eventId, 'MENTIONED', mentioned(body))
 }
 
+export function announceRule(
+  tx: Tx,
+  actor: Context,
+  issueId: string,
+  recipient: string,
+  message: string,
+  eventId: string,
+) {
+  return notify(tx, actor, issueId, eventId, 'WORKFLOW', new Set([recipient]), message)
+}
+
+async function scheduleChannels(tx: Tx, id: string) {
+  const consumers = ['journal']
+  const item = await tx
+    .selectFrom('notifications as n')
+    .innerJoin('users as u', 'u.id', 'n.user_id')
+    .leftJoin('push_subscriptions as p', 'p.user_id', 'u.id')
+    .selectAll('n')
+    .select(['p.id as device', 'u.preferences', 'u.email_verified_at'])
+    .where('n.id', '=', id)
+    .where('n.channel', '=', 'IN_APP')
+    .executeTakeFirstOrThrow()
+  const enabled: Array<'PUSH' | 'EMAIL'> = []
+  if (item.preferences.email === true && item.email_verified_at) enabled.push('EMAIL')
+  if (item.device) enabled.push('PUSH')
+  if (enabled.length) {
+    const rows = await tx
+      .insertInto('notifications')
+      .values(
+        enabled.map((channel) => ({
+          tenant_id: item.tenant_id,
+          user_id: item.user_id,
+          actor_id: item.actor_id,
+          issue_id: item.issue_id,
+          kind: item.kind,
+          comment_id: item.comment_id,
+          event_id: item.event_id,
+          channel,
+          device_id: channel === 'PUSH' ? item.device : null,
+        })),
+      )
+      .onConflict((c) => c.doNothing())
+      .returning('channel')
+      .execute()
+    for (const row of rows) consumers.push(row.channel === 'PUSH' ? 'notice-push' : 'notice-email')
+  }
+  return consumers
+}
+
 function inbox(tx: Tx, ctx: Context) {
   return tx
     .selectFrom('notifications as n')
@@ -234,6 +295,7 @@ function inbox(tx: Tx, ctx: Context) {
       'n.version',
       'n.read',
       'n.kind',
+      'n.message',
       'i.key',
       'i.summary',
       'u.name',
@@ -248,6 +310,7 @@ function notification(row: InboxRow): NotificationItem {
     version: Number(row.version),
     read: row.read,
     kind: row.kind,
+    ...(row.message ? { message: row.message } : {}),
     created_at: row.created_at,
     issue: { id: row.issue_id, key: row.key, summary: row.summary },
     actor: { id: row.actor_id, name: row.name },

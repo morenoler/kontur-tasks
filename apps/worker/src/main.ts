@@ -1,3 +1,6 @@
+import { integrationHandlers } from './integrations.js'
+import { channelHandlers } from './channels.js'
+import { browserPush } from '../../../packages/adapters/src/web-push.js'
 import { purgeIssues } from './deletions.js'
 import { deliverDigests } from './digests.js'
 import { processFiles } from './files.js'
@@ -17,6 +20,10 @@ const stop = () => abort.abort()
 process.once('SIGINT', stop)
 process.once('SIGTERM', stop)
 const send = createMailer(config)
+const handlers = {
+  ...integrationHandlers(db, config),
+  ...channelHandlers(db, config.WEB_ORIGIN, send, browserPush(config)),
+}
 const store = privateStore(config),
   scan = clamScanner(config)
 
@@ -63,7 +70,7 @@ try {
   await poll(
     'worker.cycle',
     async () =>
-      (await drainOnce(db, { signal: abort.signal })) +
+      (await drainOnce(db, { signal: abort.signal, handlers })) +
       (await drainAccountMail(db, config, send)) +
       (await deliverDigests(db, new Date(), abort.signal)) +
       (await purgeIssues(db, abort.signal)) +

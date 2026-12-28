@@ -1,3 +1,4 @@
+import { seedAutomation } from './seed-rules.js'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import type { Db } from './index.js'
@@ -12,21 +13,26 @@ export async function seedIssues(db: Db, config: Config) {
   await seedProjects(db, config)
   // Extend existing smoke databases without reactivating a component that
   // an operator has since renamed or retired.
-  await asMember(db, { tenant_id: smoke.north, user_id: smoke.anna, trace_id: randomUUID() }, async (tx) => {
-    await sql`select pg_advisory_xact_lock(47001,4)`.execute(tx)
-    await tx
-      .insertInto('components')
-      .values({
-        tenant_id: smoke.north,
-        id: '71000000-0000-4000-8000-000000000001',
-        project_id: smokeProjects.north,
-        name: 'Payment',
-        lead_id: null,
-        auto_assign: false,
-      })
-      .onConflict((c) => c.doNothing())
-      .execute()
-  })
+  await asMember(
+    db,
+    { tenant_id: smoke.north, user_id: smoke.anna, trace_id: randomUUID() },
+    async (tx, ctx) => {
+      await sql`select pg_advisory_xact_lock(47001,4)`.execute(tx)
+      await seedAutomation(tx, ctx)
+      await tx
+        .insertInto('components')
+        .values({
+          tenant_id: smoke.north,
+          id: '71000000-0000-4000-8000-000000000001',
+          project_id: smokeProjects.north,
+          name: 'Payment',
+          lead_id: null,
+          auto_assign: false,
+        })
+        .onConflict((c) => c.doNothing())
+        .execute()
+    },
+  )
   await asMember(
     db,
     { tenant_id: smoke.south, user_id: smoke.owner, trace_id: randomUUID() },

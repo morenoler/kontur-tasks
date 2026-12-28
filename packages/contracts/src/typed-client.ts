@@ -50,6 +50,7 @@ export function invoke<N extends Name>(name: N, opts: Options<N>): Promise<Respo
   return request<ResponseBody<N>>(path + (search.size ? '?' + search.toString() : ''), {
     ...options,
     method,
+    ...(name === 'export.file' && { headers: { Accept: '*/*', ...options.headers } }),
     ...(name === 'attachment.content' && {
       headers: { Accept: 'application/octet-stream, application/json', ...options.headers },
     }),

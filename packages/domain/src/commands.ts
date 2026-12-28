@@ -15,6 +15,8 @@ export type CommandInput = {
   access_revision: string
   /** For a read that may enqueue work, remember only the job handle. */
   onlyAccepted?: boolean
+  /** One-time credentials belong to the initial response only, never to stored replays. */
+  omitFromReplay?: readonly string[]
 }
 
 export type Result<T = unknown> = {
@@ -107,7 +109,13 @@ export async function runCommand<T>(
   const result = await execute()
   if (input.onlyAccepted && result.status !== 202) return result
   const finalRevision = await revision(tx, input, 'store')
-  const body = result.body === undefined ? null : sql`${JSON.stringify(result.body)}::jsonb`
+  const stored =
+    input.omitFromReplay && result.body && typeof result.body === 'object'
+      ? Object.fromEntries(
+          Object.entries(result.body).filter(([key]) => !input.omitFromReplay!.includes(key)),
+        )
+      : result.body
+  const body = stored === undefined ? null : sql`${JSON.stringify(stored)}::jsonb`
   const reply = {
     fingerprint,
     access_revision: finalRevision,

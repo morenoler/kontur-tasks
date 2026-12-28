@@ -14,6 +14,8 @@ import { readConfig, acceptsOrigin, type Config } from '../../../packages/adapte
 import { Telemetry } from '../../../packages/adapters/src/observability.js'
 import { Problem } from '../../../packages/domain/src/errors.js'
 import { safeError } from './errors.js'
+import { getOperation } from '../../../packages/contracts/src/catalog.js'
+import { acceptsPersonalToken } from '../../../packages/contracts/src/integration-auth.js'
 import { prepareForm } from './form-gate.js'
 import { registerRoutes } from './routes.js'
 
@@ -59,8 +61,16 @@ export async function createServer(opts: ServerOptions = {}) {
     router.addHook('onRequest', async (req, reply) => {
       reply.header('X-Request-Id', req.id).header('Cache-Control', 'private, no-store')
       await prepareForm(req, { db, config, telemetry })
-      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !acceptsOrigin(config, req.headers.origin))
-        throw new Problem('FORBIDDEN')
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !acceptsOrigin(config, req.headers.origin)) {
+        const operation = req.routeOptions.config.operationId
+        const direct =
+          !req.headers.origin &&
+          !req.headers.cookie &&
+          operation &&
+          (operation === 'hook.receive' ||
+            (req.headers.authorization && acceptsPersonalToken(getOperation(operation))))
+        if (!direct) throw new Problem('FORBIDDEN')
+      }
     })
     router.addHook('onResponse', async (req, reply) => {
       const operation =
@@ -97,13 +107,28 @@ export async function createServer(opts: ServerOptions = {}) {
     const root = opts.staticRoot ?? resolve('dist/web')
     const serve = root && existsSync(resolve(root, 'index.html'))
     if (root && serve) {
-      await router.register(serveStatic, { root, wildcard: false, cacheControl: false })
+      await router.register(serveStatic, {
+        root,
+        wildcard: false,
+        cacheControl: false,
+        setHeaders(response, path) {
+          if (/[\\/]blockers\.html$/.test(path)) {
+            response.header('X-Frame-Options', 'SAMEORIGIN')
+            response.header(
+              'Content-Security-Policy',
+              "default-src 'none'; script-src 'self'; style-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'",
+            )
+          }
+        },
+      })
     }
     router.all('/*', async (req, reply) => {
       if (
         serve &&
         req.method === 'GET' &&
-        /^(?:\/(?:login|reset|invite)?|\/forms\/[\da-f-]{36}\/[\da-f-]{36}|\/t\/[\w-]+(?:\/.*)?)$/i.test(req.url.split('?')[0]!)
+        /^(?:\/(?:login|reset|invite)?|\/forms\/[\da-f-]{36}\/[\da-f-]{36}|\/t\/[\w-]+(?:\/.*)?)$/i.test(
+          req.url.split('?')[0]!,
+        )
       )
         return reply.sendFile('index.html')
       throw new Problem('NOT_FOUND')

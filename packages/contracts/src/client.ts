@@ -67,6 +67,12 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     cache: 'no-store',
     redirect: 'error',
   })
+  if (
+    response.ok &&
+    /^attachment\b/i.test(response.headers.get('content-disposition') ?? '') &&
+    !/^text\/csv/i.test(response.headers.get('content-type') ?? '')
+  )
+    return (await response.blob()) as T
   if (response.ok && /^application\/octet-stream(?:\s*;|$)/i.test(response.headers.get('content-type') ?? ''))
     return (await response.blob()) as T
   const raw = await response.text()

@@ -41,14 +41,15 @@ export function registerJobs(routes: Routes) {
     ({ tx, actor, body }) => createExport(tx, actor, body as CsvExport),
     ({ tx, actor }) => authorizeExport(tx, actor),
   )
-  routes.tenant('job.result', async ({ tx, actor, params, reply }) => {
-    const data = await downloadExport(tx, actor, params.id!)
-    reply
-      .type('text/csv; charset=utf-8')
-      .header('Cache-Control', 'private, no-store')
-      .header('Content-Disposition', 'attachment; filename="issues-' + params.id + '.csv"')
-    return data
-  })
+  for (const name of ['job.result', 'export.file'])
+    routes.tenant(name, async ({ tx, actor, params, reply }) => {
+      const { data, type, extension } = await downloadExport(tx, actor, params.id!, name === 'export.file')
+      reply
+        .type(type)
+        .header('Cache-Control', 'private, no-store')
+        .header('Content-Disposition', 'attachment; filename="issues-' + params.id + '.' + extension + '"')
+      return data
+    })
   const read = ({ tx, actor, params }: TenantContext) => getJob(tx, actor, params.id!)
   routes.tenant('job.get', read)
   routes.tenant('job.list', ({ tx, actor, secret, query }) => listJobs(tx, actor, secret, query as PageQuery))

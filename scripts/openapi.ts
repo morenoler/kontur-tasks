@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
+import { acceptsPersonalToken, personalScope } from '../packages/contracts/src/integration-auth.js'
 import { catalogKind } from '../packages/contracts/src/dictionaries.js'
 import openapiTS, { astToString } from 'openapi-typescript'
 import {
@@ -64,6 +65,23 @@ export function generateSpec() {
         formToken: { type: 'apiKey', in: 'header', name: 'X-Form-Token' },
         formSession: { type: 'apiKey', in: 'cookie', name: 'kontur_form' },
         metrics: { type: 'http', scheme: 'bearer' },
+        personalToken: {
+          type: 'http',
+          scheme: 'bearer',
+          description:
+            'Токен одной организации. При входе по cookie требуются Origin и X-CSRF-Token для операций записи.',
+        },
+        hookSignature: {
+          type: 'apiKey',
+          in: 'header',
+          name: 'X-Signature',
+          description:
+            'HMAC-SHA256 от X-Timestamp, точки и исходного тела запроса. Для GitHub, GitLab и Slack используются заголовки поставщика.',
+        },
+        githubSignature: { type: 'apiKey', in: 'header', name: 'X-Hub-Signature-256' },
+        gitlabSignature: { type: 'apiKey', in: 'header', name: 'webhook-signature' },
+        gitlabToken: { type: 'apiKey', in: 'header', name: 'X-Gitlab-Token' },
+        slackSignature: { type: 'apiKey', in: 'header', name: 'X-Slack-Signature' },
       },
     },
   }
@@ -96,9 +114,22 @@ function operationDoc(op: Operation) {
   }
   if (op.scope === 'form') header('X-Form-Token', false)
   if (op.format === 'text/event-stream') header('Last-Event-ID', false)
-  if (op.method !== 'GET') {
-    header('Origin')
-    if (op.scope !== 'public') header('X-CSRF-Token', op.scope !== 'optional_identity' && op.scope !== 'form')
+  const personal = acceptsPersonalToken(op)
+  const hook = op.id === 'hook.receive'
+  if (hook) {
+    for (const name of [
+      'X-Timestamp',
+      'X-Delivery-Id',
+      'X-GitHub-Delivery',
+      'webhook-id',
+      'webhook-timestamp',
+      'X-Slack-Request-Timestamp',
+    ])
+      header(name, false)
+  } else if (op.method !== 'GET') {
+    header('Origin', !personal)
+    if (op.scope !== 'public')
+      header('X-CSRF-Token', !personal && op.scope !== 'optional_identity' && op.scope !== 'form')
     if (hasCommandKey(op)) header('Idempotency-Key')
     else if (op.read && op.accepted) header('Idempotency-Key', false)
     if (op.match) header('If-Match')
@@ -121,6 +152,22 @@ function operationDoc(op: Operation) {
     ...(op.response
       ? { content: { [op.format ?? json]: { schema: schema(op.response), examples: examples(ok) } } }
       : {}),
+  }
+  if (op.id === 'export.file') {
+    const content = (responses[ok] as { content: Record<string, unknown> }).content
+    for (const type of [
+      'application/xml',
+      'application/json',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ]) {
+      content[type] = {
+        schema:
+          type === 'application/json'
+            ? { type: 'array', items: { type: 'object', additionalProperties: true } }
+            : { type: 'string', format: 'binary' },
+      }
+    }
   }
   if (op.accepted)
     responses[202] = { description: descriptions[202], content: { [json]: { schema: schema(op.accepted) } } }
@@ -151,16 +198,26 @@ function operationDoc(op: Operation) {
     tags: [op.id.split('.')[0]],
     'x-scope': op.scope,
     'x-cases': op.examples,
-    security:
-      op.scope === 'public'
-        ? []
-        : op.scope === 'metrics'
-          ? [{ metrics: [] }]
-          : op.scope === 'form'
-            ? [{ session: [] }, { formToken: [], ...(op.id === 'form.submit' && { formSession: [] }) }]
-            : op.scope === 'optional_identity'
-              ? [{}, { session: [] }]
-              : [{ session: [] }],
+    ...(personal ? { 'x-personal-scope': personalScope(op) } : {}),
+    security: hook
+      ? [
+          { hookSignature: [] },
+          { githubSignature: [] },
+          { gitlabSignature: [] },
+          { gitlabToken: [] },
+          { slackSignature: [] },
+        ]
+      : personal
+        ? [{ session: [] }, { personalToken: [] }]
+        : op.scope === 'public'
+          ? []
+          : op.scope === 'metrics'
+            ? [{ metrics: [] }]
+            : op.scope === 'form'
+              ? [{ session: [] }, { formToken: [], ...(op.id === 'form.submit' && { formSession: [] }) }]
+              : op.scope === 'optional_identity'
+                ? [{}, { session: [] }]
+                : [{ session: [] }],
     parameters,
     ...(op.request
       ? {

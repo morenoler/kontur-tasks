@@ -35,6 +35,13 @@ export class DeliveryError extends Error {
   }
 }
 
+// A recipient's quiet hours may change while this message is waiting.
+// Postponement happens before a network call and does not spend a retry.
+export class DeferDelivery extends Error {
+  constructor(readonly until: Date) {
+    super('DEFERRED')
+  }
+}
 class LeaseLost extends Error {}
 class HttpFailure extends Error {
   constructor(readonly status: number) {
@@ -253,6 +260,23 @@ async function deliver(db: Db, lease: Lease, heartbeatMs: number) {
     await withTenant(db, tenant, (tx) => commitEffect(tx, lease, context))
   } catch (error) {
     if (error instanceof LeaseLost || controller.signal.aborted) return
+    if (error instanceof DeferDelivery) {
+      await withTenant(db, tenant, (tx) =>
+        owned(tx, lease)
+          .set({
+            state: 'PENDING',
+            attempt: lease.attempt - 1,
+            next_at: error.until,
+            lease_token: null,
+            lease_until: null,
+            error_code: null,
+            version: revision,
+            updated_at: tick,
+          })
+          .execute(),
+      )
+      return
+    }
     const failure = classify(error, lease)
     await withTenant(db, tenant, (tx) =>
       owned(tx, lease)

@@ -1,0 +1,23 @@
+import type { Manifest } from './integrations.js'
+
+export const providers = ['WEBHOOK', 'GITHUB', 'GITLAB', 'SLACK', 'TEAMS', 'CONFLUENCE', 'SHEETS'] as const
+export const tokenScopes = ['read', 'write'] as const
+export const connectionScopes = [...tokenScopes, 'send'] as const
+export const hookEvents = [
+  'issue.created',
+  'issue.updated',
+  'issue.transitioned',
+  'issue.assigned',
+  'comment.created',
+  'release.published',
+  'delivery.received',
+] as const
+
+export const blockersManifest: Manifest = {
+  id: 'demo.blockers',
+  version: '1.0.0',
+  provider: 'Kontur',
+  api_versions: [1],
+  scopes: ['issues.read'],
+  points: ['PANEL'],
+}

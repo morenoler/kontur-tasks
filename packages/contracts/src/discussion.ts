@@ -37,6 +37,7 @@ const notification = z.strictObject({
   id,
   issue: issueRef,
   actor: person,
+  message: z.string().optional(),
   kind: z.enum(['ASSIGNED', 'MENTIONED', 'WORKFLOW', 'APPROVAL', 'PARTICIPATING', 'WATCHING']),
   version,
   read: z.boolean(),

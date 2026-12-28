@@ -134,3 +134,34 @@ test('A3-07 W5-03: expired snapshots and changed issue visibility block old link
   assert.ok([403, 409].includes(blocked.statusCode), blocked.body)
   assert.ok(!blocked.body.includes(issue.summary))
 })
+
+test('W5-04 X2-04: JSON, XML, DOCX and XLSX use typed selected values and reject cross-account or invalidated downloads', async (t) => {
+  const { anna, ivan, policy, add, queue, run } = await setup(t)
+  await policy(true)
+  const issue = await add('=1+1 & <JSON>')
+  const saved: string[] = []
+  for (const format of ['JSON', 'XML', 'XLSX', 'DOCX']) {
+    const job = await queue({ ...spec, columns: ['key', 'summary', 'updated', 'points'], format })
+    await run()
+    const { result_url, format: name } = (await ivan.send(job)).json<Job>()
+    assert.equal(name, format)
+    assert.ok(result_url)
+    saved.push(result_url)
+    assert.equal((await anna.send(result_url)).statusCode, 404)
+    assert.equal((await ivan.send(job + '/result')).statusCode, 404)
+    const result = await ivan.send(result_url)
+    assert.equal(result.statusCode, 200)
+    assert.ok(String(result.headers['content-disposition']).endsWith('.' + format.toLowerCase() + '"'))
+    assert.match(String(result.headers['cache-control']), /no-store/)
+    if (format === 'JSON') {
+      const [row] = result.json()
+      assert.deepEqual(Object.keys(row), ['key', 'summary', 'updated', 'points'])
+      assert.equal(row.key, issue.key)
+      assert.equal(row.summary, issue.summary)
+      assert.match(row.updated, /T\d\d:\d\d:\d\d[+-]\d\d:\d\d$/)
+    } else if (format === 'XML') assert.match(result.body, /&amp; &lt;JSON&gt;/)
+    else assert.equal(result.rawPayload.subarray(0, 2).toString(), 'PK')
+  }
+  await policy(false, 2)
+  for (const url of saved) assert.equal((await ivan.send(url)).statusCode, 403)
+})
