@@ -1,0 +1,39 @@
+# Only for test:release. No published ports, network uplink or persistent data.
+networks:
+  default:
+    internal: true
+services:
+  api:
+    ports: !reset []
+    restart: "no"
+  worker:
+    restart: "no"
+  db:
+    image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    env_file:
+      - path: ${VERIFY_DB_FILE:?run test release}
+        format: raw
+    environment:
+      POSTGRES_DB: kontur_release_test
+      POSTGRES_USER: postgres
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C --auth-host=scram-sha-256
+      TZ: UTC
+    tmpfs:
+      - /var/lib/postgresql/data:rw,nosuid,nodev,size=1g
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "kontur_release_test"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+  objects:
+    image: rustfs/rustfs@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
+    command: ["/data"]
+    env_file:
+      - path: ${VERIFY_OBJECTS_FILE:?run test release}
+        format: raw
+    environment:
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+    tmpfs:
+      - /data:rw,nosuid,nodev,size=512m,mode=1777

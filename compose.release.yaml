@@ -17,13 +17,6 @@ x-application: &application
       format: raw
   restart: unless-stopped
 services:
-  migrate:
-    <<: *process
-    image: kontur-tasks-tools:${KONTUR_REVISION:?select build revision}
-    profiles: [setup]
-    env_file:
-      - path: ${KONTUR_MIGRATION_FILE:?select migration environment}
-        format: raw
   tools:
     <<: *application
     image: kontur-tasks-tools:${KONTUR_REVISION:?select build revision}
