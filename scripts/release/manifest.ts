@@ -74,9 +74,8 @@ export function checkReports(
     b.data.migrations !== migrations ||
     !isDeepStrictEqual(b.data.checks, releaseChecks) ||
     Date.parse(a.data.built_at) > Date.parse(b.data.started_at) ||
-    Date.parse(b.data.started_at) > Date.parse(b.data.physical_recovery.restore_point_at) ||
-    Date.parse(b.data.physical_recovery.incident_at) + b.data.physical_recovery.rto_ms >
-      Date.parse(b.data.finished_at)
+    Date.parse(b.data.started_at) > Date.parse(b.data.physical_recovery.last_write_at) ||
+    Date.parse(b.data.physical_recovery.reconciled_at) > Date.parse(b.data.finished_at)
   ) {
     throw new Error('Build and verification must identify the same revision, images and migration catalogue.')
   }

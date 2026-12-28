@@ -1,29 +1,30 @@
 {
-  "revision": "c8a8f6b974bc4238998a1bd777de5ad38d50f351",
+  "revision": "b318a14ec9e2879d90c2f11cafba7a000be0772f",
   "dirty": false,
+  "web_sha256": "7587c16ce5504acda2a7a2fc6c0ed9f3529be8fbdf755808438df9b216ad6bb6",
   "build": "pnpm build",
   "runs": [
     {
       "browser": "chromium",
       "command": "pnpm test:journeys --reuse-build --browser chromium",
-      "started_at": "2026-12-28T12:00:36.540Z",
-      "finished_at": "2026-12-28T12:05:15.778Z",
+      "started_at": "2026-12-28T13:04:51.947Z",
+      "finished_at": "2026-12-28T13:09:21.115Z",
       "exit_code": 0,
       "passed": 18
     },
     {
       "browser": "firefox",
       "command": "pnpm test:journeys --reuse-build --browser firefox",
-      "started_at": "2026-12-28T12:05:16.190Z",
-      "finished_at": "2026-12-28T12:10:11.824Z",
+      "started_at": "2026-12-28T13:09:21.954Z",
+      "finished_at": "2026-12-28T13:14:22.224Z",
       "exit_code": 0,
       "passed": 18
     },
     {
       "browser": "webkit",
       "command": "pnpm test:journeys --reuse-build --browser webkit",
-      "started_at": "2026-12-28T12:10:12.299Z",
-      "finished_at": "2026-12-28T12:15:59.551Z",
+      "started_at": "2026-12-28T13:14:23.060Z",
+      "finished_at": "2026-12-28T13:19:53.984Z",
       "exit_code": 0,
       "passed": 18
     }
@@ -35,14 +36,14 @@
       "name": "AC-Q2-01 Q2-02 Q2-03 Q2-04: SHOP-42 от входа до версии 5, отказ читателю и одноимённая задача в South",
       "duration_ms": {
         "desktop": {
-          "chromium": 11347,
-          "firefox": 12946,
-          "webkit": 10908
+          "chromium": 11461,
+          "firefox": 12106,
+          "webkit": 10603
         },
         "mobile": {
-          "chromium": 10299,
-          "firefox": 13412,
-          "webkit": 10650
+          "chromium": 10523,
+          "firefox": 12646,
+          "webkit": 11318
         }
       }
     },
@@ -52,14 +53,14 @@
       "name": "AC-Q2-02: заявка на баннер от формы до макета и двух независимых раундов согласования",
       "duration_ms": {
         "desktop": {
-          "chromium": 13012,
-          "firefox": 13823,
-          "webkit": 13084
+          "chromium": 12865,
+          "firefox": 13537,
+          "webkit": 12912
         },
         "mobile": {
-          "chromium": 12758,
-          "firefox": 14822,
-          "webkit": 13006
+          "chromium": 12570,
+          "firefox": 13660,
+          "webkit": 12698
         }
       }
     },
@@ -69,14 +70,14 @@
       "name": "AC-Q2-03 P4-04 P4-05: SHOP-42 от трёх баллов и открытого PR до снимка 2.2 и заметок без фиктивного развёртывания",
       "duration_ms": {
         "desktop": {
-          "chromium": 8255,
-          "firefox": 9385,
-          "webkit": 8681
+          "chromium": 8165,
+          "firefox": 9483,
+          "webkit": 8699
         },
         "mobile": {
-          "chromium": 8143,
-          "firefox": 9042,
-          "webkit": 9241
+          "chromium": 8196,
+          "firefox": 10929,
+          "webkit": 8435
         }
       }
     },
@@ -86,14 +87,14 @@
       "name": "P3-01 P3-03 P3-04 AC-P3-01 AC-Q2-04: два источника, ёмкость, сравнение и отзыв устаревшей публикации",
       "duration_ms": {
         "desktop": {
-          "chromium": 7306,
-          "firefox": 8034,
-          "webkit": 8866
+          "chromium": 7401,
+          "firefox": 8210,
+          "webkit": 7877
         },
         "mobile": {
-          "chromium": 7177,
-          "firefox": 7772,
-          "webkit": 7808
+          "chromium": 7089,
+          "firefox": 8336,
+          "webkit": 7239
         }
       }
     },
@@ -103,14 +104,14 @@
       "name": "AC-Q2-05: клиент запрашивает ноутбук, руководитель согласует, агент выдаёт и отвечает, другой клиент не видит данные",
       "duration_ms": {
         "desktop": {
-          "chromium": 12106,
-          "firefox": 12326,
-          "webkit": 22862
+          "chromium": 11708,
+          "firefox": 12769,
+          "webkit": 21213
         },
         "mobile": {
-          "chromium": 10589,
-          "firefox": 11786,
-          "webkit": 22064
+          "chromium": 10287,
+          "firefox": 12245,
+          "webkit": 22677
         }
       }
     },
@@ -120,14 +121,14 @@
       "name": "AC-Q2-06 S2-04 S2-05 S2-06: два обращения, один инцидент, проблема, Bug и фактические границы окна высокого риска",
       "duration_ms": {
         "desktop": {
-          "chromium": 28412,
-          "firefox": 29265,
-          "webkit": 33785
+          "chromium": 29869,
+          "firefox": 30765,
+          "webkit": 36637
         },
         "mobile": {
-          "chromium": 28764,
-          "firefox": 30062,
-          "webkit": 38325
+          "chromium": 28200,
+          "firefox": 30024,
+          "webkit": 34706
         }
       }
     },
@@ -137,14 +138,14 @@
       "name": "AC-Q2-07 AC-S4-02 AC-S4-03 S4-05: закрытый отзыв, цитата, сигнал, идея, эпик и прямая задача, независимый замер",
       "duration_ms": {
         "desktop": {
-          "chromium": 7944,
-          "firefox": 9720,
-          "webkit": 10474
+          "chromium": 7414,
+          "firefox": 9536,
+          "webkit": 10230
         },
         "mobile": {
-          "chromium": 8276,
-          "firefox": 8531,
-          "webkit": 10936
+          "chromium": 7272,
+          "firefox": 8894,
+          "webkit": 9780
         }
       }
     },
@@ -154,14 +155,14 @@
       "name": "X4-01 X4-02 X4-03 X4-04 AC-Q2-08: доступ к одной из двух задач отозван перед применением, отключение и ручная работа",
       "duration_ms": {
         "desktop": {
-          "chromium": 9172,
-          "firefox": 9790,
-          "webkit": 23442
+          "chromium": 8918,
+          "firefox": 9616,
+          "webkit": 19929
         },
         "mobile": {
-          "chromium": 8836,
-          "firefox": 11009,
-          "webkit": 23201
+          "chromium": 8706,
+          "firefox": 9614,
+          "webkit": 21360
         }
       }
     },
@@ -171,14 +172,14 @@
       "name": "S1-10 AC-S1-04 AC-Q2-08: ответ из статьи, отключение модели, правка формы и два повтора подтверждения дают один ключ",
       "duration_ms": {
         "desktop": {
-          "chromium": 13499,
-          "firefox": 13356,
-          "webkit": 14360
+          "chromium": 12847,
+          "firefox": 13483,
+          "webkit": 13582
         },
         "mobile": {
-          "chromium": 13346,
-          "firefox": 13725,
-          "webkit": 14111
+          "chromium": 12750,
+          "firefox": 13374,
+          "webkit": 13965
         }
       }
     }

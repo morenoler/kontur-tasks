@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { summarizeJourneys } from '../../scripts/release/evidence.js'
 import { collectJourneys, engines } from '../../scripts/release/journeys.js'
 import { treeChecksum, checkWebBuild } from '../../scripts/web-build.js'
 import { test } from 'node:test'
@@ -73,7 +74,7 @@ test('Q3-06: the published Q2 matrix covers both viewports on one build in every
   const matrix = JSON.parse(readFileSync('docs/verification/journeys.json', 'utf8')) as {
     revision: string
     dirty: boolean
-    web_sha256?: string
+    web_sha256: string
     runs: { command: string; started_at: string; finished_at: string; browser: string; passed: number }[]
     tests: {
       story: string
@@ -82,7 +83,8 @@ test('Q3-06: the published Q2 matrix covers both viewports on one build in every
       duration_ms: Record<string, Record<string, number>>
     }[]
   }
-  const web_sha256 = matrix.web_sha256 ?? '3'.repeat(64)
+  const { web_sha256 } = matrix
+  assert.match(web_sha256, /^[a-f0-9]{64}$/)
   const inputs = matrix.runs.map(({ browser, started_at, finished_at }) => ({
     browser,
     started_at,
@@ -105,7 +107,23 @@ test('Q3-06: the published Q2 matrix covers both viewports on one build in every
   }))
   assert.equal(matrix.dirty, false)
   assert.match(matrix.revision, /^[\da-f]{40}$/)
-  assert.deepEqual(collectJourneys(inputs.toReversed()), { ...matrix, web_sha256 })
+  assert.deepEqual(collectJourneys(inputs.toReversed()), matrix)
+  const summary = summarizeJourneys(matrix)
+  assert.equal(summary.stories, 8)
+  assert.equal(summary.web_sha256, web_sha256)
+  assert.equal(summary.passed, matrix.tests.length * 6)
+  for (const update of [
+    { dirty: true },
+    { revision: null },
+    { web_sha256: undefined },
+    { tests: matrix.tests.slice(0, -1) },
+    { build: null },
+    { tests: matrix.tests.map((t) => ({ ...t, name: t.name + ' renamed' })) },
+    { runs: matrix.runs.map((r) => ({ ...r, passed: r.passed + 1 })) },
+    { runs: matrix.runs.map((r) => ({ ...r, exit_code: 1 })) },
+    { runs: matrix.runs.map((r) => ({ ...r, command: 'unrelated' })) },
+  ])
+    assert.throws(() => summarizeJourneys({ ...matrix, ...update }))
   assert.deepEqual(
     matrix.runs.map((r) => r.browser),
     engines,

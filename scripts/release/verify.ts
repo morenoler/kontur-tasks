@@ -1,4 +1,5 @@
 import { rehearseRecovery } from './recovery.js'
+import { checkDelivery } from './report.js'
 import { releaseChecks } from './manifest.js'
 import { localCertificate } from './tls.js'
 import { spawnSync } from 'node:child_process'
@@ -7,13 +8,26 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { readCatalog } from '../../packages/db/src/catalog.js'
 import { currentRevision, inspectRelease, releaseDir } from './images.js'
 
-if (process.argv.length > 2) throw new Error('Usage: pnpm test:release')
-const revision = currentRevision()
-const images = inspectRelease(revision)
+const { values } = parseArgs({ options: { delivery: { type: 'string' } } })
+const receiving = values.delivery !== undefined
+const revision = values.delivery ?? currentRevision()
+if (!/^[0-9a-f]{40}$/.test(revision)) throw new Error('Expected a full commit ID from a trusted source.')
+const dir = receiving ? join('reports', 'delivery', revision) : releaseDir(revision)
+const file = join(dir, 'smoke.json')
 const started_at = new Date().toISOString()
+await mkdir(dir, { recursive: true })
+// An aborted retry cannot leave a usable receipt from an earlier run.
+await writeFile(file, JSON.stringify({ revision, started_at, success: false }) + '\n')
+const images = inspectRelease(revision)
+const catalog = await readCatalog()
+if (receiving) {
+  console.log('Checking delivered reports, migration checksums and image archive.')
+  await checkDelivery(revision, images, catalog)
+}
 const project = 'kontur-verify-' + randomUUID()
 const directory = await mkdtemp(join(tmpdir(), project + '-'))
 
@@ -113,7 +127,6 @@ async function isolatedCompose() {
 }
 
 async function verify() {
-  const catalog = await readCatalog()
   const compose = await isolatedCompose()
   try {
     console.log('Preparing disposable PostgreSQL and object storage.')
@@ -167,9 +180,8 @@ async function verify() {
 
 try {
   const verified = await verify()
-  const dir = releaseDir(revision)
-  await mkdir(dir, { recursive: true })
-  const file = join(dir, 'smoke.json')
+  if ((!receiving && currentRevision() !== revision) || !isDeepStrictEqual(images, inspectRelease(revision)))
+    throw new Error('The release changed during verification.')
   await writeFile(
     file,
     JSON.stringify(

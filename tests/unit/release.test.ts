@@ -7,6 +7,8 @@ import { test } from 'node:test'
 import { zip } from '../fixtures/zip.js'
 import { checkBundle } from '../../scripts/release/bundle.js'
 import { checkReports, releaseChecks, sourceFiles } from '../../scripts/release/manifest.js'
+import { readCatalog } from '../../packages/db/src/catalog.js'
+import { assembleReport, checkDelivery } from '../../scripts/release/report.js'
 import { compareSnapshots } from '../../scripts/release/recovery.js'
 import { imageName, targets, verifyImage } from '../../scripts/release/images.js'
 
@@ -70,7 +72,7 @@ test('Q3-06: drifted images, privileged users and embedded configuration fail wi
   }
 })
 
-test('Q3-06: bundle requires matching images, archive, catalogue and all smoke checks after the build', () => {
+function sampleReports() {
   const images = targets.map((target) => verifyImage(target, revision, metadata(target)))
   const build = {
     revision,
@@ -87,7 +89,9 @@ test('Q3-06: bundle requires matching images, archive, catalogue and all smoke c
     migrations: 72,
     checks: releaseChecks,
     physical_recovery: {
-      restore_point_at: '2026-12-27T00:00:02.000Z',
+      last_write_at: '2026-12-27T00:00:02.000Z',
+      restore_point_at: '2026-12-27T00:00:02.300Z',
+      reconciled_at: '2026-12-27T00:00:05.200Z',
       incident_at: '2026-12-27T00:00:03.000Z',
       rpo_ms: 1000,
       rto_ms: 2200,
@@ -105,6 +109,11 @@ test('Q3-06: bundle requires matching images, archive, catalogue and all smoke c
       repeated_external_attempts: 0,
     },
   }
+  return { images, build, smoke }
+}
+
+test('Q3-06: bundle requires matching images, archive, catalogue and all smoke checks after the build', () => {
+  const { images, build, smoke } = sampleReports()
   const verify = (a: unknown, b: unknown) => checkReports(revision, images, smoke.migrations, a, b)
   assert.deepEqual(verify(build, smoke), { build, smoke })
   for (const patch of [
@@ -121,6 +130,9 @@ test('Q3-06: bundle requires matching images, archive, catalogue and all smoke c
     assert.throws(() => verify(build, { ...smoke, ...patch }), /same revision/)
   for (const patch of [
     { rpo_ms: 0 },
+    { restore_point_at: '2026-12-27T00:00:01.000Z' },
+    { incident_at: '2026-12-27T00:00:12.000Z' },
+    { reconciled_at: '2026-12-27T00:00:05.201Z' },
     { rto_ms: 0 },
     { verified_previous_object: false },
     { isolated: false },
@@ -251,4 +263,39 @@ test('Q1-06 AC-Q1-02 Q3-06: recovery requires both edits, the prior file version
     { file: { ...later.file, key: '../different' } },
   ])
     assert.throws(() => compareSnapshots(72, safe, { ...later, ...patch }, safe))
+})
+
+test('Q3-06 AC-Q3-02: a receiver detects mixed migrations, misleading reports and changed image bytes', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'delivered-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const { images, build, smoke } = sampleReports()
+  const catalog = await readCatalog()
+  smoke.migrations = catalog.length
+  const save = (file: string, data: unknown) => writeFile(join(dir, file), JSON.stringify(data))
+  const contents = 'image bytes'
+  build.archive.sha256 = createHash('sha256').update(contents).digest('hex')
+  await save('images.json', build)
+  await save('smoke.json', smoke)
+  await writeFile(join(dir, build.archive.file), contents)
+  const { status } = await assembleReport(dir, revision, images, catalog)
+  assert.equal(status.migrations.length, catalog.length)
+  assert.equal('sql' in status.migrations[0]!, false)
+  assert.equal(status.journeys.stories, 8)
+  assert.ok(status.journeys.passed >= 54)
+  assert.ok(status.restore.objects > 0)
+  assert.equal(status.records.length, status.summary.checks.total + status.summary.requirements.total)
+  assert.equal(typeof status.load.reference_hardware, 'boolean')
+  const file = 'report.json'
+  const verify = () => checkDelivery(revision, images, catalog, dir)
+  await save(file, status)
+  assert.deepEqual(await verify(), status)
+  const altered = catalog.map((row, i) => (i ? row : { ...row, checksum: '0'.repeat(64) }))
+  await assert.rejects(checkDelivery(revision, images, altered, dir), /migration catalogue/)
+  await save(file, { ...status, records: status.records.slice(1), summary: { ...status.summary, next: [] } })
+  await assert.rejects(verify(), /report differs/)
+  await save(file, status)
+  await writeFile(join(dir, build.archive.file), contents + ' changed')
+  await assert.rejects(verify(), /archive differs/)
+  await save('smoke.json', { revision, success: false })
+  await assert.rejects(verify(), /release tests/)
 })

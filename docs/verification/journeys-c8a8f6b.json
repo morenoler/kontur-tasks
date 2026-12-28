@@ -1,0 +1,186 @@
+{
+  "revision": "c8a8f6b974bc4238998a1bd777de5ad38d50f351",
+  "dirty": false,
+  "build": "pnpm build",
+  "runs": [
+    {
+      "browser": "chromium",
+      "command": "pnpm test:journeys --reuse-build --browser chromium",
+      "started_at": "2026-12-28T12:00:36.540Z",
+      "finished_at": "2026-12-28T12:05:15.778Z",
+      "exit_code": 0,
+      "passed": 18
+    },
+    {
+      "browser": "firefox",
+      "command": "pnpm test:journeys --reuse-build --browser firefox",
+      "started_at": "2026-12-28T12:05:16.190Z",
+      "finished_at": "2026-12-28T12:10:11.824Z",
+      "exit_code": 0,
+      "passed": 18
+    },
+    {
+      "browser": "webkit",
+      "command": "pnpm test:journeys --reuse-build --browser webkit",
+      "started_at": "2026-12-28T12:10:12.299Z",
+      "finished_at": "2026-12-28T12:15:59.551Z",
+      "exit_code": 0,
+      "passed": 18
+    }
+  ],
+  "tests": [
+    {
+      "story": "AC-Q2-01",
+      "file": "tests/e2e/q2-01.spec.ts",
+      "name": "AC-Q2-01 Q2-02 Q2-03 Q2-04: SHOP-42 от входа до версии 5, отказ читателю и одноимённая задача в South",
+      "duration_ms": {
+        "desktop": {
+          "chromium": 11347,
+          "firefox": 12946,
+          "webkit": 10908
+        },
+        "mobile": {
+          "chromium": 10299,
+          "firefox": 13412,
+          "webkit": 10650
+        }
+      }
+    },
+    {
+      "story": "AC-Q2-02",
+      "file": "tests/e2e/m2-approvals.spec.ts",
+      "name": "AC-Q2-02: заявка на баннер от формы до макета и двух независимых раундов согласования",
+      "duration_ms": {
+        "desktop": {
+          "chromium": 13012,
+          "firefox": 13823,
+          "webkit": 13084
+        },
+        "mobile": {
+          "chromium": 12758,
+          "firefox": 14822,
+          "webkit": 13006
+        }
+      }
+    },
+    {
+      "story": "AC-Q2-03",
+      "file": "tests/e2e/q2-03.spec.ts",
+      "name": "AC-Q2-03 P4-04 P4-05: SHOP-42 от трёх баллов и открытого PR до снимка 2.2 и заметок без фиктивного развёртывания",
+      "duration_ms": {
+        "desktop": {
+          "chromium": 8255,
+          "firefox": 9385,
+          "webkit": 8681
+        },
+        "mobile": {
+          "chromium": 8143,
+          "firefox": 9042,
+          "webkit": 9241
+        }
+      }
+    },
+    {
+      "story": "AC-Q2-04",
+      "file": "tests/e2e/m4-plans.spec.ts",
+      "name": "P3-01 P3-03 P3-04 AC-P3-01 AC-Q2-04: два источника, ёмкость, сравнение и отзыв устаревшей публикации",
+      "duration_ms": {
+        "desktop": {
+          "chromium": 7306,
+          "firefox": 8034,
+          "webkit": 8866
+        },
+        "mobile": {
+          "chromium": 7177,
+          "firefox": 7772,
+          "webkit": 7808
+        }
+      }
+    },
+    {
+      "story": "AC-Q2-05",
+      "file": "tests/e2e/m5-assets.spec.ts",
+      "name": "AC-Q2-05: клиент запрашивает ноутбук, руководитель согласует, агент выдаёт и отвечает, другой клиент не видит данные",
+      "duration_ms": {
+        "desktop": {
+          "chromium": 12106,
+          "firefox": 12326,
+          "webkit": 22862
+        },
+        "mobile": {
+          "chromium": 10589,
+          "firefox": 11786,
+          "webkit": 22064
+        }
+      }
+    },
+    {
+      "story": "AC-Q2-06",
+      "file": "tests/e2e/q2-06.spec.ts",
+      "name": "AC-Q2-06 S2-04 S2-05 S2-06: два обращения, один инцидент, проблема, Bug и фактические границы окна высокого риска",
+      "duration_ms": {
+        "desktop": {
+          "chromium": 28412,
+          "firefox": 29265,
+          "webkit": 33785
+        },
+        "mobile": {
+          "chromium": 28764,
+          "firefox": 30062,
+          "webkit": 38325
+        }
+      }
+    },
+    {
+      "story": "AC-Q2-07",
+      "file": "tests/e2e/m6-journey.spec.ts",
+      "name": "AC-Q2-07 AC-S4-02 AC-S4-03 S4-05: закрытый отзыв, цитата, сигнал, идея, эпик и прямая задача, независимый замер",
+      "duration_ms": {
+        "desktop": {
+          "chromium": 7944,
+          "firefox": 9720,
+          "webkit": 10474
+        },
+        "mobile": {
+          "chromium": 8276,
+          "firefox": 8531,
+          "webkit": 10936
+        }
+      }
+    },
+    {
+      "story": "AC-Q2-08",
+      "file": "tests/e2e/m6-ai-agent.spec.ts",
+      "name": "X4-01 X4-02 X4-03 X4-04 AC-Q2-08: доступ к одной из двух задач отозван перед применением, отключение и ручная работа",
+      "duration_ms": {
+        "desktop": {
+          "chromium": 9172,
+          "firefox": 9790,
+          "webkit": 23442
+        },
+        "mobile": {
+          "chromium": 8836,
+          "firefox": 11009,
+          "webkit": 23201
+        }
+      }
+    },
+    {
+      "story": "AC-Q2-08",
+      "file": "tests/e2e/m6-dialogues.spec.ts",
+      "name": "S1-10 AC-S1-04 AC-Q2-08: ответ из статьи, отключение модели, правка формы и два повтора подтверждения дают один ключ",
+      "duration_ms": {
+        "desktop": {
+          "chromium": 13499,
+          "firefox": 13356,
+          "webkit": 14360
+        },
+        "mobile": {
+          "chromium": 13346,
+          "firefox": 13725,
+          "webkit": 14111
+        }
+      }
+    }
+  ]
+}

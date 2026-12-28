@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { summarizeRestore } from '../../scripts/release/evidence.js'
 import { checkoutFacts, finishedCheckout } from '../../scripts/checkout.js'
 import { recoveryObservation, recoveryResult } from '../../scripts/restore-reporter.js'
 
@@ -45,4 +46,32 @@ test('Q3-06: unversioned sources and mid-run checkout changes cannot pass for a 
     revision: null,
     dirty: true,
   })
+})
+
+test('Q1-06 Q3-06: logical recovery evidence is bound to the measured interval and clean revision', () => {
+  const data = {
+    success: true,
+    revision: 'd'.repeat(40),
+    dirty: false,
+    started_at: '2026-12-28T01:22:30.000Z',
+    finished_at: '2026-12-28T01:22:40.000Z',
+    passed: 3,
+    metrics: snapshot,
+  }
+  const summary = summarizeRestore(data)
+  assert.equal(summary.rto_ms, snapshot.rto_ms)
+  assert.equal(summary.revision, data.revision)
+  for (const change of [
+    { started_at: data.finished_at },
+    { dirty: true },
+    { success: false },
+    { revision: null },
+    { password: 'secret-test' },
+    { metrics: { ...snapshot, snapshot_at: '2026-12-28T01:22:41.000Z' } },
+    { metrics: { ...snapshot, rpo_ms: 9500 } },
+  ])
+    assert.throws(
+      () => summarizeRestore({ ...data, ...change }),
+      (e: unknown) => e instanceof Error && !e.message.includes('secret-test'),
+    )
 })

@@ -30,7 +30,9 @@ const snapshot = z.strictObject({
 // Keep all object identifiers, digests of business data and identities out of reports.
 export const physicalRecovery = z
   .strictObject({
+    last_write_at: z.iso.datetime(),
     restore_point_at: z.iso.datetime(),
+    reconciled_at: z.iso.datetime(),
     incident_at: z.iso.datetime(),
     rpo_ms: count,
     rto_ms: positive,
@@ -47,7 +49,17 @@ export const physicalRecovery = z
     purges: count,
     repeated_external_attempts: z.literal(0),
   })
-  .refine((r) => Date.parse(r.incident_at) - Date.parse(r.restore_point_at) === r.rpo_ms)
+  .refine((r) => {
+    const write = Date.parse(r.last_write_at)
+    const point = Date.parse(r.restore_point_at)
+    const incident = Date.parse(r.incident_at)
+    return (
+      write <= point &&
+      point <= incident &&
+      incident - write === r.rpo_ms &&
+      Date.parse(r.reconciled_at) - incident === r.rto_ms
+    )
+  })
 
 export function compareSnapshots(migrations: number, original: unknown, later: unknown, recovered: unknown) {
   const result = z.tuple([snapshot, snapshot, snapshot]).safeParse([original, later, recovered])
@@ -119,6 +131,7 @@ export async function rehearseRecovery(compose: Compose, migrations: number) {
     '--manifest-checksums=SHA256',
   ])
   run('before', owner)
+  const acknowledged = Date.now()
   const original = parseRow(sql(query))
   const point = sql("SELECT pg_create_restore_point('kontur_before_incident');")
   if (!/^[0-9A-F]+\/[0-9A-F]+$/.test(point)) throw new Error('Missing PostgreSQL restore point.')
@@ -148,9 +161,11 @@ export async function rehearseRecovery(compose: Compose, migrations: number) {
   run('read', result.file)
   const finished = Date.now()
   return physicalRecovery.parse({
+    last_write_at: new Date(acknowledged).toISOString(),
     restore_point_at: new Date(restoredAt).toISOString(),
+    reconciled_at: new Date(finished).toISOString(),
     incident_at: new Date(incident).toISOString(),
-    rpo_ms: incident - restoredAt,
+    rpo_ms: incident - acknowledged,
     rto_ms: finished - incident,
     backup_verified: true,
     isolated: true,

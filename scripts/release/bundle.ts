@@ -1,35 +1,17 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { lstat, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { openPromise } from 'yauzl'
 import { readCatalog } from '../../packages/db/src/catalog.js'
-import { loadSpec, validateCoverage } from '../spec-index.js'
-import { summarize } from '../spec-progress.js'
+import { assembleReport, digest } from './report.js'
 import { currentRevision, inspectRelease, releaseDir } from './images.js'
-import { checkReports, sourceFiles } from './manifest.js'
-import { summarizeLoad } from './load-result.js'
+import { sourceFiles } from './manifest.js'
 
 const slash = (path: string) => path.split(sep).join('/')
 const json = (input: unknown) => JSON.stringify(input, null, 2) + '\n'
-
-async function report(path: string): Promise<unknown> {
-  const info = await lstat(path)
-  if (!info.isFile() || info.size > 64 * 1024) throw new Error('Invalid release report file.')
-  try {
-    return JSON.parse(await readFile(path, 'utf8')) as unknown
-  } catch {
-    throw new Error('Unreadable release report.')
-  }
-}
-
-async function digest(stream: AsyncIterable<Buffer>) {
-  const hash = createHash('sha256')
-  for await (const chunk of stream) hash.update(chunk)
-  return hash.digest('hex')
-}
 
 // Verify what actually went into the archive before publishing it. Do not extract any member.
 export async function checkBundle(path: string, tracked: Set<string>, generated: Map<string, string>) {
@@ -73,6 +55,7 @@ async function bundle() {
     'docs/coverage.json',
     'docs/api/openapi.json',
     'docs/api/examples.md',
+    'docs/verification/restore.json',
     'docs/verification/journeys.json',
     'docs/verification/load-full.json',
     'docs/runbooks/release.md',
@@ -88,34 +71,12 @@ async function bundle() {
     catalog.some((item) => !tracked.has(folder + item.name))
   )
     throw new Error('Working migration catalogue differs from the release tree.')
-  const { build, smoke } = checkReports(
-    revision,
-    inspectRelease(revision),
-    catalog.length,
-    await report(join(dir, 'images.json')),
-    await report(join(dir, 'smoke.json')),
-  )
-  const images = join(dir, build.archive.file)
-  if (!(await lstat(images)).isFile()) throw new Error('Expected a regular Docker image archive.')
-  const spec = loadSpec(await readFile('docs/spec.md', 'utf8'))
-  const { entries } = validateCoverage(spec, JSON.parse(await readFile('docs/coverage.json', 'utf8')))
-  const status = {
-    revision,
-    built_at: build.built_at,
-    tested_at: smoke.finished_at,
-    summary: summarize(spec, entries),
-    load: summarizeLoad(JSON.parse(await readFile('docs/verification/load-full.json', 'utf8'))),
-    records: entries.map(({ requirement, kind, milestone, package: pkg, state, revision: tested }) => ({
-      requirement,
-      kind,
-      milestone,
-      package: pkg,
-      state,
-      tested_revision: tested,
-    })),
-    evidence: 'docs/coverage.json',
-    migrations: catalog,
-  }
+  const {
+    build,
+    smoke,
+    tar: images,
+    status,
+  } = await assembleReport(dir, revision, inspectRelease(revision), catalog)
   const stage = await mkdtemp(join(dir, 'bundle-'))
   try {
     const generated = new Map([['delivery/images.tar', build.archive.sha256]])

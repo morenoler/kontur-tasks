@@ -86,6 +86,10 @@ async function saveImages(revision: string) {
 async function build() {
   const { values } = parseArgs({ options: { archive: { type: 'boolean' } } })
   const revision = currentRevision()
+  const dir = releaseDir(revision)
+  await mkdir(dir, { recursive: true })
+  const path = join(dir, 'images.json')
+  await writeFile(path, JSON.stringify({ revision, success: false }) + '\n')
   // Only tracked build inputs from this exact commit reach the Docker daemon.
   // No workspace, local credentials, reports or ignored assets in the context.
   const context = execFileSync(
@@ -128,10 +132,8 @@ async function build() {
     )
   }
   const images = inspectRelease(revision)
-  const dir = releaseDir(revision)
-  await mkdir(dir, { recursive: true })
   const archive = values.archive ? await saveImages(revision) : undefined
-  const path = join(dir, 'images.json')
+  if (currentRevision() !== revision) throw new Error('Revision changed during image build.')
   const manifest = { revision, source, built_at: new Date().toISOString(), images, archive }
   await writeFile(path + '.tmp', JSON.stringify(manifest, null, 2) + '\n')
   await rename(path + '.tmp', path)
