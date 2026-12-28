@@ -12118,12 +12118,77 @@
       "package": "T19"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-07"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/feedback-signals.test.ts",
+          "name": "S4-01 S4-04 S4-05 AC-Q2-07 AC-S4-02 AC-S4-03: из закрытого отзыва до фактического результата через сигнал, идею, эпик и две работы"
+        },
+        {
+          "file": "tests/integration/idea-deliveries.test.ts",
+          "name": "S4-01 S4-04 AC-S4-02 AC-Q2-07: 3 и 5 баллов, прямые и унаследованные связи, переоткрытие и независимая проверка результата"
+        },
+        {
+          "file": "tests/integration/idea-deliveries.test.ts",
+          "name": "S4-01 S4-04: отклонение, возврат и атомарное создание задачи с проверкой версий и разрешения целевого проекта"
+        },
+        {
+          "file": "tests/integration/ideas.test.ts",
+          "name": "S4-01 S4-02 S4-03 AC-S4-01 AC-S4-03: RICE 200,00, один голос на участника, отдельный допуск к созданию и текущие права"
+        },
+        {
+          "file": "tests/unit/web-discovery.test.ts",
+          "name": "S4-01 S4-02: повтор правки отправляет изменённые поля и явную очистку, сохраняя нули и false"
+        },
+        {
+          "file": "tests/e2e/m6-discovery.spec.ts",
+          "name": "B2-02 S4-01 S4-02 S4-03 AC-S4-01: продуктовый шаблон, оценка RICE, голос, возврат из отклонения и общая матрица"
+        },
+        {
+          "file": "tests/e2e/m6-idea-work.spec.ts",
+          "name": "S4-01 S4-04: связать существующую задачу, создать новую, перейти к реализации и отдельно внести замер"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/069_discovery.sql",
+        "packages/contracts/src/ideas.ts",
+        "packages/contracts/src/idea-operations.ts",
+        "packages/domain/src/ideas.ts",
+        "packages/domain/src/idea-read.ts",
+        "apps/api/src/ideas.ts",
+        "apps/web/src/Discovery.tsx",
+        "apps/web/src/IdeaDetail.tsx",
+        "docs/runbooks/discovery.md",
+        "apps/web/src/IdeaEditor.tsx",
+        "packages/domain/src/idea-deliveries.ts",
+        "apps/web/src/IdeaDelivery.tsx"
+      ],
+      "revision": "c20ac848811e9deb7f3a69c5083a3da74b1c7cf7",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd20fbclean.json \"tests/integration/db.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/ideas.test.ts\" \"tests/integration/idea-deliveries.test.ts\" \"tests/integration/feedback.test.ts\" \"tests/integration/feedback-signals.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:19:31.030Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:20:38.006Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:21:52.543Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:23:15.855Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S4-01",
       "kind": "requirement",
@@ -12131,12 +12196,93 @@
       "package": "T20"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S4-01",
+        "AC-S4-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/discovery.test.ts",
+          "name": "B2-02 S4-02: проект DISCOVERY получает собственные типы, роли, настройки и команду в границах организации"
+        },
+        {
+          "file": "tests/integration/discovery.test.ts",
+          "name": "S4-02 S4-03: общие представления меняет только Creator, удалённый вид скрыт, повторная команда безопасна"
+        },
+        {
+          "file": "tests/integration/discovery.test.ts",
+          "name": "S4-02: схема не принимает посторонних, не теряет тип при переименовании, повтор и чужая версия разделены"
+        },
+        {
+          "file": "tests/integration/ideas.test.ts",
+          "name": "S4-01 S4-02 S4-03 AC-S4-01 AC-S4-03: RICE 200,00, один голос на участника, отдельный допуск к созданию и текущие права"
+        },
+        {
+          "file": "tests/integration/ideas.test.ts",
+          "name": "S4-02: новые и прежние значения полей подчинены схеме, ноль и false не считаются пропусками"
+        },
+        {
+          "file": "tests/integration/ideas.test.ts",
+          "name": "S4-02: одновременные противоположные связи и длинные циклы запрещены, ссылка удаляется по версии"
+        },
+        {
+          "file": "tests/unit/web-discovery.test.ts",
+          "name": "S4-01 S4-02: повтор правки отправляет изменённые поля и явную очистку, сохраняя нули и false"
+        },
+        {
+          "file": "tests/e2e/m6-discovery.spec.ts",
+          "name": "B2-02 S4-01 S4-02 S4-03 AC-S4-01: продуктовый шаблон, оценка RICE, голос, возврат из отклонения и общая матрица"
+        },
+        {
+          "file": "tests/e2e/m6-idea-work.spec.ts",
+          "name": "S4-02: настройка полей, ролей и решений, наблюдение участника без права редактирования"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/069_discovery.sql",
+        "packages/contracts/src/ideas.ts",
+        "packages/contracts/src/idea-operations.ts",
+        "packages/domain/src/ideas.ts",
+        "packages/domain/src/idea-read.ts",
+        "apps/api/src/ideas.ts",
+        "apps/web/src/Discovery.tsx",
+        "apps/web/src/IdeaDetail.tsx",
+        "docs/runbooks/discovery.md",
+        "packages/domain/src/discovery-access.ts",
+        "packages/domain/src/discovery-settings.ts",
+        "packages/domain/src/idea-collaboration.ts",
+        "packages/contracts/src/discovery.ts",
+        "apps/api/src/discovery.ts",
+        "apps/web/src/DiscoverySettings.tsx",
+        "packages/domain/src/discovery-views.ts",
+        "apps/web/src/IdeaViews.tsx",
+        "apps/web/src/IdeaLayouts.tsx",
+        "apps/web/src/discovery-model.ts"
+      ],
+      "revision": "c20ac848811e9deb7f3a69c5083a3da74b1c7cf7",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd20fbclean.json \"tests/integration/db.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/ideas.test.ts\" \"tests/integration/idea-deliveries.test.ts\" \"tests/integration/feedback.test.ts\" \"tests/integration/feedback-signals.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:19:31.030Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:20:38.006Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:21:52.543Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:23:15.855Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S4-02",
       "kind": "requirement",
@@ -12144,12 +12290,78 @@
       "package": "T20"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S4-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/discovery.test.ts",
+          "name": "S4-02 S4-03: общие представления меняет только Creator, удалённый вид скрыт, повторная команда безопасна"
+        },
+        {
+          "file": "tests/integration/ideas.test.ts",
+          "name": "S4-01 S4-02 S4-03 AC-S4-01 AC-S4-03: RICE 200,00, один голос на участника, отдельный допуск к созданию и текущие права"
+        },
+        {
+          "file": "tests/integration/ideas.test.ts",
+          "name": "S4-03 AC-S4-01: сортировка до округления, устойчивые равенства, пропуски, независимый приоритет и единая шкала с видимыми проектами"
+        },
+        {
+          "file": "tests/unit/web-discovery.test.ts",
+          "name": "S4-03 S4-04: границы матрицы, локализация оценки и адреса общих видов"
+        },
+        {
+          "file": "tests/unit/web-discovery.test.ts",
+          "name": "S4-03: даты шкалы включают последний день и не смещаются в переходах суток и високосных годах"
+        },
+        {
+          "file": "tests/e2e/m6-discovery.spec.ts",
+          "name": "B2-02 S4-01 S4-02 S4-03 AC-S4-01: продуктовый шаблон, оценка RICE, голос, возврат из отклонения и общая матрица"
+        },
+        {
+          "file": "tests/e2e/m6-discovery.spec.ts",
+          "name": "S4-03: шкала объединяет два разрешённых проекта, редактирование с конфликтом сохраняет чужое изменение"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/069_discovery.sql",
+        "packages/contracts/src/ideas.ts",
+        "packages/contracts/src/idea-operations.ts",
+        "packages/domain/src/ideas.ts",
+        "packages/domain/src/idea-read.ts",
+        "apps/api/src/ideas.ts",
+        "apps/web/src/Discovery.tsx",
+        "apps/web/src/IdeaDetail.tsx",
+        "docs/runbooks/discovery.md",
+        "packages/domain/src/discovery-views.ts",
+        "apps/web/src/IdeaViews.tsx",
+        "apps/web/src/IdeaLayouts.tsx",
+        "apps/web/src/discovery-model.ts"
+      ],
+      "revision": "c20ac848811e9deb7f3a69c5083a3da74b1c7cf7",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd20fbclean.json \"tests/integration/db.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/ideas.test.ts\" \"tests/integration/idea-deliveries.test.ts\" \"tests/integration/feedback.test.ts\" \"tests/integration/feedback-signals.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:19:31.030Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:20:38.006Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:21:52.543Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:23:15.855Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S4-03",
       "kind": "requirement",
@@ -12157,12 +12369,73 @@
       "package": "T20"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S4-02",
+        "AC-Q2-07"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/feedback-signals.test.ts",
+          "name": "S4-01 S4-04 S4-05 AC-Q2-07 AC-S4-02 AC-S4-03: из закрытого отзыва до фактического результата через сигнал, идею, эпик и две работы"
+        },
+        {
+          "file": "tests/integration/idea-deliveries.test.ts",
+          "name": "S4-01 S4-04 AC-S4-02 AC-Q2-07: 3 и 5 баллов, прямые и унаследованные связи, переоткрытие и независимая проверка результата"
+        },
+        {
+          "file": "tests/integration/idea-deliveries.test.ts",
+          "name": "S4-01 S4-04: отклонение, возврат и атомарное создание задачи с проверкой версий и разрешения целевого проекта"
+        },
+        {
+          "file": "tests/integration/idea-deliveries.test.ts",
+          "name": "S4-04 AC-S4-02: закрытая часть набора не раскрывает число задач, пропущенные оценки, архив и корзина исключены корректно"
+        },
+        {
+          "file": "tests/unit/web-discovery.test.ts",
+          "name": "S4-03 S4-04: границы матрицы, локализация оценки и адреса общих видов"
+        },
+        {
+          "file": "tests/e2e/m6-idea-work.spec.ts",
+          "name": "S4-01 S4-04: связать существующую задачу, создать новую, перейти к реализации и отдельно внести замер"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/069_discovery.sql",
+        "packages/contracts/src/ideas.ts",
+        "packages/contracts/src/idea-operations.ts",
+        "packages/domain/src/ideas.ts",
+        "packages/domain/src/idea-read.ts",
+        "apps/api/src/ideas.ts",
+        "apps/web/src/Discovery.tsx",
+        "apps/web/src/IdeaDetail.tsx",
+        "docs/runbooks/discovery.md",
+        "packages/domain/src/idea-deliveries.ts",
+        "apps/web/src/IdeaDelivery.tsx"
+      ],
+      "revision": "c20ac848811e9deb7f3a69c5083a3da74b1c7cf7",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd20fbclean.json \"tests/integration/db.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/ideas.test.ts\" \"tests/integration/idea-deliveries.test.ts\" \"tests/integration/feedback.test.ts\" \"tests/integration/feedback-signals.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:19:31.030Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:20:38.006Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:21:52.543Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:23:15.855Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S4-04",
       "kind": "requirement",
@@ -12170,12 +12443,93 @@
       "package": "T20"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S4-03",
+        "AC-Q2-07"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/feedback-signals.test.ts",
+          "name": "S4-01 S4-04 S4-05 AC-Q2-07 AC-S4-02 AC-S4-03: из закрытого отзыва до фактического результата через сигнал, идею, эпик и две работы"
+        },
+        {
+          "file": "tests/integration/feedback-signals.test.ts",
+          "name": "S4-05 AC-S4-03: границы фрагментов по кодовым точкам, частичная видимость и смена редакции без переадресации цитат"
+        },
+        {
+          "file": "tests/integration/feedback-signals.test.ts",
+          "name": "S4-05 AC-S4-03: несколько идей используют один сигнал, итоги считают уникальные идентификаторы по всем доступным страницам"
+        },
+        {
+          "file": "tests/integration/feedback-signals.test.ts",
+          "name": "S4-05 AC-S4-03: отзыв доступа запрещает повтор прежней команды и не даёт связать скрытый сигнал по UUID"
+        },
+        {
+          "file": "tests/integration/feedback.test.ts",
+          "name": "S4-05 AC-S4-03: до согласия владельца источника закрыты текст и поиск даже для импортёра, затем учитывается только явный список читателей"
+        },
+        {
+          "file": "tests/integration/feedback.test.ts",
+          "name": "S4-05: импорт повторяется без дублей, внешний ключ ограничен источником и проектом, курсор привязан к доступу"
+        },
+        {
+          "file": "tests/integration/feedback.test.ts",
+          "name": "S4-05: исключённый владелец больше не может читать источник, импорт закрыт до восстановления полномочий, журнал не копирует данные клиента"
+        },
+        {
+          "file": "tests/unit/web-feedback.test.ts",
+          "name": "S4-05: диапазон выделения UTF-16 переводится в кодовые точки неизменной редакции с CRLF"
+        },
+        {
+          "file": "tests/e2e/m6-feedback.spec.ts",
+          "name": "S4-05 AC-S4-03: импорт, проверка аудитории и закрытие отзыва у действующего читателя"
+        },
+        {
+          "file": "tests/e2e/m6-journey.spec.ts",
+          "name": "AC-Q2-07 AC-S4-02 AC-S4-03 S4-05: закрытый отзыв, цитата, сигнал, идея, эпик и прямая задача, независимый замер"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/070_feedback.sql",
+        "packages/contracts/src/feedback.ts",
+        "packages/contracts/src/feedback-operations.ts",
+        "packages/domain/src/feedback.ts",
+        "packages/domain/src/feedback-read.ts",
+        "packages/domain/src/feedback-links.ts",
+        "packages/domain/src/feedback-signals.ts",
+        "apps/api/src/feedback.ts",
+        "apps/web/src/Feedback.tsx",
+        "apps/web/src/FeedbackDetails.tsx",
+        "apps/web/src/FeedbackImport.tsx",
+        "apps/web/src/FeedbackCompose.tsx",
+        "apps/web/src/FeedbackSignal.tsx",
+        "apps/web/src/IdeaFeedback.tsx",
+        "docs/runbooks/feedback.md"
+      ],
+      "revision": "c20ac848811e9deb7f3a69c5083a3da74b1c7cf7",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd20fbclean.json \"tests/integration/db.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/ideas.test.ts\" \"tests/integration/idea-deliveries.test.ts\" \"tests/integration/feedback.test.ts\" \"tests/integration/feedback-signals.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:19:31.030Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:20:38.006Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:21:52.543Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:23:15.855Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S4-05",
       "kind": "requirement",
@@ -12196,12 +12550,61 @@
       "package": "T20"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/ideas.test.ts",
+          "name": "S4-01 S4-02 S4-03 AC-S4-01 AC-S4-03: RICE 200,00, один голос на участника, отдельный допуск к созданию и текущие права"
+        },
+        {
+          "file": "tests/integration/ideas.test.ts",
+          "name": "S4-03 AC-S4-01: сортировка до округления, устойчивые равенства, пропуски, независимый приоритет и единая шкала с видимыми проектами"
+        },
+        {
+          "file": "tests/e2e/m6-discovery.spec.ts",
+          "name": "B2-02 S4-01 S4-02 S4-03 AC-S4-01: продуктовый шаблон, оценка RICE, голос, возврат из отклонения и общая матрица"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/069_discovery.sql",
+        "packages/contracts/src/ideas.ts",
+        "packages/contracts/src/idea-operations.ts",
+        "packages/domain/src/ideas.ts",
+        "packages/domain/src/idea-read.ts",
+        "apps/api/src/ideas.ts",
+        "apps/web/src/Discovery.tsx",
+        "apps/web/src/IdeaDetail.tsx",
+        "docs/runbooks/discovery.md",
+        "packages/domain/src/discovery-views.ts",
+        "apps/web/src/IdeaViews.tsx",
+        "apps/web/src/IdeaLayouts.tsx",
+        "apps/web/src/discovery-model.ts",
+        "packages/domain/src/idea-collaboration.ts"
+      ],
+      "revision": "c20ac848811e9deb7f3a69c5083a3da74b1c7cf7",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd20fbclean.json \"tests/integration/db.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/ideas.test.ts\" \"tests/integration/idea-deliveries.test.ts\" \"tests/integration/feedback.test.ts\" \"tests/integration/feedback-signals.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:19:31.030Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:20:38.006Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:21:52.543Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:23:15.855Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S4-01",
       "kind": "check",
@@ -12209,12 +12612,62 @@
       "package": "T20"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/feedback-signals.test.ts",
+          "name": "S4-01 S4-04 S4-05 AC-Q2-07 AC-S4-02 AC-S4-03: из закрытого отзыва до фактического результата через сигнал, идею, эпик и две работы"
+        },
+        {
+          "file": "tests/integration/idea-deliveries.test.ts",
+          "name": "S4-01 S4-04 AC-S4-02 AC-Q2-07: 3 и 5 баллов, прямые и унаследованные связи, переоткрытие и независимая проверка результата"
+        },
+        {
+          "file": "tests/integration/idea-deliveries.test.ts",
+          "name": "S4-04 AC-S4-02: закрытая часть набора не раскрывает число задач, пропущенные оценки, архив и корзина исключены корректно"
+        },
+        {
+          "file": "tests/e2e/m6-journey.spec.ts",
+          "name": "AC-Q2-07 AC-S4-02 AC-S4-03 S4-05: закрытый отзыв, цитата, сигнал, идея, эпик и прямая задача, независимый замер"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/069_discovery.sql",
+        "packages/contracts/src/ideas.ts",
+        "packages/contracts/src/idea-operations.ts",
+        "packages/domain/src/ideas.ts",
+        "packages/domain/src/idea-read.ts",
+        "apps/api/src/ideas.ts",
+        "apps/web/src/Discovery.tsx",
+        "apps/web/src/IdeaDetail.tsx",
+        "docs/runbooks/discovery.md",
+        "packages/domain/src/idea-deliveries.ts",
+        "apps/web/src/IdeaDelivery.tsx"
+      ],
+      "revision": "c20ac848811e9deb7f3a69c5083a3da74b1c7cf7",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd20fbclean.json \"tests/integration/db.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/ideas.test.ts\" \"tests/integration/idea-deliveries.test.ts\" \"tests/integration/feedback.test.ts\" \"tests/integration/feedback-signals.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:19:31.030Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:20:38.006Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:21:52.543Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:23:15.855Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S4-02",
       "kind": "check",
@@ -12222,12 +12675,88 @@
       "package": "T20"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/feedback-signals.test.ts",
+          "name": "S4-01 S4-04 S4-05 AC-Q2-07 AC-S4-02 AC-S4-03: из закрытого отзыва до фактического результата через сигнал, идею, эпик и две работы"
+        },
+        {
+          "file": "tests/integration/feedback-signals.test.ts",
+          "name": "S4-05 AC-S4-03: границы фрагментов по кодовым точкам, частичная видимость и смена редакции без переадресации цитат"
+        },
+        {
+          "file": "tests/integration/feedback-signals.test.ts",
+          "name": "S4-05 AC-S4-03: несколько идей используют один сигнал, итоги считают уникальные идентификаторы по всем доступным страницам"
+        },
+        {
+          "file": "tests/integration/feedback-signals.test.ts",
+          "name": "S4-05 AC-S4-03: отзыв доступа запрещает повтор прежней команды и не даёт связать скрытый сигнал по UUID"
+        },
+        {
+          "file": "tests/integration/feedback.test.ts",
+          "name": "S4-05 AC-S4-03: до согласия владельца источника закрыты текст и поиск даже для импортёра, затем учитывается только явный список читателей"
+        },
+        {
+          "file": "tests/integration/ideas.test.ts",
+          "name": "S4-01 S4-02 S4-03 AC-S4-01 AC-S4-03: RICE 200,00, один голос на участника, отдельный допуск к созданию и текущие права"
+        },
+        {
+          "file": "tests/e2e/m6-feedback.spec.ts",
+          "name": "S4-05 AC-S4-03: импорт, проверка аудитории и закрытие отзыва у действующего читателя"
+        },
+        {
+          "file": "tests/e2e/m6-journey.spec.ts",
+          "name": "AC-Q2-07 AC-S4-02 AC-S4-03 S4-05: закрытый отзыв, цитата, сигнал, идея, эпик и прямая задача, независимый замер"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/discovery-access.ts",
+        "packages/domain/src/discovery-settings.ts",
+        "packages/domain/src/idea-collaboration.ts",
+        "packages/contracts/src/discovery.ts",
+        "apps/api/src/discovery.ts",
+        "apps/web/src/DiscoverySettings.tsx",
+        "packages/db/migrations/070_feedback.sql",
+        "packages/contracts/src/feedback.ts",
+        "packages/contracts/src/feedback-operations.ts",
+        "packages/domain/src/feedback.ts",
+        "packages/domain/src/feedback-read.ts",
+        "packages/domain/src/feedback-links.ts",
+        "packages/domain/src/feedback-signals.ts",
+        "apps/api/src/feedback.ts",
+        "apps/web/src/Feedback.tsx",
+        "apps/web/src/FeedbackDetails.tsx",
+        "apps/web/src/FeedbackImport.tsx",
+        "apps/web/src/FeedbackCompose.tsx",
+        "apps/web/src/FeedbackSignal.tsx",
+        "apps/web/src/IdeaFeedback.tsx",
+        "docs/runbooks/feedback.md"
+      ],
+      "revision": "c20ac848811e9deb7f3a69c5083a3da74b1c7cf7",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd20fbclean.json \"tests/integration/db.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/ideas.test.ts\" \"tests/integration/idea-deliveries.test.ts\" \"tests/integration/feedback.test.ts\" \"tests/integration/feedback-signals.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:19:31.030Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:20:38.006Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:21:52.543Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:23:15.855Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S4-03",
       "kind": "check",
@@ -12248,12 +12777,73 @@
       "package": "T20"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/feedback-signals.test.ts",
+          "name": "S4-01 S4-04 S4-05 AC-Q2-07 AC-S4-02 AC-S4-03: из закрытого отзыва до фактического результата через сигнал, идею, эпик и две работы"
+        },
+        {
+          "file": "tests/integration/idea-deliveries.test.ts",
+          "name": "S4-01 S4-04 AC-S4-02 AC-Q2-07: 3 и 5 баллов, прямые и унаследованные связи, переоткрытие и независимая проверка результата"
+        },
+        {
+          "file": "tests/e2e/m6-journey.spec.ts",
+          "name": "AC-Q2-07 AC-S4-02 AC-S4-03 S4-05: закрытый отзыв, цитата, сигнал, идея, эпик и прямая задача, независимый замер"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/069_discovery.sql",
+        "packages/contracts/src/ideas.ts",
+        "packages/contracts/src/idea-operations.ts",
+        "packages/domain/src/ideas.ts",
+        "packages/domain/src/idea-read.ts",
+        "apps/api/src/ideas.ts",
+        "apps/web/src/Discovery.tsx",
+        "apps/web/src/IdeaDetail.tsx",
+        "docs/runbooks/discovery.md",
+        "packages/db/migrations/070_feedback.sql",
+        "packages/contracts/src/feedback.ts",
+        "packages/contracts/src/feedback-operations.ts",
+        "packages/domain/src/feedback.ts",
+        "packages/domain/src/feedback-read.ts",
+        "packages/domain/src/feedback-links.ts",
+        "packages/domain/src/feedback-signals.ts",
+        "apps/api/src/feedback.ts",
+        "apps/web/src/Feedback.tsx",
+        "apps/web/src/FeedbackDetails.tsx",
+        "apps/web/src/FeedbackImport.tsx",
+        "apps/web/src/FeedbackCompose.tsx",
+        "apps/web/src/FeedbackSignal.tsx",
+        "apps/web/src/IdeaFeedback.tsx",
+        "docs/runbooks/feedback.md",
+        "packages/domain/src/idea-deliveries.ts",
+        "apps/web/src/IdeaDelivery.tsx"
+      ],
+      "revision": "c20ac848811e9deb7f3a69c5083a3da74b1c7cf7",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd20fbclean.json \"tests/integration/db.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/ideas.test.ts\" \"tests/integration/idea-deliveries.test.ts\" \"tests/integration/feedback.test.ts\" \"tests/integration/feedback-signals.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:19:31.030Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:20:38.006Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:21:52.543Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T09:23:15.855Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-Q2-07",
       "kind": "check",
