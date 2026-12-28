@@ -116,6 +116,37 @@ export const releaseText = {
   ],
   reviewedLinks: ['Связи сверены', 'Links reviewed'],
   linkDetails: ['Сравнить изменения', 'Compare changes'],
+  releaseChanges: ['Изменения версии', 'Release changes'],
+  emptyField: ['Не задано', 'Not set'],
+  unchanged: [
+    'Поля не изменились. Обновите форму и проверьте правки.',
+    'The fields are unchanged. Refresh the form to review your edits.',
+  ],
+  keptFields: [
+    'Изменения можно совместить. Проверьте обновлённые поля.',
+    'These changes can be combined. Review the updated fields.',
+  ],
+  chooseValues: [
+    'Выберите значение для каждого спорного поля.',
+    'Choose a value for each conflicting field.',
+  ],
+  original: ['Было', 'Original'],
+  mine: ['Мой вариант', 'My edit'],
+  server: ['На сервере', 'On the server'],
+  updateForm: ['Обновить форму', 'Update form'],
+  dateOrder: [
+    'Дата выпуска не может быть раньше даты начала.',
+    'The release date cannot be earlier than the start date.',
+  ],
+  noLongerPlanned: [
+    'Версия выпущена, архивирована или объединена. Сохранить правки нельзя.',
+    'This release has been published, archived or merged. Changes cannot be saved.',
+  ],
+  checkForm: [
+    'Форма обновлена. Проверьте данные перед сохранением.',
+    'Form updated. Review the fields before saving.',
+  ],
+  sameFields: ['Значения уже сохранены.', 'These values are already saved.'],
   theirLinks: ['Изменений на сервере', 'Server changes'],
   myLinks: ['Ваших изменений', 'Your changes'],
   checkLinks: ['Проверьте итоговый выбор перед сохранением.', 'Check the resulting selection before saving.'],

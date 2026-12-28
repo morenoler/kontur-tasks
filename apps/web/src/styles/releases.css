@@ -86,3 +86,12 @@
 .release-reconciled strong { color:var(--blue-strong) }
 .release-reconciled small { font-size:.88rem }
 .release-stale { overflow-wrap:anywhere; min-width:0 }
+.release-edits { display:grid; min-width:0; gap:10px; padding:14px; overflow-wrap:anywhere; color:var(--text-secondary); background:#f5f7fc; border-radius:10px; font-size:.91rem }
+.release-edits>strong,.release-edits b { color:var(--text) }
+.release-edits fieldset { margin:0; padding:9px 12px; min-width:0; border:1px solid var(--line); border-radius:9px; background:var(--surface) }
+.release-edits legend { padding-inline:5px; font-weight:600 }
+.release-edits label { cursor:pointer; display:flex; align-items:baseline; gap:8px; padding-top:9px }
+.release-edits input { margin:0; flex:none }
+.release-edits label>span { min-width:0 }
+.release-edits label b { display:block }
+.release-edits .button { justify-self:start }

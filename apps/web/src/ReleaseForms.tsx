@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { Release, ReleaseReadiness, ReleaseSnapshot } from '../../../packages/contracts/src/releases.js'
+import { EditForm } from './ReleaseEdit'
 import { Merge } from './ReleaseMerge'
 import { Target, useTargets } from './ReleaseTarget'
 import { Loading } from './frame'
@@ -19,90 +20,6 @@ interface FormProps {
   saved: (id?: string) => Promise<void>
 }
 type Existing = FormProps & { release: Release }
-function EditForm({ project, release, close, saved }: FormProps & { release?: Release }) {
-  const t = useText(releaseText)
-  const [name, setName] = useState(release?.name ?? '')
-  const [description, describe] = useState(release?.description ?? '')
-  const [start, begin] = useState(release?.start_date ?? '')
-  const [target, end] = useState(release?.target_date ?? '')
-  const save = useCommand<Release>((r) => saved(r.id))
-  return (
-    <Dialog title={t(release ? 'edit' : 'create')} busy={save.isPending} onClose={close}>
-      <form
-        className="dialog-form"
-        onKeyDownCapture={requireConfirmation}
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (name.trim())
-            save.mutate({
-              path: release ? '/releases/' + release.id : '/projects/' + project + '/releases',
-              options: {
-                method: release ? 'PATCH' : 'POST',
-                version: release?.version,
-                body: {
-                  name: name.trim(),
-                  description,
-                  start_date: start || null,
-                  target_date: target || null,
-                },
-              },
-            })
-        }}
-      >
-        <label className="field">
-          {t('name')}
-          <input
-            className="control"
-            data-focus
-            required
-            value={name}
-            maxLength={120}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-        <label className="field">
-          {t('description')}
-          <textarea
-            className="control"
-            rows={4}
-            maxLength={4000}
-            value={description}
-            onChange={(e) => describe(e.target.value)}
-          />
-        </label>
-        <div className="release-dates">
-          <label className="field">
-            {t('start')}
-            <input
-              className="control"
-              type="date"
-              max={target || undefined}
-              value={start}
-              onChange={(e) => begin(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            {t('target')}
-            <input
-              className="control"
-              type="date"
-              min={start || undefined}
-              value={target}
-              onChange={(e) => end(e.target.value)}
-            />
-          </label>
-        </div>
-        {save.isError && <Problem reason={save.error} />}
-        <div className="dialog-actions">
-          <Cancel disabled={save.isPending} onClick={close} />
-          <Submit busy={save.isPending} disabled={!name.trim()}>
-            {t('save')}
-          </Submit>
-        </div>
-      </form>
-    </Dialog>
-  )
-}
 function ActionForm({
   release,
   action,
