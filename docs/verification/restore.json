@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "started_at": "2026-12-28T13:03:41.878Z",
+  "revision": "b318a14ec9e2879d90c2f11cafba7a000be0772f",
+  "dirty": false,
+  "passed": 3,
+  "metrics": {
+    "snapshot_at": "2026-12-28T13:03:58.172Z",
+    "rpo_ms": 977,
+    "rto_ms": 3922,
+    "objects": 2,
+    "bytes": 8388782,
+    "tables": 254,
+    "repeated_external_attempts": 0
+  },
+  "finished_at": "2026-12-28T13:04:25.026Z"
+}
