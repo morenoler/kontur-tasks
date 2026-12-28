@@ -84,6 +84,15 @@ const publish = decision.extend({
   acknowledged_ids: z.array(z.string().min(1).max(80)),
 })
 const merge = z.strictObject({ target_id: id, target_version: version })
+const mergeRef = release.pick({ id: true, name: true, version: true })
+const impact = z.strictObject({ added: z.int().nonnegative(), duplicates: z.int().nonnegative() })
+const mergeReview = z.strictObject({
+  source: mergeRef,
+  target: mergeRef,
+  issue_count: z.int().nonnegative(),
+  fix: impact,
+  affects: impact,
+})
 const snapshot = z.strictObject({
   release,
   actor_id: id,
@@ -107,6 +116,7 @@ export type ReleaseReadiness = z.infer<typeof readiness>
 export type ReleaseDecision = z.infer<typeof decision>
 export type ReleasePublish = z.infer<typeof publish>
 export type ReleaseMerge = z.infer<typeof merge>
+export type ReleaseMergeReview = z.infer<typeof mergeReview>
 export type ReleaseSnapshot = z.infer<typeof snapshot>
 export type ReleaseDetail = z.infer<typeof detail>
 const sample = {
@@ -139,6 +149,7 @@ const missing = errorCase(404, 'NOT_FOUND'),
 const base = tenant + '/releases/{id}',
   collection = tenant + '/projects/{id}/releases'
 const scope = 'project'
+const mergeTarget = '00000000-0000-4000-8000-000000000002'
 export const releaseOperations: Operation[] = [
   {
     id: 'release.create',
@@ -236,6 +247,29 @@ export const releaseOperations: Operation[] = [
         },
       },
       conflict,
+    ],
+  },
+  {
+    id: 'release.mergePreview',
+    scope,
+    method: 'POST',
+    read: true,
+    path: base + '/merge/preview',
+    summary: 'Проверить состав объединения версий и совпадения связей без записи',
+    request: merge.pick({ target_id: true }),
+    response: mergeReview,
+    examples: [
+      {
+        body: { target_id: mergeTarget },
+        result: {
+          source: { id: uid, name: '2.1', version: 3 },
+          target: { id: mergeTarget, name: '2.2', version: 2 },
+          issue_count: 2,
+          fix: { added: 1, duplicates: 0 },
+          affects: { added: 1, duplicates: 1 },
+        },
+      },
+      errorCase(403, 'FORBIDDEN'),
     ],
   },
   {

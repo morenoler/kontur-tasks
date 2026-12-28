@@ -8,7 +8,7 @@ import type {
   ReleasePublish,
 } from '../../../packages/contracts/src/releases.js'
 import { requireIssue, requireProject } from '../../../packages/domain/src/permissions.js'
-import { mergeReleases, replaceReleases } from '../../../packages/domain/src/release-links.js'
+import { mergeReleases, previewMerge, replaceReleases } from '../../../packages/domain/src/release-links.js'
 import { publishRelease, releaseReadiness } from '../../../packages/domain/src/release-publish.js'
 import { readRelease, getRelease, listReleases } from '../../../packages/domain/src/release-read.js'
 import { createRelease, editRelease, releaseAction } from '../../../packages/domain/src/release-write.js'
@@ -43,6 +43,12 @@ export function registerReleases(routes: Routes) {
     ({ tx, actor, params, version, body }) =>
       replaceReleases(tx, actor, params.id!, version, body as ReleaseLinks),
     ({ tx, actor, params }) => requireIssue(tx, actor, params.id!, 'issue.edit'),
+  )
+  routes.tenant(
+    'release.mergePreview',
+    ({ tx, actor, params, body }) =>
+      previewMerge(tx, actor, params.id!, (body as Pick<ReleaseMerge, 'target_id'>).target_id),
+    authorize,
   )
   routes.tenant(
     'release.merge',

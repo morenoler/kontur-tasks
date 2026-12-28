@@ -10,6 +10,8 @@ import type { Browser } from '../fixtures/api.js'
 
 const collection = project + '/releases'
 const path = (id: string) => '/releases/' + id
+const review = (user: Browser, source: string, target_id: string) =>
+  user.send(path(source) + '/merge/preview', { method: 'POST', noKey: true, body: { target_id } })
 const task = (id: string) => '/issues/' + id
 const put = (version: number, fix_ids: string[], affects_ids: string[] = []) => ({
   method: 'PUT' as const,
@@ -48,6 +50,17 @@ test('P4-01 P4-03 AC-P4-01: both roles merge once, increment the issue once and 
   assert.equal((await anna.send(path(old) + '?kind=AFFECTS')).json().data[0].id, issue.id)
   assert.equal((await anna.send(path(next))).json().data[0].key, issue.key)
   const both = await link(anna, issue, [old, next], [old, next])
+  assert.equal((await review(ivan, old, next)).statusCode, 403)
+  const preview = await review(anna, old, next)
+  assert.equal(preview.statusCode, 200, preview.body)
+  assert.deepEqual(preview.json(), {
+    source: { id: old, name: '2.1', version: 3 },
+    target: { id: next, name: '2.2', version: 3 },
+    issue_count: 1,
+    fix: { added: 0, duplicates: 1 },
+    affects: { added: 0, duplicates: 1 },
+  })
+  assert.equal((await anna.send(task(issue.id))).json().version, both.version)
   assert.equal((await anna.send(path(old), remove(3))).statusCode, 409)
   const merge = path(old) + '/merge'
   assert.equal((await anna.send(merge, post({ target_id: next, target_version: 2 }, 3))).statusCode, 412)
@@ -233,6 +246,19 @@ test('P4-01 P4-02 B1-05: a manager missing a FIX sees only visible totals, canno
     assert.equal(changed.statusCode, 200, changed.body)
   }
   await audience(smoke.ivan, 1)
+  const dest = await plan(anna, 'Другая версия')
+  const denied = await review(anna, id, dest)
+  assert.equal(denied.statusCode, 403, denied.body)
+  assert.ok(
+    !denied.body.includes('issue_count') &&
+      !denied.body.includes(issue.id) &&
+      !denied.body.includes('Секретный'),
+  )
+  const empty = await review(anna, dest, id)
+  assert.equal(empty.statusCode, 200, empty.body)
+  assert.equal(empty.json().issue_count, 0)
+  for (const role of ['fix', 'affects']) assert.deepEqual(empty.json()[role], { added: 0, duplicates: 0 })
+  assert.ok(!empty.body.includes(issue.id))
   const limited = (await anna.send(url + '/readiness')).json()
   assert.equal(limited.preview_token, null)
   assert.equal(limited.progress, 1)
@@ -282,6 +308,7 @@ test('P4-03: a shared plan dependency blocks deleting or merging a planned relea
     await client.end()
   }
   assert.equal((await anna.send(path(id), remove())).statusCode, 409)
+  assert.equal((await review(anna, id, other)).statusCode, 409)
   assert.equal(
     (await anna.send(path(id) + '/merge', post({ target_id: other, target_version: 1 }, 1))).statusCode,
     409,

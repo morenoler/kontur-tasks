@@ -2,6 +2,7 @@ import { test, expect, type Page, type Locator } from '@playwright/test'
 import type { ProjectDetail, IssueDetail, Transition } from '../../packages/contracts/src/types.js'
 import type { Release, ReleaseDetail } from '../../packages/contracts/src/releases.js'
 import { signIn } from './m1-api.js'
+import { checkPage } from './accessibility.js'
 const button = (root: Page | Locator, name: string) => root.getByRole('button', { name, exact: true })
 async function setup(page: Page, prefix: string) {
   const session = await signIn(page)
@@ -166,4 +167,118 @@ test('T10 P4-01 P4-02 P4-03 AC-P4-02: готовность, конфликт п�
   await button(page, 'Все версии').click()
   await expect(button(page, 'Открыть 2.2')).toBeVisible()
   expect((await call<ReleaseDetail>('/releases/' + first.id)).release.archived_at).toBeNull()
+})
+
+test('P4-03 AC-P4-01 B2-05 Q1-08: оценка объединения учитывает обе роли один раз и требует пересчёта после изменения состава', async ({
+  page,
+}) => {
+  const { release, set, call, create, base, dialog } = await setup(page, 'RMG')
+  const from = await release('Кандидат')
+  const into = await release('Июнь')
+  const one = await set(await create('Первая задача'), [from.id, into.id], [from.id])
+  const two = await set(await create('Вторая задача'), [], [from.id, into.id])
+  await page.goto(base + '/releases')
+  await button(page, 'Открыть ' + from.name).click()
+  await button(page, 'Объединить').click()
+  const select = dialog.getByRole('combobox', { name: 'Целевая версия' })
+  const submit = button(dialog, 'Подтвердить объединение')
+  await expect(submit).toBeDisabled()
+  await select.selectOption(into.id)
+  const review = dialog.getByRole('region', { name: 'Результат объединения' })
+  await expect(review).toContainText('Будет обновлено задач · 2')
+  await expect(review).toContainText('Новых связей · 1')
+  await expect(review).toContainText('Совпадений · 2')
+  await expect(review).toContainText(from.name)
+  await expect(review).toContainText(into.name)
+  await checkPage(page)
+  await capture(page, 'merge-review')
+  expect((await call<IssueDetail>('/issues/' + one.id)).version).toBe(one.version)
+  const third = await set(await create('Третья задача'), [from.id])
+  await submit.click()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await expect(submit).toBeDisabled()
+  expect((await call<IssueDetail>('/issues/' + two.id)).version).toBe(two.version)
+  const renew = button(dialog, 'Пересчитать')
+  await renew.focus()
+  await page.keyboard.press('Enter')
+  await expect(select).toHaveValue(into.id)
+  await expect(review).toContainText('Будет обновлено задач · 3')
+  await expect(review).toContainText('Новых связей · 2')
+  await submit.click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('.release-sheet h2')).toHaveText(into.name)
+  for (const issue of [one, two, third]) {
+    const live = await call<IssueDetail>('/issues/' + issue.id)
+    expect(live.version).toBe(issue.version + 1)
+    expect([...live.releases.fix, ...live.releases.affects].every((r) => r.id === into.id)).toBe(true)
+  }
+})
+
+test('P4-03 AC-P4-01 A3-04 B2-05: смена цели, сбой расчёта и повтор объединения после потери ответа', async ({
+  page,
+}) => {
+  const { release, set, call, create, base, dialog } = await setup(page, 'RXN')
+  const from = await release('Самостоятельная версия')
+  const into = await release('Выпуск августа')
+  const skip = await release('Не объединять')
+  const issue = await set(await create('Расчёт и повтор'), [from.id, skip.id])
+  await page.goto(base + '/releases')
+  await button(page, 'Открыть ' + from.name).click()
+  await button(page, 'Объединить').click()
+  const select = dialog.getByRole('combobox', { name: 'Целевая версия' })
+  const submit = button(dialog, 'Подтвердить объединение')
+  const review = dialog.getByRole('region', { name: 'Результат объединения' })
+  const alert = dialog.getByRole('alert')
+  const path = '**/releases/' + from.id + '/merge'
+  const preview = path + '/preview'
+  let releaseFirst!: () => void
+  const hold = new Promise<void>((resolve) => {
+    releaseFirst = resolve
+  })
+  let attempts = 0
+  await page.route(preview, async (r) => {
+    attempts++
+    if (attempts === 2) return r.abort('failed')
+    if (attempts !== 1) return r.continue()
+    const response = await r.fetch()
+    await hold
+    await r.fulfill({ response })
+  })
+  await select.selectOption(skip.id)
+  await expect.poll(() => attempts).toBe(1)
+  await expect(submit).toBeDisabled()
+  await select.selectOption(into.id)
+  await expect(alert).toBeVisible()
+  await expect(submit).toBeDisabled()
+  await expect(select).toHaveValue(into.id)
+  await button(dialog, 'Повторить').click()
+  await expect(review).toContainText('Новых связей · 1')
+  const late = page.waitForResponse(
+    (r) => r.url().endsWith('/merge/preview') && r.request().postDataJSON().target_id === skip.id,
+  )
+  releaseFirst()
+  await (await late).finished()
+  await expect(review).toContainText(into.name)
+  await expect(review).not.toContainText(skip.name)
+  await expect(submit).toBeEnabled()
+  const keys: string[] = []
+  await page.route(path, async (r) => {
+    expect(r.request().postDataJSON().target_id).toBe(into.id)
+    keys.push(r.request().headers()['idempotency-key']!)
+    if (keys.length > 1) return r.continue()
+    const response = await r.fetch()
+    expect(response.ok()).toBe(true)
+    return r.abort('failed')
+  })
+  await submit.click()
+  await expect(alert).toBeVisible()
+  await expect(select).toHaveValue(into.id)
+  await submit.click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('.release-sheet h2')).toHaveText(into.name)
+  expect(keys[0]).toBeTruthy()
+  expect(keys).toEqual([keys[0], keys[0]])
+  const live = await call<IssueDetail>('/issues/' + issue.id)
+  expect(live.version).toBe(issue.version + 1)
+  expect(live.releases.fix.map((r) => r.id).sort()).toEqual([skip.id, into.id].sort())
 })

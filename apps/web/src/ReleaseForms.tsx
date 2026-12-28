@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { Release, ReleaseReadiness, ReleaseSnapshot } from '../../../packages/contracts/src/releases.js'
+import { Merge, Target } from './ReleaseMerge'
 import { Loading } from './frame'
 import { failure } from './identity'
 import { useText } from './locale'
 import { releaseText } from './release-text'
-import { Cancel, Dialog, More, Problem, Submit, requireConfirmation } from './ui'
-import { useCommand, usePages, useSite } from './work-context'
+import { Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
+import { useCommand, useSite } from './work-context'
 
 export type Editor =
   | { action: 'create' }
@@ -17,46 +18,6 @@ interface FormProps {
   saved: (id?: string) => Promise<void>
 }
 type Existing = FormProps & { release: Release }
-function Target({
-  project,
-  id,
-  value,
-  change,
-}: {
-  project: string
-  id: string
-  value: Release | null
-  change: (r: Release | null) => void
-}) {
-  const t = useText(releaseText)
-  const list = usePages<Release>('/projects/' + project + '/releases?state=PLANNED&limit=100')
-  const choices = list.items.filter((r) => r.id !== id)
-  return (
-    <>
-      <label className="field">
-        {t('selectTarget')}
-        <select
-          className="control"
-          value={value?.id ?? ''}
-          required
-          onChange={(e) => change(choices.find((r) => r.id === e.target.value) ?? null)}
-        >
-          <option value="">{t('choose')}</option>
-          {choices.map((r) => (
-            <option value={r.id} key={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {list.isSuccess && !choices.length && !list.hasNextPage && (
-        <p className="small muted">{t('missingTarget')}</p>
-      )}
-      {list.isError && <Problem reason={list.error} retry={() => void list.refetch()} />}
-      <More list={list} />
-    </>
-  )
-}
 function EditForm({ project, release, close, saved }: FormProps & { release?: Release }) {
   const t = useText(releaseText)
   const [name, setName] = useState(release?.name ?? '')
@@ -142,22 +103,18 @@ function EditForm({ project, release, close, saved }: FormProps & { release?: Re
   )
 }
 function ActionForm({
-  project,
   release,
   action,
   close,
   saved,
-}: Existing & { action: 'delete' | 'merge' | 'archive' | 'restore' }) {
+}: Existing & { action: 'delete' | 'archive' | 'restore' }) {
   const t = useText(releaseText)
-  const [target, choose] = useState<Release | null>(null)
-  const save = useCommand<Release | undefined>((r) => saved(action === 'merge' ? r?.id : undefined))
+  const save = useCommand(() => saved())
   const hints = {
-    merge: 'mergeHint',
     archive: 'archiveHint',
     restore: 'restoreHint',
     delete: 'deleteHint',
   } as const
-  const disabled = action === 'merge' && !target
   return (
     <Dialog title={t(action) + ' · ' + release.name} busy={save.isPending} onClose={close}>
       <form
@@ -165,7 +122,7 @@ function ActionForm({
         onKeyDownCapture={requireConfirmation}
         onSubmit={(e) => {
           e.preventDefault()
-          if (disabled) return
+          if (save.isPending) return
           const path = '/releases/' + release.id
           const version = release.version
           if (action === 'delete') save.mutate({ path, options: { version, method: 'DELETE' } })
@@ -175,18 +132,17 @@ function ActionForm({
               options: {
                 version,
                 method: 'POST',
-                body: target ? { target_id: target.id, target_version: target.version } : {},
+                body: {},
               },
             })
         }}
       >
         <p>{t(hints[action])}</p>
-        {action === 'merge' && <Target project={project} id={release.id} value={target} change={choose} />}
         {save.isError && <Problem reason={save.error} />}
         <div className="dialog-actions">
           <Cancel onClick={close} disabled={save.isPending} />
-          <Submit busy={save.isPending} danger={action === 'delete'} disabled={disabled}>
-            {t(action === 'merge' ? 'confirmMerge' : 'confirm')}
+          <Submit busy={save.isPending} danger={action === 'delete'}>
+            {t('confirm')}
           </Submit>
         </div>
       </form>
@@ -277,7 +233,13 @@ function Publish({ project, release, close, saved }: Existing) {
                   </select>
                 </label>
                 {move ? (
-                  <Target project={project} id={release.id} value={target} change={choose} />
+                  <Target
+                    project={project}
+                    id={release.id}
+                    value={target}
+                    change={choose}
+                    disabled={save.isPending}
+                  />
                 ) : (
                   <label className="field">
                     {t('reason')}
@@ -354,5 +316,6 @@ export function ReleaseForms({ editor, ...props }: FormProps & { editor: Editor 
   if (editor.action === 'create') return <EditForm {...props} />
   if (editor.action === 'edit') return <EditForm {...props} release={editor.release} />
   if (editor.action === 'publish') return <Publish {...props} release={editor.release} />
+  if (editor.action === 'merge') return <Merge {...props} release={editor.release} />
   return <ActionForm {...props} release={editor.release} action={editor.action} />
 }

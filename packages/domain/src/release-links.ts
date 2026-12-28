@@ -1,6 +1,6 @@
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
-import type { ReleaseLinks, ReleaseMerge } from '../../contracts/src/releases.js'
+import type { ReleaseLinks, ReleaseMerge, ReleaseMergeReview } from '../../contracts/src/releases.js'
 import type { Context } from './context.js'
 import { checkVersion, invalid, Problem } from './errors.js'
 import { getIssue } from './issue-read.js'
@@ -102,17 +102,11 @@ export async function replaceReleases(
 
 // Source and destination are locked. A merge rewrites both roles together.
 // A publication moves only FIX on the reviewed open issues.
-export async function transfer(
-  tx: Tx,
-  ctx: Context,
-  source: ReleaseRow,
-  target: ReleaseRow,
-  open?: string[],
-) {
+async function transferIds(tx: Tx, ctx: Context, source: ReleaseRow, open?: string[]) {
   let query = tx.selectFrom('issue_releases').select('issue_id').where('release_id', '=', source.id)
   if (open) query = query.where('kind', '=', 'FIX').where(sql<boolean>`issue_id=any(${open}::uuid[])`)
   const ids = (await query.distinct().orderBy('issue_id').execute()).map((r) => r.issue_id)
-  if (!ids.length) return
+  if (!ids.length) return ids
   const issues = await tx
     .selectFrom('issues as i')
     .select('i.id')
@@ -122,6 +116,17 @@ export async function transfer(
     .forUpdate('i')
     .execute()
   if (issues.length !== ids.length) throw new Problem('FORBIDDEN')
+  return ids
+}
+
+export async function transfer(
+  tx: Tx,
+  ctx: Context,
+  source: ReleaseRow,
+  target: ReleaseRow,
+  open?: string[],
+) {
+  const ids = await transferIds(tx, ctx, source, open)
   const swap = (list: string[]) => [...new Set(list.map((id) => (id === source.id ? target.id : id)))].sort()
   for (const id of ids) {
     const before = await links(tx, id)
@@ -129,6 +134,57 @@ export async function transfer(
       fix_ids: swap(before.fix_ids),
       affects_ids: open ? before.affects_ids : swap(before.affects_ids),
     })
+  }
+}
+async function validateMerge(tx: Tx, source: ReleaseRow, target: ReleaseRow) {
+  checkPlanned(source)
+  checkPlanned(target)
+  await checkDependencies(tx, source.id, true)
+}
+
+export async function previewMerge(
+  tx: Tx,
+  ctx: Context,
+  id: string,
+  targetId: string,
+): Promise<ReleaseMergeReview> {
+  const { source, target } = await lockReleases(tx, ctx, id, targetId)
+  await validateMerge(tx, source, target!)
+  // Count only after verifying visibility of every affected issue. Unrelated
+  // members of the destination are excluded even from the matching query.
+  const ids = await transferIds(tx, ctx, source)
+  const links = ids.length
+    ? await tx
+        .selectFrom('issue_releases')
+        .select(['issue_id', 'release_id', 'kind'])
+        .where('release_id', 'in', [source.id, targetId])
+        .where(sql<boolean>`issue_id=any(${ids}::uuid[])`)
+        .execute()
+    : []
+  const impact = (kind: Kind) => {
+    const existing = new Set(
+      links.filter((row) => row.release_id === targetId && row.kind === kind).map((row) => row.issue_id),
+    )
+    let added = 0,
+      duplicates = 0
+    for (const link of links) {
+      if (link.release_id !== source.id || link.kind !== kind) continue
+      if (existing.has(link.issue_id)) duplicates++
+      else added++
+    }
+    return { added, duplicates }
+  }
+  const ref = (release: ReleaseRow) => ({
+    id: release.id,
+    name: release.name,
+    version: Number(release.version),
+  })
+  return {
+    source: ref(source),
+    target: ref(target!),
+    issue_count: ids.length,
+    fix: impact('FIX'),
+    affects: impact('AFFECTS'),
   }
 }
 export async function mergeReleases(
@@ -141,9 +197,7 @@ export async function mergeReleases(
   const { source, target } = await lockReleases(tx, ctx, id, input.target_id)
   checkVersion(source.version, version)
   checkVersion(target!.version, input.target_version)
-  checkPlanned(source)
-  checkPlanned(target!)
-  await checkDependencies(tx, source.id, true)
+  await validateMerge(tx, source, target!)
   await transfer(tx, ctx, source, target!)
   await saveRelease(tx, ctx, id, 'merged', {
     merged_into_id: target!.id,

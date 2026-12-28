@@ -1380,6 +1380,10 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/releases/{id}/publish"
   ],
+  "release.mergePreview": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/releases/{id}/merge/preview"
+  ],
   "release.merge": [
     "POST",
     "/api/v1/tenants/{tenant_id}/releases/{id}/merge"
