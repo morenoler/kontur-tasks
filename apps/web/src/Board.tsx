@@ -397,6 +397,8 @@ export default function Board({ project }: { project: ProjectDetail }) {
     {data && <BoardActions.Provider value={{
       layout:data.layout, backlog, grouping:group??data.layout.swimlanes, busy:order.isPending,
       editable:hasProjectPermission(project,'issue.edit'),rankable:hasProjectPermission(project,'board.rank'),
+      split: backlog && hasProjectPermission(project,'issue.create') && (data.kind==='SCRUM'||hasProjectPermission(project,'board.rank'))
+        ? {id:data.id,version:data.version,canPlan:data.kind==='SCRUM' && hasProjectPermission(project,'sprint.manage')} : undefined,
       place: data.kind==='SCRUM' && hasProjectPermission(project,'sprint.manage')?setPlacement:undefined,
       rank:(issue_id,before_issue_id,in_backlog)=>order.mutate({
         path:path+'/rank',options:{method:'PUT',version:data.version,body:{issue_id,before_issue_id,in_backlog: data.kind==='KANBAN' && in_backlog}},

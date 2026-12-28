@@ -185,3 +185,51 @@ test('T10 P5-01 P5-02 P5-03 AC-P5-01: график по спринту и дет
   await expect(dialog.locator('.velocity-row')).toContainText('8')
   await capture(page, 'report-velocity')
 })
+
+test('W1-07 AC-W1-03: разделение баллов и времени из бэклога, клонирование с отдельными подзадачами', async ({
+  page,
+}) => {
+  const { call, view, p, dialog, create } = await setup(page, 'PART')
+  const source = await create('Собрать отчёт', 8, {
+    original_seconds: 14400,
+    remaining_seconds: 10800,
+    description: 'Требования к проверке',
+  })
+  const child = await create('Проверить документ', null, {
+    type_id: p.types.find((t) => t.level === -1)!.id,
+    parent_id: source.id,
+  })
+  await page.goto(view + '?view=BACKLOG', { waitUntil: 'domcontentloaded' })
+  await expect(button(page, 'Разделить · ' + child.key)).toHaveCount(0)
+  await button(page, 'Разделить · ' + source.key).click()
+  await dialog.getByLabel('Название новой задачи').fill('Дополнительная проверка')
+  const points = dialog.getByLabel('Новая задача · Баллы')
+  await points.fill('9')
+  await expect(dialog.getByRole('alert')).toContainText('пределах исходной оценки')
+  await expect(button(dialog, 'Разделить')).toBeDisabled()
+  await points.fill('3')
+  await dialog.getByLabel('Новая задача · Исходная оценка').fill('1ч')
+  await dialog.getByLabel('Новая задача · Осталось').fill('90')
+  await expect(dialog.locator('output')).toHaveText(['5', '3ч', '1ч 30м'])
+  await capture(page, 'split-issue')
+  const created = page.waitForResponse((r) => r.url().endsWith('/split') && r.request().method() === 'POST')
+  await button(dialog, 'Разделить').press('Enter')
+  const result = await created
+  expect(result.status()).toBe(201)
+  const next = (await result.json()).issue as IssueDetail
+  expect(next).toMatchObject({ points: 3, original_seconds: 3600, remaining_seconds: 5400 })
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('[data-card-key="' + next.key + '"]')).toContainText(next.summary)
+  const current = await call<IssueDetail>('/issues/' + source.id)
+  expect(current).toMatchObject({ points: 5, remaining_seconds: 5400, original_seconds: 10800 })
+  await page.goto('/t/north/i/' + source.key, { waitUntil: 'domcontentloaded' })
+  await button(page, 'Клонировать').click()
+  await dialog.getByLabel('Название новой задачи').fill('Отчёт за новый месяц')
+  await dialog.getByLabel('Подзадачи', { exact: true }).check()
+  await capture(page, 'clone-issue')
+  await button(dialog, 'Клонировать').press('Enter')
+  await expect(page.getByRole('heading', { name: 'Отчёт за новый месяц' })).toBeVisible()
+  await expect(page.getByText('Требования к проверке', { exact: true })).toBeVisible()
+  await expect(page.getByText(child.summary, { exact: true })).toBeVisible()
+  await expect(page.getByText(child.key, { exact: true })).toHaveCount(0)
+})

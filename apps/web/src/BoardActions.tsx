@@ -11,6 +11,7 @@ import {
 import { createContext, useContext, useState } from 'react'
 import type { BoardLayout } from '../../../packages/contracts/src/boards.js'
 import type { BoardCard } from './read-models'
+import { SplitButton } from './IssueDerivatives'
 import { issueText } from './issue-text'
 import { boardText } from './board-text'
 import { useLocale, useText } from './locale'
@@ -21,6 +22,7 @@ import { Cancel, Dialog, Submit, Problem, requireConfirmation } from './ui'
 
 export interface CardActions {
   layout: BoardLayout
+  split?: { id: string; version: number; canPlan: boolean }
   grouping: BoardLayout['swimlanes'] | 'VERSION'
   backlog: boolean
   rankable: boolean
@@ -132,7 +134,7 @@ function Estimate({ issue, close }: { issue: BoardCard; close: () => void }) {
 
 export function Order({ issue, items }: { issue: BoardCard; items: BoardCard[] }) {
   const t = useText(boardText)
-  const { rankable, editable, layout, backlog, rank, busy, place } = useCardActions()
+  const { rankable, editable, layout, backlog, rank, busy, place, split } = useCardActions()
   const [edit, setEdit] = useState<'order' | 'estimate' | null>(null)
   const index = items.findIndex((item) => item.id === issue.id)
   function move(before: string | null, next = backlog) {
@@ -159,6 +161,7 @@ export function Order({ issue, items }: { issue: BoardCard; items: BoardCard[] }
           <CalendarRange size={16} />
         </button>
       )}
+      {backlog && editable && split && issue.type.level === 0 && <SplitButton issue={issue} board={split} />}
       {backlog && editable && (
         <button
           type="button"

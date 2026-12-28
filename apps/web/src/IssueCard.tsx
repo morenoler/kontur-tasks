@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CustomDetails, FieldText } from './CustomFields'
 import type { FieldValue } from '../../../packages/contracts/src/fields.js'
+import { CloneButton } from './IssueDerivatives'
 import { ConvertIssue } from './ConvertIssue'
 import { IssueReleases } from './IssueReleases'
 import { IssueTags } from './IssueTags'
@@ -190,6 +191,7 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
         <Pencil size={15} aria-hidden />{t('editIssue')}
       </button>}
       {editable && project.data && <ConvertIssue key={'type-'+issue.id} issue={issue} project={project.data} />}
+      <CloneButton key={'clone-'+issue.id} issue={issue} />
       <IssueParticipation key={issue.id} issue={issue} />
       {issue.flagged && <FlagMark text />}
     </div>

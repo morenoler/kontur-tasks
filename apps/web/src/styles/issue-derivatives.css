@@ -1,0 +1,17 @@
+.clone-options { display: grid; gap: 12px }
+.clone-options .check { align-items: flex-start; line-height: 1.45 }
+.clone-options input { flex-shrink: 0; margin-top: 2px }
+.split-estimate {
+ display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+ gap: 10px 18px; padding: 14px; background: var(--aside); border-radius: 8px;
+}
+.split-estimate strong, .split-estimate small { grid-column: 1/-1 }
+.split-estimate small { color: var(--danger) }
+.split-estimate > div { display: grid; gap: 6px; font-size: .88rem; color: var(--text-secondary); min-width: 0 }
+.split-estimate output { font-size: 1rem; font-weight: 600; color: var(--blue); padding-block: 8px; overflow-wrap: anywhere }
+.split-issue { text-align: left; font-weight: 400 }
+@media (max-width: 480px) {
+ .split-estimate { padding: 10px; gap: 8px; }
+ .split-estimate > div { overflow-wrap: anywhere }
+ .board-card-actions:has(> :nth-child(4)) .icon-button { width: 28px; min-width: 28px; }
+}
