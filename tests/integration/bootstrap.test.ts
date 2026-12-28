@@ -6,10 +6,11 @@ import { mkdtemp, readFile, rmdir, stat, unlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { PassThrough } from 'node:stream'
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
 import { z } from 'zod'
 import { listUserTenants, withTenant } from '../../packages/db/src/index.js'
 import { credentialsFile, seedSmoke, smoke } from '../../packages/db/src/seed.js'
+import { exampleCredentials, exampleIds } from '../../packages/db/src/sample-workspace.js'
 import { createFirstOwner } from '../../packages/domain/src/bootstrap.js'
 import { verifyPassword } from '../../packages/domain/src/password.js'
 import { promptOwner } from '../../scripts/admin.js'
@@ -197,8 +198,17 @@ test('Q2-01 Q1-07 B1-01: seed rejects production, remote targets, mismatched con
 })
 
 test('Q2-01 B1-01 B1-02: local CLI produces unique passwords only in the private file and never overwrites it', async (t) => {
+  await checkCredentials(t, 'smoke', credentialsFile, 5)
+})
+
+test('Q2-01: local service CLI saves separate logins once and rolls back a file collision', async (t) => {
+  const emails = exampleIds('service').people.map((p) => p.email)
+  assert.deepEqual(await checkCredentials(t, 'service', exampleCredentials('service'), emails.length), emails)
+})
+
+async function checkCredentials(t: TestContext, fixture: string, filename: string, count: number) {
   const dir = await mkdtemp(join(tmpdir(), 'kontur-accounts-'))
-  const file = join(dir, credentialsFile)
+  const file = join(dir, filename)
   t.after(async () => {
     if (existsSync(file)) await unlink(file)
     if (existsSync(join(dir, '.local'))) await rmdir(join(dir, '.local'))
@@ -207,7 +217,7 @@ test('Q2-01 B1-01 B1-02: local CLI produces unique passwords only in the private
   const run = (url: string) => {
     const result = spawnSync(
       process.execPath,
-      ['--import', import.meta.resolve('tsx'), resolve('scripts/seed.ts'), '--fixture', 'smoke'],
+      ['--import', import.meta.resolve('tsx'), resolve('scripts/seed.ts'), '--fixture', fixture],
       {
         env: { ...process.env, NODE_ENV: 'development', DATABASE_URL: url },
         encoding: 'utf8',
@@ -225,7 +235,7 @@ test('Q2-01 B1-01 B1-02: local CLI produces unique passwords only in the private
   if (process.platform !== 'win32') assert.equal((await stat(file)).mode & 0o777, 0o600)
   const { accounts } = z
     .object({
-      accounts: z.array(z.object({ email: z.email(), password: z.string().min(12) })).length(5),
+      accounts: z.array(z.object({ email: z.email(), password: z.string().min(12) })).length(count),
     })
     .parse(JSON.parse(raw))
   assert.equal(new Set(accounts.map((a) => a.password)).size, accounts.length)
@@ -245,4 +255,5 @@ test('Q2-01 B1-01 B1-02: local CLI produces unique passwords only in the private
   assert.ok(raw === (await readFile(file, 'utf8')))
   assert.deepEqual(await other.db.selectFrom('users').select('id').execute(), [])
   assert.deepEqual(await other.db.selectFrom('tenants').select('id').execute(), [])
-})
+  return accounts.map((a) => a.email)
+}

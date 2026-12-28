@@ -28,6 +28,7 @@ type Options = {
   identity: boolean
   service: boolean
   assistant: boolean
+  examples: boolean
   shop: boolean
 }
 export async function startM0(staticRoot: string, options: Options) {
@@ -120,6 +121,11 @@ export async function startM0(staticRoot: string, options: Options) {
       runAi = aiRunner(cluster.db, config)
     }
     await seedSmoke(cluster.db, config, password)
+    if (options.examples) {
+      const { seedExample } = await import('../../packages/db/src/seed-examples.js')
+      const { examples } = await import('../../packages/db/src/sample-workspace.js')
+      for (const name of examples) await seedExample(cluster.db, config, name, password)
+    }
     if (shop) await (await import('../../packages/db/src/seed-issues.js')).seedIssues(cluster.db, config)
     if (service)
       await (await import('../fixtures/service-customers.js')).provisionCustomers(cluster.db, password)

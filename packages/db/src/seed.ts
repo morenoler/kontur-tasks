@@ -68,7 +68,7 @@ const fixtures = {
 } as const
 type Fixture = keyof typeof fixtures
 
-async function saveAccounts(file: string, values: { email: string; password: string }[]) {
+export async function saveAccounts(file: string, values: { email: string; password: string }[]) {
   await mkdir('.local', { recursive: true, mode: 0o700 })
   if (!(await lstat('.local')).isDirectory()) throw new Error('Expected a local directory')
   // An existing file or symlink aborts the transaction instead of overwriting credentials.
@@ -79,7 +79,7 @@ async function saveAccounts(file: string, values: { email: string; password: str
   })
 }
 
-function checkTarget(config: Config, password?: string) {
+function localSeedTarget(config: Config, password?: string) {
   const db = new URL(config.DATABASE_URL)
   const hosts = [db.hostname, new URL(config.WEB_ORIGIN).hostname, config.API_HOST]
   if (
@@ -89,7 +89,7 @@ function checkTarget(config: Config, password?: string) {
     ['host', 'hostaddr', 'service', 'options'].some((key) => db.searchParams.has(key)) ||
     (config.NODE_ENV === 'test' && !db.pathname.endsWith('_test'))
   ) {
-    throw new Error('Smoke requires an isolated local database and application')
+    throw new Error('Fixtures require an isolated local database and application')
   }
   if (password !== undefined && (config.NODE_ENV !== 'test' || !validPassword(password))) {
     throw new Error('A shared password is allowed only in tests and must have 12 to 128 characters')
@@ -147,15 +147,14 @@ async function alreadySeeded(tx: Tx, fixture: Fixture) {
   return true
 }
 
-export async function seedSmoke(
+export async function withLocalSeed<T>(
   db: Db,
   config: Config,
-  password?: string,
-  fixture: Fixture = 'smoke',
-): Promise<void> {
-  const target = checkTarget(config, password)
-  const { file, memberships } = fixtures[fixture]
-  await db.transaction().execute(async (tx) => {
+  password: string | undefined,
+  prepare: (tx: Tx) => Promise<T>,
+): Promise<T> {
+  const target = localSeedTarget(config, password)
+  return db.transaction().execute(async (tx) => {
     const connection = await sql<{ database: string; login: string }>`
       SELECT current_database() AS database, current_user AS login
     `.execute(tx)
@@ -163,6 +162,18 @@ export async function seedSmoke(
       throw new Error('Seed connection does not match the configured database')
     }
     await sql`SELECT pg_advisory_xact_lock(47001, 1)`.execute(tx)
+    return prepare(tx)
+  })
+}
+
+export async function seedSmoke(
+  db: Db,
+  config: Config,
+  password?: string,
+  fixture: Fixture = 'smoke',
+): Promise<void> {
+  const { file, memberships } = fixtures[fixture]
+  await withLocalSeed(db, config, password, async (tx) => {
     if (await alreadySeeded(tx, fixture)) return
 
     // The smoke fixture may coexist with unrelated local records. Unique constraints reject collisions.

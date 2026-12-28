@@ -1,0 +1,83 @@
+import { expect, test } from '@playwright/test'
+import { signIn } from './m1-api.js'
+import { btn, capture } from './m3-analytics-helpers.js'
+import { openCustomer } from './m5-service-helpers.js'
+
+test('Q2-01: sprint · действующий спринт, следующий и остаток в бэклоге', async ({ page }) => {
+  await signIn(page, 'lead@sprint.test', 'demo-sprint')
+  await page.goto('/t/demo-sprint/p/CART/board')
+  const select = page.getByRole('combobox', { name: 'Выбор спринта' })
+  const cards = page.locator('.board-card')
+  await expect(select.getByRole('option', { name: 'Оформление заказа' })).toHaveCount(1)
+  await select.selectOption({ label: 'Оформление заказа' })
+  await expect(cards).toHaveCount(3)
+  await expect(page.locator('.sprint-summary')).toContainText('10 балл.')
+  await capture(page, 'example-sprint')
+  await select.selectOption({ label: 'Повторный заказ' })
+  await expect(cards).toHaveCount(1)
+  await expect(cards).toContainText('CART-4')
+  await btn(page, 'Бэклог').click()
+  await expect(cards).toHaveCount(1)
+  await expect(cards).toContainText('CART-5')
+})
+
+test('Q2-01: service · у клиента только своё обращение и ответ агента', async ({ page }) => {
+  const check = await openCustomer(page, 'customer@service.test')
+  await page.getByRole('link', { name: 'Служба ИТ', exact: true }).click()
+  await page.getByRole('link', { name: 'Мои обращения' }).click()
+  const first = page.getByRole('link', { name: /Нужен ноутбук/ })
+  await expect(first).toBeVisible()
+  await expect(page.getByText(/В переговорной/)).toHaveCount(0)
+  await first.click()
+  await expect(page.locator('.portal-reply')).toContainText('Подготовим ноутбук')
+  await expect(page.getByText(/резерв техники/)).toHaveCount(0)
+  await capture(page, 'example-service')
+  check()
+})
+
+test('Q2-01: portfolio · руководитель видит два эпика и разные решения команд', async ({ page }) => {
+  await signIn(page, 'lead@portfolio.test', 'demo-portfolio')
+  await page.goto('/t/demo-portfolio/portfolio')
+  await page.getByRole('link', { name: 'Точная доставка' }).click()
+  await page.getByRole('link', { name: 'Первый квартал' }).click()
+  const one = page.getByRole('article', { name: 'Логистика' })
+  const two = page.getByRole('article', { name: 'Витрина' })
+  await expect(one).toContainText('CITY-1')
+  await expect(one).toContainText('Подтверждено')
+  await expect(two).toContainText('CITY-2')
+  await expect(two).toContainText('На подтверждении')
+  await one.scrollIntoViewIfNeeded()
+  await capture(page, 'example-portfolio')
+})
+
+test('Q2-01: service · агент видит обе заявки и отличает заметку от ответа', async ({ page }) => {
+  await signIn(page, 'agent@service.test', 'demo-service')
+  await page.goto('/t/demo-service/p/HELP/queues')
+  const request = (n: number) =>
+    page.getByRole('button', { name: new RegExp('Открыть обращение · HELP-' + n) })
+  await expect(request(2)).toBeVisible()
+  await request(1).click()
+  const card = page.getByRole('dialog')
+  await expect(card.locator('.discussion')).toContainText('резерв техники')
+  await expect(card.locator('.discussion')).toContainText('Подготовим ноутбук')
+  await expect(card.getByRole('radio', { name: 'Внутренняя заметка' })).toBeChecked()
+  await expect(card.getByRole('radio', { name: 'Ответ клиенту' })).toBeEnabled()
+  await capture(page, 'example-agent')
+})
+
+test('Q2-01: portfolio · ответ доступен только команде витрины за свой объём', async ({ page }) => {
+  await signIn(page, 'store@portfolio.test', 'demo-portfolio')
+  await page.goto('/t/demo-portfolio/portfolio')
+  await page.getByRole('link', { name: 'Точная доставка' }).click()
+  await page.getByRole('link', { name: 'Первый квартал' }).click()
+  const own = page.getByRole('article', { name: 'Витрина' })
+  await btn(own, 'Дать ответ').press('Enter')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('radio', { name: 'Подтвердить объём и сроки' }).check()
+  await expect(btn(dialog, 'Записать решение')).toBeEnabled()
+  await dialog.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(btn(own, 'Дать ответ')).toBeFocused()
+  await expect(btn(page.getByRole('article', { name: 'Логистика' }), 'Дать ответ')).toHaveCount(0)
+  await expect(own).toContainText('На подтверждении')
+})

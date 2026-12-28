@@ -123,6 +123,7 @@ async function main() {
         identity: milestone === 'M4',
         service: milestone === 'M5' || milestone === 'M6',
         assistant: milestone === 'M6',
+        examples: milestone === 'M6' && !story,
         shop: !!viewport,
       })
       try {
