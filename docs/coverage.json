@@ -7437,6 +7437,10 @@
         {
           "file": "tests/e2e/m2-releases.spec.ts",
           "name": "T10 P4-01 P4-02 P4-03 AC-P4-02: готовность, конфликт подтверждения, перенос, снимок и архив"
+        },
+        {
+          "file": "tests/e2e/m2-project-sections.spec.ts",
+          "name": "B2-03 B2-05 P4-01: нажатие на крайнюю вкладку не сдвигает её до перехода"
         }
       ],
       "implementation_files": [
@@ -7473,6 +7477,30 @@
           "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
           "exit_code": 0,
           "finished_at": "2026-12-28T00:57:51.769Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/plfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:22:19.186Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли 318 тестов Node.js, в том числе работа с версиями, перенос задач и снимок выпуска."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:57:21.388Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 136 запусков M2 на двух ширинах, включая слияние связей, готовность, конфликт выпуска, переход к архиву и восстановление версии."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:44:58.584Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 136 запусков M2 на двух ширинах, включая слияние связей, готовность, конфликт выпуска, переход к архиву и восстановление версии."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T18:10:35.836Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 136 запусков M2 на двух ширинах, включая слияние связей, готовность, конфликт выпуска, переход к архиву и восстановление версии."
         }
       ],
       "open_questions": [],
@@ -7538,6 +7566,30 @@
           "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
           "exit_code": 0,
           "finished_at": "2026-12-28T00:57:51.769Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/plfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:22:19.186Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли 318 тестов Node.js, в том числе работа с версиями, перенос задач и снимок выпуска."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:57:21.388Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 136 запусков M2 на двух ширинах, включая слияние связей, готовность, конфликт выпуска, переход к архиву и восстановление версии."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:44:58.584Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 136 запусков M2 на двух ширинах, включая слияние связей, готовность, конфликт выпуска, переход к архиву и восстановление версии."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T18:10:35.836Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 136 запусков M2 на двух ширинах, включая слияние связей, готовность, конфликт выпуска, переход к архиву и восстановление версии."
         }
       ],
       "open_questions": [],
@@ -7616,6 +7668,30 @@
           "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
           "exit_code": 0,
           "finished_at": "2026-12-28T00:57:51.769Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/plfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:22:19.186Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли 318 тестов Node.js, в том числе работа с версиями, перенос задач и снимок выпуска."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:57:21.388Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 136 запусков M2 на двух ширинах, включая слияние связей, готовность, конфликт выпуска, переход к архиву и восстановление версии."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:44:58.584Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 136 запусков M2 на двух ширинах, включая слияние связей, готовность, конфликт выпуска, переход к архиву и восстановление версии."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T18:10:35.836Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 136 запусков M2 на двух ширинах, включая слияние связей, готовность, конфликт выпуска, переход к архиву и восстановление версии."
         }
       ],
       "open_questions": [],
@@ -8209,6 +8285,30 @@
           "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
           "exit_code": 0,
           "finished_at": "2026-12-28T00:57:51.769Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/plfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:22:19.186Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли 318 тестов Node.js, в том числе работа с версиями, перенос задач и снимок выпуска."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:57:21.388Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 136 запусков M2 на двух ширинах, включая слияние связей, готовность, конфликт выпуска, переход к архиву и восстановление версии."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:44:58.584Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 136 запусков M2 на двух ширинах, включая слияние связей, готовность, конфликт выпуска, переход к архиву и восстановление версии."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T18:10:35.836Z",
+          "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 136 запусков M2 на двух ширинах, включая слияние связей, готовность, конфликт выпуска, переход к архиву и восстановление версии."
         }
       ],
       "open_questions": [],
