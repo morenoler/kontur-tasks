@@ -8404,12 +8404,34 @@
       "package": "T11"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/e2e/m3-automation.spec.ts",
+          "name": "X1-01 X1-03 X1-04 X1-05: правило с условием, симуляция, публикация, ручной запуск и журнал"
+        },
+        {
+          "file": "tests/e2e/m3-automation.spec.ts",
+          "name": "X1-01 X1-02 B2-05: расписание, две ветви и явное разрешение конфликта"
+        }
+      ],
+      "implementation_files": [
+        "apps/web/src/Rules.tsx",
+        "apps/web/src/RuleEditor.tsx",
+        "apps/web/src/RuleFields.tsx",
+        "apps/api/src/rules.ts",
+        "packages/domain/src/rules.ts",
+        "packages/db/migrations/044_rules.sql"
+      ],
+      "revision": "c189d2436ec83cea03f1b4abb67af159115a7411",
+      "evidence": [
+        {
+          "command": "pnpm run test:e2e --milestone M3 --partial --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T04:52:12.485Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X1-01",
       "kind": "requirement",
@@ -8417,12 +8439,47 @@
       "package": "T12"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X1-01",
+        "AC-X1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: duplicate payment event, concurrent workers and recovery from revoked comment rights"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-02 X1-03 X1-04 AC-X1-02: schedule coalesces missed Mondays, holds original selection, exactly one notification per overdue task"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-02 X1-04: normalized incoming hooks can create an issue without a target, but cannot resolve a different tenant"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-02 X1-06: completion schedules the next copy exactly once, then waits for that copy and pauses when the actor loses rights"
+        },
+        {
+          "file": "tests/unit/web-automation.test.ts",
+          "name": "X1-01 X1-02 шаблоны проверяют область, используют зону пользователя и не пересылают метаданные"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/rule-queue.ts",
+        "packages/db/migrations/044_rules.sql",
+        "packages/domain/src/rule-time.ts",
+        "apps/worker/src/rules.ts"
+      ],
+      "revision": "c189d2436ec83cea03f1b4abb67af159115a7411",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T04:51:36.636Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X1-02",
       "kind": "requirement",
@@ -8430,12 +8487,54 @@
       "package": "T12"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-01 X1-03 X1-04 X1-05: nested conditions, role, query, deterministic branches, transition, creation and scoped trigger templates"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-01 X1-03 X1-05 A3-03: immutable scoped revisions, version conflicts, preview rollback, access and tenant isolation"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-02 X1-03 X1-04 AC-X1-02: schedule coalesces missed Mondays, holds original selection, exactly one notification per overdue task"
+        },
+        {
+          "file": "tests/unit/rule-model.test.ts",
+          "name": "X1-01 X1-03 X1-04: rule API and graph reject unknown nodes, unsafe variables and incoherent paths"
+        },
+        {
+          "file": "tests/unit/rule-model.test.ts",
+          "name": "X1-03: templates read named values, distinguish trigger and branch, honor field types and never evaluate values"
+        },
+        {
+          "file": "tests/unit/web-automation.test.ts",
+          "name": "X1-01 X1-03 визуальный редактор сохраняет независимость ветвей и детерминированный порядок"
+        },
+        {
+          "file": "tests/unit/web-automation.test.ts",
+          "name": "X1-03 X1-04 вложенные проверки и пустые действия нельзя сохранить"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/rule-model.ts",
+        "packages/domain/src/rule-actions.ts",
+        "packages/contracts/src/rules.ts",
+        "apps/web/src/RuleFields.tsx"
+      ],
+      "revision": "c189d2436ec83cea03f1b4abb67af159115a7411",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T04:51:36.636Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X1-03",
       "kind": "requirement",
@@ -8443,12 +8542,60 @@
       "package": "T12"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X1-01",
+        "AC-X1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-02 X1-04 X1-05: HTTP rule command retries only after failure or manual reconciliation, revocation blocks pending work"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: duplicate payment event, concurrent workers and recovery from revoked comment rights"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-01 X1-03 X1-04 X1-05: nested conditions, role, query, deterministic branches, transition, creation and scoped trigger templates"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-02 X1-03 X1-04 AC-X1-02: schedule coalesces missed Mondays, holds original selection, exactly one notification per overdue task"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-02 X1-04: normalized incoming hooks can create an issue without a target, but cannot resolve a different tenant"
+        },
+        {
+          "file": "tests/unit/rule-model.test.ts",
+          "name": "X1-01 X1-03 X1-04: rule API and graph reject unknown nodes, unsafe variables and incoherent paths"
+        },
+        {
+          "file": "tests/unit/web-automation.test.ts",
+          "name": "X1-01 X1-04 перед записью проверяются петли, битые связи, лимиты и совместные участки графа"
+        },
+        {
+          "file": "tests/unit/web-automation.test.ts",
+          "name": "X1-03 X1-04 вложенные проверки и пустые действия нельзя сохранить"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/rule-actions.ts",
+        "packages/domain/src/rule-execution.ts",
+        "packages/domain/src/integration-actions.ts",
+        "packages/domain/src/channels.ts",
+        "apps/worker/src/rules.ts"
+      ],
+      "revision": "c189d2436ec83cea03f1b4abb67af159115a7411",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T04:51:36.636Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X1-04",
       "kind": "requirement",
@@ -8456,12 +8603,47 @@
       "package": "T12"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X1-01",
+        "AC-X1-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-02 X1-04 X1-05: HTTP rule command retries only after failure or manual reconciliation, revocation blocks pending work"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: duplicate payment event, concurrent workers and recovery from revoked comment rights"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-01 X1-03 X1-04 X1-05: nested conditions, role, query, deterministic branches, transition, creation and scoped trigger templates"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-01 X1-03 X1-05 A3-03: immutable scoped revisions, version conflicts, preview rollback, access and tenant isolation"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-05 AC-X1-03: causal chain A → B → A stops with a safe reason and ignores unapproved cascading"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/044_rules.sql",
+        "packages/domain/src/rule-execution.ts",
+        "packages/domain/src/rule-runs.ts",
+        "apps/web/src/RuleRuns.tsx"
+      ],
+      "revision": "c189d2436ec83cea03f1b4abb67af159115a7411",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T04:51:36.636Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X1-05",
       "kind": "requirement",
@@ -8469,12 +8651,38 @@
       "package": "T12"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X1-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-02 X1-06: completion schedules the next copy exactly once, then waits for that copy and pauses when the actor loses rights"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-06 AC-X1-03: 31 January, 28 February and 31 March preserve day, tree, date offsets and fresh state with no links, comments or duplicate copies"
+        },
+        {
+          "file": "tests/unit/rule-model.test.ts",
+          "name": "X1-06 AC-X1-03: recurrence pins the original day, shifts planned dates and handles zones, pause and end"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/recurrence.ts",
+        "packages/domain/src/rule-time.ts",
+        "apps/worker/src/rules.ts",
+        "apps/web/src/Recurrence.tsx"
+      ],
+      "revision": "c189d2436ec83cea03f1b4abb67af159115a7411",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T04:51:36.636Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X1-06",
       "kind": "requirement",
@@ -8482,12 +8690,29 @@
       "package": "T12"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: duplicate payment event, concurrent workers and recovery from revoked comment rights"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/rule-actions.ts",
+        "packages/domain/src/rule-execution.ts",
+        "packages/domain/src/integration-actions.ts",
+        "packages/domain/src/channels.ts",
+        "apps/worker/src/rules.ts"
+      ],
+      "revision": "c189d2436ec83cea03f1b4abb67af159115a7411",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T04:51:36.636Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-X1-01",
       "kind": "check",
@@ -8495,12 +8720,29 @@
       "package": "T12"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-02 X1-03 X1-04 AC-X1-02: schedule coalesces missed Mondays, holds original selection, exactly one notification per overdue task"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/rule-actions.ts",
+        "packages/domain/src/rule-execution.ts",
+        "packages/domain/src/integration-actions.ts",
+        "packages/domain/src/channels.ts",
+        "apps/worker/src/rules.ts"
+      ],
+      "revision": "c189d2436ec83cea03f1b4abb67af159115a7411",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T04:51:36.636Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-X1-02",
       "kind": "check",
@@ -8508,12 +8750,36 @@
       "package": "T12"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-05 AC-X1-03: causal chain A → B → A stops with a safe reason and ignores unapproved cascading"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-06 AC-X1-03: 31 January, 28 February and 31 March preserve day, tree, date offsets and fresh state with no links, comments or duplicate copies"
+        },
+        {
+          "file": "tests/unit/rule-model.test.ts",
+          "name": "X1-06 AC-X1-03: recurrence pins the original day, shifts planned dates and handles zones, pause and end"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/recurrence.ts",
+        "packages/domain/src/rule-time.ts",
+        "apps/worker/src/rules.ts",
+        "apps/web/src/Recurrence.tsx"
+      ],
+      "revision": "c189d2436ec83cea03f1b4abb67af159115a7411",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T04:51:36.636Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-X1-03",
       "kind": "check",
@@ -8651,12 +8917,36 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/source-import.test.ts",
+          "name": "AC-W5-04 W5-04 W5-03: importing each of six archives twice keeps issue and hierarchy IDs and reports unknown fields before approval"
+        },
+        {
+          "file": "tests/integration/source-import.test.ts",
+          "name": "W5-04 AC-W5-04: mapping failures, deliberate omission, revocation and simultaneous independent previews"
+        },
+        {
+          "file": "tests/unit/source-import.test.ts",
+          "name": "W5-04 AC-W5-04: six portable samples use one intermediate schema with unknown-field reporting"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/source-import.ts",
+        "packages/domain/src/csv-import.ts",
+        "packages/db/migrations/047_exchange.sql",
+        "packages/contracts/src/source-import.ts"
+      ],
+      "revision": "c189d2436ec83cea03f1b4abb67af159115a7411",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T04:51:36.636Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W5-04",
       "kind": "check",
@@ -8690,12 +8980,36 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-02 X2-03 X2-06 AC-X2-01 AC-X2-02: verify exact bytes before parsing, prevent inbound duplicates and cross-project events"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-02 X2-06 AC-X2-01: webhook signed attempts 503,503,204 use the same id, suppress filtered and later deliveries"
+        },
+        {
+          "file": "tests/unit/integration-security.test.ts",
+          "name": "X2-02 X2-03 AC-X2-01: bound signatures use unmodified UTF-8 bytes and the complete timestamp window"
+        }
+      ],
+      "implementation_files": [
+        "apps/worker/src/integrations.ts",
+        "packages/adapters/src/integration-security.ts",
+        "packages/domain/src/integration-inbound.ts",
+        "apps/api/src/integrations.ts"
+      ],
+      "revision": "c189d2436ec83cea03f1b4abb67af159115a7411",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T04:51:36.636Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-X2-01",
       "kind": "check",

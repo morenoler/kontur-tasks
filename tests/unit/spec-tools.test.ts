@@ -109,7 +109,7 @@ test('Q1-08: CI measures server coverage and exercises each supported browser on
   const build = browser.indexOf('pnpm build')
   assert.ok(build > browser.indexOf('pnpm env:init --profile test') && build > 0)
   assert.ok(browser.includes('pnpm exec playwright install --with-deps ${{ matrix.target }}'))
-  for (const milestone of ['M0', 'M1', 'M2 --partial']) {
+  for (const milestone of ['M0', 'M1', 'M2 --partial', 'M3 --partial']) {
     const command = 'pnpm test:e2e --milestone ' + milestone + ' --browser ${{ matrix.target }} --reuse-build'
     assert.ok(browser.indexOf(command) > build, command)
   }
