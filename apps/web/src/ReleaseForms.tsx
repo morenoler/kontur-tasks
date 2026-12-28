@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { Release, ReleaseReadiness, ReleaseSnapshot } from '../../../packages/contracts/src/releases.js'
-import { Merge, Target } from './ReleaseMerge'
+import { Merge } from './ReleaseMerge'
+import { Target, useTargets } from './ReleaseTarget'
 import { Loading } from './frame'
 import { failure } from './identity'
-import { useText } from './locale'
+import { useLocale, useText } from './locale'
 import { releaseText } from './release-text'
 import { Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
 import { useCommand, useSite } from './work-context'
@@ -150,6 +151,31 @@ function ActionForm({
   )
 }
 
+function PublishImpact({ data, move, checked }: { data: ReleaseReadiness; move: boolean; checked: number }) {
+  const t = useText(releaseText)
+  const format = new Intl.NumberFormat(useLocale().locale).format
+  const count = data.open.length
+  const kept = move ? 0 : count
+  return (
+    <section aria-label={t('publishImpact')} className="publish-impact" aria-live="polite">
+      <strong>
+        {t('inSnapshot')} · {format(data.counts.DONE + kept)}
+      </strong>
+      <span>
+        {t('moved')} · {format(count - kept)}
+      </span>
+      <span>
+        {t('kept')} · {format(kept)}
+      </span>
+      {!!data.warnings.length && (
+        <span>
+          {t('warnings')} · {format(checked)} {t('of')} {format(data.warnings.length)}
+        </span>
+      )}
+    </section>
+  )
+}
+
 function Publish({ project, release, close, saved }: Existing) {
   const { key, api } = useSite()
   const t = useText(releaseText)
@@ -168,27 +194,51 @@ function Publish({ project, release, close, saved }: Existing) {
   const [reason, explain] = useState('')
   const [checked, acknowledge] = useState<string[]>([])
   const save = useCommand<ReleaseSnapshot>((r) => saved(r.release.id))
-  const data = preview.data
-  const stale = save.isError && [409, 412].includes(failure(save.error).status ?? 0)
+  const status = save.isError ? failure(save.error).status : undefined
+  const stale = status === 409 || status === 412
+  const denied = status === 403 || status === 404
+  // An unsuccessful refetch still has data from the last successful query.
+  // That token cannot justify enabling a new confirmation.
+  const data = preview.isSuccess && !preview.isFetching && !denied && !stale ? preview.data : undefined
   const hasOpen = !!data?.open.length
   const move = hasOpen && policy === 'MOVE'
+  const targets = useTargets(project, move)
+  const [refreshing, refresh] = useState(false)
+  const targetMissing = move && target && targets.isSuccess && !targets.items.some((r) => r.id === target.id)
   const empty = move && data?.counts.DONE === 0
   const disabled =
-    stale ||
+    refreshing ||
+    save.isPending ||
     !data?.preview_token ||
     empty ||
     preview.isFetching ||
     data.progress === null ||
     data.warnings.length !== checked.length ||
-    (hasOpen && (move ? !target : !reason.trim()))
-  function reload() {
+    (hasOpen && (move ? !target || !!targetMissing || targets.isError : !reason.trim()))
+  async function reload() {
+    if (refreshing || save.isPending) return
+    refresh(true)
     save.reset()
     acknowledge([])
-    choose(null)
-    void preview.refetch()
+    try {
+      const [current, list] = await Promise.all([
+        preview.refetch(),
+        target && policy === 'MOVE' ? targets.refetch() : undefined,
+      ])
+      if (target && current.isSuccess && list?.isSuccess) {
+        const fresh = list.data.pages.flatMap((p) => p.data).find((r) => r.id === target.id)
+        if (fresh) choose(fresh)
+      }
+    } finally {
+      refresh(false)
+    }
   }
   return (
-    <Dialog title={t('publish') + ' · ' + release.name} busy={save.isPending} onClose={close}>
+    <Dialog
+      title={t('publish') + ' · ' + (data?.release.name ?? release.name)}
+      busy={save.isPending}
+      onClose={close}
+    >
       <form
         className="dialog-form"
         onKeyDownCapture={requireConfirmation}
@@ -215,26 +265,32 @@ function Publish({ project, release, close, saved }: Existing) {
         }}
       >
         <p>{t('publishHint')}</p>
-        {preview.isError ? (
+        {stale || denied ? null : preview.isError ? (
           <Problem reason={preview.error} retry={reload} />
-        ) : preview.isFetching || !data ? (
+        ) : refreshing || !data ? (
           <Loading />
         ) : !data.preview_token || data.progress === null ? (
           <p role="alert">{t('readOnly')}</p>
         ) : (
           <>
+            <PublishImpact data={data} move={move} checked={checked.length} />
             {hasOpen && (
               <>
                 <label className="field">
                   {t('handling')}
-                  <select value={policy} className="control" onChange={(e) => setPolicy(e.target.value)}>
+                  <select
+                    disabled={save.isPending}
+                    value={policy}
+                    className="control"
+                    onChange={(e) => setPolicy(e.target.value)}
+                  >
                     <option value="MOVE">{t('MOVE')}</option>
                     <option value="KEEP">{t('KEEP')}</option>
                   </select>
                 </label>
                 {move ? (
                   <Target
-                    project={project}
+                    list={targets}
                     id={release.id}
                     value={target}
                     change={choose}
@@ -246,18 +302,20 @@ function Publish({ project, release, close, saved }: Existing) {
                     <textarea
                       className="control"
                       required
+                      disabled={save.isPending}
                       maxLength={1000}
                       value={reason}
                       onChange={(e) => explain(e.target.value)}
                     />
                   </label>
                 )}
+                {targetMissing && <p role="alert">{t('targetMissing')}</p>}
                 {empty && <p role="alert">{t('emptyMove')}</p>}
               </>
             )}
             {data.development?.incomplete && <p className="note warning">{t('incomplete')}</p>}
             {!!data.warnings.length && (
-              <fieldset className="release-checks">
+              <fieldset disabled={save.isPending} className="release-checks">
                 <legend>{t('warnings')}</legend>
                 {data.warnings.map((w, index) => {
                   const issue =

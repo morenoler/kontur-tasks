@@ -4,53 +4,10 @@ import type { Release, ReleaseMergeReview } from '../../../packages/contracts/sr
 import { Loading } from './frame'
 import { failure } from './identity'
 import { useLocale, useText } from './locale'
+import { Target, useTargets } from './ReleaseTarget'
 import { releaseText } from './release-text'
-import { Cancel, Dialog, More, Problem, Submit, requireConfirmation } from './ui'
-import { useCommand, usePages, useSite } from './work-context'
-
-export function Target({
-  project,
-  id,
-  value,
-  change,
-  disabled,
-}: {
-  project: string
-  id: string
-  value: Release | null
-  disabled?: boolean
-  change: (r: Release | null) => void
-}) {
-  const t = useText(releaseText)
-  const list = usePages<Release>('/projects/' + project + '/releases?state=PLANNED&limit=100')
-  const choices = list.items.filter((r) => r.id !== id)
-  return (
-    <>
-      <label className="field">
-        {t('selectTarget')}
-        <select
-          className="control"
-          value={value?.id ?? ''}
-          disabled={disabled}
-          required
-          onChange={(e) => change(choices.find((r) => r.id === e.target.value) ?? null)}
-        >
-          <option value="">{t('choose')}</option>
-          {choices.map((r) => (
-            <option value={r.id} key={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {list.isSuccess && !choices.length && !list.hasNextPage && (
-        <p className="small muted">{t('missingTarget')}</p>
-      )}
-      {list.isError && <Problem reason={list.error} retry={() => void list.refetch()} />}
-      <More list={list} />
-    </>
-  )
-}
+import { Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
+import { useCommand, useSite } from './work-context'
 
 function MergeImpact({ data }: { data: ReleaseMergeReview }) {
   const t = useText(releaseText)
@@ -115,6 +72,7 @@ export function Merge({
 }) {
   const { api } = useSite()
   const t = useText(releaseText)
+  const list = useTargets(project)
   const path = '/releases/' + release.id + '/merge'
   const [target, choose] = useState<Release | null>(null)
   // A background refresh must never replace the revisions the user reviewed.
@@ -159,7 +117,7 @@ export function Merge({
         }}
       >
         <p>{t('mergeHint')}</p>
-        <Target project={project} id={release.id} value={target} change={review} disabled={save.isPending} />
+        <Target list={list} id={release.id} value={target} change={review} disabled={save.isPending} />
         <div aria-live="polite" aria-atomic="true">
           {preview.isPending && <Loading />}
           {data && <MergeImpact data={data} />}

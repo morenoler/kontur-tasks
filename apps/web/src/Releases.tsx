@@ -113,7 +113,7 @@ function Sheet({
     enabled: !!info && !info.release.merged_into_id,
     queryFn: ({ signal }) => api.request<ReleaseReadiness>(url + '/readiness', { signal }),
   })
-  const review = ready.data
+  const review = ready.isSuccess ? ready.data : undefined
   if (list.isError) return <Problem reason={list.error} retry={() => void list.refetch()} />
   // Avoid moving the tabs under the pointer as the progress summary arrives.
   if (!info || (!info.release.merged_into_id && ready.isPending)) return <Loading />
