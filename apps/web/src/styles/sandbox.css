@@ -1,0 +1,166 @@
+.sandbox-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  max-width: 980px;
+  gap: 22px;
+  overflow-wrap: anywhere;
+}
+.sandbox-page :is(h1, h2, p, ul, dl, dd) {
+  margin: 0;
+}
+.sandbox-page h2 {
+  font-size: 1.04rem;
+  line-height: 1.4;
+  font-weight: 625;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sandbox-page header p {
+  margin-top: 7px;
+}
+.sandbox-page .field {
+  min-width: 0;
+}
+.sandbox-page .control {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.sandbox-page input[type='file'] {
+  height: auto;
+  padding: 9px;
+}
+.sandbox-page input[type='file']::file-selector-button {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  background: var(--aside);
+  color: var(--text);
+  margin-right: 10px;
+}
+.sandbox-page .button {
+  justify-self: start;
+  white-space: normal;
+  height: auto;
+  min-height: 36px;
+}
+.sandbox-summary,
+.sandbox-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.sandbox-summary header,
+.sandbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sandbox-summary header {
+  justify-content: space-between;
+}
+.sandbox-summary header span {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+.sandbox-summary summary {
+  cursor: pointer;
+  color: var(--blue-strong);
+}
+.sandbox-summary pre {
+  white-space: pre-wrap;
+  background: var(--aside);
+  padding: 10px;
+  font-size: 0.8rem;
+  border-radius: var(--radius-sm);
+}
+.sandbox-page ul {
+  padding-inline-start: 24px;
+}
+.sandbox-page li + li {
+  margin-top: 6px;
+}
+.sandbox-summary ul {
+  max-height: 300px;
+  overflow: auto;
+  margin-top: 8px;
+}
+.sandbox-edit,
+.sandbox-edit fieldset,
+.sandbox-confirm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  align-content: start;
+}
+.sandbox-edit fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.sandbox-edit legend {
+  color: var(--text);
+  font-weight: 600;
+  padding: 0 4px;
+}
+.sandbox-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.sandbox-review {
+  background: var(--aside);
+}
+.sandbox-review dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+  gap: 10px;
+}
+.sandbox-review dt {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+.sandbox-review dd {
+  margin-top: 4px;
+  font-weight: 600;
+}
+.sandbox-confirm label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.sandbox-confirm input {
+  flex-shrink: 0;
+  accent-color: var(--blue);
+  width: 16px;
+  height: 16px;
+  margin: 2px 0;
+}
+@media (max-width: 680px) {
+  .sandbox-summary,
+  .sandbox-review {
+    padding: 14px;
+  }
+  .sandbox-pairs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sandbox-page {
+    gap: 16px;
+  }
+  .sandbox-page .button {
+    max-width: 100%;
+    line-height: 1.35;
+  }
+}

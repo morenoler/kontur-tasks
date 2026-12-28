@@ -13,6 +13,12 @@ import {
 import { errorKey } from '../../apps/web/src/organization.js'
 
 test('X3-02 выключенные команды следуют общему каталогу API, доступ к экспорту сохраняется', () => {
+  const sandbox = profileForm({ ...presets.SCALE, profile: 'SCALE', sandbox: true })
+  assert.ok(
+    sandbox.modules.includes('SANDBOX') &&
+      !sandbox.modules.includes('INTEGRATIONS') &&
+      !sandbox.modules.includes('IDENTITY'),
+  )
   const core = accessFor(presets.CORE.modules)
   const team = accessFor(presets.TEAM.modules)
   const all = accessFor(moduleCodes)

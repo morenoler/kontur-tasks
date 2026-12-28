@@ -1,8 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { FeatureGate } from './features'
 import { Check, Gauge, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import {
   moduleCodes,
+  sandboxBlocked,
   presets,
   resources,
   type Resource,
@@ -164,9 +167,17 @@ function Review({
     </Dialog>
   )
 }
-function Settings({ data, refresh, busy }: { data: ProfileSettings; refresh: () => void; busy: boolean }) {
+function Settings({
+  data,
+  refresh,
+  busy,
+}: {
+  data: ProfileSettings
+  refresh: () => Promise<ProfileSettings | undefined>
+  busy: boolean
+}) {
   const t = useText(featureText)
-  const { notify, tenant } = useSite()
+  const { notify, tenant, path } = useSite()
   const sync = useRefreshAccess()
   const [initial, setInitial] = useState(data)
   const [draft, set] = useState(() => profileForm(data))
@@ -192,13 +203,13 @@ function Settings({ data, refresh, busy }: { data: ProfileSettings; refresh: () 
     if (profile === draft.profile) return
     if (editable) remember(draft)
     if (profile === 'CUSTOM') set(custom ?? { ...draft, profile })
-    else set(profileForm({ ...presets[profile], profile }))
+    else set(profileForm({ ...presets[profile], profile, sandbox: data.sandbox }))
   }
-  function reset() {
+  function reset(next = data) {
     update.reset()
     remember(undefined)
-    setInitial(data)
-    set(profileForm(data))
+    setInitial(next)
+    set(profileForm(next))
     review(undefined)
   }
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -217,11 +228,24 @@ function Settings({ data, refresh, busy }: { data: ProfileSettings; refresh: () 
             {tenant.name} · {t('current')} · {data.profile}
           </p>
         </div>
-        <button type="button" className="button" onClick={refresh} disabled={busy || update.isPending}>
-          <RefreshCw size={16} aria-hidden className={busy ? 'spin' : ''} />
-          {t('refresh')}
-        </button>
+        <div className="feature-links">
+          <FeatureGate module="SANDBOX">
+            <Link to={path('/admin/sandbox')} className="button">
+              {t('sandboxName')}
+            </Link>
+          </FeatureGate>
+          <button
+            type="button"
+            className="button"
+            onClick={() => void refresh()}
+            disabled={busy || update.isPending}
+          >
+            <RefreshCw size={16} aria-hidden className={busy ? 'spin' : ''} />
+            {t('refresh')}
+          </button>
+        </div>
       </header>
+      {data.sandbox && <p className="note warning">{t('sandboxInfo')}</p>}
       <form onSubmit={submit} className="feature-form" onKeyDown={requireConfirmation}>
         <fieldset className="feature-profiles">
           <legend>{t('profile')}</legend>
@@ -257,7 +281,7 @@ function Settings({ data, refresh, busy }: { data: ProfileSettings; refresh: () 
                     <input
                       type="checkbox"
                       checked={on}
-                      disabled={!editable}
+                      disabled={!editable || (data.sandbox && sandboxBlocked.has(key))}
                       onChange={(e) =>
                         set({
                           ...draft,
@@ -298,9 +322,10 @@ function Settings({ data, refresh, busy }: { data: ProfileSettings; refresh: () 
             <button
               className="button"
               type="button"
-              onClick={() => {
-                if (data.version === initial.version) refresh()
-                else reset()
+              disabled={busy}
+              onClick={async () => {
+                const next = await refresh()
+                if (next) reset(next)
               }}
             >
               {t('reload')}
@@ -312,7 +337,7 @@ function Settings({ data, refresh, busy }: { data: ProfileSettings; refresh: () 
             className="button plain"
             disabled={!changed || update.isPending}
             type="button"
-            onClick={reset}
+            onClick={() => reset()}
           >
             {t('reset')}
           </button>
@@ -354,5 +379,14 @@ export default function FeatureSettings() {
   if (!allowed) return <Problem reason={{ status: 403 }} />
   if (query.isError) return <Problem reason={query.error} retry={() => void query.refetch()} />
   if (!query.data) return <Loading />
-  return <Settings data={query.data} busy={query.isFetching} refresh={() => void query.refetch()} />
+  return (
+    <Settings
+      data={query.data}
+      busy={query.isFetching}
+      refresh={async () => {
+        const next = await query.refetch()
+        return next.isSuccess ? next.data : undefined
+      }}
+    />
+  )
 }

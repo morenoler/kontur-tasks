@@ -14,7 +14,12 @@ const limits = z.record(z.enum(resources), quantity.nullable())
 export const profileInput = z
   .strictObject({ profile, modules: moduleList.optional(), limits: limits.optional() })
   .refine((v) => v.profile !== 'CUSTOM' || (v.modules !== undefined && v.limits !== undefined))
-const features = z.strictObject({ profile, modules: moduleList, version })
+const features = z.strictObject({
+  profile,
+  modules: moduleList,
+  version,
+  sandbox: z.literal(true).optional(),
+})
 const settings = features.extend({ limits, usage: amounts })
 export type FeatureProfile = z.infer<typeof features>
 export type ProfileSettings = z.infer<typeof settings>

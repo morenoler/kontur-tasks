@@ -1,4 +1,9 @@
 export const featureText = {
+  sandboxName: ['Перенос конфигурации', 'Configuration transfer'],
+  sandboxInfo: [
+    'Песочница. Интеграции, внешние уведомления, каталог входа и ИИ отключены в этой среде.',
+    'Sandbox. Integrations, external notifications, identity and AI are disabled in this environment.',
+  ],
   name: ['Модули и лимиты', 'Modules and limits'],
   profile: ['Профиль организации', 'Organization profile'],
   current: ['Текущий профиль', 'Current profile'],
