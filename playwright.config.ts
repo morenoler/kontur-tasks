@@ -28,14 +28,8 @@ const engine =
     : process.env.KONTUR_BROWSER === 'webkit'
       ? 'webkit'
       : 'chromium'
-const milestone =
-  process.env.KONTUR_MILESTONE === 'M3'
-    ? 'm3'
-    : process.env.KONTUR_MILESTONE === 'M2'
-      ? 'm2'
-      : process.env.KONTUR_MILESTONE === 'M1'
-        ? 'm1'
-        : 'm0'
+const step = process.env.KONTUR_MILESTONE ?? 'M0'
+const milestone = /^M[0-4]$/.test(step) ? step.toLowerCase() : 'm0'
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: milestone + '*.spec.ts',

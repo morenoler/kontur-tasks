@@ -27,10 +27,10 @@ async function main() {
       grep: { type: 'string' },
     },
   })
-  if (!['M0', 'M1', 'M2', 'M3'].includes(values.milestone ?? '')) {
-    throw new CheckError('Укажите этап M0, M1, M2 или M3 после --milestone.')
+  if (!['M0', 'M1', 'M2', 'M3', 'M4'].includes(values.milestone ?? '')) {
+    throw new CheckError('Укажите этап M0, M1, M2, M3 или M4 после --milestone.')
   }
-  if (values.milestone === 'M2' || values.milestone === 'M3') {
+  if (['M2', 'M3', 'M4'].includes(values.milestone!)) {
     if (!values.partial && !values.grep)
       throw new CheckError(
         'Приёмка ' + values.milestone + ' ещё не готова. Для проверки готовых сценариев добавьте --partial.',
@@ -69,8 +69,8 @@ async function main() {
     const { startM0 } = await import('../tests/e2e/setup.js')
     const run = await startM0(
       site,
-      values.milestone === 'M2' || values.milestone === 'M3',
-      values.milestone === 'M3',
+      ['M2', 'M3', 'M4'].includes(values.milestone!),
+      ['M3', 'M4'].includes(values.milestone!),
     )
     try {
       // Error-context accessibility dumps can include the value of a masked password field.
@@ -85,7 +85,8 @@ async function main() {
       delete env.NO_COLOR
       // Browser tests only need the site, ephemeral mailbox and test credentials.
       for (const key of Object.keys(env)) {
-        if (/DATABASE|POSTGRES|DB_PASSWORD|SESSION_SECRET|METRICS_TOKEN|SMTP_|S3_/.test(key)) delete env[key]
+        if (/DATABASE|POSTGRES|DB_PASSWORD|SESSION_SECRET|METRICS_TOKEN|IDENTITY_REALMS|SMTP_|S3_/.test(key))
+          delete env[key]
       }
       const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
       await execute(
