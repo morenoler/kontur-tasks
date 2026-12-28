@@ -5,6 +5,7 @@ import type { Tx, DB } from '../../db/src/index.js'
 import { audit } from './audit.js'
 import { batchSources } from './batch-sources.js'
 import { authorizeBatch } from './batch-store.js'
+import { importRecord } from './csv-import.js'
 import type { Context } from './context.js'
 import { checkVersion, Problem } from './errors.js'
 import { editIssue, type EditIssue } from './issues.js'
@@ -15,6 +16,7 @@ import { transitionIssue, type TransitionCommand } from './transitions.js'
 
 async function applyGroup(tx: Tx, ctx: Context, plan: Plan, root: BatchRow, group: BatchRow[]) {
   await authorizeBatch(tx, ctx)
+  if (plan.operation === 'IMPORT') return importRecord(tx, ctx, root)
   const ids = group.map((row) => row.issue_id!)
   const sources = await batchSources(tx, ctx, ids, plan.operation === 'DELETE')
   const expected = new Map<string, number>()
@@ -74,6 +76,7 @@ export async function advanceBatch(tx: Tx, ctx: Context, job: StoredJob): Promis
     .where('root', '=', true)
     .where('state', '=', 'PENDING')
     .selectAll()
+    .orderBy('execution_order')
     .orderBy('row_number')
     .limit(1)
     .forUpdate()
@@ -104,7 +107,9 @@ export async function advanceBatch(tx: Tx, ctx: Context, job: StoredJob): Promis
         command: null,
         preview: null,
         state: error_code
-          ? sql<'FAILED' | 'SKIPPED'>`case when root then 'FAILED' else 'SKIPPED' end`
+          ? sql<
+              'FAILED' | 'SKIPPED'
+            >`case when root and ${error_code}::text<>'PARENT_FAILED' then 'FAILED' else 'SKIPPED' end`
           : 'SUCCEEDED',
         error_code: error_code
           ? sql<string>`case when root then ${error_code}::text else 'PARENT_FAILED' end`

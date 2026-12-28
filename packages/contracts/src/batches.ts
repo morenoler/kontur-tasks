@@ -10,6 +10,7 @@ import {
   errorCase,
   type Operation,
 } from './base.js'
+import { csvColumns } from './csv.js'
 import { accepted } from './jobs.js'
 import { changeStatus, contents, transition } from './issues.js'
 import { search } from './search.js'
@@ -183,7 +184,56 @@ const sample: BatchPage = {
   has_more: false,
   next_cursor: null,
 }
+const importCsv = z.strictObject({
+  project_id: id,
+  mode: z.enum(['CREATE', 'UPSERT']),
+  csv: z.string().min(1).max(524288),
+  delimiter: z.enum([',', ';', '\t']),
+  mapping: z.partialRecord(z.enum(csvColumns), z.string().min(1).max(180)),
+  default_type_id: id.optional(),
+  create_unknown: z.boolean().optional(),
+})
+export type ImportCsv = z.infer<typeof importCsv>
 export const batchOperations: Operation[] = [
+  {
+    id: 'import.preview',
+    scope,
+    method: 'POST',
+    path: tenant + '/imports/preview',
+    summary: 'Проверить CSV в UTF-8 и подготовить план с зависимостями',
+    request: importCsv,
+    response: batchPage,
+    examples: [
+      {
+        body: {
+          project_id: uid,
+          mode: 'CREATE',
+          csv: 'Название;Тип\nПодготовить договор;Задача',
+          delimiter: ';',
+          mapping: { summary: 'Название', type: 'Тип' },
+        },
+        result: {
+          ...sample,
+          operation: 'IMPORT',
+          data: [
+            {
+              ...sample.data[0]!,
+              issue_id: null,
+              key: null,
+              expected_version: null,
+              preview: {
+                before: {},
+                after: { summary: 'Подготовить договор' },
+                access_change: 'UNCHANGED',
+                lost_fields: [],
+              },
+            },
+          ],
+        },
+      },
+      errorCase(422, 'VALIDATION_ERROR'),
+    ],
+  },
   {
     id: 'batch.options',
     scope,

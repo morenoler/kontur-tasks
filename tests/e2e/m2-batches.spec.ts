@@ -140,3 +140,53 @@ test('W1-08 W5-01 W5-02 AC-W5-02: перенос семьи с явным выб
     await restore()
   }
 })
+
+test('W5-03 AC-W5-03: импорт из файла определяет разделитель, отвергает цикл и создаёт родителя первым', async ({
+  page,
+}) => {
+  const { call, p, key, view, restore } = await openFixture(page, 'IMP')
+  try {
+    await page.goto(view, { waitUntil: 'domcontentloaded' })
+    await button(page, 'Импорт CSV').click()
+    const modal = page.getByRole('dialog')
+    const child = p.types.find((r) => r.level === -1)!.code
+    const root = p.types.find((r) => r.level === 0)!.code
+    const upload = async (parent: string) => {
+      const file =
+        '\uFEFFexternal_id,parent_external_id,Тип,Тема\r\n2,1,' +
+        child +
+        ',"Проверка, часть 1"\r\n1,' +
+        parent +
+        ',' +
+        root +
+        ',Расчёт\r\n'
+      await modal
+        .locator('input[type=file]')
+        .setInputFiles({ name: 'Задачи.csv', mimeType: 'text/csv', buffer: Buffer.from(file) })
+      await expect(modal.getByRole('combobox', { name: 'Разделитель' })).toHaveValue(',')
+      await modal.getByRole('combobox', { name: 'Тема' }).selectOption('summary')
+      await button(modal, 'Проверить импорт').click()
+    }
+    await upload('2')
+    await expect(modal.getByRole('alert')).toContainText('Цикл')
+    await upload('')
+    await expect(modal.getByText('Проверка, часть 1', { exact: true })).toBeVisible()
+    await expect(modal.getByText('Запись родителя', { exact: true })).toBeVisible()
+    await button(modal, 'Назад').click()
+    await expect(modal.getByRole('combobox', { name: 'Тема' })).toHaveValue('summary')
+    expect(await modal.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+    await page.screenshot({ path: test.info().outputPath('csv-input.png'), animations: 'disabled' })
+    await button(modal, 'Проверить импорт').click()
+    await button(modal, 'Подтвердить изменения').click()
+    const job = page.locator('.job-row[aria-current=true]')
+    await expect(job).toContainText('Выполнено', { timeout: 15000 })
+    await button(job, 'Результаты по строкам').click()
+    await expect(modal.getByText('1 · ' + key + '-2', { exact: true })).toBeVisible()
+    const a = await call<IssueDetail>('/issues/by-key/' + key + '-1')
+    const b = await call<IssueDetail>('/issues/by-key/' + key + '-2')
+    expect(a.summary).toBe('Расчёт')
+    expect(b.parent_id).toBe(a.id)
+  } finally {
+    await restore()
+  }
+})

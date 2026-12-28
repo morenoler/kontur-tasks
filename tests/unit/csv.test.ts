@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { arrangeCsv, readCsv } from '../../packages/contracts/src/csv.js'
 import { csvCell } from '../../packages/domain/src/exports.js'
 import { invoke } from '../../packages/contracts/src/typed-client.js'
 import { ApiError } from '../../packages/contracts/src/client.js'
@@ -42,4 +43,55 @@ test('A3-07 W5-03: typed client distinguishes CSV output from a JSON problem on 
     invoke('job.result', { params }),
     (e) => e instanceof ApiError && e.code === 'LINK_EXPIRED',
   )
+})
+
+test('W5-03: UTF-8 BOM, quoting, CRLF, literal newlines, trailing cells and escaped quotes', () => {
+  const source = '\uFEFF Имя ;Что;Метки\r\n"Анна; А.";"Первая\r\n""Вторая""";\r\n\r\nБ;О;К\n'
+  assert.deepEqual(readCsv(source, ';'), {
+    headers: ['Имя', 'Что', 'Метки'],
+    rows: [
+      ['Анна; А.', 'Первая\r\n"Вторая"', ''],
+      ['Б', 'О', 'К'],
+    ],
+  })
+  assert.deepEqual(readCsv('A\tB\r1\t2', '\t').rows, [['1', '2']])
+  assert.equal(readCsv('Name\n' + 'a\n'.repeat(1000), ',').rows.length, 1000)
+  for (const [text, code] of [
+    ['A\n' + 'a\n'.repeat(1001), 'BATCH_SIZE'],
+    ['A\n"\n', 'QUOTING'],
+    ['A\na"b', 'QUOTING'],
+    ['A\n"a"b', 'QUOTING'],
+    ['A,B\n1', 'COLUMN_COUNT'],
+    ['A\n', 'EMPTY_FILE'],
+    ['A,B,\n1,2,3', 'INVALID_HEADER'],
+    ['A,a\n1,2', 'INVALID_HEADER'],
+    ['A\n\0', 'ENCODING'],
+    ['A\n\udfff', 'ENCODING'],
+    ['x,'.repeat(128) + 'y', 'TOO_MANY_COLUMNS'],
+  ] as const)
+    assert.throws(() => readCsv(text, ','), { message: code })
+  assert.throws(() => readCsv('A\nok', '/'), /DELIMITER/)
+})
+test('W5-03 AC-W5-03: logical record numbers are independent from dependency order, ambiguous maps and cycles cannot enter the queue', () => {
+  const mapping = { external_id: 'id', parent_external_id: 'parent', key: 'k' }
+  const parse = (s: string) => arrangeCsv('id,parent,k\n' + s, ',', mapping)
+  assert.deepEqual(
+    parse('a,b,\nb,c,\nc,,app-2\nd,,').map((r) => [r.index, r.parent, r.values.key]),
+    [
+      [3, null, 'APP-2'],
+      [4, null, ''],
+      [2, 3, ''],
+      [1, 2, ''],
+    ],
+  )
+  for (const [input, code] of [
+    ['x,x,', 'PARENT_CYCLE'],
+    ['x,y,\ny,x,\nz,,', 'PARENT_CYCLE'],
+    ['x,y,', 'PARENT_MISSING'],
+    ['x,,\nx,,', 'DUPLICATE_ID'],
+    ['x,,a-1\ny,,A-1', 'DUPLICATE_KEY'],
+  ] as const)
+    assert.throws(() => parse(input), { message: code })
+  for (const keys of [{ summary: 'b' }, { summary: 'a', description: 'a' }, {}])
+    assert.throws(() => arrangeCsv('a\n1', ',', keys), /INVALID_MAPPING/)
 })

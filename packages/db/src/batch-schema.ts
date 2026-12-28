@@ -22,6 +22,9 @@ declare module './index.js' {
     batch_rows: RecordBase & {
       plan_id: string
       row_number: number
+      execution_order: number | null
+      parent_row: number | null
+      result_version: string | null
       group_id: string
       root: Generated<boolean>
       issue_id: string | null

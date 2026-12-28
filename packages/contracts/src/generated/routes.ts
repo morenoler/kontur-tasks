@@ -420,6 +420,10 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/jobs/{id}/retry"
   ],
+  "import.preview": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/imports/preview"
+  ],
   "batch.options": [
     "POST",
     "/api/v1/tenants/{tenant_id}/batches/options"

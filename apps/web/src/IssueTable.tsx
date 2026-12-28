@@ -1,3 +1,4 @@
+import { CsvImport } from './CsvImport'
 import { BulkToolbar, togglePicked } from './BulkActions'
 import { LifecycleDirectory } from './IssueLifecycle'
 import { ArrowDown, ArrowUp, Check, Columns3, ListFilter, LoaderCircle, Pencil, Search, X } from 'lucide-react'
@@ -320,6 +321,7 @@ export function ProjectList({ project }: { project: ProjectDetail }) {
       </Dropdown>
       {filtered && <button type="button" className="button plain compact" onClick={reset}>{t('reset')}</button>}
       <ColumnChooser selected={selected} onChange={(next) => update('columns', next.join(','))} />
+      <CsvImport project={project} />
       <LifecycleDirectory project={project} />
     </div>
     <IssueTable query={query} selected={selected} project={project} reset={filtered ? reset : undefined}

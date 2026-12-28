@@ -293,21 +293,32 @@ export async function createServiceRequest(
   return persistCreation(tx, ctx, project, parsed.data, null)
 }
 
-async function persistCreation(
+type CreationProject = Awaited<ReturnType<typeof lockProject>>
+type Fixture = { id: string; at: Date }
+// During import, a validated parent may still exist only in the preview.
+// Persisted writes always resolve and verify the actual parent again.
+export async function prepareCreation(
   tx: Tx,
   ctx: Context,
-  project: Awaited<ReturnType<typeof lockProject>>,
+  project: CreationProject,
   request: CreateIssue,
   permissions: string[] | null,
-  fixture?: { id: string; at: Date },
+  fixture?: Fixture,
+  plannedParent?: { level: number; security_level_id: string | null },
 ) {
   const service = permissions === null
-  const projectId = project.id
   const parsed = newIssue.safeParse(request)
   if (!parsed.success) invalid('issue')
   const { custom_fields, labels, component_ids, ...input } = parsed.data
   const type = await resolveType(tx, project.id, input.type_id)
-  const parentLevel = await validateParent(tx, ctx, project.id, type, input.parent_id)
+  if (
+    plannedParent &&
+    (plannedParent.level <= type.level || !type.parent_levels.includes(plannedParent.level))
+  )
+    invalid('parent_id', 'INVALID_PARENT')
+  const parentLevel = plannedParent
+    ? plannedParent.security_level_id
+    : await validateParent(tx, ctx, project.id, type, input.parent_id)
   const useDefault =
     type.level !== -1 && input.security_level_id === undefined && !!project.default_security_level_id
   if (useDefault && !service) input.security_level_id = project.default_security_level_id
@@ -346,6 +357,26 @@ async function persistCreation(
     )
     if (fallback) input.assignee_id = fallback
   }
+  return { input, type, priority_id, tags, custom, service }
+}
+
+async function persistCreation(
+  tx: Tx,
+  ctx: Context,
+  project: CreationProject,
+  request: CreateIssue,
+  permissions: string[] | null,
+  fixture?: Fixture,
+) {
+  const projectId = project.id
+  const { input, type, priority_id, tags, custom, service } = await prepareCreation(
+    tx,
+    ctx,
+    project,
+    request,
+    permissions,
+    fixture,
+  )
   const key = project.key + '-' + project.next_number
   await tx
     .updateTable('projects')

@@ -19,3 +19,12 @@
 }
 
 .dialog.batch-obscured[open] { display: none }
+
+.csv-choices, .csv-columns label { display: grid; gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center }
+.csv-columns { display: grid; gap: 8px }
+.csv-columns label { overflow-wrap: anywhere }
+.csv-columns small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.csv-columns span, .csv-choices label { min-width: 0 }
+.csv-confirm { display: flex; gap: 8px; align-items: flex-start }
+.csv-confirm input { flex-shrink: 0 }
+@media(max-width:480px){ .csv-choices { grid-template-columns: minmax(0,1fr) } }
