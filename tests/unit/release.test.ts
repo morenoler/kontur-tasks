@@ -159,6 +159,37 @@ test('Q3-06: bundle requires matching images, archive, catalogue and all smoke c
     )
 })
 
+test('Q3-06: before loading, matching manifests still require all three expected commands on one platform', () => {
+  const { build, smoke, images } = sampleReports()
+  const verify = (items: typeof images) =>
+    checkReports(
+      revision,
+      'before-load',
+      smoke.migrations,
+      { ...build, images: items },
+      { ...smoke, images: items },
+    )
+  assert.deepEqual(verify(images), { build, smoke })
+  const [first] = images
+  for (const change of [
+    { name: 'latest' },
+    { name: images[1]!.name },
+    { entry: 'other.js' },
+    { platform: 'linux/arm64' },
+  ])
+    assert.throws(() => verify([{ ...first!, ...change }, ...images.slice(1)]), /same revision/)
+  assert.throws(() => verify(images.slice(1)), /same revision/)
+  assert.throws(() => verify(images.map((item) => ({ ...item, platform: 'unknown' }))), /same revision/)
+  assert.throws(
+    () =>
+      checkReports(revision, 'before-load', smoke.migrations, build, {
+        ...smoke,
+        images: images.toReversed(),
+      }),
+    /same revision/,
+  )
+})
+
 test('Q3-06: release source inventory excludes local settings, reserved output paths and symlinks', () => {
   const row = (name: string, mode = '100644') => mode + ' blob ' + 'd'.repeat(40) + '\t' + name + '\0'
   const names = ['README.md', '.env.example', 'docs/guide.md', 'packages/db/migrations/001_initial.sql']
@@ -277,7 +308,7 @@ test('Q3-06 AC-Q3-02: a receiver detects mixed migrations, misleading reports an
   await save('images.json', build)
   await save('smoke.json', smoke)
   await writeFile(join(dir, build.archive.file), contents)
-  const { status } = await assembleReport(dir, revision, images, catalog)
+  const { status, html } = await assembleReport(dir, revision, images, catalog)
   assert.equal(status.migrations.length, catalog.length)
   assert.equal('sql' in status.migrations[0]!, false)
   assert.equal(status.journeys.stories, 8)
@@ -288,7 +319,17 @@ test('Q3-06 AC-Q3-02: a receiver detects mixed migrations, misleading reports an
   const file = 'report.json'
   const verify = () => checkDelivery(revision, images, catalog, dir)
   await save(file, status)
+  const view = join(dir, 'report.html')
+  assert.ok(html.includes(revision))
+  assert.ok(html.replaceAll('\u202f', '').includes(smoke.physical_recovery.rto_ms + ' мс'))
+  await writeFile(view, html)
   assert.deepEqual(await verify(), status)
+  const offline = () => checkDelivery(revision, 'before-load', catalog, dir)
+  assert.deepEqual(await offline(), status)
+  await writeFile(view, html.replace('Q1-04', 'Q1-00'))
+  await assert.rejects(verify(), /acceptance page/)
+  await assert.rejects(offline(), /acceptance page/)
+  await writeFile(view, html)
   const altered = catalog.map((row, i) => (i ? row : { ...row, checksum: '0'.repeat(64) }))
   await assert.rejects(checkDelivery(revision, images, altered, dir), /migration catalogue/)
   await save(file, { ...status, records: status.records.slice(1), summary: { ...status.summary, next: [] } })
@@ -296,6 +337,7 @@ test('Q3-06 AC-Q3-02: a receiver detects mixed migrations, misleading reports an
   await save(file, status)
   await writeFile(join(dir, build.archive.file), contents + ' changed')
   await assert.rejects(verify(), /archive differs/)
+  await assert.rejects(offline(), /archive differs/)
   await save('smoke.json', { revision, success: false })
   await assert.rejects(verify(), /release tests/)
 })

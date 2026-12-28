@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { physicalRecovery } from './recovery.js'
-import { source, type inspectRelease } from './images.js'
+import { imageEntry, imageName, source, targets, type inspectRelease } from './images.js'
 
 export const releaseChecks = [
   'migrations',
@@ -59,9 +59,11 @@ const smoke = z.strictObject({
   physical_recovery: physicalRecovery,
 })
 
+export type ExpectedImages = ReturnType<typeof inspectRelease> | 'before-load'
+
 export function checkReports(
   revision: string,
-  images: ReturnType<typeof inspectRelease>,
+  images: ExpectedImages,
   migrations: number,
   imageInput: unknown,
   smokeInput: unknown,
@@ -69,8 +71,24 @@ export function checkReports(
   const a = build.safeParse(imageInput)
   const b = smoke.safeParse(smokeInput)
   if (!a.success || !b.success) throw new Error('Build the archive and run the release tests first.')
+  // Before Docker is involved compare the two inventories with the declared
+  // roles. For the rehearsal also verify the images installed in the daemon.
+  const list = a.data.images
   if (
-    [a.data, b.data].some((r) => r.revision !== revision || !isDeepStrictEqual(r.images, images)) ||
+    a.data.revision !== revision ||
+    b.data.revision !== revision ||
+    !isDeepStrictEqual(list, b.data.images) ||
+    list.length !== targets.length ||
+    list.some((item, index) => {
+      const target = targets[index]!
+      return (
+        item.name !== imageName(target, revision) ||
+        item.entry !== imageEntry(target) ||
+        !/^linux\/[a-z0-9_]+$/.test(item.platform) ||
+        item.platform !== list[0]!.platform
+      )
+    }) ||
+    (images !== 'before-load' && !isDeepStrictEqual(list, images)) ||
     b.data.migrations !== migrations ||
     !isDeepStrictEqual(b.data.checks, releaseChecks) ||
     Date.parse(a.data.built_at) > Date.parse(b.data.started_at) ||

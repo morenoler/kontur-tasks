@@ -76,11 +76,15 @@ async function bundle() {
     smoke,
     tar: images,
     status,
+    html,
   } = await assembleReport(dir, revision, inspectRelease(revision), catalog)
   const stage = await mkdtemp(join(dir, 'bundle-'))
   try {
     const generated = new Map([['delivery/images.tar', build.archive.sha256]])
-    const extras = [images]
+    const page = join(stage, 'report.html')
+    await writeFile(page, html, { flag: 'wx' })
+    generated.set('delivery/report.html', createHash('sha256').update(html).digest('hex'))
+    const extras = [images, page]
     for (const [file, data] of [
       ['images.json', build],
       ['smoke.json', smoke],

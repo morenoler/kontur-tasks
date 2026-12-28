@@ -35,10 +35,14 @@ type Image = {
   Config: { User: string; Labels: Record<string, string>; Cmd: string[]; Env: string[] }
 }
 
+export function imageEntry(target: Target) {
+  return target === 'tools' ? 'dist/packages/db/src/migrate.js' : `dist/apps/${target}/src/main.js`
+}
+
 export function verifyImage(target: Target, revision: string, image: Image) {
   const name = imageName(target, revision)
   const { User, Labels, Cmd, Env } = image.Config
-  const entry = target === 'tools' ? 'dist/packages/db/src/migrate.js' : `dist/apps/${target}/src/main.js`
+  const entry = imageEntry(target)
   if (
     !/^sha256:[a-f0-9]{64}$/.test(image.Id) ||
     image.Os !== 'linux' ||

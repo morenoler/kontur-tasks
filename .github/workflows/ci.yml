@@ -133,6 +133,16 @@ jobs:
       - run: pnpm release:build --archive
       - run: pnpm test:release
       - run: pnpm release:bundle
+      - name: Verify the extracted delivery without Git or Docker
+        run: |
+          revision="$(git rev-parse HEAD)"
+          target="$(mktemp -d)"
+          cd "reports/release/$revision"
+          sha256sum --check "kontur-tasks-$revision.zip.sha256"
+          unzip -q "kontur-tasks-$revision.zip" -d "$target"
+          cd "$target"
+          pnpm install --offline --frozen-lockfile
+          DOCKER_HOST=unix:///nonexistent.sock pnpm release:check "$revision"
       - run: cat "reports/release/$(git rev-parse HEAD)/smoke.json"
 
   # Keep the existing required check name. Failed, cancelled or skipped
