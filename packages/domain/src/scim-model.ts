@@ -89,7 +89,10 @@ export function patchPerson(row: ScimUser, input: ScimPatch) {
   }
   return result
 }
-export function patchGroup(row: ScimGroup, input: ScimPatch) {
+export function patchGroup(
+  row: ScimGroup,
+  input: ScimPatch,
+): Record<string, unknown> & { members: { value: string }[] } {
   const members = new Set(row.members.map((m) => m.value))
   const result: Record<string, unknown> = { displayName: row.displayName, externalId: row.externalId }
   for (const { path, action, value } of edits(input)) {
