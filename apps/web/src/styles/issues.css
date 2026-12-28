@@ -179,3 +179,8 @@
 
 .issue-actions .button[aria-pressed="true"] { background: var(--blue-subtle); color: var(--blue-strong); border-color: var(--blue) }
 .issue-actions .button[aria-disabled="true"] { opacity: .65; cursor: progress }
+
+.lifecycle-title { overflow-wrap: anywhere }
+.lifecycle-list article { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line) }
+.lifecycle-list article > div { flex: 1 1 290px; min-width: 0 }
+.lifecycle-list article p { margin: 4px 0 0 }

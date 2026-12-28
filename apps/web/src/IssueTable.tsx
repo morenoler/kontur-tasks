@@ -1,3 +1,4 @@
+import { LifecycleDirectory } from './IssueLifecycle'
 import { ArrowDown, ArrowUp, Check, Columns3, ListFilter, LoaderCircle, Pencil, Search, X } from 'lucide-react'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -303,6 +304,7 @@ export function ProjectList({ project }: { project: ProjectDetail }) {
       </Dropdown>
       {filtered && <button type="button" className="button plain compact" onClick={reset}>{t('reset')}</button>}
       <ColumnChooser selected={selected} onChange={(next) => update('columns', next.join(','))} />
+      <LifecycleDirectory project={project} />
     </div>
     <IssueTable query={query} selected={selected} project={project} reset={filtered ? reset : undefined}
       onSort={(jql) => update('sort', splitOrder(jql).order)} />
