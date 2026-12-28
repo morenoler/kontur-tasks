@@ -16,6 +16,8 @@ configs:
     file: ${VERIFY_CERTIFICATE:?run test release}
   verify_edge:
     file: ./infra/release-edge.mjs
+  journey_bridge:
+    file: ./infra/journey-bridge.mjs
 x-test-ca: &test-ca
   configs:
     - source: verify_certificate
@@ -50,6 +52,8 @@ services:
         target: /verify.crt
       - source: verify_edge
         target: /verify-edge.mjs
+      - source: journey_bridge
+        target: /journey-bridge.mjs
     networks:
       default:
         aliases: [app.release.test, objects.release.test]

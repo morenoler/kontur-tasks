@@ -1,8 +1,10 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { once } from 'node:events'
-import { connect } from 'node:net'
-import { browserEdge } from '../../scripts/release/browser-edge.js'
+import { connect, createServer } from 'node:net'
+import { performServerHandshake } from 'node:http2'
+import { PassThrough, Duplex } from 'node:stream'
+import { browserEdge, browserStreams } from '../../scripts/release/browser-edge.js'
 import { validateFixture } from '../../scripts/release/journey-fixtures.js'
 import { packagedSession } from '../../scripts/release/packaged-session.js'
 
@@ -47,3 +49,64 @@ test('Q3-06: the browser endpoint refuses a missing or ambiguous Compose session
     /Q2/,
   )
 })
+
+test(
+  'Q3-06: one private edge session keeps simultaneous TLS streams separate across client cancellation',
+  { timeout: 10000 },
+  async (t) => {
+    const requests = new PassThrough()
+    const replies = new PassThrough()
+    const peer = performServerHandshake(Duplex.from({ readable: requests, writable: replies }))
+    const channels = browserStreams(replies, requests)
+    const listener = createServer((client) => {
+      channels.attach(client)
+    })
+    const seen: string[] = []
+    peer.on('stream', (stream, headers) => {
+      stream.on('error', () => stream.destroy())
+      seen.push(headers[':method'] + ' ' + headers[':path'])
+      if (seen.length === 1) {
+        stream.respond({ ':status': 404 })
+        stream.end()
+        return
+      }
+      stream.respond({ ':status': 200 })
+      stream.pipe(stream)
+    })
+    t.after(() => {
+      listener.close()
+      channels.stop()
+      peer.destroy()
+    })
+    listener.listen(0, '127.0.0.1')
+    await once(listener, 'listening')
+    const address = listener.address()
+    assert.ok(address && typeof address !== 'string')
+    const open = () => connect(address.port, '127.0.0.1')
+    const rejected = open()
+    await once(rejected, 'close')
+    const round = async (value: number, abort = false) => {
+      const client = open()
+      const expected = Buffer.alloc(130000 + value * 4000, value)
+      const parts: Buffer[] = []
+      let size = 0
+      client.on('data', (bytes: Buffer) => {
+        if (abort) {
+          client.destroy()
+          return
+        }
+        parts.push(bytes)
+        size += bytes.length
+        if (size >= expected.length) client.destroy()
+      })
+      client.write(expected)
+      await once(client, 'close')
+      if (!abort) assert.ok(Buffer.concat(parts).equals(expected))
+    }
+    await Promise.all([round(1), round(2, true), round(3), round(4), round(5)])
+    await round(6)
+    assert.deepEqual(seen, Array<string>(7).fill('POST /edge'))
+    channels.stop()
+    await once(open(), 'close')
+  },
+)
