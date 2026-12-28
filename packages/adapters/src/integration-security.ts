@@ -9,6 +9,7 @@ import { invalid, Problem } from '../../domain/src/errors.js'
 import type { Config } from './config.js'
 
 import { maxHookBytes } from '../../contracts/src/integrations.js'
+import type { Connection, ConnectionCapabilities } from '../../contracts/src/integrations.js'
 import type { IntegrationVault } from '../../domain/src/integrations.js'
 export const secretsSchema = z.strictObject({
   signing_secret: z.string().min(16).max(4096),
@@ -258,6 +259,35 @@ export function createHookTransport(dns?: Resolve, connect: typeof request = req
 export const sendHook = createHookTransport()
 function normalIp(value: string) {
   return isIP(value) === 6 ? new URL('https://[' + value + ']/').hostname : value
+}
+
+// Reveal only configuration flags and the IDs from this authorised page.
+// Delivery and subscription creation still validate the actual URL and key.
+export function connectionCapabilities(config: Config, rows: readonly Connection[]): ConnectionCapabilities {
+  const secret_storage = !config.sandbox && !!(config.local || config.INTEGRATION_MASTER_KEY)
+  const hosts = new Set<string>()
+  if (secret_storage) {
+    for (const value of config.INTEGRATION_ALLOWED_HOSTS.split(',')) {
+      const host = value.trim().toLowerCase()
+      if (!host) continue
+      try {
+        const candidate = checkedEndpoint('https://' + host, host)
+        if (candidate.hostname === host) hosts.add(candidate.origin)
+      } catch {
+        // Never treat a malformed or non-public entry as an available destination.
+      }
+    }
+  }
+  return {
+    secret_storage,
+    webhook_destinations: hosts.size > 0,
+    webhook_connection_ids: rows
+      .filter(
+        (row) =>
+          row.state === 'ACTIVE' && row.scopes.includes('send') && row.endpoint && hosts.has(row.endpoint),
+      )
+      .map((row) => row.id),
+  }
 }
 
 export function integrationVault(config: Config): IntegrationVault {

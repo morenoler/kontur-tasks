@@ -64,7 +64,7 @@ export function useDebounced<T>(value: T, delay = 250) {
   return result
 }
 
-export function usePages<T>(path: string, enabled = true, interval?: (items: T[]) => number | false) {
+export function usePages<T, Meta extends object = object>(path: string, enabled = true, interval?: (items: T[]) => number | false) {
   const { key, api } = useSite()
   const list = useInfiniteQuery({
     queryKey: [...key, path],
@@ -72,7 +72,7 @@ export function usePages<T>(path: string, enabled = true, interval?: (items: T[]
     ...((path.startsWith('/portal/') || path.startsWith('/ai/') || path.startsWith('/portfolio/') || path.includes('/feedback/') || path.startsWith('/ideas/') && path.endsWith('/signals')) && {gcTime: 0}),
     queryFn: ({ pageParam, signal }) => {
       const cursor = pageParam ? (path.includes('?') ? '&' : '?') + 'cursor=' + encodeURIComponent(pageParam) : ''
-      return api.request<Page<T>>(path + cursor, { signal })
+      return api.request<Page<T> & Meta>(path + cursor, { signal })
     },
     enabled,
     refetchInterval: interval ? query => interval(query.state.data?.pages.flatMap(page => page.data) ?? []) : false,

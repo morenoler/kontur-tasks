@@ -11,7 +11,14 @@ import { checkVersion, invalid, Problem } from './errors.js'
 import type { StoredEvent } from './events.js'
 import { getFilter } from './filters.js'
 import { enqueueSubscription } from './integration-actions.js'
-import { activeConnection, changedAt, stopDispatches, type IntegrationQuery } from './integrations.js'
+import {
+  activeConnection,
+  changedAt,
+  stopDispatches,
+  integrationCredentials,
+  type IntegrationVault,
+  type IntegrationQuery,
+} from './integrations.js'
 import { paging } from './members.js'
 import { commentVisible, issueVisible } from './permissions.js'
 import { selectedIssues } from './search.js'
@@ -44,10 +51,19 @@ export async function listHooks(tx: Tx, ctx: Context, secret: string, query: Int
     .execute()
   return page.finish(rows.map(present), (row) => row.id)
 }
-export async function createHook(tx: Tx, ctx: Context, input: WebhookInput, extensionId?: string) {
+export async function createHook(
+  tx: Tx,
+  ctx: Context,
+  input: WebhookInput,
+  vault: IntegrationVault,
+  extensionId?: string,
+) {
   requireManager(ctx)
   const connection = await activeConnection(tx, input.connection_id, 'send')
   if (!connection.endpoint_origin) invalid('connection_id', 'MISSING_RECEIVER')
+  const { endpoint } = await integrationCredentials(tx, vault, connection)
+  if (!endpoint || vault.endpoint(endpoint).origin !== connection.endpoint_origin)
+    invalid('connection_id', 'MISSING_RECEIVER')
   if (input.filter_id) await getFilter(tx, ctx, input.filter_id)
   const row = await tx
     .insertInto('webhook_subscriptions')

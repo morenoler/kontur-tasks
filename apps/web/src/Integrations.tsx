@@ -4,12 +4,12 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { blockersManifest, hookEvents } from '../../../packages/contracts/src/integration-options.js'
 import type {
-  Connection,
   Extension,
   HookDelivery,
   Webhook,
   WebhookInput,
 } from '../../../packages/contracts/src/integrations.js'
+import { ConnectionSetup, useConnections } from './ConnectionSetup'
 import { Connections } from './Connections'
 import { Loading } from './frame'
 import { Checks, Revoke, useTime } from './IntegrationShared'
@@ -23,8 +23,8 @@ function HookDialog({ close }: { close: () => void }) {
   const t = useText(integrationText)
   const { notify, path } = useSite()
   const invalidate = useInvalidate()
-  const connections = usePages<Connection>('/connections?limit=100')
-  const options = connections.items.filter((row) => row.state === 'ACTIVE' && row.scopes.includes('send'))
+  const connections = useConnections()
+  const options = connections.receivers
   const filters = usePages<{ id: string; name: string }>('/filters')
   const [id, select] = useState('')
   const [events, pick] = useState<WebhookInput['events']>(['issue.created'])
@@ -159,17 +159,21 @@ function Hooks() {
   const [open, show] = useState<'new' | Webhook>()
   const close = () => show(undefined)
   const list = usePages<Webhook>('/webhooks?limit=50')
-  const connections = usePages<Connection>('/connections?limit=100')
+  const connections = useConnections()
   const filters = usePages<{ id: string; name: string }>('/filters')
   return (
     <>
       <div className="integration-row">
         <p className="muted">{t('webhookHint')}</p>
-        <button className="button primary" type="button" onClick={() => show('new')}>
-          <Plus size={15} aria-hidden />
-          {t('newWebhook')}
-        </button>
+        {connections.canSend && (
+          <button className="button primary" type="button" onClick={() => show('new')}>
+            <Plus size={15} aria-hidden />
+            {t('newWebhook')}
+          </button>
+        )}
       </div>
+      <ConnectionSetup list={connections} />
+      {connections.isError && <Problem reason={connections.error} retry={() => void connections.refetch()} />}
       <div className="integration-list">
         {list.isPending ? (
           <Loading />
@@ -224,7 +228,9 @@ function Hooks() {
         )}
         <More list={list} />
       </div>
-      {open === 'new' ? <HookDialog close={close} /> : open && <Deliveries hook={open} close={close} />}
+      {open === 'new'
+        ? (connections.canSend || connections.keepDraft) && <HookDialog close={close} />
+        : open && <Deliveries hook={open} close={close} />}
     </>
   )
 }

@@ -41,6 +41,22 @@ export const integrationText = {
   connections: ['Подключения', 'Connections'],
   webhooks: ['Вебхуки', 'Webhooks'],
   extensions: ['Расширения', 'Extensions'],
+  setup: ['Настройка подключений', 'Connection setup'],
+  recheck: ['Проверить снова', 'Check again'],
+  noVault: ['Недоступно хранилище секретов', 'Secret storage is unavailable'],
+  vaultHint: [
+    'Для новых подключений и вебхуков задайте одинаковый INTEGRATION_MASTER_KEY для API и фонового процесса. Если подключения уже есть, восстановите прежний ключ из хранилища секретов. После перезапуска проверьте настройки снова.',
+    'Set the same INTEGRATION_MASTER_KEY for the API and worker to add connections and webhooks. For existing connections, restore the original key from your secret store. Restart both services and check again.',
+  ],
+  noTargets: ['Для вебхуков нет разрешённых адресов', 'No webhook destinations are allowed'],
+  targetsHint: [
+    'Можно принимать события. Для отправки вебхуков укажите разрешённые имена серверов HTTPS в INTEGRATION_ALLOWED_HOSTS для API и фонового процесса. Перезапустите оба процесса и проверьте настройки снова.',
+    'You can receive events. To send webhooks, add approved HTTPS hostnames to INTEGRATION_ALLOWED_HOSTS on the API and worker. Restart both services and check again.',
+  ],
+  blockedEndpoint: [
+    'Адрес больше не разрешён для вебхуков.',
+    'This destination is no longer allowed for webhooks.',
+  ],
   connectionHint: [
     'Ограничьте доступ сервиса выбранными проектами и разрешениями.',
     'Limit the service to selected projects and permissions.',

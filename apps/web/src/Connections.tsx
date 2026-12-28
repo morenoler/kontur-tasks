@@ -1,3 +1,4 @@
+import { ConnectionSetup, useConnections } from './ConnectionSetup'
 import { ChatMappings, ProviderManifest } from './ProviderAdmin'
 import { providerText } from './provider-text'
 import { useQuery } from '@tanstack/react-query'
@@ -15,7 +16,15 @@ import { useProjects } from './project-context'
 import { Blank, Cancel, Dialog, More, Problem, Submit } from './ui'
 import { useCommand, useInvalidate, usePages, useSite } from './work-context'
 
-function Connect({ close, issue }: { close: () => void; issue: (value: Issued) => void }) {
+function Connect({
+  close,
+  issue,
+  list,
+}: {
+  close: () => void
+  issue: (value: Issued) => void
+  list: ReturnType<typeof useConnections>
+}) {
   const t = useText(integrationText),
     sync = useText(devSyncText)
   const {
@@ -28,17 +37,22 @@ function Connect({ close, issue }: { close: () => void; issue: (value: Issued) =
   const [provider, select] = useState<ConnectionInput['provider']>('WEBHOOK')
   const [project_ids, pick] = useState<string[]>([])
   const [reader_ids, choose] = useState<string[]>([])
-  const [scopes, grant] = useState<ConnectionInput['scopes']>(['read'])
+  const [permissions, grant] = useState<ConnectionInput['scopes']>(['read'])
   const [account, identify] = useState('')
   const [endpoint, address] = useState('')
   const [minutes, age] = useState(1440)
   const dev = provider === 'GITHUB' || provider === 'GITLAB'
   const native = useText(providerText)
   const chat = provider === 'SLACK' || provider === 'TEAMS'
+  const webhooks =
+    list.canSend || (list.keepDraft && !!list.data?.pages[0]?.capabilities?.webhook_destinations)
+  const available = connectionScopes.filter((scope) => scope !== 'send' || webhooks || chat)
+  const scopes = permissions.filter((scope) => available.includes(scope))
   const needsToken = chat && scopes.includes('send')
   const sends = !chat && scopes.includes('send')
   const allowed = !sends || secureReceiver(endpoint)
   const ready =
+    list.canConnect &&
     name.trim() &&
     account.trim() &&
     scopes.length > 0 &&
@@ -140,7 +154,7 @@ function Connect({ close, issue }: { close: () => void; issue: (value: Issued) =
             <span className="field-hint">{sync('syncHint')}</span>
           </label>
         )}
-        <Checks title="permissions" items={connectionScopes} value={scopes} set={grant} />
+        <Checks title="permissions" items={available} value={scopes} set={grant} />
         {sends && (
           <label className="field">
             {t('endpoint')}
@@ -245,6 +259,7 @@ function Connect({ close, issue }: { close: () => void; issue: (value: Issued) =
             <span className="field-hint">{t('secretHint')}</span>
           </label>
         </details>
+        {list.isError && <Problem reason={list.error} retry={() => void list.refetch()} />}
         {save.isError && <Problem reason={save.error} />}
         <footer className="dialog-actions">
           <Cancel onClick={close} disabled={save.isPending} />
@@ -256,7 +271,7 @@ function Connect({ close, issue }: { close: () => void; issue: (value: Issued) =
     </Dialog>
   )
 }
-function ConnectionRow({ row }: { row: Connection }) {
+function ConnectionRow({ row, blocked }: { row: Connection; blocked: boolean }) {
   const { key, api } = useSite()
   const projects = useProjects()
   const t = useText(integrationText),
@@ -289,7 +304,8 @@ function ConnectionRow({ row }: { row: Connection }) {
       </p>
       {row.endpoint && (
         <p className="small">
-          {t('endpoint')} · {row.endpoint}
+          {t('endpoint')} · {row.endpoint}{' '}
+          {blocked && entry.state === 'ACTIVE' && <strong>{t('blockedEndpoint')}</strong>}
         </p>
       )}
       <div className="integration-row">
@@ -325,18 +341,21 @@ function ConnectionRow({ row }: { row: Connection }) {
 }
 export function Connections() {
   const t = useText(integrationText)
-  const list = usePages<Connection>('/connections?limit=100')
+  const list = useConnections()
   const [dialog, open] = useState<'new' | Issued>()
   const close = () => open(undefined)
   return (
     <>
       <div className="integration-row">
         <p className="muted">{t('connectionHint')}</p>
-        <button className="button primary" type="button" onClick={() => open('new')}>
-          <Plus size={15} aria-hidden />
-          {t('newConnection')}
-        </button>
+        {list.canConnect && (
+          <button className="button primary" type="button" onClick={() => open('new')}>
+            <Plus size={15} aria-hidden />
+            {t('newConnection')}
+          </button>
+        )}
       </div>
+      <ConnectionSetup list={list} />
       <ProviderManifest />
       <div className="integration-list">
         {list.isPending ? (
@@ -346,15 +365,24 @@ export function Connections() {
         ) : !list.items.length ? (
           <Blank icon={Cable} title={t('none')} />
         ) : (
-          list.items.map((row) => <ConnectionRow key={row.id} row={row} />)
+          list.items.map((row) => (
+            <ConnectionRow
+              key={row.id}
+              row={row}
+              blocked={
+                list.canSend &&
+                !!row.endpoint &&
+                row.scopes.includes('send') &&
+                !list.receivers.some((target) => target.id === row.id)
+              }
+            />
+          ))
         )}
         <More list={list} />
       </div>
-      {dialog === 'new' ? (
-        <Connect close={close} issue={open} />
-      ) : (
-        dialog && <IssuedSecret issued={dialog} close={close} />
-      )}
+      {dialog === 'new'
+        ? (list.canConnect || list.keepDraft) && <Connect close={close} issue={open} list={list} />
+        : dialog && <IssuedSecret issued={dialog} close={close} />}
     </>
   )
 }

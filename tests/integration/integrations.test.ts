@@ -696,3 +696,84 @@ test('X2-05: disconnecting a source or its subscription retires the dependent ex
   assert.equal(state.active, false)
   assert.deepEqual(state.grants, [])
 })
+
+test('Q1-01 X2-02 X2-03: connection pages report available destinations without disclosing host policy or credentials', async (t) => {
+  const { anna, ivan, config, connection } = await fixture(t)
+  const stage = async (suffix = '') => {
+    const result = await anna.send('/connections' + suffix)
+    assert.equal(result.statusCode, 200)
+    return result.json<{
+      data: Connection[]
+      next_cursor: string | null
+      capabilities: {
+        secret_storage: boolean
+        webhook_destinations: boolean
+        webhook_connection_ids: string[]
+      }
+    }>()
+  }
+  const available = { secret_storage: true, webhook_destinations: true, webhook_connection_ids: [] }
+  const empty = { secret_storage: false, webhook_destinations: false, webhook_connection_ids: [] }
+  assert.deepEqual((await stage()).capabilities, available)
+  assert.equal((await ivan.send('/connections')).statusCode, 403)
+  const grant = await connection()
+  const read = await connection({
+    name: 'Repository',
+    provider: 'GITHUB',
+    external_account: 'acme/repo',
+    scopes: ['read'],
+    endpoint: undefined,
+  })
+  assert.deepEqual((await stage()).capabilities, { ...available, webhook_connection_ids: [grant.id] })
+  const first = await stage('?limit=1')
+  assert.ok(first.next_cursor)
+  const next = await stage('?limit=1&cursor=' + encodeURIComponent(first.next_cursor))
+  assert.equal(new Set([...first.data, ...next.data].map((row) => row.id)).size, 2)
+  for (const page of [first, next]) {
+    assert.deepEqual(page.capabilities.webhook_connection_ids, page.data[0]?.id === read.id ? [] : [grant.id])
+  }
+  const subscribe = () =>
+    anna.send('/webhooks', {
+      method: 'POST',
+      body: { connection_id: grant.id, events: ['issue.created'], message_version: 1 },
+    })
+  const local = config.local
+  const key = config.INTEGRATION_MASTER_KEY
+  try {
+    config.local = false
+    config.INTEGRATION_MASTER_KEY = undefined
+    assert.deepEqual((await stage()).capabilities, empty)
+    assert.equal((await subscribe()).statusCode, 503)
+    assert.equal(
+      (await anna.send('/connections', { method: 'POST', body: { ...service, name: 'other' } })).statusCode,
+      503,
+    )
+    assert.equal((await stage()).data.length, 2)
+  } finally {
+    config.local = local
+    config.INTEGRATION_MASTER_KEY = key
+  }
+  config.INTEGRATION_ALLOWED_HOSTS = 'localhost, bad/target,files.internal,127.0.0.1, ,*.example.org'
+  assert.deepEqual((await stage()).capabilities, { ...empty, secret_storage: true })
+  config.INTEGRATION_ALLOWED_HOSTS = 'private-destination.example.org'
+  const changed = await stage()
+  assert.deepEqual(changed.capabilities, available)
+  assert.ok(!JSON.stringify(changed).includes('private-destination.example.org'))
+  assert.equal((await subscribe()).statusCode, 422)
+  assert.deepEqual((await anna.send('/webhooks')).json().data, [])
+  config.INTEGRATION_ALLOWED_HOSTS = ' HOOKS.EXAMPLE.ORG '
+  assert.equal((await subscribe()).statusCode, 201)
+  config.local = false
+  config.INTEGRATION_MASTER_KEY = undefined
+  try {
+    assert.equal(
+      (await anna.send('/connections/' + grant.id, { method: 'DELETE', version: grant.version })).statusCode,
+      204,
+    )
+    assert.equal((await stage()).data.find((row) => row.id === grant.id)?.state, 'REVOKED')
+  } finally {
+    config.local = local
+    config.INTEGRATION_MASTER_KEY = key
+  }
+  assert.deepEqual((await stage()).capabilities, available)
+})

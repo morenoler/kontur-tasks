@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Check, KeyRound, Plug2 } from 'lucide-react'
 import { blockerReportManifest } from '../../../packages/contracts/src/integration-options.js'
-import type { Connection, Extension } from '../../../packages/contracts/src/integrations.js'
+import { ConnectionSetup, useConnections } from './ConnectionSetup'
+import type { Extension } from '../../../packages/contracts/src/integrations.js'
 import { Dialog, Cancel, More, Problem, Submit, requireConfirmation } from './ui'
-import { useCommand, useInvalidate, usePages, useSite } from './work-context'
+import { useCommand, useInvalidate, useSite } from './work-context'
 import { useText } from './locale'
 import { integrationText } from './integration-text'
 import { IssuedSecret, CopyField, Revoke, type Issued } from './IntegrationShared'
@@ -35,15 +36,9 @@ export function BlockerReport({ active }: { active?: Extension }) {
   const t = useText(integrationText)
   const { session, notify } = useSite()
   const invalidate = useInvalidate()
-  const list = usePages<Connection>('/connections?limit=100')
-  const candidates = list.items.filter(
-    (row) =>
-      row.state === 'ACTIVE' &&
-      row.provider === 'WEBHOOK' &&
-      row.scopes.includes('send') &&
-      row.scopes.includes('read') &&
-      !!row.endpoint &&
-      row.owner_id === session.user.id,
+  const list = useConnections()
+  const candidates = list.receivers.filter(
+    (row) => row.provider === 'WEBHOOK' && row.scopes.includes('read') && row.owner_id === session.user.id,
   )
   const [dialog, open] = useState<'install' | 'key' | Issued>()
   const [id, select] = useState(''),
@@ -68,6 +63,7 @@ export function BlockerReport({ active }: { active?: Extension }) {
       </div>
       <p>{t('reportHint')}</p>
       <Permissions />
+      <ConnectionSetup list={list} />
       {list.isError && <Problem reason={list.error} retry={() => void list.refetch()} />}
       {active ? (
         <>
@@ -89,14 +85,16 @@ export function BlockerReport({ active }: { active?: Extension }) {
           <More list={list} />
         </>
       ) : (
-        <div className="integration-buttons">
-          <button type="button" className="button" onClick={() => open('install')}>
-            <Plug2 aria-hidden size={16} />
-            {t('bindReport')}
-          </button>
-        </div>
+        list.canSend && (
+          <div className="integration-buttons">
+            <button type="button" className="button" onClick={() => open('install')}>
+              <Plug2 aria-hidden size={16} />
+              {t('bindReport')}
+            </button>
+          </div>
+        )
       )}
-      {dialog === 'install' && (
+      {dialog === 'install' && (list.canSend || list.keepDraft) && (
         <Dialog title={t('manifest')} onClose={close} busy={save.isPending}>
           <form
             className="dialog-form"

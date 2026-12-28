@@ -69,6 +69,12 @@ export const connectionView = z.strictObject({
   max_age_minutes: z.int().min(1).max(525600),
   last_sync_at: dateTime.nullable(),
 })
+const connectionCapabilities = z.strictObject({
+  secret_storage: z.boolean(),
+  webhook_destinations: z.boolean(),
+  webhook_connection_ids: z.array(id).max(100),
+})
+export type ConnectionCapabilities = z.infer<typeof connectionCapabilities>
 export const connectionCreated = connectionView.extend({ signing_secret: z.string().optional() })
 export type Connection = z.infer<typeof connectionView>
 export type ConnectionInput = z.infer<typeof connectionInput>
@@ -237,7 +243,30 @@ export const integrationOperations: Operation[] = [
     ],
   },
   remove('token', '/tokens', 'Отозвать свой токен', 'organization'),
-  list('connection.list', '/connections', 'Посмотреть подключения организации', connectionView),
+  {
+    ...list(
+      'connection.list',
+      '/connections',
+      'Получить список подключений и доступных получателей вебхуков на этой странице',
+      connectionView,
+    ),
+    response: pageOf(connectionView).extend({ capabilities: connectionCapabilities }),
+    examples: [
+      {
+        result: {
+          data: [connected],
+          next_cursor: null,
+          has_more: false,
+          capabilities: {
+            secret_storage: true,
+            webhook_destinations: true,
+            webhook_connection_ids: [exampleId],
+          },
+        },
+      },
+      errorCase(409, 'CURSOR_INVALID'),
+    ],
+  },
   {
     id: 'connection.create',
     method: 'POST',

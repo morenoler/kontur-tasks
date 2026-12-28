@@ -36,7 +36,7 @@ export async function startM0(staticRoot: string, options: Options) {
   const cluster = await temporaryDatabase()
   const config = { ...cluster.config, API_HOST: '127.0.0.1', demo: false, MAIL_MODE: 'file' as const }
   // M3 only creates and revokes an outbound subscription. No transport is started here.
-  if (automation) config.INTEGRATION_ALLOWED_HOSTS = 'hooks.example.org'
+  config.INTEGRATION_ALLOWED_HOSTS = automation ? 'hooks.example.org' : ''
   let server: Awaited<ReturnType<typeof createServer>> | undefined
   let objects: Awaited<ReturnType<typeof temporaryObjects>> | undefined
   let store: ObjectStore | undefined

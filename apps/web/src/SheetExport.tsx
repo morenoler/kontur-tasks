@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, FileSpreadsheet, RefreshCw, SearchCheck } from 'lucide-react'
-import type { Connection } from '../../../packages/contracts/src/integrations.js'
+import { useConnections } from './ConnectionSetup'
 import type { SheetTarget, SheetPreview, SheetDelivery } from '../../../packages/contracts/src/sheets.js'
 import { spreadsheetId, spreadsheetCell } from './exchange'
 import { exchangeText } from './exchange-text'
@@ -10,7 +10,7 @@ import { useOperation } from './features'
 import { canManageTeam } from './organization'
 import { formatDate } from './projects'
 import { Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
-import { useCommand, usePages, useSite } from './work-context'
+import { useCommand, useSite } from './work-context'
 import './styles/exchange.css'
 
 export function useSheetAccounts(active: boolean) {
@@ -19,14 +19,11 @@ export function useSheetAccounts(active: boolean) {
     session: { user },
   } = useSite()
   const enabled = useOperation('sheets.preview') && active && canManageTeam(tenant.role)
-  const { items, isError, fetchNextPage, hasNextPage, isFetching } = usePages<Connection>(
-    '/connections?limit=100',
-    enabled,
-  )
+  const { items, isError, fetchNextPage, hasNextPage, isFetching, canConnect } = useConnections(enabled)
   useEffect(() => {
     if (enabled && !isError && hasNextPage && !isFetching) void fetchNextPage()
   }, [enabled, isError, hasNextPage, isFetching, fetchNextPage])
-  return enabled && !isError
+  return enabled && canConnect && !isError
     ? items.filter(
         (c) =>
           c.owner_id === user.id &&

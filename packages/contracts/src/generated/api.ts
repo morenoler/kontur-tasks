@@ -989,7 +989,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Посмотреть подключения организации */
+        /** Получить список подключений и доступных получателей вебхуков на этой странице */
         get: operations["connection.list"];
         put?: never;
         /** Подключить сервис к выбранным проектам */
@@ -18029,6 +18029,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        capabilities: {
+                            secret_storage: boolean;
+                            webhook_connection_ids: string[];
+                            webhook_destinations: boolean;
+                        };
                         data: {
                             /** Format: date-time */
                             created_at: string;

@@ -3,7 +3,7 @@ import { ChevronRight, Minus, Plus } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { FieldDefinition } from '../../../packages/contracts/src/fields.js'
-import type { Connection } from '../../../packages/contracts/src/integrations.js'
+import { useConnections } from './ConnectionSetup'
 import type {
   RuleCondition,
   RuleDraft,
@@ -686,8 +686,8 @@ function ConnectionField({ value, set }: Props<string>) {
   const { path, tenant } = useSite(),
     admin = canManageTeam(tenant.role)
   const t = useText(ruleText)
-  const list = usePages<Connection>('/connections?limit=100', admin)
-  const active = list.items.filter((c) => c.state === 'ACTIVE' && c.scopes.includes('send'))
+  const list = useConnections(admin)
+  const active = list.receivers
   if (!admin)
     return (
       <label className="field">

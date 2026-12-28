@@ -144982,7 +144982,7 @@
     "/api/v1/tenants/{tenant_id}/connections": {
       "get": {
         "operationId": "connection.list",
-        "summary": "Посмотреть подключения организации",
+        "summary": "Получить список подключений и доступных получателей вебхуков на этой странице",
         "tags": [
           "connection"
         ],
@@ -144990,9 +144990,38 @@
         "x-cases": [
           {
             "result": {
-              "data": [],
+              "data": [
+                {
+                  "owner_id": "00000000-0000-4000-8000-000000000001",
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "version": 1,
+                  "created_at": "2026-03-01T10:00:00Z",
+                  "name": "Обновление ERP",
+                  "provider": "WEBHOOK",
+                  "project_ids": [
+                    "00000000-0000-4000-8000-000000000001"
+                  ],
+                  "scopes": [
+                    "read",
+                    "send"
+                  ],
+                  "external_account": "finance",
+                  "endpoint": "https://erp.example.org/",
+                  "reader_ids": [],
+                  "max_age_minutes": 1440,
+                  "state": "ACTIVE",
+                  "last_sync_at": null
+                }
+              ],
               "next_cursor": null,
-              "has_more": false
+              "has_more": false,
+              "capabilities": {
+                "secret_storage": true,
+                "webhook_destinations": true,
+                "webhook_connection_ids": [
+                  "00000000-0000-4000-8000-000000000001"
+                ]
+              }
             }
           },
           {
@@ -145199,21 +145228,77 @@
                     },
                     "has_more": {
                       "type": "boolean"
+                    },
+                    "capabilities": {
+                      "type": "object",
+                      "properties": {
+                        "secret_storage": {
+                          "type": "boolean"
+                        },
+                        "webhook_destinations": {
+                          "type": "boolean"
+                        },
+                        "webhook_connection_ids": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "secret_storage",
+                        "webhook_destinations",
+                        "webhook_connection_ids"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "data",
                     "next_cursor",
-                    "has_more"
+                    "has_more",
+                    "capabilities"
                   ],
                   "additionalProperties": false
                 },
                 "examples": {
                   "case1": {
                     "value": {
-                      "data": [],
+                      "data": [
+                        {
+                          "owner_id": "00000000-0000-4000-8000-000000000001",
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "version": 1,
+                          "created_at": "2026-03-01T10:00:00Z",
+                          "name": "Обновление ERP",
+                          "provider": "WEBHOOK",
+                          "project_ids": [
+                            "00000000-0000-4000-8000-000000000001"
+                          ],
+                          "scopes": [
+                            "read",
+                            "send"
+                          ],
+                          "external_account": "finance",
+                          "endpoint": "https://erp.example.org/",
+                          "reader_ids": [],
+                          "max_age_minutes": 1440,
+                          "state": "ACTIVE",
+                          "last_sync_at": null
+                        }
+                      ],
                       "next_cursor": null,
-                      "has_more": false
+                      "has_more": false,
+                      "capabilities": {
+                        "secret_storage": true,
+                        "webhook_destinations": true,
+                        "webhook_connection_ids": [
+                          "00000000-0000-4000-8000-000000000001"
+                        ]
+                      }
                     }
                   }
                 }

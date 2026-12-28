@@ -81,6 +81,15 @@ try {
   assert(profile.csrf_token)
   assert(me.headers.has('strict-transport-security'))
   const root = '/api/v1/tenants/' + owner.tenant_id
+  // This production smoke run intentionally has no connection vault. Other
+  // modules stay ready and the administrator sees the missing prerequisite.
+  const integrations = await get(root + '/connections', { headers: { cookie } })
+  assert.equal(integrations.status, 200)
+  assert.deepEqual((await integrations.json()).capabilities, {
+    secret_storage: false,
+    webhook_destinations: false,
+    webhook_connection_ids: [],
+  })
   const write = (path, body, version, key = randomUUID()) =>
     get(root + path, {
       method: version ? 'PATCH' : 'POST',

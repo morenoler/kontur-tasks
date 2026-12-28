@@ -29,3 +29,8 @@
   .integration-page .view-tabs { gap:13px }
   .integration-page .view-tabs svg { display:none }
 }
+
+.connection-setup { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; padding:15px 18px; margin:14px 0; background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--focus); border-radius:var(--radius) }
+.connection-setup>div { min-width:0; flex:1 1 450px; overflow-wrap:anywhere }
+.connection-setup h3 { font-size:1rem; margin:0 0 4px }
+.connection-setup p { margin:0; font-size:.91rem; line-height:1.5; color:var(--text-secondary) }

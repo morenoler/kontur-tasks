@@ -10,7 +10,10 @@ import {
   type ExtensionInput,
   type WebhookInput,
 } from '../../../packages/contracts/src/integrations.js'
-import { integrationVault } from '../../../packages/adapters/src/integration-security.js'
+import {
+  integrationVault,
+  connectionCapabilities,
+} from '../../../packages/adapters/src/integration-security.js'
 import { listTokens, issueToken, revokeToken } from '../../../packages/domain/src/integration-tokens.js'
 import { listConnections, type IntegrationQuery } from '../../../packages/domain/src/integrations.js'
 import {
@@ -42,9 +45,10 @@ export function registerIntegrations(routes: Routes) {
   routes.tenant('token.revoke', ({ tx, actor, params, version }) =>
     revokeToken(tx, actor, params.id!, version),
   )
-  routes.tenant('connection.list', ({ tx, actor, query, secret }) =>
-    listConnections(tx, actor, secret, query as IntegrationQuery),
-  )
+  routes.tenant('connection.list', async ({ tx, actor, query, secret }) => {
+    const page = await listConnections(tx, actor, secret, query as IntegrationQuery)
+    return { ...page, capabilities: connectionCapabilities(config, page.data) }
+  })
   routes.tenant('connection.create', ({ tx, actor, body }) => {
     const input = body as ConnectionInput
     return adapters[input.provider].authorize(tx, actor, vault, input)
@@ -58,7 +62,7 @@ export function registerIntegrations(routes: Routes) {
   routes.tenant('webhook.list', ({ tx, actor, query, secret }) =>
     listHooks(tx, actor, secret, query as IntegrationQuery),
   )
-  routes.tenant('webhook.create', ({ tx, actor, body }) => createHook(tx, actor, body as WebhookInput))
+  routes.tenant('webhook.create', ({ tx, actor, body }) => createHook(tx, actor, body as WebhookInput, vault))
   routes.tenant('webhook.revoke', ({ tx, actor, params, version }) =>
     revokeHook(tx, actor, params.id!, version),
   )
@@ -69,7 +73,7 @@ export function registerIntegrations(routes: Routes) {
     listExtensions(tx, actor, secret, query as IntegrationQuery),
   )
   routes.tenant('extension.install', ({ tx, actor, body }) =>
-    installExtension(tx, actor, body as ExtensionInput),
+    installExtension(tx, actor, body as ExtensionInput, vault),
   )
   routes.tenant('extension.revoke', ({ tx, actor, params, version }) =>
     revokeExtension(tx, actor, params.id!, version),

@@ -17,7 +17,13 @@ import { checkVersion, invalid, Problem } from './errors.js'
 import { paging } from './members.js'
 import { issueVisible, requireIssue } from './permissions.js'
 import { canonicalJson } from './pagination.js'
-import { changedAt, activeConnection, stopDispatches, type IntegrationQuery } from './integrations.js'
+import {
+  changedAt,
+  activeConnection,
+  stopDispatches,
+  type IntegrationVault,
+  type IntegrationQuery,
+} from './integrations.js'
 
 const registry = new Map([
   [blockersManifest.id, blockersManifest],
@@ -47,7 +53,7 @@ export async function listExtensions(tx: Tx, ctx: Context, secret: string, query
     .execute()
   return page.finish(rows.map(present), (row) => row.id)
 }
-export async function installExtension(tx: Tx, ctx: Context, input: ExtensionInput) {
+export async function installExtension(tx: Tx, ctx: Context, input: ExtensionInput, vault: IntegrationVault) {
   requireManager(ctx)
   const manifest = registry.get(input.manifest.id)
   if (
@@ -86,6 +92,7 @@ export async function installExtension(tx: Tx, ctx: Context, input: ExtensionInp
         message_version: 1,
         events: ['issue.created', 'issue.updated', 'issue.transitioned'],
       },
+      vault,
       row.id,
     )
   await audit(tx, ctx, {
