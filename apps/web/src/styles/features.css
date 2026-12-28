@@ -158,6 +158,13 @@
   background: #fff;
   z-index: 1;
 }
+.note.feature-impact {
+  display: grid;
+  gap: 4px;
+}
+.feature-impact p {
+  margin: 0;
+}
 .feature-changes {
   margin: 0;
   display: grid;

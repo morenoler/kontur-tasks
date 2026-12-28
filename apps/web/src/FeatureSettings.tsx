@@ -133,13 +133,13 @@ function Review({
           {before.profile} → {after.profile}
         </strong>
         {!!removed.length && (
-          <div className="note warning">
+          <div className="note warning feature-impact">
             <strong>{t('removed')}</strong>
             <p>{removed.map(t).join(', ')}</p>
           </div>
         )}
         {!!added.length && (
-          <div className="note">
+          <div className="note feature-impact">
             <strong>{t('added')}</strong>
             <p>{added.map(t).join(', ')}</p>
           </div>

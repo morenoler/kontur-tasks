@@ -80,6 +80,7 @@ test('X3-03 AC-X3-01: команда, цель, основной эпик, ск�
     await expect(page.getByText(message, { exact: true })).toBeVisible()
     await expect(page.getByRole('progressbar', { name: 'Прогресс' })).toHaveAttribute('value', '100')
     await expect(page.getByText('150%', { exact: true })).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await capture(page, 'goal-card')
     await reader.goto('/t/north/goal-updates')
     const notice = reader.getByRole('article').filter({ hasText: message })
