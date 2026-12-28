@@ -8208,6 +8208,8 @@ export interface operations {
                             last_sync_at: string | null;
                             max_age_minutes: number;
                             name: string;
+                            /** Format: uuid */
+                            owner_id: string;
                             project_ids: string[];
                             /** @enum {string} */
                             provider: "WEBHOOK" | "GITHUB" | "GITLAB" | "SLACK" | "TEAMS" | "CONFLUENCE" | "SHEETS";
@@ -8358,6 +8360,8 @@ export interface operations {
                         last_sync_at: string | null;
                         max_age_minutes: number;
                         name: string;
+                        /** Format: uuid */
+                        owner_id: string;
                         project_ids: string[];
                         /** @enum {string} */
                         provider: "WEBHOOK" | "GITHUB" | "GITLAB" | "SLACK" | "TEAMS" | "CONFLUENCE" | "SHEETS";
@@ -8640,6 +8644,8 @@ export interface operations {
                         last_sync_at: string | null;
                         max_age_minutes: number;
                         name: string;
+                        /** Format: uuid */
+                        owner_id: string;
                         project_ids: string[];
                         /** @enum {string} */
                         provider: "WEBHOOK" | "GITHUB" | "GITLAB" | "SLACK" | "TEAMS" | "CONFLUENCE" | "SHEETS";
