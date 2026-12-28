@@ -2,6 +2,12 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import type { IssueDetail, ProjectDetail } from '../../packages/contracts/src/types.js'
 import { signIn } from './m1-api.js'
 const button = (owner: Page | Locator, name: string) => owner.getByRole('button', { name, exact: true })
+async function openWorklog(page: Page) {
+  // Related issues and files can expand above this tab as they arrive.
+  const tab = button(page, 'Время')
+  await tab.press('Enter')
+  await expect(tab).toHaveAttribute('aria-pressed', 'true')
+}
 async function setup(page: Page, code: string) {
   const session = await signIn(page)
   const key = code + (test.info().project.name === 'mobile' ? 'M' : 'D')
@@ -18,10 +24,7 @@ async function setup(page: Page, code: string) {
     original_seconds: 28800,
   })
   await page.goto('/t/north/i/' + issue.key, { waitUntil: 'domcontentloaded' })
-  // Related issues and files can expand above this tab as they arrive.
-  const tab = button(page, 'Время')
-  await tab.press('Enter')
-  await expect(tab).toHaveAttribute('aria-pressed', 'true')
+  await openWorklog(page)
   return {
     ...session,
     issue,
@@ -74,7 +77,7 @@ test('W2-05 A3-04: при одновременной правке сохраня
     1,
   )
   await page.reload()
-  await button(page, 'Время').click()
+  await openWorklog(page)
   await button(area, 'Исправить запись').click()
   const time = dialog.getByLabel('Затрачено', { exact: true })
   await time.fill('2ч 15м')
