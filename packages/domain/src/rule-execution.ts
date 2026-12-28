@@ -121,11 +121,17 @@ async function advance(tx: Tx, row: RuleRunRow, definition: RuleRevision, now: D
   row.state = 'RUNNING'
   row.error_code = null
   await sql`SAVEPOINT rule_step`.execute(tx)
-  const initial = row.initialized
+  const selecting = !row.initialized && ['release.published', 'schedule'].includes(definition.trigger.event)
   try {
     const actor = await executionContext(tx, row, definition)
     await initializeRun(tx, actor, row, definition)
     await loadTarget(tx, row, definition)
+    if (selecting) {
+      // Preserve the frozen result and first target even if the first
+      // command fails. Retrying must never select a different population.
+      await sql`RELEASE SAVEPOINT rule_step`.execute(tx)
+      await sql`SAVEPOINT rule_step`.execute(tx)
+    }
     const frame = row.stack[0]
     if (!frame) {
       row.state = 'SUCCEEDED'
@@ -155,11 +161,6 @@ async function advance(tx: Tx, row: RuleRunRow, definition: RuleRevision, now: D
   } catch (error) {
     const reason = codeFor(error)
     await sql`ROLLBACK TO SAVEPOINT rule_step`.execute(tx)
-    if (!initial && definition.trigger.event === 'release.published') {
-      row.initialized = false
-      row.stack = []
-      row.target_position = 0
-    }
     result = { state: 'FAILED', detail: reason, command: false, outgoing: [] }
   }
   // Wall time outside this transaction, including external backoff, is free.

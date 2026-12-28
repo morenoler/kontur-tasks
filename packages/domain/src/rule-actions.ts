@@ -4,7 +4,7 @@ import type { Instruction, RuleRevision } from '../../db/src/rules-schema.js'
 import type { IssueDetail } from '../../contracts/src/types.js'
 import type { RuleCondition, RuleNode, RuleStep, RuleTarget } from '../../contracts/src/rules.js'
 import { issuePatch } from '../../contracts/src/issues.js'
-import type { Context } from './context.js'
+import { activeContext, type Context } from './context.js'
 import { notifyFromRule } from './channels.js'
 import { createComment } from './comments.js'
 import { invalid, Problem } from './errors.js'
@@ -15,6 +15,7 @@ import { createIssue, editIssue } from './issues.js'
 import { issueVisible, requireIssue, requireProject } from './permissions.js'
 import { compareField, customKey, fieldValue, renderText, type Variables } from './rule-model.js'
 import { selectedIssues } from './search.js'
+import { assertPublication, RuleSources } from './rule-message.js'
 import { listTransitions, transitionIssue } from './transitions.js'
 
 export class RuleLimit extends Error {}
@@ -46,16 +47,24 @@ function variables(issue: IssueDetail | null): Variables {
     ...Object.fromEntries(issue.custom_fields.map((f) => ['cf_' + f.id, f.value])),
   }
 }
+async function visibleTo(tx: Tx, viewer: Context, issue: IssueDetail): Promise<IssueDetail> {
+  const view = await getIssue(tx, viewer, { id: issue.id })
+  const fields = new Set(view.custom_fields.map((f) => f.id))
+  const children = new Set(view.children.map((c) => c.id))
+  const links = new Set(view.links.map((link) => link.id))
+  return {
+    ...issue,
+    custom_fields: issue.custom_fields.filter((f) => fields.has(f.id)),
+    children: issue.children.filter((c) => children.has(c.id)),
+    links: issue.links.filter((link) => links.has(link.id)),
+  }
+}
 async function inspect(input: Execution, id: string | null) {
   if (!id) return null
   const { tx, actor, projects, preview } = input
   const issue = await getIssue(tx, actor, { id })
   if (issue.archived_at || !projects.includes(issue.project_id)) throw new Problem('NOT_FOUND')
-  if (preview && preview.user_id !== actor.user_id) {
-    const viewer = await getIssue(tx, preview, { id })
-    issue.custom_fields = issue.custom_fields.filter((f) => viewer.custom_fields.some((v) => v.id === f.id))
-  }
-  return issue
+  return preview && preview.user_id !== actor.user_id ? visibleTo(tx, preview, issue) : issue
 }
 async function related(input: Execution, issue: IssueDetail, target: RuleTarget) {
   const ids =
@@ -168,7 +177,11 @@ export async function executeStep(
   const project = issue?.project_id ?? input.project_id
   if (!project || !projects.includes(project)) throw new Problem('NOT_FOUND')
   if (!issue) await requireProject(tx, actor, project)
-  const fill = (text: string) => renderText(text, variables(issue), variables(root))
+  const sources = new RuleSources()
+  const fill = (text: string, target = issue, source = root) =>
+    renderText(text, variables(target), variables(source), (kind, field) =>
+      sources.read(kind === 'issue' ? target : source, field),
+    )
   const next = (node: string | null): Instruction[] => (node ? [{ ...frame, node }] : [])
   if (node.kind === 'condition') {
     if (!issue) invalid('issue_id', 'REQUIRED')
@@ -199,7 +212,11 @@ export async function executeStep(
   if (node.kind === 'create') {
     const destination = node.project_id ?? project
     if (!projects.includes(destination)) throw new Problem('FORBIDDEN')
-    await createIssue(tx, actor, destination, { type_id: node.type_id, summary: fill(node.summary) })
+    const created = await createIssue(tx, actor, destination, {
+      type_id: node.type_id,
+      summary: fill(node.summary),
+    })
+    await assertPublication(tx, actor, created.id, sources)
     return action('CREATE_ISSUE')
   }
   if (node.kind === 'http')
@@ -218,15 +235,19 @@ export async function executeStep(
         : { [node.field]: value }
       const parsed = issuePatch.safeParse(request)
       if (!parsed.success) invalid('field', 'TYPE_MISMATCH')
+      await assertPublication(tx, actor, id, sources)
       await editIssue(tx, actor, id, parsed.data, version)
       return action('EDIT_FIELD')
     }
     case 'assign':
       await editIssue(tx, actor, id, { assignee_id: node.user_id }, version)
       return action(node.user_id ? 'ASSIGN' : 'UNASSIGN')
-    case 'comment':
-      await createComment(tx, actor, id, { visibility: node.visibility, body: fill(node.body) })
+    case 'comment': {
+      const body = fill(node.body)
+      await assertPublication(tx, actor, id, sources, node.visibility === 'INTERNAL')
+      await createComment(tx, actor, id, { visibility: node.visibility, body })
       return action('ADD_COMMENT')
+    }
     case 'transition': {
       const available = await listTransitions(tx, actor, id)
       const transition = available.data.find((t) =>
@@ -250,7 +271,14 @@ export async function executeStep(
       const who = { tenant_id: actor.tenant_id, user_id: recipient }
       await requireIssue(tx, who, id)
       if (root && root.id !== id) await requireIssue(tx, who, root.id)
-      const message = fill(node.body)
+      let message: string
+      if (actor.user_id !== recipient && node.body.includes('{{')) {
+        const recipientContext = await activeContext(tx, { ...who, trace_id: actor.trace_id })
+        const target = await visibleTo(tx, recipientContext, issue)
+        const source = root && root.id !== id ? await visibleTo(tx, recipientContext, root) : target
+        message = fill(node.body, target, source)
+      } else message = fill(node.body)
+      sources.read(root)
       const event = await emitEvent(tx, {
         tenant_id: actor.tenant_id,
         actor_id: actor.user_id,
@@ -260,7 +288,7 @@ export async function executeStep(
         event_type: 'rule.notified',
         correlation_id: actor.trace_id,
         causation_id: input.event_id,
-        payload: { issue_id: id },
+        payload: { issue_id: id, rule_sources: sources.entries() },
       })
       await notifyFromRule(tx, actor, id, recipient, message, event)
       return action('NOTIFY')

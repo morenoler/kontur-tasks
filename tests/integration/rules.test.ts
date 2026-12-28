@@ -1,3 +1,12 @@
+import { readSignals } from '../../packages/domain/src/signals.js'
+import { channelHandlers } from '../../apps/worker/src/channels.js'
+import { randomBytes } from 'node:crypto'
+import push from 'web-push'
+import { sql } from 'kysely'
+import { drainOnce } from '../../apps/worker/src/delivery.js'
+import { integrationHandlers } from '../../apps/worker/src/integrations.js'
+import { resolveDelivery } from '../../packages/domain/src/events.js'
+import type { HookTransport } from '../../packages/adapters/src/integration-security.js'
 import { setRecurrence } from '../../packages/domain/src/recurrence.js'
 import { emitEvent } from '../../packages/domain/src/events.js'
 import type { RecurrenceInput, Recurrence } from '../../packages/contracts/src/rules.js'
@@ -87,7 +96,7 @@ async function setup(t: TestContext) {
   return { ...f, anna, create, rule, publish }
 }
 
-test('X1-01 X1-03 X1-05 A3-03: immutable scoped revisions, version conflicts, preview rollback, access and tenant isolation', async (t) => {
+test('X1-01 X1-03 X1-05 A3-03: неизменяемые редакции, конфликты версий, откат предварительной проверки и изоляция организаций', async (t) => {
   const { db, config, anna, login, rule, create } = await setup(t)
   await seedIssues(db, config)
   const ivan = await login('ivan@north.test')
@@ -168,7 +177,7 @@ async function drain(db: Db, at?: Date) {
     const n = await processRules(db, at ?? new Date())
     if (n === 0) return
   }
-  assert.fail('Rule worker did not reach an idle state')
+  assert.fail('Обработчик правил не завершил очередь')
 }
 async function log(anna: Browser, id: string) {
   const response = await anna.send(path(id) + '/runs')
@@ -182,7 +191,7 @@ async function run(anna: Browser, id: string) {
 }
 const subject = { tenant_id: smoke.north, user_id: smoke.anna, trace_id: randomUUID() }
 
-test('X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: duplicate payment event, concurrent workers and recovery from revoked comment rights', async (t) => {
+test('X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: повтор события оплаты, параллельные обработчики и восстановление после отзыва права комментирования', async (t) => {
   const { db, config, anna, create, publish, login } = await setup(t)
   const rule = await publish()
   const { issue, action } = await create()
@@ -264,7 +273,7 @@ test('X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: duplicate payment event, concurren
   assert.notEqual(next.json().data[0].id, paged.json().data[0].id)
 })
 
-test('X1-02 X1-03 X1-04 AC-X1-02: schedule coalesces missed Mondays, holds original selection, exactly one notification per overdue task', async (t) => {
+test('X1-02 X1-03 X1-04 AC-X1-02: планировщик объединяет пропущенные понедельники, сохраняет выборку и уведомляет один раз о каждой просрочке', async (t) => {
   const { db, anna, create, rule, login } = await setup(t)
   const assigned = (await create({ due_date: '2027-03-14', assignee_id: smoke.ivan })).issue
   const unassigned = (await create({ due_date: '2027-03-13' })).issue
@@ -332,7 +341,7 @@ test('X1-02 X1-03 X1-04 AC-X1-02: schedule coalesces missed Mondays, holds origi
   assert.equal(await enqueue(), false)
 })
 
-test('X1-05 AC-X1-03: causal chain A → B → A stops with a safe reason and ignores unapproved cascading', async (t) => {
+test('X1-05 AC-X1-03: причинная цепочка А → Б → А останавливается с безопасным кодом, каскадные вызовы требуют разрешения', async (t) => {
   const { db, anna, create, publish } = await setup(t)
   const { issue } = await create()
   const a = await publish({
@@ -408,7 +417,7 @@ async function changeStatus(anna: Browser, id: string, code: string) {
   return result.json<IssueDetail>()
 }
 
-test('X1-06 AC-X1-03: 31 January, 28 February and 31 March preserve day, tree, date offsets and fresh state with no links, comments or duplicate copies', async (t) => {
+test('X1-06 AC-X1-03: 31 января, 28 февраля и 31 марта сохраняют дерево и смещение дат без повторных копий, связей и комментариев', async (t) => {
   const { db, anna, create, login } = await setup(t)
   const { issue } = await create({
     start_date: '2027-01-30',
@@ -491,7 +500,7 @@ test('X1-06 AC-X1-03: 31 January, 28 February and 31 March preserve day, tree, d
   assert.equal((await receipts()).length, 2)
 })
 
-test('X1-02 X1-06: completion schedules the next copy exactly once, then waits for that copy and pauses when the actor loses rights', async (t) => {
+test('X1-02 X1-06: завершение порождает одну копию, следующее завершение ожидается от копии, отзыв прав приостанавливает серию', async (t) => {
   const { db, anna, create } = await setup(t)
   const { issue } = await create({ start_date: '2026-01-01', due_date: '2026-01-03' })
   const url = repeat(issue.id)
@@ -545,7 +554,7 @@ test('X1-02 X1-06: completion schedules the next copy exactly once, then waits f
   assert.equal((await anna.send(url)).json().recurrence.paused, true)
 })
 
-test('X1-01 X1-03 X1-04 X1-05: nested conditions, role, query, deterministic branches, transition, creation and scoped trigger templates', async (t) => {
+test('X1-01 X1-03 X1-04 X1-05: вложенные условия, роли, запросы, порядок ветвей, переходы, создание и переменные исходной задачи', async (t) => {
   const { db, anna, create, publish, rule } = await setup(t)
   const { issue } = await create({ due_date: '2027-01-31', assignee_id: smoke.ivan })
   const type_id = await subtask(anna)
@@ -658,7 +667,7 @@ test('X1-01 X1-03 X1-04 X1-05: nested conditions, role, query, deterministic bra
   assert.equal(next.json().has_more, false)
 })
 
-test('X1-02 X1-04: normalized incoming hooks can create an issue without a target, but cannot resolve a different tenant', async (t) => {
+test('X1-02 X1-04: входящий вебхук создаёт задачу без идентификатора цели и не видит другие организации', async (t) => {
   const { db, anna, publish } = await setup(t)
   const webhook = await publish({
     scope,
@@ -687,4 +696,555 @@ test('X1-02 X1-04: normalized incoming hooks can create an issue without a targe
   assert.equal(history.length, 1)
   assert.equal(history[0]?.actions, 1)
   assert.equal((await anna.send('/issues/by-key/SHOP-42')).json().summary, 'Входящая заявка')
+})
+
+test('X1-04 X1-05 X2-02 A2-08: внешняя доставка остаётся единственной, сохраняет успешные шаги и блокирует повтор UNKNOWN до сверки', async (t) => {
+  const { db, config, anna, create, publish } = await setup(t)
+  config.INTEGRATION_ALLOWED_HOSTS = 'hooks.example.org'
+  const connected = await anna.send(
+    '/connections',
+    post({
+      name: 'Доставка правила',
+      provider: 'WEBHOOK',
+      external_account: 'automation',
+      scopes: ['read', 'send'],
+      endpoint: 'https://hooks.example.org/notify',
+      project_ids: [p.north],
+    }),
+  )
+  assert.equal(connected.statusCode, 201)
+  const connection_id = connected.json().id
+  const { issue } = await create()
+  const rule = await publish({
+    name: 'Состояние доставки',
+    scope,
+    trigger: { event: 'manual' },
+    nodes: [
+      { id: 'local', kind: 'comment', visibility: 'SHARED', body: 'Начало', next: 'request' },
+      { id: 'request', kind: 'http', connection_id, body: 'Обработка {{issue.key}}', next: 'finish' },
+      { id: 'finish', kind: 'comment', visibility: 'SHARED', body: 'Завершено', next: null },
+    ],
+  })
+  const url = path(rule.id),
+    selection = { issue_id: issue.id }
+  const preview = await anna.send(url + '/simulate', post(selection))
+  assert.equal(preview.statusCode, 200)
+  assert.equal(preview.json().steps[1].detail, 'HTTP_READY')
+  const deliveries = () =>
+    withTenant(db, smoke.north, (tx) =>
+      tx
+        .selectFrom('integration_dispatches')
+        .select(['delivery_id', 'body'])
+        .where('connection_id', '=', connection_id)
+        .execute(),
+    )
+  assert.deepEqual(await deliveries(), [])
+  const started = await anna.send(url + '/runs', post(selection))
+  assert.equal(started.statusCode, 202)
+  const id = started.json().job_id
+  const at = (s: number) => new Date(origin + s * 1000)
+  const origin = Date.now() + 1000
+  const send = (transport: HookTransport) =>
+    drainOnce(db, {
+      tenantId: smoke.north,
+      maxPerTenant: 100,
+      handlers: integrationHandlers(db, config, transport),
+    })
+  const retry = (version: number) => anna.send('/runs/' + id + '/retry', post({}, version))
+  await drain(db, at(0))
+  const [dispatch] = await deliveries()
+  assert.ok(dispatch)
+  assert.deepEqual(dispatch.body, { message: 'Обработка SHOP-42' })
+  const waiting = await run(anna, id)
+  assert.equal(waiting.actions, 1)
+  assert.equal(waiting.steps[1]?.state, 'WAITING')
+  await processRules(db, at(2))
+  assert.equal((await run(anna, id)).state, 'RUNNING')
+  await send(async () => ({ status: 302 }))
+  await processRules(db, at(4))
+  const failed = await run(anna, id)
+  assert.equal(failed.state, 'FAILED')
+  assert.equal(failed.actions, 1)
+  assert.equal((await retry(failed.version)).statusCode, 202)
+  await processRules(db, at(6))
+  await send(async () => {
+    throw new Error('connection lost')
+  })
+  await processRules(db, at(8))
+  const unknown = await run(anna, id)
+  assert.equal(unknown.state, 'UNKNOWN', JSON.stringify(unknown))
+  assert.equal((await retry(unknown.version)).statusCode, 409)
+  await resolveDelivery(db, subject, dispatch.delivery_id, 'confirmed-not-delivered')
+  await send(async () => ({ status: 204 }))
+  assert.equal((await retry(unknown.version)).statusCode, 202)
+  await drain(db, at(10))
+  const done = await run(anna, id)
+  assert.equal(done.state, 'SUCCEEDED', JSON.stringify(done))
+  assert.equal(done.actions, 3)
+  assert.deepEqual(
+    done.steps.map((s) => s.detail),
+    ['ADD_COMMENT', 'HTTP_SUCCEEDED', 'ADD_COMMENT'],
+  )
+  assert.deepEqual(await deliveries(), [dispatch])
+  const comments = (await anna.send('/issues/' + issue.id + '/comments')).json<{ data: { body: string }[] }>()
+  assert.deepEqual(comments.data.map((c) => c.body).sort(), ['Завершено', 'Начало'])
+})
+
+test('X1-02 X1-04 X1-05: публикация выпуска использует зафиксированный снимок, событие поставки обрабатывается один раз', async (t) => {
+  const { db, anna, publish, create } = await setup(t)
+  const releaseRule = await publish({
+    name: 'Оповестить о выпуске',
+    scope,
+    trigger: { event: 'release.published' },
+    nodes: [{ id: 'a', kind: 'comment', visibility: 'SHARED', body: 'Выпущено {{issue.key}}', next: null }],
+  })
+  const deliveryRule = await publish({
+    name: 'Сборка',
+    scope,
+    trigger: { event: 'delivery.received' },
+    nodes: [{ id: 'b', kind: 'edit', field: 'flagged', value: true, next: null }],
+  })
+  const releaseCreated = await anna.send(
+    project + '/releases',
+    post({ name: '2.2', target_date: '2027-01-03' }),
+  )
+  assert.equal(releaseCreated.statusCode, 201, releaseCreated.body)
+  const releaseId = releaseCreated.json().id
+  const release = '/releases/' + releaseId
+  const issue = (await create()).issue
+  const outside = (await create()).issue
+  assert.equal(
+    (await anna.send('/issues/' + issue.id + '/releases', put({ fix_ids: [releaseId], affects_ids: [] }, 1)))
+      .statusCode,
+    200,
+  )
+  const review = (await anna.send(release + '/readiness')).json()
+  const accepted = await anna.send(
+    release + '/publish',
+    post(
+      {
+        preview_token: review.preview_token,
+        acknowledged_ids: review.warnings.map((w: { id: string }) => w.id),
+        open_policy: 'KEEP',
+        reason: 'Тестовый выпуск',
+      },
+      2,
+    ),
+  )
+  assert.equal(accepted.statusCode, 200, accepted.body)
+  await withTenant(db, smoke.north, (tx) =>
+    emitEvent(tx, {
+      tenant_id: smoke.north,
+      aggregate_type: 'dev_object',
+      aggregate_id: randomUUID(),
+      aggregate_version: 1,
+      actor_id: smoke.anna,
+      event_type: 'delivery.received',
+      correlation_id: randomUUID(),
+      payload: { project_id: p.north, issue_id: outside.id },
+    }),
+  )
+  const policyPath = project + '/permission-scheme'
+  const policy = (await anna.send(policyPath)).json<PermissionScheme>()
+  const change = async (revoke: boolean) => {
+    const grants = policy.grants.filter((g) => !revoke || g.action !== 'comment.shared')
+    const response = await anna.send(
+      policyPath,
+      put({ bindings: policy.bindings, grants }, policy.version + (revoke ? 0 : 1)),
+    )
+    assert.equal(response.statusCode, 200, response.body)
+  }
+  await change(true)
+  await drain(db)
+  const failed = await run(anna, (await log(anna, releaseRule.id))[0]!.id)
+  assert.equal(failed.state, 'FAILED')
+  assert.equal(failed.steps[0]!.issue_id, issue.id)
+  assert.equal(failed.steps[0]!.detail, 'FORBIDDEN')
+  await withTenant(db, smoke.north, async (tx) => {
+    const targets = await tx
+      .selectFrom('rule_targets')
+      .where('run_id', '=', failed.id)
+      .select('issue_id')
+      .execute()
+    assert.deepEqual(targets, [{ issue_id: issue.id }])
+  })
+  await change(false)
+  const retried = await anna.send('/runs/' + failed.id + '/retry', post({}, failed.version))
+  assert.equal(retried.statusCode, 202, retried.body)
+  await drain(db)
+  for (const id of [releaseRule.id, deliveryRule.id]) {
+    const history = await log(anna, id)
+    assert.equal(history.length, 1)
+    assert.equal(history[0]?.actions, 1, JSON.stringify(history))
+  }
+  assert.equal((await anna.send('/issues/' + issue.id + '/comments')).json().data.length, 1)
+  assert.equal((await anna.send('/issues/' + outside.id + '/comments')).json().data.length, 0)
+  assert.equal((await anna.send('/issues/' + outside.id)).json().flagged, true)
+})
+
+test('X1-03 X1-05 B1-05: смена видимости поля останавливает шаг без записи его значения в журнал или комментарий', async (t) => {
+  const { db, anna, publish, create, login, logs } = await setup(t)
+  const ivan = await login('ivan@north.test')
+  const screens = ['CREATE', 'VIEW', 'EDIT'].map((operation, position) => ({
+    operation,
+    position,
+    required: false,
+  }))
+  const field = await anna.send(
+    project + '/fields',
+    post({
+      name: 'Номер расчёта',
+      kind: 'TEXT',
+      options: [],
+      contexts: [{ project_id: null, type_id: null, default_value: null, screens }],
+      read_roles: ['project_admin', 'member', 'viewer'],
+      write_roles: ['project_admin'],
+    }),
+  )
+  assert.equal(field.statusCode, 201, field.body)
+  const fieldId = field.json().id
+  const hidden = 'скрытое значение'
+  const { issue } = await create({ custom_fields: { [fieldId]: hidden } })
+  const rule = await publish({
+    name: 'Условие',
+    scope,
+    trigger: { event: 'manual' },
+    nodes: [
+      {
+        id: 's',
+        kind: 'comment',
+        visibility: 'SHARED',
+        body: 'Номер {{issue.cf_' + fieldId + '}}',
+        next: null,
+      },
+    ],
+  })
+  const delivery = await publish({
+    name: 'Проверить поля у адресата',
+    scope,
+    actor_id: smoke.anna,
+    trigger: { event: 'manual' },
+    nodes: [
+      {
+        id: 'self',
+        kind: 'notify',
+        user_id: smoke.anna,
+        body: 'Номер {{issue.cf_' + fieldId + '}}',
+        next: 'other',
+      },
+      {
+        id: 'other',
+        kind: 'notify',
+        user_id: smoke.ivan,
+        body: 'Номер {{issue.cf_' + fieldId + '}}',
+        next: null,
+      },
+    ],
+  })
+  const requested = await anna.send(path(delivery.id) + '/runs', post({ issue_id: issue.id }))
+  await drain(db)
+  assert.equal((await run(anna, requested.json().job_id)).actions, 2)
+  for (const recipient of [anna, ivan]) {
+    const inbox = await recipient.send('/notifications')
+    assert.ok(inbox.body.includes(hidden), inbox.body)
+  }
+  const started = await anna.send(path(rule.id) + '/runs', post({ issue_id: issue.id }))
+  const conceal = await anna.send(project + '/fields/' + fieldId, patch({ read_roles: ['project_admin'] }))
+  assert.equal(conceal.statusCode, 200, conceal.body)
+  assert.equal((await ivan.send('/notifications')).json().data.length, 0)
+  assert.ok((await anna.send('/notifications')).body.includes(hidden))
+  assert.ok(!JSON.stringify(logs).includes(hidden))
+  await drain(db)
+  const stopped = await run(anna, started.json().job_id)
+  assert.equal(stopped.state, 'FAILED')
+  assert.equal(stopped.error_code, 'FIELD_UNAVAILABLE')
+  assert.doesNotMatch(JSON.stringify(stopped), /скрытое значение/)
+  const preview = await anna.send(path(rule.id) + '/simulate', post({ issue_id: issue.id }))
+  assert.equal(preview.json().steps[0].state, 'FAILED')
+  assert.doesNotMatch(preview.body, /скрытое значение/)
+  assert.equal((await anna.send('/issues/' + issue.id + '/comments')).json().data.length, 0)
+  const invalid = await anna.send(path(rule.id), patch({ name: 'Не разрешать' }, rule.version))
+  assert.equal(invalid.statusCode, 422)
+  const restricted = await publish({
+    name: 'Адресат не видит реквизиты',
+    scope,
+    actor_id: smoke.anna,
+    trigger: { event: 'manual' },
+    nodes: [
+      {
+        id: 'secret',
+        kind: 'notify',
+        body: 'Номер {{issue.cf_' + fieldId + '}}',
+        user_id: smoke.ivan,
+        next: null,
+      },
+    ],
+  })
+  const dispatch = await anna.send(path(restricted.id) + '/runs', post({ issue_id: issue.id }))
+  await drain(db)
+  const blocked = await run(anna, dispatch.json().job_id)
+  assert.equal(blocked.error_code, 'FIELD_UNAVAILABLE')
+  assert.equal(blocked.actions, 0)
+  assert.doesNotMatch(JSON.stringify(blocked), /скрытое значение/)
+})
+
+test('X1-01 X1-04 X1-05: служебная запись ограничена новым проектом, лимиты команд, времени и ветвей останавливают запуск на последнем шаге', async (t) => {
+  const { db, anna, publish } = await setup(t)
+  const project = (
+    await anna.send(
+      '/projects',
+      post({ key: 'RUL', name: 'Проверка лимитов', template: 'STANDARD', kind: 'SOFTWARE' }),
+    )
+  ).json<ProjectDetail>()
+  const scope = { kind: 'PROJECT' as const, project_id: project.id }
+  const starter = project.types.find((t) => t.level === 0)!
+  const root = (
+    await anna.send('/projects/' + project.id + '/issues', post({ summary: 'Лимит', type_id: starter.id }))
+  ).json<IssueDetail>()
+  const limited = await publish({
+    name: 'Ограничение',
+    scope,
+    trigger: { event: 'manual' },
+    nodes: [{ id: 'x', kind: 'comment', visibility: 'SHARED', body: 'Превышение', next: null }],
+  })
+  assert.ok(limited.service_actor)
+  const actorId = limited.actor_id
+  const rights = await anna.send('/permissions?project_id=' + project.id + '&user_id=' + actorId)
+  assert.deepEqual(
+    rights.json().permissions.sort(),
+    [
+      'project.view',
+      'issue.create',
+      'issue.edit',
+      'issue.assign',
+      'issue.transition',
+      'issue.resolve',
+      'issue.close',
+      'comment.shared',
+    ].sort(),
+  )
+  const start = async (id: string) => {
+    const response = await anna.send(path(id) + '/runs', post({ issue_id: root.id }))
+    assert.equal(response.statusCode, 202, response.body)
+    return response.json().job_id as string
+  }
+  const commands = await start(limited.id)
+  const expired = await start(limited.id)
+  await withTenant(db, smoke.north, async (tx) => {
+    await tx.updateTable('rule_runs').set({ actions: 1000 }).where('id', '=', commands).execute()
+    await tx.updateTable('rule_runs').set({ elapsed_ms: 600000 }).where('id', '=', expired).execute()
+    const service = await tx
+      .selectFrom('users')
+      .select(['password_hash', 'email_verified_at'])
+      .where('id', '=', actorId)
+      .executeTakeFirstOrThrow()
+    assert.equal(service.password_hash, '!')
+    assert.equal(service.email_verified_at, null)
+    await sql`with copied as (insert into public.issues (tenant_id,project_id,key,type_id,status_id,summary,creator_id,reporter_id,priority_id,workflow_version_id,parent_id)
+      select tenant_id,project_id,'RUL-'||n,${project.types.find((t) => t.level === -1)!.id}::uuid,status_id,summary,creator_id,reporter_id,priority_id,workflow_version_id,id
+       from public.issues cross join generate_series(200,300) n where id=${root.id}::uuid returning tenant_id,id,key) insert into public.issue_keys(tenant_id,issue_id,key,is_current) select tenant_id,id,key,true from copied`.execute(
+      tx,
+    )
+  })
+  const branch = await publish({
+    name: 'Копии',
+    scope,
+    trigger: { event: 'manual' },
+    nodes: [
+      { id: 'child', kind: 'branch', target: 'CHILDREN', start: 'add', next: null },
+      ...limited.nodes.map((n) => ({ ...n, id: 'add' })),
+    ],
+  })
+  const tooMany = await start(branch.id)
+  assert.equal(branch.actor_id, actorId)
+  const abort = new AbortController()
+  abort.abort()
+  assert.equal(await processRules(db, new Date(), abort.signal), 0)
+  await drain(db)
+  for (const id of [commands, expired, tooMany]) {
+    const result = await run(anna, id)
+    assert.equal(result.state, 'LIMIT_EXCEEDED', JSON.stringify(result))
+    assert.equal(result.actions, id === commands ? 1000 : 0)
+  }
+  assert.equal((await anna.send('/issues/' + root.id + '/comments')).json().data.length, 0)
+})
+
+test('X1-01 B1-05: делегированный владелец не может выдать служебному пользователю право записи или заменить схему проекта', async (t) => {
+  const { anna, login, db } = await setup(t)
+  const ivan = await login('ivan@north.test')
+  const project = (
+    await anna.send(
+      '/projects',
+      post({ key: 'RDL', name: 'Делегирование', template: 'STANDARD', kind: 'SOFTWARE' }),
+    )
+  ).json<ProjectDetail>()
+  const url = '/projects/' + project.id
+  const policyUrl = url + '/permission-scheme'
+  const subject = { user_id: smoke.ivan }
+  const policy = await anna.send(
+    policyUrl,
+    put(
+      {
+        bindings: [{ role: 'viewer', subject }],
+        grants: [{ action: 'automation.manage', subject, effect: 'ALLOW' }],
+      },
+      1,
+    ),
+  )
+  assert.equal(policy.statusCode, 200, policy.body)
+  const issue = (
+    await anna.send(
+      url + '/issues',
+      post({ summary: 'Проект', type_id: project.types.find((t) => t.level === 0)!.id }),
+    )
+  ).json<IssueDetail>()
+  const rule = await ivan.send(
+    '/rules',
+    post({
+      scope: { kind: 'PROJECT', project_id: project.id },
+      name: 'Делегат',
+      trigger: { event: 'manual' },
+      nodes: [{ id: 's', kind: 'comment', visibility: 'SHARED', body: 'Доступ', next: null }],
+    }),
+  )
+  assert.equal(rule.statusCode, 201, rule.body)
+  const { id, owner_id, actor_id, version } = rule.json<RuleDetail>()
+  assert.equal(owner_id, smoke.ivan)
+  assert.deepEqual((await anna.send(policyUrl)).json(), policy.json())
+  const rights = await anna.send('/permissions?project_id=' + project.id + '&user_id=' + actor_id)
+  assert.deepEqual(rights.json().permissions.sort(), ['issue.watch', 'project.view'])
+  const publish = await ivan.send(path(id) + '/publish', post({}, version))
+  assert.equal(publish.statusCode, 200, publish.body)
+  const start = await ivan.send(path(id) + '/runs', post({ issue_id: issue.id }))
+  assert.equal(start.statusCode, 202, start.body)
+  await drain(db)
+  const result = await run(ivan, start.json().job_id)
+  assert.equal(result.error_code, 'FORBIDDEN')
+  assert.equal(result.actions, 0)
+})
+
+test('X1-03 X1-04 X1-07 B1-05: после отзыва доступа к исходной задаче уведомление исчезает из ленты, SSE, почты и Push', async (t) => {
+  const { db, anna, config, create, publish, login, logs } = await setup(t)
+  const ivan = await login('ivan@north.test')
+  const { publicKey, privateKey } = push.generateVAPIDKeys()
+  Object.assign(config, { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey })
+  const browser = {
+    endpoint: 'https://updates.push.services.mozilla.com/wpush/v2/' + randomUUID(),
+    keys: { auth: randomBytes(16).toString('base64url'), p256dh: push.generateVAPIDKeys().publicKey },
+  }
+  assert.equal((await ivan.send('/push-subscription', post(browser))).statusCode, 201)
+  const me = (await ivan.send('/api/v1/me')).json()
+  const preferences = await ivan.send('/api/v1/me', patch({ preferences: { email: true } }, me.user.version))
+  assert.equal(preferences.statusCode, 200, preferences.body)
+  const secret = 'Номер закрытого заказа 1549'
+  const source = (await create({ summary: secret })).issue
+  const destination = (await create()).issue
+  assert.equal(
+    (
+      await anna.send(
+        '/issues/' + source.id + '/links',
+        post({ target_id: destination.id, kind: 'BLOCKS' }, 1),
+      )
+    ).statusCode,
+    201,
+  )
+  const common = {
+    name: 'Проверить связанные',
+    actor_id: smoke.anna,
+    scope,
+    trigger: { event: 'manual' as const },
+  }
+  const link = { id: 'link', kind: 'branch', target: 'LINKS', start: 'text', next: null } as const
+  const notify = await publish({
+    ...common,
+    nodes: [
+      link,
+      {
+        id: 'text',
+        kind: 'notify',
+        user_id: smoke.ivan,
+        body: 'Обновление {{triggerIssue.summary}}',
+        next: null,
+      },
+    ],
+  })
+  const start = async (rule: RuleDetail) => {
+    const response = await anna.send(path(rule.id) + '/runs', post({ issue_id: source.id }))
+    assert.equal(response.statusCode, 202, response.body)
+    await drain(db)
+    return run(anna, response.json().job_id)
+  }
+  assert.equal((await start(notify)).state, 'SUCCEEDED')
+  const inbox = '/notifications?unread_only=true&limit=1'
+  const before = (await ivan.send(inbox)).json()
+  assert.equal(before.data[0].issue.id, destination.id)
+  assert.ok(before.data[0].message.includes(secret))
+  const id = before.data[0].id
+  await withTenant(db, smoke.north, async (tx) => {
+    const rows = await tx
+      .selectFrom('notifications')
+      .select('channel')
+      .where('issue_id', '=', destination.id)
+      .where('user_id', '=', smoke.ivan)
+      .orderBy('channel')
+      .execute()
+    assert.deepEqual(
+      rows.map((row) => row.channel),
+      ['EMAIL', 'IN_APP', 'PUSH'],
+    )
+    const event = await tx
+      .selectFrom('outbox_events')
+      .select('payload')
+      .where('event_type', '=', 'rule.notified')
+      .executeTakeFirstOrThrow()
+    assert.ok(!JSON.stringify(event.payload).includes(secret))
+  })
+  const level = await anna.send(
+    project + '/security-levels',
+    post({ name: 'Доступ администратора', members: [{ role: 'project_admin' }] }),
+  )
+  assert.equal(level.statusCode, 201, level.body)
+  const url = '/issues/' + source.id
+  const restrict = await anna.send(
+    url,
+    patch({ security_level_id: level.json().id }, (await anna.send(url)).json().version),
+  )
+  assert.equal(restrict.statusCode, 200, restrict.body)
+  assert.equal((await ivan.send(url)).statusCode, 404)
+  assert.equal((await ivan.send('/issues/' + destination.id)).statusCode, 200)
+  const after = (await ivan.send(inbox)).json()
+  assert.equal(after.data.length, 0)
+  assert.equal(after.has_more, false)
+  assert.equal((await ivan.send('/notifications/' + id, patch({ read: true }))).statusCode, 404)
+  const sent: unknown[] = []
+  const handlers = channelHandlers(
+    db,
+    config.WEB_ORIGIN,
+    async (m) => {
+      sent.push(m)
+    },
+    async (m) => {
+      sent.push(m)
+      return 204
+    },
+  )
+  await drainOnce(db, { tenantId: smoke.north, maxPerTenant: 150, handlers })
+  assert.deepEqual(sent, [])
+  const batch = await asMember(db, { ...subject, user_id: smoke.ivan }, (tx, ctx) =>
+    readSignals(tx, ctx, { offset: '0', revision: ctx.access_revision }),
+  )
+  assert.equal(batch.messages.filter((m) => m.signal.type.startsWith('notification.')).length, 0)
+  assert.ok(!JSON.stringify([logs, batch, after]).includes(secret))
+  const publishText = await publish({
+    ...common,
+    nodes: [
+      link,
+      { id: 'text', kind: 'comment', visibility: 'SHARED', body: '{{triggerIssue.summary}}', next: null },
+    ],
+  })
+  const blocked = await start(publishText)
+  assert.equal(blocked.error_code, 'FIELD_UNAVAILABLE')
+  assert.equal(blocked.actions, 0)
+  assert.equal((await ivan.send('/issues/' + destination.id + '/comments')).json().data.length, 0)
+  assert.ok(!JSON.stringify([logs, blocked]).includes(secret))
 })

@@ -1,3 +1,4 @@
+import { ruleMessageVisible } from './rule-message.js'
 import { currentAudience } from './notification-audience.js'
 import type { Subject } from './audit.js'
 import type {} from '../../db/src/comments-schema.js'
@@ -77,7 +78,7 @@ async function notify(
   ids: Set<string>,
   ruleMessage?: string,
 ) {
-  if (kind !== 'APPROVAL') ids.delete(ctx.user_id)
+  if (kind !== 'APPROVAL' && !ruleMessage) ids.delete(ctx.user_id)
   if (!ids.size) return
   const source = await tx
     .selectFrom('outbox_events')
@@ -281,6 +282,7 @@ function inbox(tx: Tx, ctx: Context) {
     .where('n.user_id', '=', ctx.user_id)
     .where('n.channel', '=', 'IN_APP')
     .where(issueVisible(ctx))
+    .where(ruleMessageVisible(ctx))
     .where(
       sql<boolean>`(n.comment_id IS NULL OR EXISTS (
       SELECT 1 FROM public.comments c WHERE c.tenant_id=n.tenant_id AND c.issue_id=n.issue_id

@@ -11,6 +11,7 @@ import { invalid, Problem, checkVersion } from './errors.js'
 import { emitEvent } from './events.js'
 import { paging } from './members.js'
 import { requireProject } from './permissions.js'
+import { getPolicy, publishPolicy } from './policy.js'
 import { checkGraph } from './rule-model.js'
 import { scheduleAt } from './rule-time.js'
 import { prepareSearch } from './search.js'
@@ -47,8 +48,41 @@ async function serviceActor(tx: Tx, ctx: Context, project_id: string) {
   await sql`insert into public.users (id,name,email,password_hash,rule_service) values(
       ${user_id}::uuid,'Автоматизация',${user_id + '@rules.invalid'},'!',true)`.execute(tx)
   await tx.insertInto('memberships').values({ tenant_id, user_id, role: 'member' }).execute()
-  await tx.insertInto('project_members').values({ tenant_id, user_id, project_id, role: 'member' }).execute()
   await tx.insertInto('rule_agents').values({ tenant_id, user_id, project_id }).execute()
+  const access = await requireProject(tx, ctx, project_id, 'automation.manage')
+  if (access.permissions.includes('project.configure')) {
+    // Limit this non-login principal to rule commands. Preserve all prior
+    // policy entries and use the normal auditable policy revision machinery.
+    const policy = await getPolicy(tx, ctx, project_id)
+    const subject = { user_id }
+    const commands = [
+      'issue.create',
+      'issue.edit',
+      'issue.assign',
+      'issue.transition',
+      'issue.resolve',
+      'issue.close',
+      'comment.shared',
+    ] as const
+    // The tenant lock predates this transaction's membership insertion.
+    // Re-read our revision after its access invalidation trigger.
+    const author = await activeContext(tx, ctx)
+    await publishPolicy(tx, author, project_id, policy.version, {
+      bindings: [...policy.bindings, { role: 'viewer', subject }],
+      grants: [
+        ...policy.grants,
+        ...commands.map((action) => ({ action, effect: 'ALLOW' as const, subject })),
+        { action: 'issue.watch', effect: 'DENY', subject },
+      ],
+    })
+  } else {
+    // The delegated automation manager cannot grant any write permission.
+    // The project administrator can explicitly grant the required actions.
+    await tx
+      .insertInto('project_members')
+      .values({ tenant_id, user_id, project_id, role: 'viewer' })
+      .execute()
+  }
   await audit(tx, ctx, {
     target_type: 'project',
     target_id: project_id,

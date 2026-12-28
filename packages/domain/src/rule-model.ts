@@ -39,7 +39,12 @@ export function fieldValue(source: Variables, key: string) {
 
 const variable =
   /^(issue|triggerIssue)\.([A-Za-z0-9_-]+)(?:\.(length)|(?:\.plusDays\((-?\d{1,5})\))?(?:\.format\((YYYY-MM-DD|DD\.MM\.YYYY|DD\/MM\/YYYY)\))?)$/
-export function renderText(text: string, issue?: Variables, trigger?: Variables, keys?: Set<string>) {
+export function renderText(
+  text: string,
+  issue?: Variables,
+  trigger?: Variables,
+  read?: (source: 'issue' | 'triggerIssue', field: string) => void,
+) {
   let offset = 0
   const output: string[] = []
   let length = 0
@@ -55,7 +60,7 @@ export function renderText(text: string, issue?: Variables, trigger?: Variables,
     const [, base, field, count, days, format] = match
     const name = field!
     if (!readable.has(name) && !customKey(name) && !lists.has(name)) invalid('variable', 'UNKNOWN_FIELD')
-    if (customKey(name)) keys?.add(name.slice(3))
+    read?.(base === 'issue' ? 'issue' : 'triggerIssue', name)
     if ((lists.has(name) && !count) || (count && !lists.has(name) && !customKey(name)))
       invalid('variable', 'LIST_REQUIRED')
     if ((days || format) && !['due_date', 'start_date'].includes(name) && !customKey(name))
@@ -135,7 +140,10 @@ export function checkGraph(nodes: RuleNode[]) {
       }
     } else if ('jql' in c) query(c.jql)
   }
-  const template = (text: string) => renderText(text, undefined, undefined, fields)
+  const template = (text: string) =>
+    renderText(text, undefined, undefined, (_, field) => {
+      if (customKey(field)) fields.add(field.slice(3))
+    })
   function visit(key: string | null, depth: number) {
     if (key === null) return
     if (depth > 5) invalid('nodes', 'LIMIT_EXCEEDED')

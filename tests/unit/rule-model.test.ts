@@ -24,7 +24,7 @@ const draft = {
   nodes: [comment],
 }
 
-test('X1-01 X1-03 X1-04: rule API and graph reject unknown nodes, unsafe variables and incoherent paths', () => {
+test('X1-01 X1-03 X1-04: контракт и граф отвергают неизвестные узлы, опасные переменные и неправильные пути', () => {
   for (const op of ruleOperations) {
     const sample = op.examples[0]
     if (op.request) assert.ok(op.request.safeParse(sample.body).success, op.id)
@@ -81,7 +81,7 @@ test('X1-01 X1-03 X1-04: rule API and graph reject unknown nodes, unsafe variabl
   checkGraph([{ id: 'cond', kind: 'condition', jql: 'type = Bug', yes: 'done', no: null }, comment])
 })
 
-test('X1-03: templates read named values, distinguish trigger and branch, honor field types and never evaluate values', () => {
+test('X1-03: шаблоны различают ветвь и исходную задачу, проверяют тип и не исполняют текст как код', () => {
   const values = { key: 'A-1', summary: '{{issue.key}}', due_date: '2027-01-31', children: [1, 2] }
   const out = renderText(
     '{{triggerIssue.key}}: {{issue.key}} {{issue.summary}} {{issue.children.length}} {{issue.due_date.plusDays(2).format(DD.MM.YYYY)}}',
@@ -111,7 +111,7 @@ const series: RecurrenceInput = {
   paused: false,
   include_children: true,
 }
-test('X1-06 AC-X1-03: recurrence pins the original day, shifts planned dates and handles zones, pause and end', () => {
+test('X1-06 AC-X1-03: повторения сохраняют исходный день, учитывают зону, паузу, дату окончания и сдвиг сроков', () => {
   const next = (at: string, input: RecurrenceInput = series) =>
     nextRecurrence(input, new Date(at))?.toISOString()
   assert.equal(next('2027-01-31T06:00:00Z'), '2027-02-28T06:00:00.000Z')
