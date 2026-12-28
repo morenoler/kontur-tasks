@@ -42,7 +42,11 @@ function Share({ filter, close }: Props) {
     notify(t('saved'))
   })
   const stale = failure(save.error).status === 412 || initial.version !== filter.version
-  const locked = access.hasNextPage || access.isFetching || !access.isSuccess || save.isPending || stale
+  // A background refetch must not drop an edit to the local draft. Keep
+  // submission blocked until the latest grant list has been reconciled.
+  const locked = access.hasNextPage || !access.isSuccess || save.isPending || stale
+  const savingBlocked = locked || access.isFetching
+  const selected = choices.some((member) => member.user_id === person) ? person : ''
   const dirty =
     grants.size !== access.items.length || access.items.some((g) => grants.get(g.subject_id) !== g.role)
   function change(id: string, role: FilterGrant['role'] | null) {
@@ -54,7 +58,7 @@ function Share({ filter, close }: Props) {
         className="dialog-form"
         onSubmit={(e) => {
           e.preventDefault()
-          if (locked || !dirty) return
+          if (savingBlocked || !dirty) return
           save.mutate({
             path: url,
             options: {
@@ -77,7 +81,7 @@ function Share({ filter, close }: Props) {
                 {t('member')}
                 <select
                   className="control"
-                  value={person}
+                  value={selected}
                   data-focus
                   onChange={(e) => select(e.target.value)}
                 >
@@ -92,9 +96,9 @@ function Share({ filter, close }: Props) {
               <button
                 type="button"
                 className="button"
-                disabled={locked || !person || grants.size >= 500}
+                disabled={locked || !selected || grants.size >= 500}
                 onClick={() => {
-                  change(person, 'VIEW')
+                  change(selected, 'VIEW')
                   select('')
                 }}
               >
@@ -159,7 +163,7 @@ function Share({ filter, close }: Props) {
         )}
         <div className="dialog-actions">
           <Cancel onClick={close} disabled={save.isPending} />
-          <Submit disabled={!dirty || locked} busy={save.isPending}>
+          <Submit disabled={!dirty || savingBlocked} busy={save.isPending}>
             {t('save')}
           </Submit>
         </div>

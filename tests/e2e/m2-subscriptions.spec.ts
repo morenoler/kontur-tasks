@@ -40,7 +40,9 @@ test('W4-06 AC-W4-02: владелец делится фильтром, полу
   await expect(ownerDialog.getByText('Фильтр доступен только вам')).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('filter-share.png'), animations: 'disabled' })
   await ownerDialog.getByRole('combobox', { name: 'Участник', exact: true }).selectOption(ivan.user_id)
-  await button(ownerDialog, 'Добавить').click()
+  const add = button(ownerDialog, 'Добавить')
+  await expect(add).toBeEnabled()
+  await add.press('Enter')
   await expect(ownerDialog.getByLabel('Доступ к фильтру · ' + ivan.name)).toHaveValue('VIEW')
   const share = button(ownerDialog, 'Сохранить доступ')
   // The grant list may be refetching while the member selection is already
