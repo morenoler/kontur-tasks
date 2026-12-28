@@ -27,6 +27,7 @@
     "test:contract": "node --import tsx --test \"tests/contract/*.test.ts\"",
     "test:e2e": "node --import tsx scripts/e2e.ts",
     "test:load": "node --env-file=.env.test --import tsx scripts/load.ts",
+    "monitor": "node --env-file=.env --import tsx scripts/monitor.ts",
     "db:backup": "node --env-file=.env --import tsx scripts/backup.ts",
     "db:restore": "node --env-file=.env --import tsx scripts/restore.ts",
     "test:restore": "tsx scripts/restore-test.ts",

@@ -132,8 +132,11 @@ if (process.send && process.argv[2] === 'worker') {
       assert.ok(await delivered())
       assert.ok(worker.errors.length)
       for (const line of worker.errors) {
-        const { time, ...event } = JSON.parse(line)
+        const { time, trace_id, correlation_id, duration_ms, ...event } = JSON.parse(line)
         assert.ok(Number.isFinite(Date.parse(time)))
+        assert.match(trace_id, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/)
+        assert.equal(correlation_id, trace_id)
+        assert.ok(Number.isFinite(duration_ms) && duration_ms >= 0)
         assert.deepEqual(event, { severity: 'ERROR', operation: 'worker.jobs', result: 'ERROR' })
       }
     } finally {

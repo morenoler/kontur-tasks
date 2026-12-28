@@ -1,4 +1,5 @@
 import { sheetHandler } from './sheets.js'
+import { logWorker } from './worker-log.js'
 import { processRules } from './rules.js'
 import { integrationHandlers } from './integrations.js'
 import { channelHandlers } from './channels.js'
@@ -40,28 +41,21 @@ async function poll(
   const { signal } = abort
   let ready: boolean | undefined
   while (!signal.aborted) {
+    const started = performance.now()
     const healthy = await isDbReady(db)
     if (signal.aborted) break
     if (operation === 'worker.cycle' && ready !== healthy) {
       ready = healthy
-      console.log(
-        JSON.stringify({
-          time: new Date().toISOString(),
-          severity: ready ? 'info' : 'warn',
-          operation: 'worker.readiness',
-          ready,
-        }),
-      )
+      logWorker(started, { operation: 'worker.readiness', ready })
     }
     let delay = 3000
     if (healthy) {
       try {
-        delay = (await run()) > 0 ? activeDelay : 750
+        const processed = await run()
+        if (processed > 0) logWorker(started, { operation, processed })
+        delay = processed > 0 ? activeDelay : 750
       } catch {
-        if (!signal.aborted)
-          console.warn(
-            JSON.stringify({ time: new Date().toISOString(), severity: 'ERROR', operation, result: 'ERROR' }),
-          )
+        if (!signal.aborted) logWorker(started, { operation })
       }
     }
     if (delay) await wait(delay, undefined, { signal }).catch(() => undefined)
