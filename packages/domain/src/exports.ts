@@ -1,3 +1,4 @@
+import { csvCell } from '../../contracts/src/csv.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { StoredJob } from '../../db/src/jobs-schema.js'
@@ -48,12 +49,6 @@ function value(cell: unknown, english: boolean) {
   if ('key' in cell) return String(cell.key)
   if (english && 'name_en' in cell) return String(cell.name_en)
   return 'name' in cell ? String(cell.name) : ''
-}
-export function csvCell(text: string) {
-  // A leading apostrophe forces a spreadsheet to import the entire cell
-  // as text, including formulas preceded by whitespace or a control.
-  const safe = /^[\s\p{Cc}\p{Cf}]*[=+@\-＝＋＠－]|^[\t\r\n]/u.test(text) ? "'" + text : text
-  return '"' + safe.replaceAll('"', '""') + '"'
 }
 export async function downloadExport(tx: Tx, ctx: Context, id: string) {
   const access = await tx

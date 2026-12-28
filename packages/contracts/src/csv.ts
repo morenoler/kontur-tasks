@@ -21,6 +21,13 @@ export type CsvColumn = (typeof csvColumns)[number]
 export type CsvMapping = Partial<Record<CsvColumn, string>>
 export type CsvRecord = { index: number; values: CsvMapping; parent: number | null }
 
+export function csvCell(text: string) {
+  // A leading apostrophe forces a spreadsheet to import the entire cell
+  // as text, including formulas preceded by whitespace or a control.
+  const safe = /^[\s\p{Cc}\p{Cf}]*[=+@\-＝＋＠－]|^[\t\r\n]/u.test(text) ? "'" + text : text
+  return '"' + safe.replaceAll('"', '""') + '"'
+}
+
 export class CsvError extends Error {
   constructor(
     public code: string,

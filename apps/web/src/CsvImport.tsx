@@ -1,8 +1,9 @@
-import { FileUp, SearchCheck } from 'lucide-react'
+import { Download, FileUp, SearchCheck } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import {
   CsvError,
   readCsv,
+  csvCell,
   csvColumns,
   type CsvColumn,
   type CsvMapping,
@@ -19,6 +20,9 @@ import { useCommand } from './work-context'
 const words = {
   title: ['Импорт CSV', 'Import CSV'],
   file: ['Файл CSV в UTF-8', 'UTF-8 CSV file'],
+  sample: ['Скачать пример CSV', 'Download sample CSV'],
+  product: ['Подготовить выпуск', 'Prepare release'],
+  reviewNotes: ['Проверить описание изменений', 'Review release notes'],
   hint: [
     'Первая строка содержит названия колонок. До 10 000 записей и 512 КиБ.',
     'The first row contains column names. Up to 10,000 records and 512 KiB.',
@@ -88,6 +92,36 @@ function suggest(header: string) {
   return csvColumns.find((c) => [c, ...labels[c]].some((v) => v.toLowerCase() === key)) ?? ''
 }
 type Delimiter = ImportCsv['delimiter']
+function Sample({ types, delimiter }: { types: ProjectDetail['types']; delimiter: Delimiter }) {
+  const t = useText(words)
+  const name = useText(labels)
+  const parent = types.find((row) => row.level === 0)
+  const child = types.find((row) => row.level === -1)
+  if (!parent) return null
+  const rows = child
+    ? [
+        [name('external_id'), name('parent_external_id'), name('type'), name('summary')],
+        ['release', '', parent.code, t('product')],
+        ['notes', 'release', child.code, t('reviewNotes')],
+      ]
+    : [
+        [name('type'), name('summary')],
+        [parent.code, t('product')],
+      ]
+  const data = '\uFEFF' + rows.map((row) => row.map(csvCell).join(delimiter) + '\r\n').join('')
+  return (
+    <div>
+      <a
+        className="button compact"
+        href={'data:text/csv;charset=utf-8,' + encodeURIComponent(data)}
+        download="issues.csv"
+      >
+        <Download size={15} />
+        {t('sample')}
+      </a>
+    </div>
+  )
+}
 function parse(text: string | null, delimiter: Delimiter) {
   if (text === null) return null
   try {
@@ -197,6 +231,7 @@ function ImportForm({ project, close }: { project: ProjectDetail; close: () => v
             />
           </label>
           <span className="muted small">{t('hint')}</span>
+          <Sample types={project.types} delimiter={delimiter} />
           <div className="csv-choices">
             <label className="field">
               {t('delimiter')}

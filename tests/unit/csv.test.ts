@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { arrangeCsv, readCsv } from '../../packages/contracts/src/csv.js'
-import { csvCell } from '../../packages/domain/src/exports.js'
+import { arrangeCsv, csvCell, readCsv } from '../../packages/contracts/src/csv.js'
 import { invoke } from '../../packages/contracts/src/typed-client.js'
 import { ApiError } from '../../packages/contracts/src/client.js'
 import { randomUUID } from 'node:crypto'

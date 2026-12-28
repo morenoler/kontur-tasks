@@ -151,6 +151,23 @@ test('W5-03 AC-W5-03: импорт из файла определяет разд
     const modal = page.getByRole('dialog')
     const child = p.types.find((r) => r.level === -1)!.code
     const root = p.types.find((r) => r.level === 0)!.code
+    const sample = modal.getByRole('link', { name: 'Скачать пример CSV' })
+    const separator = modal.getByRole('combobox', { name: 'Разделитель' })
+    await separator.selectOption('\t')
+    const downloading = page.waitForEvent('download')
+    await sample.press('Enter')
+    const download = await downloading
+    expect(download.suggestedFilename()).toBe('issues.csv')
+    const filePath = test.info().outputPath('issues.csv')
+    await download.saveAs(filePath)
+    await separator.selectOption(';')
+    await modal.locator('input[type=file]').setInputFiles(filePath)
+    await expect(separator).toHaveValue('\t')
+    await button(modal, 'Проверить импорт').click()
+    await expect(modal.getByText('Подготовить выпуск', { exact: true })).toBeVisible()
+    await expect(modal.getByText('Проверить описание изменений', { exact: true })).toBeVisible()
+    await expect(modal.getByText('Запись родителя', { exact: true })).toBeVisible()
+    await button(modal, 'Назад').click()
     const upload = async (parent: string) => {
       const file =
         '\uFEFFexternal_id,parent_external_id,Тип,Тема\r\n2,1,' +
