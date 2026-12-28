@@ -57,6 +57,7 @@ export const connectionInput = z.strictObject({
 export const connectionView = z.strictObject({
   ...fixed,
   ...connectionBase,
+  owner_id: id,
   state: z.enum(['ACTIVE', 'REVOKED']),
   reader_ids: readers,
   endpoint: endpoint.nullable(),
@@ -150,6 +151,7 @@ const serviceExample = {
   endpoint: 'https://erp.example.org/events',
 }
 const connected = {
+  owner_id: exampleId,
   ...created,
   ...serviceExample,
   endpoint: 'https://erp.example.org/',

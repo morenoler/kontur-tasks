@@ -3,6 +3,7 @@ import { ArrowRight, ClipboardCheck, RefreshCw } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { BatchPage, BatchItem } from '../../../packages/contracts/src/batches.js'
 import type { Accepted } from '../../../packages/contracts/src/jobs.js'
+import { SourceReport } from './SourceReport'
 import { Loading } from './frame'
 import { useLocale, useText } from './locale'
 import { issueText } from './issue-text'
@@ -198,12 +199,14 @@ function Details({ plan, names = {} }: { plan: BatchPage; names?: Record<string,
     plan.job_id && items.some((r) => r.state === 'PENDING') ? 1500 : false,
   )
   const page = (rows.data?.pages[0] as BatchPage | undefined) ?? plan
+  const report = page.source_report ?? plan.source_report
   const entries = rows.items.length ? rows.items : plan.data
   const labels = { ...names }
   for (const item of entries) if (item.issue_id && item.key) labels[item.issue_id] = item.key
   return (
     <>
       <Counts page={page} />
+      {report && <SourceReport report={report} />}
       {rows.isError && <Problem reason={rows.error} retry={() => void rows.refetch()} />}
       {page.state === 'EXPIRED' && <p role="alert">{t('expired')}</p>}
       {page.state === 'PREVIEW' && !!page.failed && <div className="note warning">{t('partial')}</div>}

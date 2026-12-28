@@ -25,6 +25,7 @@ function present(row: Service): Connection {
     id: row.id,
     version: Number(row.version),
     created_at: row.created_at.toISOString(),
+    owner_id: row.owner_id,
     provider: row.provider,
     name: row.name,
     external_account: row.external_account,

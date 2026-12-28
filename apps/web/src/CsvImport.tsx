@@ -10,6 +10,7 @@ import {
 } from '../../../packages/contracts/src/csv'
 import type { BatchPage, ImportCsv } from '../../../packages/contracts/src/batches.js'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
+import { SourceImport } from './SourceImport'
 import { BatchReview } from './BatchReview'
 import { failure } from './identity'
 import { useCatalogLabel, useOrganizationPermissions } from './project-context'
@@ -358,6 +359,7 @@ export function CsvImport({ project }: { project: ProjectDetail }) {
         <FileUp size={15} aria-hidden />
         {t('title')}
       </button>
+      <SourceImport project={project} />
       {open && <ImportForm project={project} close={() => show(false)} />}
     </>
   )

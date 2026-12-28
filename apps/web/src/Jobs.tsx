@@ -1,3 +1,5 @@
+import { SheetExport, useSheetAccounts } from './SheetExport'
+import { exchangeText } from './exchange-text'
 import { BatchResults } from './BatchReview'
 import { lazy, Suspense, useState } from 'react'
 import {
@@ -12,7 +14,7 @@ import {
   StopCircle,
 } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import type { Accepted, Job } from '../../../packages/contracts/src/jobs.js'
+import type { Accepted, Job, CsvExport } from '../../../packages/contracts/src/jobs.js'
 import type { Project } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
 import { useLocale, useText, useTitle } from './locale'
@@ -26,7 +28,7 @@ import './styles/jobs.css'
 
 const JobReport = lazy(() => import('./ReportDialog').then((m) => ({ default: m.JobReport })))
 const labels = {
-  export: ['Экспорт CSV', 'Export CSV'],
+  export: ['Экспорт CSV, XLSX…', 'Export CSV, XLSX…'],
   prepare: ['Подготовить файл', 'Prepare file'],
   delimiter: ['Разделитель', 'Delimiter'],
   comma: ['Запятая', 'Comma'],
@@ -96,6 +98,8 @@ export function ExportControl({ jql, selected }: { jql: string; selected: Column
   const t = useText(labels)
   const names = useText(searchText)
   const [open, setOpen] = useState(false)
+  const x = useText(exchangeText)
+  const [format, setFormat] = useState<CsvExport['format']>('CSV')
   const [delimiter, setDelimiter] = useState(';')
   const { path } = useSite()
   const navigate = useNavigate()
@@ -129,7 +133,10 @@ export function ExportControl({ jql, selected }: { jql: string; selected: Column
               if (!start.isPending)
                 start.mutate({
                   path: '/exports',
-                  options: { method: 'POST', body: { format: 'CSV', jql, columns: selected, delimiter } },
+                  options: {
+                    method: 'POST',
+                    body: { format, jql, columns: selected, ...(format === 'CSV' ? { delimiter } : {}) },
+                  },
                 })
             }}
           >
@@ -142,18 +149,30 @@ export function ExportControl({ jql, selected }: { jql: string; selected: Column
               ))}
             </div>
             <label className="field">
-              {t('delimiter')}
+              {x('format')}
               <select
                 className="control"
                 data-focus
-                value={delimiter}
-                onChange={(e) => setDelimiter(e.target.value)}
+                value={format}
+                onChange={(e) => setFormat(e.target.value as CsvExport['format'])}
               >
-                <option value=";">{t('semicolon')}</option>
-                <option value=",">{t('comma')}</option>
-                <option value={'\t'}>{t('tab')}</option>
+                {(['CSV', 'XLSX', 'DOCX', 'JSON', 'XML'] as const).map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
               </select>
             </label>
+            {format === 'CSV' && (
+              <label className="field">
+                {t('delimiter')}
+                <select className="control" value={delimiter} onChange={(e) => setDelimiter(e.target.value)}>
+                  <option value=";">{t('semicolon')}</option>
+                  <option value=",">{t('comma')}</option>
+                  <option value={'\t'}>{t('tab')}</option>
+                </select>
+              </label>
+            )}
             <p className="small muted">{t('exportHint')}</p>
             {start.isError && <Problem reason={start.error} />}
             <div className="dialog-actions">
@@ -170,7 +189,15 @@ export function ExportControl({ jql, selected }: { jql: string; selected: Column
 }
 
 const pending = (job: Job) => job.state === 'QUEUED' || job.state === 'RUNNING'
-function JobRow({ item, current }: { item: Job; current: boolean }) {
+function JobRow({
+  item,
+  current,
+  accounts,
+}: {
+  item: Job
+  current: boolean
+  accounts: ReturnType<typeof useSheetAccounts>
+}) {
   const t = useText(labels)
   const { session } = useSite()
   const { locale } = useLocale()
@@ -201,7 +228,8 @@ function JobRow({ item, current }: { item: Job; current: boolean }) {
           : item.error_code === 'WORKFLOW_CHANGED'
             ? 'stale'
             : 'failed'
-  const title = t(item.kind) + ' · ' + item.id.slice(0, 8)
+  const kind = item.kind === 'EXPORT' ? t('EXPORT').replace('CSV', item.format ?? 'CSV') : t(item.kind)
+  const title = kind + ' · ' + item.id.slice(0, 8)
   const date = (v: string) => formatDate(v, locale, session.user.timezone, true)
   return (
     <li className="job-row" aria-current={current ? 'true' : undefined}>
@@ -210,7 +238,7 @@ function JobRow({ item, current }: { item: Job; current: boolean }) {
       </span>
       <div className="job-main">
         <div className="job-detail">
-          <strong>{t(item.kind)}</strong>
+          <strong>{kind}</strong>
           <span className={'job-badge job-' + item.state} role="status">
             {item.state === 'SUCCEEDED' && <CheckCircle2 size={13} aria-hidden />}
             {t(item.state)}
@@ -279,10 +307,13 @@ function JobRow({ item, current }: { item: Job; current: boolean }) {
           </>
         )}
         {item.kind === 'EXPORT' && item.result_url && (
-          <a className="button compact" href={item.result_url} download>
-            <Download size={16} aria-hidden />
-            {t('download')}
-          </a>
+          <>
+            <a className="button compact" href={item.result_url} download>
+              <Download size={16} aria-hidden />
+              {t('download').replace('CSV', item.format ?? 'CSV')}
+            </a>
+            {accounts.length > 0 && <SheetExport id={item.id} accounts={accounts} />}
+          </>
         )}
       </div>
       {change.isError && !confirm && <Problem reason={change.error} />}
@@ -330,6 +361,7 @@ export default function Jobs() {
     )
     return Number.isFinite(next) ? Math.max(1000, next - Date.now() + 100) : false
   })
+  const accounts = useSheetAccounts(rows.items.some((item) => item.kind === 'EXPORT' && !!item.result_url))
   useTitle(team('jobs'))
   return (
     <section className="page jobs-page">
@@ -359,7 +391,7 @@ export default function Jobs() {
         <>
           <ul className="job-list">
             {rows.items.map((item) => (
-              <JobRow key={item.id} item={item} current={item.id === selected} />
+              <JobRow key={item.id} item={item} current={item.id === selected} accounts={accounts} />
             ))}
           </ul>
           <More list={rows} />
