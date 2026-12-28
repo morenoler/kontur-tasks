@@ -219,6 +219,9 @@ test('X1-07 X2-04: SMTP retries only a known rejection, fails bad recipients and
     new Error('smtp-internal-marker'),
   ]
   for (let i = 0; i < failures.length; i++) await assign()
+  // Finish local projections first, then bound the batch to one attempt
+  // per message. A busy runner can take longer than the first retry delay.
+  await drainOnce(db, { tenantId: smoke.north, maxPerTenant: 100 })
   const handlers = channelHandlers(
     db,
     config.WEB_ORIGIN,
@@ -227,7 +230,8 @@ test('X1-07 X2-04: SMTP retries only a known rejection, fails bad recipients and
     },
     async () => 201,
   )
-  await drainOnce(db, { tenantId: smoke.north, maxPerTenant: 100, handlers })
+  const batch = failures.length
+  assert.equal(await drainOnce(db, { tenantId: smoke.north, maxPerTenant: batch, handlers }), batch)
   const rows = await withTenant(db, smoke.north, (tx) =>
     tx
       .selectFrom('deliveries')

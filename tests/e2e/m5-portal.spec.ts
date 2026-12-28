@@ -102,10 +102,14 @@ test('S1-01 S1-03 S1-04: клиент через отдельный портал
       { timeout: 30000 },
     )
     await btn(reader, 'Отправить ответ').press('Enter')
-    expect((await reply).ok()).toBe(true)
+    const response = await reply
+    expect(response.ok()).toBe(true)
+    const savedReply = (await response.json()) as PortalRequest
+    expect(savedReply.replies.some((r) => r.mine && r.body === 'Спасибо, всё получилось')).toBe(true)
+    await reader.bringToFront()
     await expect(
       reader.locator('.portal-reply').getByText('Спасибо, всё получилось', { exact: true }),
-    ).toBeVisible()
+    ).toBeVisible({ timeout: 20000 })
     await reader.getByRole('link', { name: 'Мои обращения' }).press('Enter')
     await expect(reader.getByRole('link', { name: /Ошибка синхронизации/ })).toBeVisible()
     await capture(reader, 'portal-requests')
