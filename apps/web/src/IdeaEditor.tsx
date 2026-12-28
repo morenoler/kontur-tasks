@@ -17,6 +17,8 @@ import {
   useDiscoveryRefresh,
 } from './DiscoveryControls'
 import { discoveryText } from './discovery-text'
+import { feedbackText } from './feedback-text'
+import { signalPath } from './feedback-model'
 import { blankIdea, ideaBody, ideaChanges, ideaPath, ideasPath, type IdeaDraft } from './discovery-model'
 
 function CustomField({
@@ -105,15 +107,18 @@ function Compare({ current, draft, config }: { current: Idea; draft: IdeaDraft; 
 export default function IdeaEditor({
   config,
   original,
+  signalId,
   close,
   saved,
 }: {
   config: DiscoveryConfig
   original?: Idea
+  signalId?: string
   close: () => void
   saved: (idea: Idea) => void
 }) {
   const { session, notify } = useSite()
+  const feedback = useText(feedbackText)
   const { locale } = useLocale()
   const t = useText(discoveryText)
   const refresh = useDiscoveryRefresh()
@@ -140,7 +145,10 @@ export default function IdeaEditor({
       return
     }
     if (!original) {
-      save.mutate({ path: ideasPath(config.project_id), options: { method: 'POST', body: input } })
+      save.mutate({
+        path: signalId ? signalPath(signalId) + '/ideas' : ideasPath(config.project_id),
+        options: { method: 'POST', body: input },
+      })
       return
     }
     const changes = ideaChanges(input, original)
@@ -158,6 +166,7 @@ export default function IdeaEditor({
   return (
     <Dialog title={t(original ? 'edit' : 'new')} size="wide" busy={save.isPending} onClose={close}>
       <form className="dialog-form svc-form" onSubmit={onSubmit}>
+        {signalId && <p className="svc-group">{feedback('ideaHint')}</p>}
         <InputField
           label={t('title')}
           focus

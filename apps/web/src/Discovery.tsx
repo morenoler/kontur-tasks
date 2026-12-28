@@ -1,5 +1,15 @@
 import { useState } from 'react'
-import { ArrowLeft, Columns3, GanttChart, Grid2X2, Lightbulb, List, Plus, Settings2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  MessageSquareQuote,
+  Columns3,
+  GanttChart,
+  Grid2X2,
+  Lightbulb,
+  List,
+  Plus,
+  Settings2,
+} from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import type {
@@ -23,6 +33,8 @@ import { Blank, SearchBox, More, Problem } from './ui'
 import { canReadTeam } from './organization'
 import { discoveryText } from './discovery-text'
 import { discoveryPath, layoutFromUrl, ideasPath, settingsPath } from './discovery-model'
+import Feedback from './Feedback'
+import { feedbackPath } from './feedback-model'
 import DiscoverySettings from './DiscoverySettings'
 import IdeaEditor from './IdeaEditor'
 import IdeaLayouts from './IdeaLayouts'
@@ -160,6 +172,10 @@ function Workspace({
             </Link>
           )
         })}
+        <Link to={path(feedbackPath(project.key))}>
+          <MessageSquareQuote size={16} aria-hidden />
+          {t('feedback')}
+        </Link>
       </nav>
       <IdeaViews
         project={project.id}
@@ -259,7 +275,7 @@ export default function Discovery() {
         <Problem reason={reason} retry={retry} />
       </div>
     )
-  if (!layout || (project && !enabled))
+  if ((!layout && view !== 'feedback') || (project && !enabled))
     return (
       <div className="page">
         <Problem reason={{ status: 404 }} />
@@ -277,5 +293,6 @@ export default function Discovery() {
         <Loading />
       </div>
     )
+  if (!layout) return <Feedback key={project.id} project={project} config={config.data} />
   return <Workspace key={project.id} project={project} layout={layout} config={config.data} />
 }

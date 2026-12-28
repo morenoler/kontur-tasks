@@ -24,6 +24,7 @@ import { instantValue } from './field-model'
 import { RiceDetails } from './IdeaLayouts'
 import IdeaEditor from './IdeaEditor'
 import IdeaDelivery from './IdeaDelivery'
+import IdeaFeedback from './IdeaFeedback'
 
 type ActionProps = { item: Idea; config: DiscoveryConfig }
 function StageForm({ item }: { item: Idea }) {
@@ -321,7 +322,7 @@ function Solutions({ item, config, open }: { open: (id: string) => void } & Acti
   )
 }
 
-const tabs = ['details', 'delivery', 'relations', 'discuss'] as const
+const tabs = ['details', 'delivery', 'feedback', 'relations', 'discuss'] as const
 export default function IdeaDetail({
   id,
   config,
@@ -407,6 +408,8 @@ export default function IdeaDetail({
           <Overview item={item} config={config} />
         ) : tab === 'discuss' ? (
           <Activity item={item} config={config} />
+        ) : tab === 'feedback' ? (
+          <IdeaFeedback item={item} canEdit={config.can_edit} />
         ) : tab === 'delivery' ? (
           <IdeaDelivery item={item} canEdit={config.can_edit} />
         ) : (

@@ -168,6 +168,7 @@ export const discoveryText = {
     'Choose another solution. This link would create a cycle.',
   ],
   delivery: ['Реализация', 'Delivery'],
+  feedback: ['Отзывы и сигналы', 'Feedback and signals'],
   progress: ['Прогресс разработки', 'Delivery progress'],
   progressHint: [
     'Считаются уникальные работы выбранного уровня. Прогресс не меняет фактическое значение цели.',
