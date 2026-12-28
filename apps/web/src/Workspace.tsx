@@ -1,7 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
 import { FeatureProvider, FeatureGate } from './features'
 import { featureText } from './feature-text'
-import {Cable,LayoutDashboard,ListChecks,SlidersHorizontal,Target} from 'lucide-react'
+import { planText } from './plan-text'
+import {Cable,CalendarRange,LayoutDashboard,ListChecks,SlidersHorizontal,Target} from 'lucide-react'
 import { goalText } from './goal-text'
 import {
   BookOpen, Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
@@ -36,6 +37,7 @@ import './styles/workspace.css'
 
 const Directory = lazy(() => import('./Directory'))
 const Sandbox = lazy(() => import('./Sandbox'))
+const Plans = lazy(() => import('./Plans'))
 const Goals = lazy(() => import('./Goals'))
 const FeatureSettings = lazy(() => import('./FeatureSettings'))
 const Dashboards = lazy(() => import('./Dashboards'))
@@ -151,6 +153,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const panels = useText(dashboardText)
   const features = useText(featureText)
   const goals = useText(goalText)
+  const plans = useText(planText)
   const location = useLocation()
   const home = location.pathname === path('/home')
   const favorites = home && new URLSearchParams(location.search).get('tab') === 'favorites'
@@ -179,6 +182,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         {tenant.role !== 'customer' && <FeatureGate module="REPORTS"><NavLink className="nav-link" title={panels('dashboards')}
           to={path('/dashboards')} onClick={onNavigate}>
           <LayoutDashboard size={18} aria-hidden /><span>{panels('dashboards')}</span>
+        </NavLink></FeatureGate>}
+        {canReadTeam(tenant.role) && <FeatureGate module="PLANS"><NavLink className="nav-link" title={plans('nav')}
+          to={path('/plans')} onClick={onNavigate}>
+          <CalendarRange size={18} aria-hidden /><span>{plans('nav')}</span>
         </NavLink></FeatureGate>}
         {canReadTeam(tenant.role) && <FeatureGate module="GOALS"><NavLink className="nav-link" title={goals('nav')}
           to={path('/goals')} onClick={onNavigate}>
@@ -254,6 +261,7 @@ function Shell() {
           <Route path="home" element={<Home />} />
           <Route path="dashboards" element={<FeatureGate module="REPORTS" route><Dashboards /></FeatureGate>} />
           <Route path="dashboards/:id" element={<FeatureGate module="REPORTS" route><Dashboards /></FeatureGate>} />
+          <Route path="plans/:id?" element={<FeatureGate module="PLANS" route><Plans /></FeatureGate>} />
           <Route path="goals/:id?" element={<FeatureGate module="GOALS" route><Goals view="goals" /></FeatureGate>} />
           <Route path="teams/:id?" element={<FeatureGate module="GOALS" route><Goals view="teams" /></FeatureGate>} />
           <Route path="goal-updates" element={<FeatureGate module="GOALS" route><Goals view="inbox" /></FeatureGate>} />

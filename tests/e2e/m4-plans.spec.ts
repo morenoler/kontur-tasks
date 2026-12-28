@@ -1,0 +1,270 @@
+import { test, expect, type Page } from '@playwright/test'
+import type { Plan, Scenario } from '../../packages/contracts/src/plans.js'
+import type { IssueDetail, ProjectDetail } from '../../packages/contracts/src/types.js'
+import type { Release, ReleaseDetail } from '../../packages/contracts/src/releases.js'
+import { allocationHeader } from '../../packages/contracts/src/plan-options.js'
+import { signIn } from './m1-api.js'
+import { btn, capture } from './m3-analytics-helpers.js'
+
+async function setup(page: Page, prefix: string) {
+  const { call, me } = await signIn(page)
+  const key = prefix + (test.info().project.name === 'mobile' ? 'M' : 'D')
+  const project = await call<ProjectDetail>('/projects', 'POST', {
+    name: 'Планирование ' + key,
+    key,
+    kind: 'SOFTWARE',
+    template: 'SCRUM',
+  })
+  const target = '/projects/' + project.id
+  await call(
+    target + '/permission-scheme',
+    'PUT',
+    { bindings: [], grants: [{ subject: { user_id: me.user.id }, effect: 'ALLOW', action: 'plan.manage' }] },
+    1,
+  )
+  const team = await call<{ id: string }>('/teams', 'POST', {
+    name: 'Программа ' + key,
+    board_id: project.board_id,
+  })
+  const add = (points: number, priority: string) =>
+    call<IssueDetail>(target + '/issues', 'POST', {
+      type_id: project.types.find((t) => t.level === 0)!.id,
+      points,
+      priority_id: project.priorities.find((p) => p.code === priority)!.id,
+      summary: key + ' · ' + points,
+    })
+  const a = await add(6, 'CRITICAL'),
+    b = await add(5, 'HIGH'),
+    c = await add(4, 'NORMAL')
+  const issue = (id: string) => call<IssueDetail>('/issues/' + id)
+  const input = {
+    name: 'Мобильная торговля ' + key,
+    start_date: '2027-01-01',
+    end_date: '2027-02-28',
+    timezone: 'UTC',
+    sources: [{ source_type: 'PROJECT', source_id: project.id }],
+  }
+  const create = async () => {
+    const plan = await call<Plan>('/plans', 'POST', input)
+    const route = '/scenarios/' + plan.scenarios[0]!.id
+    await page.goto('/t/north/plans/' + plan.id)
+    await expect(page.getByRole('heading', { name: plan.name })).toBeVisible()
+    return { plan, route }
+  }
+  return {
+    call,
+    me,
+    key,
+    target,
+    project,
+    team,
+    a,
+    b,
+    c,
+    issue,
+    input,
+    create,
+    form: page.getByRole('dialog'),
+  }
+}
+
+test('P3-01 P3-03 P3-04 AC-P3-01 AC-Q2-04: два источника, ёмкость, сравнение и отзыв устаревшей публикации', async ({
+  page,
+}) => {
+  test.setTimeout(120000)
+  const { call, project, team, input, form, a, b, c, issue } = await setup(page, 'PS')
+  const periods = [
+    ['04', '10'],
+    ['11', '17'],
+  ]
+  const ids: string[] = []
+  for (const [from, to] of periods) {
+    const item = await call<{ id: string }>('/sprints', 'POST', {
+      name: 'Неделя ' + from,
+      board_id: project.board_id,
+      starts_at: '2027-01-' + from + 'T09:00:00Z',
+      ends_at: '2027-01-' + to + 'T18:00:00Z',
+    })
+    ids.push(item.id)
+  }
+  await page.goto('/t/north/plans')
+  await btn(page, 'Создать план').click()
+  await form.getByLabel('Название плана').fill(input.name)
+  await form.getByLabel('С даты').fill(input.start_date)
+  await form.getByLabel('По дату').fill(input.end_date)
+  await form.getByLabel('Часовой пояс').fill('UTC')
+  await form.getByLabel('Источник данных').selectOption(project.id)
+  await btn(form, 'Добавить источник').click()
+  await form.getByLabel('Вид источника').selectOption('BOARD')
+  await form.getByLabel('Источник данных').selectOption(project.board_id)
+  await btn(form, 'Добавить источник').click()
+  await btn(form, 'Создать').click()
+  await expect(page.getByRole('heading', { name: input.name })).toBeVisible()
+  const path = new URL(page.url()).pathname.slice('/t/north'.length)
+  const initial = await call<Plan>(path)
+  const id = initial.scenarios[0]!.id
+  const read = () => call<Scenario>('/scenarios/' + id)
+  expect((await read()).issues).toHaveLength(3)
+  await btn(page, 'Доска программы').click()
+  for (const sprint of ids) {
+    await btn(page, 'Добавить период').click()
+    await form.getByRole('combobox', { name: 'Команда', exact: true }).selectOption(team.id)
+    await form.getByRole('combobox', { name: 'Спринт' }).selectOption(sprint)
+    await form.getByLabel('Лимит ёмкости').fill('10')
+    await btn(form, 'Сохранить').click()
+    await expect(form).toHaveCount(0)
+  }
+  async function schedule() {
+    await btn(page, 'Автопланирование').click()
+    await btn(form, 'Рассчитать').click()
+    await expect(form).toHaveCount(0)
+  }
+  await schedule()
+  const scheduled = await read()
+  expect(scheduled.loads[0]?.issue_ids.sort()).toEqual([a.id, c.id].sort())
+  expect(scheduled.loads[1]?.issue_ids).toEqual([b.id])
+  await schedule()
+  expect((await read()).loads).toEqual(scheduled.loads)
+  await expect(page.getByText('100%', { exact: true }).first()).toBeVisible()
+  await page.locator('.plan-program').scrollIntoViewIfNeeded()
+  await capture(page, 'program-board')
+  await btn(page, 'Новый сценарий').click()
+  await form.getByLabel('Название сценария').fill('Без изменений')
+  await form.getByLabel('Основа сценария').selectOption('')
+  await btn(form, 'Создать').click()
+  await expect(form).toHaveCount(0)
+  const variant = (await call<Plan>(path)).scenarios.find((item) => item.id !== id)!
+  const second = await call<Plan>('/plans', 'POST', { ...input, name: 'Базовый план ' + project.key })
+  await page.getByRole('combobox', { name: 'Сценарий', exact: true }).selectOption(id)
+  await btn(page, 'Сравнение').click()
+  await page.getByLabel('Сравнить с').selectOption(variant.id)
+  await expect(page.locator('.plan-differences')).toContainText(a.key)
+  await page.getByLabel('Сравнить с').selectOption(second.scenarios[0]!.id)
+  await expect(page.locator('.plan-differences')).toContainText(second.name)
+  await btn(page, 'Шкала времени').click()
+  await expect(page.locator('.plan-timeline')).toContainText('2027-01-04')
+  await page.locator('.plan-timeline').scrollIntoViewIfNeeded()
+  await capture(page, 'plan-timeline')
+  async function pick() {
+    await btn(page, 'Применить к задачам').click()
+    await form.getByLabel('Применить · ' + a.key).check()
+    await form.getByLabel('Применить · ' + c.key).check()
+    await form.getByLabel(/Подтверждаю запись/).check()
+  }
+  await pick()
+  expect((await issue(a.id)).start_date).toBeNull()
+  await call('/issues/' + c.id, 'PATCH', { summary: 'Проверить заново' }, c.version)
+  await btn(form, 'Применить изменения').click()
+  await expect(form.getByRole('alert')).toBeVisible()
+  expect((await issue(a.id)).start_date).toBeNull()
+  await btn(form, 'Обновить сценарий').click()
+  await expect(page.getByText('Данные изменились', { exact: true }).first()).toBeVisible()
+  await schedule()
+  await pick()
+  await btn(form, 'Применить изменения').click()
+  await expect(form).toHaveCount(0)
+  expect((await issue(a.id)).start_date).toBe('2027-01-04')
+  expect((await issue(c.id)).due_date).toBe('2027-01-10')
+  expect((await issue(b.id)).start_date).toBeNull()
+})
+
+test('P3-05 AC-P3-02: недельная загрузка, предварительная проверка и атомарная замена CSV', async ({
+  page,
+}) => {
+  test.setTimeout(90000)
+  const { create, call, me, a, form } = await setup(page, 'PA')
+  const { route } = await create()
+  await btn(page, 'Занятость').click()
+  await btn(page, 'Изменить назначения').click()
+  for (const [kind, unit, amount] of [
+    ['WORK', 'percent', '75'],
+    ['LEAVE', 'days', '2'],
+  ] as const) {
+    await form.getByLabel('Сотрудник').selectOption(me.user.id)
+    await form.getByLabel('Понедельник').fill('2027-01-04')
+    await form.getByLabel('Вид назначения').selectOption(kind)
+    if (kind === 'WORK') await form.getByRole('combobox', { name: 'Задача', exact: true }).selectOption(a.id)
+    await form.getByLabel('Измерять в').selectOption(unit)
+    await form.getByLabel('Объём').fill(amount)
+    await btn(form, 'Добавить строку').click()
+  }
+  await btn(form, 'Проверить назначения').click()
+  await btn(form, 'Сохранить назначения').click()
+  await expect(form).toHaveCount(0)
+  await expect(page.getByText('115%', { exact: true })).toBeVisible()
+  await expect(page.locator('.plan-people')).toContainText('46 ч')
+  await btn(page, 'По работам').click()
+  await expect(page.locator('.plan-people')).toContainText('46 ч')
+  await capture(page, 'people-work')
+  const saved = await call<Scenario>(route)
+  expect(saved.allocations).toHaveLength(2)
+  const csv = allocationHeader + '\n' + me.user.id + ',2027-01-04,,LEAVE,,,1'
+  await btn(page, 'Импорт CSV').click()
+  await form.getByLabel('Текст CSV').fill(csv + '\n' + me.user.id + ',2027-01-06,,LEAVE,,,2')
+  await btn(form, 'Проверить CSV').click()
+  await expect(form).toContainText('Строка 3')
+  await expect(btn(form, 'Заменить назначения')).toHaveCount(0)
+  expect((await call<Scenario>(route)).allocations).toEqual(saved.allocations)
+  await form.getByLabel('Текст CSV').fill(csv)
+  await btn(form, 'Проверить CSV').click()
+  await form.getByLabel(/Подтверждаю замену/).check()
+  await btn(form, 'Заменить назначения').click()
+  await expect(form).toHaveCount(0)
+  expect((await call<Scenario>(route)).allocations).toHaveLength(1)
+})
+
+test('P3-01 P3-02 P3-05 AC-P3-03: цикл блокирует расчёт, общий выпуск сохраняет локальные даты', async ({
+  page,
+}) => {
+  test.setTimeout(90000)
+  const { create, call, target, a, b, issue, form, project } = await setup(page, 'PC')
+  const link = async (source: string, peer: string) =>
+    call(
+      '/issues/' + source + '/links',
+      'POST',
+      { kind: 'BLOCKS', target_id: peer },
+      (await issue(source)).version,
+    )
+  await link(a.id, b.id)
+  await link(b.id, a.id)
+  const release = await call<Release>(target + '/releases', 'POST', {
+    name: 'Сборка 1.1',
+    target_date: '2027-01-22',
+  })
+  const epic = await call<IssueDetail>(target + '/issues', 'POST', {
+    type_id: project.types.find((item) => item.level === 1)!.id,
+    summary: 'Большая работа',
+  })
+  const { route } = await create()
+  await btn(page, 'Добавить инициативу').click()
+  await form.getByLabel('Название инициативы').fill('Выход на рынок')
+  await form.getByRole('combobox', { name: 'Проект', exact: true }).selectOption(project.id)
+  await btn(form, 'Создать').click()
+  await expect(form).toHaveCount(0)
+  const first = await call<Scenario>(route)
+  const initiative = first.initiatives.find((item) => item.name === 'Выход на рынок')!
+  await btn(page, 'Изменить · ' + epic.key).click()
+  await form.getByLabel('Инициатива').selectOption(initiative.id)
+  await btn(form, 'Сохранить').click()
+  await expect(form).toHaveCount(0)
+  await expect(page.locator('.plan-timeline')).toContainText('Выход на рынок')
+  const previous = await call<Scenario>(route)
+  await btn(page, 'Автопланирование').click()
+  await btn(form, 'Рассчитать').click()
+  await expect(form.locator('.plan-cycle')).toContainText(a.key)
+  await expect(form.locator('.plan-cycle')).toContainText(b.key)
+  await btn(form, 'Отмена').click()
+  expect((await call<Scenario>(route)).version).toBe(previous.version)
+  await btn(page, 'Доска программы').click()
+  await btn(page, 'Добавить общий выпуск').click()
+  await form.getByLabel('Название выпуска').fill('Весенний пакет')
+  await form.getByLabel('Плановая дата').fill('2027-02-24')
+  await form.getByRole('checkbox', { name: /Сборка 1.1/ }).check()
+  await btn(form, 'Сохранить').click()
+  await expect(form).toHaveCount(0)
+  await btn(page, 'Удалить · Весенний пакет').click()
+  await btn(form, 'Удалить').click()
+  await expect(form).toHaveCount(0)
+  expect((await call<Scenario>(route)).releases).toHaveLength(0)
+  expect((await call<ReleaseDetail>('/releases/' + release.id)).release.target_date).toBe('2027-01-22')
+})

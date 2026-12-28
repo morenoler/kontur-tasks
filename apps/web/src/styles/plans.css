@@ -1,0 +1,511 @@
+.plan-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 18px;
+  max-width: 1750px;
+}
+.plan-page,
+.plan-form {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.plan-page :is(h1, h2, h3, p),
+.plan-form p {
+  margin: 0;
+}
+.plan-page > header h1 {
+  margin: 7px 0;
+}
+.plan-page :is(h2, h3) {
+  font-size: 1.04rem;
+  line-height: 1.4;
+  font-weight: 625;
+}
+.plan-page a:not(.button) {
+  color: var(--blue-strong);
+  text-decoration: none;
+}
+.plan-page a:hover:not(.button) {
+  text-decoration: underline;
+}
+.plan-page summary,
+.plan-form summary {
+  cursor: pointer;
+  color: var(--blue-strong);
+}
+.plan-page .button,
+.plan-form .button {
+  justify-self: start;
+}
+.plan-page .button[aria-pressed='true'] {
+  color: var(--blue-strong);
+  border-color: var(--blue);
+  background: var(--blue-subtle);
+}
+.plan-line,
+.plan-actions,
+.plan-tabs,
+.plan-check,
+.plan-slots,
+.plan-initiatives,
+.plan-alloc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.plan-line,
+.plan-alloc {
+  justify-content: space-between;
+}
+.plan-line > *,
+.plan-actions > *,
+.plan-check > *,
+.plan-alloc > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.plan-page :is(select, input),
+.plan-form :is(select, input:not([type='checkbox'])) {
+  min-width: 0;
+  max-width: 100%;
+}
+.plan-commandbar {
+  background: var(--aside);
+  border-radius: var(--radius);
+  padding: 16px;
+  align-items: flex-end;
+  gap: 12px;
+}
+.plan-commandbar > .field {
+  flex: 1 1 270px;
+  max-width: 480px;
+}
+.plan-page > .field {
+  max-width: 430px;
+}
+.plan-tabs {
+  border-bottom: 1px solid var(--line);
+  gap: 10px 24px;
+}
+.plan-tabs button {
+  display: flex;
+  align-items: center;
+  background: none;
+  font: inherit;
+  border: 0;
+  color: var(--text-secondary);
+  padding: 8px 0 11px;
+  border-bottom: 3px solid transparent;
+  font-weight: 560;
+  margin-bottom: -1px;
+  cursor: pointer;
+}
+.plan-tabs button:hover,
+.plan-tabs button[aria-pressed='true'] {
+  color: var(--blue-strong);
+}
+.plan-tabs button[aria-pressed='true'] {
+  border-color: var(--blue);
+}
+.plan-cards,
+.plan-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+}
+.plan-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.plan-card,
+.plan-section,
+.plan-form fieldset,
+.plan-candidate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+  border: 1px solid var(--line);
+  padding: 16px;
+  min-inline-size: 0;
+  margin: 0;
+  border-radius: var(--radius);
+}
+.plan-section {
+  display: block;
+  padding: 12px 16px;
+}
+.plan-section summary {
+  font-weight: 550;
+}
+.plan-section summary svg {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.plan-card ul {
+  padding-inline-start: 18px;
+  margin: 0;
+}
+.plan-form fieldset legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.plan-form fieldset.plan-batch {
+  padding: 0;
+  border: 0;
+}
+.plan-check {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.plan-check input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 2px 0;
+  accent-color: var(--blue);
+}
+.plan-check small,
+.plan-alloc small,
+.plan-scroll small {
+  display: block;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+.plan-search {
+  max-width: 360px !important;
+  flex: 1 1 240px;
+}
+.plan-options,
+.plan-warnings,
+.plan-relations {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  max-height: 300px;
+  overflow: auto;
+  padding: 5px;
+}
+.plan-alloc {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.plan-cycle p {
+  margin-top: 5px;
+}
+.plan-timeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.plan-initiatives span,
+.plan-flag {
+  color: var(--blue-strong);
+  background: var(--blue-subtle);
+  font-size: 0.84rem;
+  font-weight: 560;
+  line-height: 1.5;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+.plan-flag {
+  display: inline-flex;
+  margin-top: 3px;
+  background: #fff3d8;
+  color: #825108;
+}
+.plan-warnings {
+  list-style: none;
+  margin: 10px 0 0;
+}
+.plan-warnings li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.plan-warnings strong {
+  font-weight: 580;
+  color: #825108;
+}
+.plan-scroll {
+  max-width: 100%;
+  overflow: auto;
+  max-height: 70vh;
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  scroll-padding-top: 52px;
+}
+.plan-scroll table {
+  border-spacing: 0;
+  border-collapse: separate;
+  width: 100%;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.plan-scroll :is(th, td) {
+  min-width: 100px;
+  max-width: 360px;
+  background: #fff;
+  padding: 12px 15px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.plan-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--aside);
+  color: var(--text-secondary);
+  vertical-align: middle;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.plan-scroll tr:last-child > * {
+  border-bottom: 0;
+}
+.plan-scroll thead tr:last-child > th {
+  border-bottom: 1px solid var(--line);
+}
+.plan-scroll tfoot :is(th, td) {
+  background: var(--aside);
+  border-top: 1px solid var(--line);
+}
+.plan-scroll tbody th {
+  font-weight: 550;
+}
+.plan-scroll tbody tr:hover > * {
+  background: #f9fbff;
+}
+.plan-scroll .plan-group th {
+  background: var(--blue-subtle);
+  color: var(--blue-strong);
+}
+.plan-scroll .is-excluded > * {
+  background: var(--aside);
+}
+.plan-scroll :is(.plan-over th, .plan-over td) {
+  background: #fff3ea;
+}
+.plan-timeline .plan-scroll th:first-child,
+.plan-program th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 165px;
+  max-width: 252px;
+  border-right: 1px solid var(--line);
+  z-index: 1;
+}
+.plan-timeline .plan-scroll thead th:first-child,
+.plan-program thead th:first-child {
+  z-index: 3;
+}
+.plan-parents {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  font-weight: 400;
+  margin: 4px 0;
+}
+.plan-dates {
+  white-space: nowrap;
+}
+.plan-timeline .plan-scroll tr > :nth-child(2) {
+  min-width: 540px;
+  max-width: none;
+}
+.plan-timeline .plan-scroll td:nth-child(2) {
+  vertical-align: middle;
+}
+.plan-scale {
+  display: flex;
+  min-width: 320px;
+  justify-content: space-between;
+  font-size: 0.81rem;
+}
+.plan-scale time {
+  min-width: 60px;
+  flex: 1;
+}
+.plan-timeline .plan-scroll td.plan-col-TEAM,
+.plan-timeline .plan-scroll td.plan-col-STATUS {
+  min-width: 160px;
+}
+.plan-timeline .plan-scroll td.plan-col-SUMMARY {
+  min-width: 200px;
+}
+.plan-track {
+  display: flex;
+  position: relative;
+  align-items: center;
+  height: 36px;
+  background: linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-repeat: repeat-x;
+  border-right: 1px solid var(--line);
+}
+.plan-track small {
+  margin-left: 8px;
+}
+.plan-original,
+.plan-proposed {
+  display: block;
+  position: absolute;
+  min-width: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 4px;
+}
+.plan-original {
+  bottom: 0;
+  height: 5px;
+  background: #a0abc1;
+}
+.plan-proposed {
+  height: 23px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 23px;
+  text-indent: 6px;
+  font-weight: 550;
+}
+.plan-proposed.epic {
+  background: #6f42c1;
+}
+.plan-proposed.complete {
+  background: #00785c;
+}
+.plan-proposed.conflict {
+  background: #aa3926;
+}
+.plan-relations {
+  max-height: 235px;
+  max-width: 520px;
+  display: grid;
+  gap: 6px;
+}
+.plan-edge {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 225px;
+}
+.plan-edge span {
+  white-space: nowrap;
+}
+.plan-edge.VIOLATION,
+.plan-edge.VIOLATION small,
+.plan-load.over,
+.plan-scroll .plan-over :is(b, small) {
+  color: #9e2f20;
+}
+.plan-stale {
+  margin-top: 8px;
+}
+.plan-stale summary {
+  color: #825108;
+}
+.plan-proposal {
+  font-weight: 400;
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+.plan-form .plan-dates {
+  white-space: normal;
+}
+.plan-slots {
+  margin-top: 8px;
+}
+.plan-load {
+  display: grid;
+  gap: 6px;
+  min-width: 195px;
+  font-variant-numeric: tabular-nums;
+}
+.plan-load progress {
+  appearance: none;
+  display: block;
+  height: 8px;
+  background: var(--aside);
+  border: 0;
+  width: 100%;
+  border-radius: 5px;
+  overflow: hidden;
+  accent-color: var(--blue);
+}
+.plan-load progress::-webkit-progress-bar {
+  background: var(--aside);
+}
+.plan-load progress::-webkit-progress-value {
+  background: var(--blue);
+}
+.plan-load progress::-moz-progress-bar {
+  background: var(--blue);
+}
+.plan-load.over progress::-webkit-progress-value {
+  background: #ae351d;
+}
+.plan-load.over progress::-moz-progress-bar {
+  background: #ae351d;
+}
+@media (max-width: 680px) {
+  .plan-page {
+    gap: 14px;
+  }
+  .plan-card,
+  .plan-section,
+  .plan-form fieldset,
+  .plan-candidate,
+  .plan-commandbar {
+    padding: 12px;
+  }
+  .plan-page .button,
+  .plan-form .button {
+    white-space: normal;
+    height: auto;
+    min-height: 36px;
+    max-width: 100%;
+    line-height: 1.3;
+  }
+  .plan-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-tabs {
+    gap: 4px 15px;
+  }
+  .plan-tabs button {
+    font-size: 0.9rem;
+  }
+  .plan-scroll :is(th, td) {
+    padding: 9px;
+  }
+  .plan-timeline .plan-scroll th:first-child,
+  .plan-program th:first-child {
+    min-width: 108px;
+    max-width: 128px;
+  }
+  .plan-scroll table {
+    font-size: 0.85rem;
+  }
+  .plan-load {
+    min-width: 158px;
+  }
+  .plan-scroll {
+    scroll-padding-left: 130px;
+  }
+  .plan-form .dialog-actions {
+    flex-wrap: wrap;
+  }
+}
