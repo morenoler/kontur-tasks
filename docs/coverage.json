@@ -5754,12 +5754,80 @@
       "package": "T09"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P1-03",
+        "AC-P1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/board-settings.test.ts",
+          "name": "B3-04 P1-03: publishing a workflow refreshes every project board and keeps a custom two-column layout"
+        },
+        {
+          "file": "tests/integration/board-settings.test.ts",
+          "name": "P1-03 P1-04 AC-P1-03: separate boards, strict final column, stable column ids and unmapped status diagnostics"
+        },
+        {
+          "file": "tests/integration/board-settings.test.ts",
+          "name": "P1-03 P1-05 AC-P1-02: WIP is counted after access and before intersecting filters, backlog has independent placement"
+        },
+        {
+          "file": "tests/integration/board-settings.test.ts",
+          "name": "P1-03 W4-05: multi-project filter, ordered query lanes, private source loss and favorites never broaden to home project"
+        },
+        {
+          "file": "tests/unit/web-board.test.ts",
+          "name": "P1-03: замена источника оставляет только доступные статусы и автоматически размещает все завершения"
+        },
+        {
+          "file": "tests/unit/web-board.test.ts",
+          "name": "P1-03: сохраняем порядок дорожек по правилам и ставим прочие карточки в конец"
+        },
+        {
+          "file": "tests/e2e/m2-boards.spec.ts",
+          "name": "T10 P1-03 AC-P1-02 P1-05: быстрая выборка, WIP, бэклог и оценка на дополнительной доске"
+        },
+        {
+          "file": "tests/e2e/m2-boards.spec.ts",
+          "name": "T10 P1-03 P1-04: источник по фильтру, дорожки по запросу и сохранение черновика при конфликте"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/032_board_configuration.sql",
+        "packages/contracts/src/boards.ts",
+        "packages/domain/src/boards.ts",
+        "packages/domain/src/board-source.ts",
+        "packages/domain/src/board-settings.ts",
+        "packages/domain/src/workflow-publish.ts",
+        "apps/api/src/boards.ts",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/BoardSettings.tsx",
+        "apps/web/src/board-model.ts"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P1-03",
       "kind": "requirement",
@@ -5767,12 +5835,65 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P1-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/board-ranks.test.ts",
+          "name": "P1-04 B1-05: hidden anchors stay secret and reserved during renumbering, unknown and unrelated issues do not mutate order"
+        },
+        {
+          "file": "tests/integration/board-ranks.test.ts",
+          "name": "P1-04 P1-06 AC-P1-03: materialize by key, place between positions, encrypt cursors and preserve priority, status and issue version"
+        },
+        {
+          "file": "tests/integration/board-settings.test.ts",
+          "name": "P1-03 P1-04 AC-P1-03: separate boards, strict final column, stable column ids and unmapped status diagnostics"
+        },
+        {
+          "file": "tests/e2e/m2-boards.spec.ts",
+          "name": "T10 P1-04 AC-P1-03: перестановка с клавиатуры и мышью не меняет приоритет и статус"
+        },
+        {
+          "file": "tests/e2e/m2-boards.spec.ts",
+          "name": "T10 P1-03 P1-04: источник по фильтру, дорожки по запросу и сохранение черновика при конфликте"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/031_board_ranks.sql",
+        "packages/contracts/src/boards.ts",
+        "packages/domain/src/board-ranks.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/boards.ts",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/BoardActions.tsx",
+        "apps/web/src/board-model.ts"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P1-04",
       "kind": "requirement",
@@ -5793,12 +5914,70 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P2-01",
+        "AC-P2-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-01 P2-02 P2-03: COUNT, paired dates, cross-board checks and rejection of completed work"
+        },
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-01 P2-03 AC-P2-01: count parent estimates once, inherit membership, paginate, reject epic and subtask assignments"
+        },
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "W1-05 P2-01: converting a member to a child and back requires separate versioned placement consent"
+        },
+        {
+          "file": "tests/e2e/m2-convert.spec.ts",
+          "name": "W1-05 P2-01: размещение в спринте подтверждается отдельно при преобразовании"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P2-01 P2-02 P2-03 P2-04 AC-P2-01 AC-P2-03: спринт из бэклога, старт и перенос остатка в новый спринт"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/033_sprints.sql",
+        "packages/contracts/src/sprints.ts",
+        "packages/domain/src/sprint-lock.ts",
+        "packages/domain/src/sprint-members.ts",
+        "packages/domain/src/sprint-read.ts",
+        "packages/domain/src/sprint-write.ts",
+        "packages/domain/src/sprint-complete.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/sprints.ts",
+        "apps/web/src/SprintForms.tsx",
+        "apps/web/src/SprintPanel.tsx",
+        "apps/web/src/Board.tsx"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P2-01",
       "kind": "requirement",
@@ -5806,12 +5985,75 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P2-02",
+        "AC-P2-01",
+        "AC-P2-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-01 P2-02 P2-03: COUNT, paired dates, cross-board checks and rejection of completed work"
+        },
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-02 AC-P2-02: serialize competing starts, allow parallel sprints with disjoint scope and enforce global assignment"
+        },
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-02 P2-03 P2-04: atomic transfer, scope events, frozen unit, reopen, edit and stale destination"
+        },
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-02 P2-04 B1-05: no count or keys for hidden work, full access required at start, preview and close"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P2-01 P2-02 P2-03 P2-04 AC-P2-01 AC-P2-03: спринт из бэклога, старт и перенос остатка в новый спринт"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P2-02 P2-03 P2-04: активный спринт, пересчёт после правки и возврат задач в бэклог"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/033_sprints.sql",
+        "packages/contracts/src/sprints.ts",
+        "packages/domain/src/sprint-lock.ts",
+        "packages/domain/src/sprint-members.ts",
+        "packages/domain/src/sprint-read.ts",
+        "packages/domain/src/sprint-write.ts",
+        "packages/domain/src/sprint-complete.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/sprints.ts",
+        "apps/web/src/SprintForms.tsx",
+        "apps/web/src/SprintPanel.tsx",
+        "apps/web/src/Board.tsx"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P2-02",
       "kind": "requirement",
@@ -5819,12 +6061,70 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P2-01",
+        "AC-P2-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-01 P2-02 P2-03: COUNT, paired dates, cross-board checks and rejection of completed work"
+        },
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-01 P2-03 AC-P2-01: count parent estimates once, inherit membership, paginate, reject epic and subtask assignments"
+        },
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-02 P2-03 P2-04: atomic transfer, scope events, frozen unit, reopen, edit and stale destination"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P2-01 P2-02 P2-03 P2-04 AC-P2-01 AC-P2-03: спринт из бэклога, старт и перенос остатка в новый спринт"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P2-02 P2-03 P2-04: активный спринт, пересчёт после правки и возврат задач в бэклог"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/033_sprints.sql",
+        "packages/contracts/src/sprints.ts",
+        "packages/domain/src/sprint-lock.ts",
+        "packages/domain/src/sprint-members.ts",
+        "packages/domain/src/sprint-read.ts",
+        "packages/domain/src/sprint-write.ts",
+        "packages/domain/src/sprint-complete.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/sprints.ts",
+        "apps/web/src/SprintForms.tsx",
+        "apps/web/src/SprintPanel.tsx",
+        "apps/web/src/Board.tsx"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P2-03",
       "kind": "requirement",
@@ -5832,12 +6132,70 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P2-03",
+        "AC-P2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-02 P2-03 P2-04: atomic transfer, scope events, frozen unit, reopen, edit and stale destination"
+        },
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-02 P2-04 B1-05: no count or keys for hidden work, full access required at start, preview and close"
+        },
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-04 AC-P2-03: open child blocks close, refresh preview and atomically carry parent to one new sprint on retry"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P2-01 P2-02 P2-03 P2-04 AC-P2-01 AC-P2-03: спринт из бэклога, старт и перенос остатка в новый спринт"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P2-02 P2-03 P2-04: активный спринт, пересчёт после правки и возврат задач в бэклог"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/033_sprints.sql",
+        "packages/contracts/src/sprints.ts",
+        "packages/domain/src/sprint-lock.ts",
+        "packages/domain/src/sprint-members.ts",
+        "packages/domain/src/sprint-read.ts",
+        "packages/domain/src/sprint-write.ts",
+        "packages/domain/src/sprint-complete.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/sprints.ts",
+        "apps/web/src/SprintForms.tsx",
+        "apps/web/src/SprintPanel.tsx",
+        "apps/web/src/Board.tsx"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P2-04",
       "kind": "requirement",
@@ -5884,12 +6242,68 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P5-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/reports.test.ts",
+          "name": "P5-01 P5-02 P5-03 AC-P5-01: 8 planned, 13 scope, 3 done, 10 remaining, stable after a later estimate change"
+        },
+        {
+          "file": "tests/integration/reports.test.ts",
+          "name": "P5-01 P5-03 B1-05: restrictions apply before aggregation, removal/rejoin has one result, expired detail is unavailable"
+        },
+        {
+          "file": "tests/integration/reports.test.ts",
+          "name": "P5-01 P5-03: mixed units never share a total and a revoked permission invalidates the drill-down"
+        },
+        {
+          "file": "tests/integration/reports.test.ts",
+          "name": "P5-01: current project, board and private filter history, explicit quick filters and invalid queries"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P5-01 P5-02 P5-03 AC-P5-01: график по спринту и детализация видимого остатка"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/034_report_runs.sql",
+        "packages/contracts/src/reports.ts",
+        "packages/domain/src/report-source.ts",
+        "packages/domain/src/report-timelines.ts",
+        "packages/domain/src/report-series.ts",
+        "packages/domain/src/report-runs.ts",
+        "apps/api/src/reports.ts",
+        "apps/web/src/ReportButton.tsx",
+        "apps/web/src/ReportDialog.tsx",
+        "apps/web/src/ReportCharts.tsx",
+        "apps/worker/src/jobs.ts"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P5-01",
       "kind": "requirement",
@@ -5897,12 +6311,60 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P5-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/reports.test.ts",
+          "name": "P5-01 P5-02 P5-03 AC-P5-01: 8 planned, 13 scope, 3 done, 10 remaining, stable after a later estimate change"
+        },
+        {
+          "file": "tests/unit/report-series.test.ts",
+          "name": "P5-02: local midnight excludes the following day across DST, keeps original scope and fractional estimates"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P5-01 P5-02 P5-03 AC-P5-01: график по спринту и детализация видимого остатка"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/034_report_runs.sql",
+        "packages/contracts/src/reports.ts",
+        "packages/domain/src/report-source.ts",
+        "packages/domain/src/report-timelines.ts",
+        "packages/domain/src/report-series.ts",
+        "packages/domain/src/report-runs.ts",
+        "apps/api/src/reports.ts",
+        "apps/web/src/ReportButton.tsx",
+        "apps/web/src/ReportDialog.tsx",
+        "apps/web/src/ReportCharts.tsx",
+        "apps/worker/src/jobs.ts"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P5-02",
       "kind": "requirement",
@@ -5910,12 +6372,64 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P5-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/reports.test.ts",
+          "name": "P5-01 P5-02 P5-03 AC-P5-01: 8 planned, 13 scope, 3 done, 10 remaining, stable after a later estimate change"
+        },
+        {
+          "file": "tests/integration/reports.test.ts",
+          "name": "P5-01 P5-03 B1-05: restrictions apply before aggregation, removal/rejoin has one result, expired detail is unavailable"
+        },
+        {
+          "file": "tests/integration/reports.test.ts",
+          "name": "P5-01 P5-03: mixed units never share a total and a revoked permission invalidates the drill-down"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P5-01 P5-02 P5-03 AC-P5-01: график по спринту и детализация видимого остатка"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/034_report_runs.sql",
+        "packages/contracts/src/reports.ts",
+        "packages/domain/src/report-source.ts",
+        "packages/domain/src/report-timelines.ts",
+        "packages/domain/src/report-series.ts",
+        "packages/domain/src/report-runs.ts",
+        "apps/api/src/reports.ts",
+        "apps/web/src/ReportButton.tsx",
+        "apps/web/src/ReportDialog.tsx",
+        "apps/web/src/ReportCharts.tsx",
+        "apps/worker/src/jobs.ts"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P5-03",
       "kind": "requirement",
@@ -5923,12 +6437,53 @@
       "package": "T10"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/board-settings.test.ts",
+          "name": "P1-03 P1-05 AC-P1-02: WIP is counted after access and before intersecting filters, backlog has independent placement"
+        },
+        {
+          "file": "tests/e2e/m2-boards.spec.ts",
+          "name": "T10 P1-03 AC-P1-02 P1-05: быстрая выборка, WIP, бэклог и оценка на дополнительной доске"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/032_board_configuration.sql",
+        "packages/contracts/src/boards.ts",
+        "packages/domain/src/boards.ts",
+        "packages/domain/src/board-source.ts",
+        "packages/domain/src/board-settings.ts",
+        "packages/domain/src/workflow-publish.ts",
+        "apps/api/src/boards.ts",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/BoardSettings.tsx",
+        "apps/web/src/board-model.ts"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P1-02",
       "kind": "check",
@@ -5936,12 +6491,56 @@
       "package": "T10"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/board-ranks.test.ts",
+          "name": "P1-04 P1-06 AC-P1-03: materialize by key, place between positions, encrypt cursors and preserve priority, status and issue version"
+        },
+        {
+          "file": "tests/integration/board-settings.test.ts",
+          "name": "P1-03 P1-04 AC-P1-03: separate boards, strict final column, stable column ids and unmapped status diagnostics"
+        },
+        {
+          "file": "tests/e2e/m2-boards.spec.ts",
+          "name": "T10 P1-04 AC-P1-03: перестановка с клавиатуры и мышью не меняет приоритет и статус"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/031_board_ranks.sql",
+        "packages/contracts/src/boards.ts",
+        "packages/domain/src/board-ranks.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/boards.ts",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/BoardActions.tsx",
+        "apps/web/src/board-model.ts",
+        "packages/domain/src/board-settings.ts"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P1-03",
       "kind": "check",
@@ -5949,12 +6548,55 @@
       "package": "T10"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-01 P2-03 AC-P2-01: count parent estimates once, inherit membership, paginate, reject epic and subtask assignments"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P2-01 P2-02 P2-03 P2-04 AC-P2-01 AC-P2-03: спринт из бэклога, старт и перенос остатка в новый спринт"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/033_sprints.sql",
+        "packages/contracts/src/sprints.ts",
+        "packages/domain/src/sprint-lock.ts",
+        "packages/domain/src/sprint-members.ts",
+        "packages/domain/src/sprint-read.ts",
+        "packages/domain/src/sprint-write.ts",
+        "packages/domain/src/sprint-complete.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/sprints.ts",
+        "apps/web/src/SprintForms.tsx",
+        "apps/web/src/SprintPanel.tsx",
+        "apps/web/src/Board.tsx"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P2-01",
       "kind": "check",
@@ -5962,12 +6604,36 @@
       "package": "T10"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-02 AC-P2-02: serialize competing starts, allow parallel sprints with disjoint scope and enforce global assignment"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/033_sprints.sql",
+        "packages/contracts/src/sprints.ts",
+        "packages/domain/src/sprint-lock.ts",
+        "packages/domain/src/sprint-members.ts",
+        "packages/domain/src/sprint-read.ts",
+        "packages/domain/src/sprint-write.ts",
+        "packages/domain/src/sprint-complete.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/sprints.ts",
+        "apps/web/src/SprintForms.tsx",
+        "apps/web/src/SprintPanel.tsx",
+        "apps/web/src/Board.tsx"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P2-02",
       "kind": "check",
@@ -5975,12 +6641,55 @@
       "package": "T10"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/sprints.test.ts",
+          "name": "P2-04 AC-P2-03: open child blocks close, refresh preview and atomically carry parent to one new sprint on retry"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P2-01 P2-02 P2-03 P2-04 AC-P2-01 AC-P2-03: спринт из бэклога, старт и перенос остатка в новый спринт"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/033_sprints.sql",
+        "packages/contracts/src/sprints.ts",
+        "packages/domain/src/sprint-lock.ts",
+        "packages/domain/src/sprint-members.ts",
+        "packages/domain/src/sprint-read.ts",
+        "packages/domain/src/sprint-write.ts",
+        "packages/domain/src/sprint-complete.ts",
+        "packages/domain/src/boards.ts",
+        "apps/api/src/sprints.ts",
+        "apps/web/src/SprintForms.tsx",
+        "apps/web/src/SprintPanel.tsx",
+        "apps/web/src/Board.tsx"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P2-03",
       "kind": "check",
@@ -6014,12 +6723,54 @@
       "package": "T10"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/reports.test.ts",
+          "name": "P5-01 P5-02 P5-03 AC-P5-01: 8 planned, 13 scope, 3 done, 10 remaining, stable after a later estimate change"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "T10 P5-01 P5-02 P5-03 AC-P5-01: график по спринту и детализация видимого остатка"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/034_report_runs.sql",
+        "packages/contracts/src/reports.ts",
+        "packages/domain/src/report-source.ts",
+        "packages/domain/src/report-timelines.ts",
+        "packages/domain/src/report-series.ts",
+        "packages/domain/src/report-runs.ts",
+        "apps/api/src/reports.ts",
+        "apps/web/src/ReportButton.tsx",
+        "apps/web/src/ReportDialog.tsx",
+        "apps/web/src/ReportCharts.tsx",
+        "apps/worker/src/jobs.ts"
+      ],
+      "revision": "810f367800398020c525f043051070d490858b92",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:13:01.326Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:09:56.893Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:15:32.336Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:21:04.507Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P5-01",
       "kind": "check",
