@@ -3935,6 +3935,82 @@
         {
           "file": "tests/integration/restore.test.ts",
           "name": "Q1-06 encrypted snapshot restores history, roles and delivery positions in quarantine"
+        },
+        {
+          "file": "tests/integration/availability.test.ts",
+          "name": "Q1-06 Q1-05: real login, private write, readback and logout only touch the dedicated account"
+        },
+        {
+          "file": "tests/integration/monitor.test.ts",
+          "name": "Q1-05 Q1-06: ошибки команды резервного копирования доходят до независимого процесса мониторинга"
+        },
+        {
+          "file": "tests/integration/restore.test.ts",
+          "name": "AC-Q1-02 Q1-06: recover pinned attachment versions after deletion and reconcile a quarantined snapshot"
+        },
+        {
+          "file": "tests/integration/restore.test.ts",
+          "name": "W5-05 Q1-06: restoration replays a contiguous external journal before copying bytes, preserving holds and later key reservations"
+        },
+        {
+          "file": "tests/unit/availability.test.ts",
+          "name": "Q1-06 Q1-05: probe accepts HTTPS or loopback only and never prints credential values"
+        },
+        {
+          "file": "tests/unit/availability.test.ts",
+          "name": "Q1-06: current minute is pending, no double count, no implicit success on logout failure"
+        },
+        {
+          "file": "tests/unit/availability.test.ts",
+          "name": "Q1-06: malformed or mixed journal data is never folded into a monthly report"
+        },
+        {
+          "file": "tests/unit/availability.test.ts",
+          "name": "Q1-06: no redirects, no response data in errors, timeout distinct from malformed input"
+        },
+        {
+          "file": "tests/unit/availability.test.ts",
+          "name": "Q1-06: no writes to an archived project, stale reads and failed logouts are both visible"
+        },
+        {
+          "file": "tests/unit/availability.test.ts",
+          "name": "Q1-06: only one probe claims a UTC minute, and its result survives retries and process failure"
+        },
+        {
+          "file": "tests/unit/availability.test.ts",
+          "name": "Q1-06: split a calendar month on real local midnights through DST, leap days and year changes"
+        },
+        {
+          "file": "tests/unit/availability.test.ts",
+          "name": "Q1-06: the monthly 99.9 percent threshold is exact and only final with every minute recorded"
+        },
+        {
+          "file": "tests/unit/backup-files.test.ts",
+          "name": "Q1-06: reject inconsistent storage references, sizes and contents before replay"
+        },
+        {
+          "file": "tests/unit/backup-files.test.ts",
+          "name": "Q1-06: restore only whole objects in descriptor order, never release a partial file"
+        },
+        {
+          "file": "tests/unit/monitor.test.ts",
+          "name": "Q1-05 Q1-06: две ошибки резервного копирования подряд, один сигнал до проверки копии и отсутствие дублей после перезапуска"
+        },
+        {
+          "file": "tests/unit/recovery-report.test.ts",
+          "name": "Q1-06 Q3-06: logical recovery evidence is bound to the measured interval and clean revision"
+        },
+        {
+          "file": "tests/unit/recovery-report.test.ts",
+          "name": "Q1-06 Q3-06: recovery diagnostics include only verified numeric measurements and no console text"
+        },
+        {
+          "file": "tests/unit/release.test.ts",
+          "name": "Q1-06 AC-Q1-02 Q3-06: recovery requires both edits, the prior file version and unchanged delivery state"
+        },
+        {
+          "file": "tests/e2e/m6-availability.spec.ts",
+          "name": "Q1-06 Q1-08: автономный отчёт о доступности различает сбой, пропуск и смену времени"
         }
       ],
       "implementation_files": [
@@ -3942,7 +4018,14 @@
         "scripts/backup.ts",
         "scripts/restore.ts",
         "docs/runbooks/restore.md",
-        "infra/backup/verify.sql"
+        "infra/backup/verify.sql",
+        "scripts/availability/probe.ts",
+        "scripts/availability/check.ts",
+        "scripts/availability/journal.ts",
+        "scripts/availability/month.ts",
+        "scripts/availability/report.ts",
+        "scripts/availability/view.ts",
+        "docs/runbooks/availability.md"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -3950,6 +4033,30 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
           "exit_code": 0,
           "finished_at": "2026-12-27T18:14:15.755Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/avfull.json \"tests/integration/availability.test.ts\" \"tests/integration/monitor.test.ts\" \"tests/integration/observability.test.ts\" \"tests/integration/restore.test.ts\" \"tests/integration/projects-api.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:32:35.009Z",
+          "note": "Дополнительно на a0a1be7cd2d9dbac4b87c9959e85702196036c6a прошли 280 проверок Node. На отдельной тестовой базе проверены вход через CLI, чтение и изменение личного избранного, выход и изоляция участников. Проверены границы 99,9 %, перевод часов, пропуски, ошибки сети и одновременные запуски."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:37:49.302Z",
+          "note": "Дополнительно на a0a1be7cd2d9dbac4b87c9959e85702196036c6a прошли все 58 проверок M6, включая автономный отчёт о доступности, различение пропусков и сбоев, печать и узкий экран."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:43:28.454Z",
+          "note": "Дополнительно на a0a1be7cd2d9dbac4b87c9959e85702196036c6a прошли все 58 проверок M6, включая автономный отчёт о доступности, различение пропусков и сбоев, печать и узкий экран."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:52:34.972Z",
+          "note": "Дополнительно на a0a1be7cd2d9dbac4b87c9959e85702196036c6a прошли все 58 проверок M6, включая автономный отчёт о доступности, различение пропусков и сбоев, печать и узкий экран."
         }
       ],
       "open_questions": [],
