@@ -3,6 +3,7 @@ import type { Plan, Scenario } from '../../packages/contracts/src/plans.js'
 import type { IssueDetail, ProjectDetail } from '../../packages/contracts/src/types.js'
 import type { Release, ReleaseDetail } from '../../packages/contracts/src/releases.js'
 import { allocationHeader } from '../../packages/contracts/src/plan-options.js'
+import { action } from './action.js'
 import { signIn } from './m1-api.js'
 import { btn, capture } from './m3-analytics-helpers.js'
 
@@ -98,9 +99,11 @@ test('P3-01 P3-03 P3-04 AC-P3-01 AC-Q2-04: два источника, ёмкос
   await form.getByLabel('Вид источника').selectOption('BOARD')
   await form.getByLabel('Источник данных').selectOption(project.board_id)
   await btn(form, 'Добавить источник').click()
-  await btn(form, 'Создать').click()
+  const response = await action(page, btn(form, 'Создать'), 'POST', '/plans', 201)
+  const created = (await response.json()) as Plan
+  const path = '/plans/' + created.id
+  await expect(page).toHaveURL((url) => url.pathname === '/t/north' + path)
   await expect(page.getByRole('heading', { name: input.name })).toBeVisible()
-  const path = new URL(page.url()).pathname.slice('/t/north'.length)
   const initial = await call<Plan>(path)
   const id = initial.scenarios[0]!.id
   const read = () => call<Scenario>('/scenarios/' + id)

@@ -16,6 +16,7 @@ test('P5-07: создание панели и матрицы, сохранени
   await dialog.getByLabel('Название панели').fill('Отдел ' + key)
   await btn(dialog, 'Создать панель').click()
   await expect(page.getByRole('heading', { name: 'Отдел ' + key, exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/\/dashboards\/[a-f0-9-]{36}$/)
   const id = page.url().split('/').pop()!
   const get = () => call<Dashboard>('/dashboards/' + id)
   await btn(page, 'Изменить раскладку').click()
@@ -139,6 +140,7 @@ test('P5-07: стартовая панель проекта, лента, лин�
   await expect(page.locator('.dashboard-grid article')).toHaveCount(3)
   await expect(page.locator('.dashboard-widget-bottom')).toHaveCount(3)
   await capture(page, 'default-dashboard')
+  await expect(page).toHaveURL(/\/dashboards\/[a-f0-9-]{36}$/)
   const path = '/dashboards/' + page.url().split('/').pop()!
   const data = await call<Dashboard>(path)
   expect(data.is_default).toBe(true)
