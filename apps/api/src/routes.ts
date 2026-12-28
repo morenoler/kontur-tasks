@@ -2,6 +2,7 @@ import { registerDashboards } from './dashboards.js'
 import { registerSheets } from './sheets.js'
 import { registerRules } from './rules.js'
 import { registerFeatures } from './features.js'
+import { registerGoals } from './goals.js'
 import { registerIntegrations } from './integrations.js'
 import { registerChannels } from './channels.js'
 import { registerForms } from './forms.js'
@@ -38,6 +39,7 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   registerSheets(routes)
   registerRules(routes)
   registerFeatures(routes)
+  registerGoals(routes)
   registerIntegrations(routes)
   registerChannels(routes)
   registerJobs(routes)

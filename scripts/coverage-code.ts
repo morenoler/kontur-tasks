@@ -90,7 +90,7 @@ const critical = {
     ]),
     'apps/api/src/sprints.ts',
   ],
-  X3: domain(['features']),
+  X3: domain(['features', 'goals', 'teams', 'goal-updates']),
   P5: [
     ...domain([
       'report-runs',

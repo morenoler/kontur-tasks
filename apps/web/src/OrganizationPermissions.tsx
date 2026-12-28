@@ -19,6 +19,7 @@ const labels = {
   edit: ['Настроить права организации', 'Manage organization permissions'],
   'project.create': ['Создавать локальные проекты', 'Create team projects'],
   'bulk.use': ['Выполнять массовые операции', 'Run bulk operations'],
+  'goal.manage': ['Управлять целями организации', 'Manage organization goals'],
   defaults: [
     'Администраторы и владельцы могут создавать проекты. Для массовых действий нужно отдельное разрешение и доступ к каждой задаче.',
     'Administrators and owners can create projects. Bulk operations require separate permission and access to each issue.',
@@ -120,6 +121,7 @@ function Editor({ current, close }: { current: OrganizationPolicy; close: () => 
                 >
                   <option value="project.create">{t('project.create')}</option>
                   <option value="bulk.use">{t('bulk.use')}</option>
+                  <option value="goal.manage">{t('goal.manage')}</option>
                 </select>
               </label>
             </div>
