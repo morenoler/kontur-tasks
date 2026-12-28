@@ -17,7 +17,7 @@ async function setup(page: Page, code: string) {
     remaining_seconds: 28800,
     original_seconds: 28800,
   })
-  await page.goto('/t/north/i/' + issue.key)
+  await page.goto('/t/north/i/' + issue.key, { waitUntil: 'domcontentloaded' })
   await button(page, 'Время').click({ timeout: 4000 })
   return {
     ...session,
@@ -31,7 +31,7 @@ test('W2-05 AC-W2-02: время в карточке, исправление д�
   page,
 }) => {
   const { area, dialog } = await setup(page, 'WT')
-  await button(area, 'Учесть время').click()
+  await button(area, 'Учесть время').press('Enter')
   const time = dialog.getByLabel('Затрачено', { exact: true })
   await time.fill('0')
   await button(dialog, 'Добавить запись').click()
