@@ -1,3 +1,4 @@
+import { DayStamp } from './DayStamp'
 import { useMemo, useState } from 'react'
 import type { ReportSeries } from '../../../packages/contracts/src/reports.js'
 import { useLocale, useText } from './locale'
@@ -166,7 +167,7 @@ export function BurnChart({
               {points.map((p, i) => (
                 <tr key={i}>
                   <th scope="row">
-                    {p.date} · {t(p.phase)}
+                    <DayStamp day={p.date} /> · {t(p.phase)}
                   </th>
                   {[p.scope, p.done, p.remaining, p.unestimated].map((n, j) => (
                     <td key={j}>{n.toLocaleString(locale)}</td>

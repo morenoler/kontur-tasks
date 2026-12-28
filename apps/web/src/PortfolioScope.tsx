@@ -1,3 +1,4 @@
+import { DateSpan } from './DayStamp'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, CircleAlert, Clock3, XCircle } from 'lucide-react'
@@ -94,7 +95,7 @@ export function EpicRows({
               )}
             </div>
             <span className="pf-dates">
-              {e.start_date ?? '—'} – {e.due_date ?? '—'}
+              <DateSpan start={e.start_date} end={e.due_date} />
             </span>
           </li>
         )
@@ -142,7 +143,7 @@ function Answer({ team, item, close }: { team: Commitment; item: Increment; clos
       >
         <div>
           <strong>
-            {item.name} · {item.start_date} – {item.end_date}
+            {item.name} · <DateSpan start={item.start_date} end={item.end_date} />
           </strong>
           <p className="small muted">
             {t('baseline')} {item.baseline_no} · {t('revision')} {item.scenario_version}

@@ -1,3 +1,4 @@
+import { DayStamp } from './DayStamp'
 import { FileText, ChartNoAxesCombined, Archive, ArrowLeft, CheckCircle2, Package, Plus } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState, lazy, Suspense } from 'react'
@@ -158,12 +159,12 @@ function Sheet({
           <div className="release-period muted small">
             {r.start_date && (
               <span>
-                {t('start')} · {r.start_date}
+                {t('start')} · <DayStamp day={r.start_date} />
               </span>
             )}
             {r.target_date && (
               <span>
-                {t('target')} · {r.target_date}
+                {t('target')} · <DayStamp day={r.target_date} />
               </span>
             )}
             {r.released_at && (
@@ -344,7 +345,7 @@ export default function Releases({ project }: { project: ProjectDetail }) {
               <strong>{r.name}</strong>
               <span>
                 <State release={r} />
-                <small>{r.target_date}</small>
+                <small>{r.target_date && <DayStamp day={r.target_date} />}</small>
               </span>
             </button>
           ))}

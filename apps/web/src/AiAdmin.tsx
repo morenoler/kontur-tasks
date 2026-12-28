@@ -4,7 +4,9 @@ import type { Project } from '../../../packages/contracts/src/types.js'
 import type { AiPolicy, AiSettings, AiSettingsInput } from '../../../packages/contracts/src/ai-settings.js'
 import type { AiReport } from '../../../packages/contracts/src/ai-sessions.js'
 import { aiFields, aiCommands } from '../../../packages/contracts/src/ai-options.js'
-import { useText } from './locale'
+import { useText, useLocale } from './locale'
+import { decimalText } from './display-format'
+import { DayStamp } from './DayStamp'
 import { usePages, useRefreshAccess, useCommand, useSite } from './work-context'
 import { InputField, NumberField, SelectField, CheckField, toggled, useServiceQuery } from './service-common'
 import { Loading } from './frame'
@@ -30,6 +32,7 @@ const blank: AiPolicy = {
 }
 
 function Usage() {
+  const { locale } = useLocale()
   const t = useText(aiAdminText)
   const label = useText(aiText)
   const report = useServiceQuery<AiReport>(route + '/usage')
@@ -52,10 +55,10 @@ function Usage() {
       </div>
       <div className="ai-counts">
         <span>
-          {t('used')} <strong>{daily_requests}</strong>
+          {t('used')} <strong>{daily_requests.toLocaleString(locale)}</strong>
         </span>
         <span>
-          {t('usedDialogs')} <strong>{monthly_dialogs}</strong>
+          {t('usedDialogs')} <strong>{monthly_dialogs.toLocaleString(locale)}</strong>
         </span>
       </div>
       {data.length ? (
@@ -73,14 +76,16 @@ function Usage() {
             <tbody>
               {data.map((row) => (
                 <tr key={row.day + '/' + row.model + '/' + row.currency}>
-                  <th scope="row">{row.day}</th>
+                  <th scope="row">
+                    <DayStamp day={row.day} />
+                  </th>
                   <td>{row.model}</td>
-                  <td>{row.requests}</td>
-                  <td>{row.metered}</td>
-                  <td>{row.input_tokens}</td>
-                  <td>{row.output_tokens}</td>
+                  <td>{row.requests.toLocaleString(locale)}</td>
+                  <td>{row.metered.toLocaleString(locale)}</td>
+                  <td>{row.input_tokens.toLocaleString(locale)}</td>
+                  <td>{row.output_tokens.toLocaleString(locale)}</td>
                   <td>
-                    {row.cost} {row.currency}
+                    {decimalText(row.cost, locale)} {row.currency}
                   </td>
                 </tr>
               ))}

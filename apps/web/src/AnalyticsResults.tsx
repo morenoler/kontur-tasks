@@ -6,6 +6,7 @@ import { analyticsText } from './analytics-text'
 import { CustomChart } from './AnalyticsChart'
 import { ControlChart, FlowChart, QueueChart } from './AnalyticsHistory'
 import { SegmentDrawer, useElapsed, type ChartSelection } from './AnalyticsIssues'
+import { DayStamp } from './DayStamp'
 import { useLocale, useText } from './locale'
 import { reportText } from './report-text'
 import './styles/analytics.css'
@@ -99,7 +100,7 @@ function Forecast({ forecast }: { forecast: ForecastResult }) {
       <ol aria-label={t('weeks')}>
         {forecast.weeks.map((week) => (
           <li key={week.start}>
-            <time dateTime={week.start}>{week.start}</time>
+            <DayStamp day={week.start} />
             <strong>{week.amount.toLocaleString(locale)}</strong>
           </li>
         ))}

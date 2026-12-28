@@ -1,3 +1,4 @@
+import { DayStamp, DateSpan } from './DayStamp'
 import { useState } from 'react'
 import type { Plan } from '../../../packages/contracts/src/plans.js'
 import { usePages } from './work-context'
@@ -126,7 +127,7 @@ export function PlanCompare({ compare, select }: { compare: string; select: (id:
                           <th scope="row">
                             {teams.get(period.team_id)}
                             <small>
-                              {period.period_start} – {period.period_end}
+                              <DateSpan start={period.period_start} end={period.period_end} />
                             </small>
                           </th>
                           <td>{prev ? <LoadValue load={prev} /> : <>—</>}</td>
@@ -152,7 +153,9 @@ export function PlanCompare({ compare, select }: { compare: string; select: (id:
                         <tr key={id}>
                           <th scope="row">
                             {users.get(item.user_id)}
-                            <small>{item.week_start}</small>
+                            <small>
+                              <DayStamp day={item.week_start} />
+                            </small>
                           </th>
                           {[prev, next].map((p, index) => (
                             <td key={index}>

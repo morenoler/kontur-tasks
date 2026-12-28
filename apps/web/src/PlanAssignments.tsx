@@ -1,3 +1,4 @@
+import { DayStamp } from './DayStamp'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { AllocationResult, PlanAllocation } from '../../../packages/contracts/src/plans.js'
@@ -174,7 +175,7 @@ function Cards({
         <div key={i} className="plan-alloc">
           <div>
             <b>
-              {i + 1} · {users.get(row.user_id)} · {row.week_start}
+              {i + 1} · {users.get(row.user_id)} · <DayStamp day={row.week_start} />
             </b>
             <small>
               {t(row.kind)} {row.issue_id && issues.get(row.issue_id)?.key} ·{' '}

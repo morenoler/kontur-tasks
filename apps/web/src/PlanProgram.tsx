@@ -1,3 +1,5 @@
+import { calendarPeriod } from './display-format'
+import { DayStamp, DateSpan } from './DayStamp'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -53,7 +55,7 @@ export function LoadValue({ load }: { load: TeamLoad }) {
     </div>
   )
 }
-const slot = (row: PlanCapacity) => row.period_start + ' – ' + row.period_end
+const slot = (row: PlanCapacity) => row.period_start + '/' + row.period_end
 export function PlanProgram() {
   const { scenario, teams, options, canManage } = usePlan()
   const { path } = useSite()
@@ -62,7 +64,9 @@ export function PlanProgram() {
   const close = () => edit(null)
   const names = new Map(options.releases.map((r) => [r.id, r]))
   const sprints = new Map(options.sprints.map((s) => [s.id, s.name]))
-  const slots = [...new Set(scenario.capacities.map(slot))].sort()
+  const { locale } = useLocale()
+  const periods = new Map(scenario.capacities.map((period) => [slot(period), period]))
+  const slots = [...periods.keys()].sort()
   const lookup = new Map(scenario.loads.map((load) => [load.team_id + slot(load), load]))
   const byTeam = new Map(scenario.capacities.map((period) => [period.team_id + slot(period), period]))
   const teamIds = [...new Set(scenario.capacities.map((row) => row.team_id))]
@@ -96,7 +100,7 @@ export function PlanProgram() {
                   <th scope="col">{t('TEAM')}</th>
                   {slots.map((slot) => (
                     <th key={slot} scope="col">
-                      {slot}
+                      <DateSpan start={periods.get(slot)!.period_start} end={periods.get(slot)!.period_end} />
                     </th>
                   ))}
                 </tr>
@@ -117,7 +121,11 @@ export function PlanProgram() {
                             </span>
                             {canManage && (
                               <Actions
-                                title={teams.get(id) + ' · ' + key}
+                                title={
+                                  teams.get(id) +
+                                  ' · ' +
+                                  calendarPeriod(period.period_start, period.period_end, locale)
+                                }
                                 edit={() => edit({ mode: 'capacity', item: period })}
                                 remove={() => edit({ mode: 'delete', item: period })}
                               />
@@ -165,7 +173,7 @@ export function PlanProgram() {
               )}
             </header>
             <span>
-              {t('releaseDate')} · {release.target_date ?? '—'}
+              {t('releaseDate')} · <DayStamp day={release.target_date} />
             </span>
             <ul>
               {release.release_ids.map((id) => {
@@ -176,7 +184,7 @@ export function PlanProgram() {
                     <Link to={path('/p/' + project.key + '/releases?release_id=' + id)}>
                       {project.key} · {local.name}
                     </Link>{' '}
-                    · {local.target_date ?? '—'}
+                    · <DayStamp day={local.target_date} />
                   </li>
                 ) : null
               })}

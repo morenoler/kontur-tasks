@@ -1,3 +1,4 @@
+import { DateSpan } from './DayStamp'
 import { CalendarRange, Copy, ListChecks, Plus, RefreshCw, WandSparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -52,7 +53,7 @@ function PlanList({ options }: { options: PlanOptions }) {
                 <Link to={path('/plans/' + item.id)}>{item.name}</Link>
               </h2>
               <span>
-                {item.start_date} – {item.end_date}
+                <DateSpan start={item.start_date} end={item.end_date} />
               </span>
               <span className="muted small">{item.timezone}</span>
               <span className="muted small">
@@ -219,7 +220,7 @@ function PlanDetail({ id, options }: { id: string; options: PlanOptions }) {
         <h1>{item.name}</h1>
         <div className="plan-actions">
           <span className="muted small">
-            {item.start_date} – {item.end_date} · {item.timezone}
+            <DateSpan start={item.start_date} end={item.end_date} /> · {item.timezone}
           </span>
           <details>
             <summary>

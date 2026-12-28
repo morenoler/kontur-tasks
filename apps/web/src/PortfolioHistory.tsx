@@ -1,3 +1,4 @@
+import { DateSpan } from './DayStamp'
 import { useState } from 'react'
 import type { Baseline, AnswerRecord } from '../../../packages/contracts/src/portfolio-model.js'
 import { Loading } from './frame'
@@ -25,7 +26,7 @@ function Records({ id }: { id: string }) {
         bases.items.map((row) => (
           <details key={row.id} className="pf-baseline">
             <summary>
-              {t('baseline')} {row.baseline_no} · {row.start_date} – {row.end_date}
+              {t('baseline')} {row.baseline_no} · <DateSpan start={row.start_date} end={row.end_date} />
             </summary>
             <p className="muted small">
               {t('revision')} {row.scenario_version} · {time(row.created_at)} · {row.author.name}

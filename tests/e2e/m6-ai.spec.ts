@@ -59,7 +59,10 @@ test('X4-01 X4-02 X4-03 X4-04 AC-X4-01: администратор подклю�
   )
   expect(Number(latest.cost) - Number(previous?.cost ?? 0)).toBeCloseTo(0.4, 6)
   expect(latest.requests - (previous?.requests ?? 0)).toBe(1)
-  await expect(page.getByRole('cell', { name: latest.cost + ' RUB', exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('cell', { name: latest.cost.replace('.', ',') + ' RUB', exact: true }),
+  ).toBeVisible()
+  await expect(page.locator('.ai-ledger time[datetime="' + latest.day + '"]').first()).toBeVisible()
   await action(page, btn(page, 'Отключить модель'), 'PUT', apiSettings)
   await expect(btn(page, 'Подключить модель')).toBeVisible()
 })

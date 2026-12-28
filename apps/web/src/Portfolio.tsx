@@ -1,3 +1,4 @@
+import { DateSpan } from './DayStamp'
 import { BriefcaseBusiness, CalendarRange, Pencil, Plus, RefreshCw, Target } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -133,7 +134,7 @@ function Periods({ program }: { program: Program }) {
                 <Link to={path(periodPath(program.id, row.id))}>{row.name}</Link>
               </h3>
               <span className="pf-dates">
-                {row.start_date} – {row.end_date}
+                <DateSpan start={row.start_date} end={row.end_date} />
               </span>
               <p className="small muted">
                 {row.scenario_name} · {t('baseline')} {row.baseline_no}
@@ -173,7 +174,7 @@ function Period({ program, id }: { program: string; id: string }) {
         </header>
         <div className="svc-between">
           <span className="pf-dates">
-            {item.start_date} – {item.end_date}
+            <DateSpan start={item.start_date} end={item.end_date} />
           </span>
           <span className="small">
             {t('baseline')} {item.baseline_no} · {t('revision')} {item.scenario_version}

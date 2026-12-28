@@ -1,3 +1,4 @@
+import { DateSpan } from './DayStamp'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { Plan, PlanOptions, PlanIssue, Scenario } from '../../../packages/contracts/src/plans.js'
@@ -65,7 +66,7 @@ function ScopeFields({ issues, teams, selected, set, start, end }: Choices) {
               <span>
                 <strong>{row.key}</strong> · {row.summary}
                 <small className="muted">
-                  {team || t('teamRequired')} · {row.start_date ?? '—'} – {row.due_date ?? '—'}
+                  {team || t('teamRequired')} · <DateSpan start={row.start_date} end={row.due_date} />
                 </small>
                 {checked && invalid && <small>{t('needsDates')}</small>}
               </span>
@@ -212,7 +213,7 @@ export default function PortfolioPeriod({
         {plan && (
           <>
             <p className="small muted">
-              {plan.start_date} – {plan.end_date} · {plan.timezone}
+              <DateSpan start={plan.start_date} end={plan.end_date} /> · {plan.timezone}
             </p>
             <div className="svc-line">
               <InputField label={t('start')} type="date" required value={start_date} onChange={start} />

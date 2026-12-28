@@ -1,3 +1,5 @@
+import { axisDay, calendarDay, calendarPeriod } from './display-format'
+import { DayStamp } from './DayStamp'
 import { CircleAlert, Pencil, Plus, Settings2 } from 'lucide-react'
 import { Fragment, useState, useMemo } from 'react'
 import type { PlanIssue, Scenario } from '../../../packages/contracts/src/plans.js'
@@ -23,11 +25,11 @@ function Relations({ edges }: { edges: Edge[] }) {
         return (
           <div key={edge.source_id + edge.target_id} className={'plan-edge ' + edge.state}>
             <span>
-              <PlanLink id={edge.source_id} short /> · {from?.due_date ?? '—'}
+              <PlanLink id={edge.source_id} short /> · <DayStamp day={from?.due_date} />
             </span>
             <span title={t('edge')}>→</span>
             <span>
-              <PlanLink id={edge.target_id} short /> · {to?.start_date ?? '—'}
+              <PlanLink id={edge.target_id} short /> · <DayStamp day={to?.start_date} />
             </span>
             {edge.state !== 'OK' && (
               <small>{t(edge.state === 'VIOLATION' ? 'critical' : 'INCOMPLETE')}</small>
@@ -41,6 +43,7 @@ function Relations({ edges }: { edges: Edge[] }) {
 }
 function Bar({ item, scale, conflict }: { item: PlanIssue; scale: Scale; conflict: boolean }) {
   const t = useText(planText)
+  const { locale } = useLocale()
   const span = planSpan(scale, item.start_date, item.due_date)
   const previous = planSpan(scale, item.current_values.start_date, item.current_values.due_date)
   const changed =
@@ -51,7 +54,11 @@ function Bar({ item, scale, conflict }: { item: PlanIssue; scale: Scale; conflic
         <span
           className="plan-original"
           style={{ left: previous.offset + '%', width: previous.width + '%' }}
-          title={t('current') + ' · ' + item.current_values.start_date + ' – ' + item.current_values.due_date}
+          title={
+            t('current') +
+            ' · ' +
+            calendarPeriod(item.current_values.start_date, item.current_values.due_date, locale)
+          }
         />
       )}
       {span ? (
@@ -61,7 +68,7 @@ function Bar({ item, scale, conflict }: { item: PlanIssue; scale: Scale; conflic
             (conflict ? ' conflict' : item.done ? ' complete' : item.level === 1 ? ' epic' : '')
           }
           style={{ left: span.offset + '%', width: span.width + '%' }}
-          title={item.key + ' · ' + item.start_date + ' – ' + item.due_date}
+          title={item.key + ' · ' + calendarPeriod(item.start_date, item.due_date, locale)}
         >
           {span.width * 5.1 > item.key.length * 8.6 + 10 ? item.key : null}
         </span>
@@ -74,6 +81,7 @@ function Bar({ item, scale, conflict }: { item: PlanIssue; scale: Scale; conflic
 function PlanCell({ column, item, edges }: { column: Column; item: PlanIssue; edges: Edge[] }) {
   const t = useText(planText)
   const { teams } = usePlan()
+  const { locale } = useLocale()
   switch (column) {
     case 'KEY':
       return <NamedIssue value={item} short />
@@ -92,8 +100,8 @@ function PlanCell({ column, item, edges }: { column: Column; item: PlanIssue; ed
     case 'ESTIMATE':
       return (
         [
-          item.points == null ? '' : item.points + ' ' + t('points'),
-          item.seconds == null ? '' : item.seconds + ' ' + t('seconds'),
+          item.points == null ? '' : item.points.toLocaleString(locale) + ' ' + t('points'),
+          item.seconds == null ? '' : item.seconds.toLocaleString(locale) + ' ' + t('seconds'),
         ]
           .filter(Boolean)
           .join(' · ') || '—'
@@ -275,10 +283,13 @@ export function PlanTimeline() {
                   <th scope="col">
                     <div className="plan-scale">
                       {scale.marks.map((mark) => (
-                        <time key={mark} dateTime={mark}>
-                          {locale === 'ru'
-                            ? mark.slice(5).split('-').reverse().join('.')
-                            : mark.slice(5).replace('-', '/')}
+                        <time
+                          key={mark}
+                          dateTime={mark}
+                          aria-label={calendarDay(mark, locale)}
+                          title={calendarDay(mark, locale)}
+                        >
+                          {axisDay(mark, locale)}
                         </time>
                       ))}
                     </div>

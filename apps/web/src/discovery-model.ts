@@ -17,8 +17,6 @@ export const ideaPath = (id: string) => '/ideas/' + encodeURIComponent(id)
 export const settingsPath = (id: string) => '/projects/' + id + '/discovery'
 export const levelNames = ['subtask', 'task', 'epic'] as const
 export const levelName = (level: number) => levelNames[level + 1] ?? 'task'
-export const decimalText = (value: string | null, locale: string) =>
-  value === null ? '—' : locale === 'ru' ? value.replace('.', ',') : value
 export const effortBand = (effort: number | null) =>
   effort === null ? null : effort <= 1 ? 'light' : effort <= 3 ? 'medium' : 'heavy'
 

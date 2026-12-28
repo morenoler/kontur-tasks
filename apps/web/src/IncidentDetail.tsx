@@ -1,3 +1,4 @@
+import { DayStamp } from './DayStamp'
 import { ArrowLeft, Check, Link2, MessageCircle, Plus, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -257,7 +258,7 @@ function Record({
                   {row.issue.key} · {row.issue.summary}
                 </Link>
                 <p className="field-hint">
-                  {row.owner.name} · <time dateTime={row.due_date}>{row.due_date}</time>
+                  {row.owner.name} · <DayStamp day={row.due_date} />
                 </p>
               </div>
             ))}

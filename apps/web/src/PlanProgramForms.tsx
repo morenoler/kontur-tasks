@@ -1,6 +1,8 @@
+import { calendarPeriod, calendarDay } from './display-format'
+import { DateSpan } from './DayStamp'
 import { useState } from 'react'
 import type { PlanCapacity, PlanRelease } from '../../../packages/contracts/src/plans.js'
-import { useText, common } from './locale'
+import { useText, useLocale, common } from './locale'
 import { usePatchScenario, usePlan } from './plan-data'
 import { sprintDays, weekOf } from './plan-model'
 import { planText } from './plan-text'
@@ -8,6 +10,7 @@ import { PlanForm } from './PlanShared'
 
 export function CapacityForm({ current, close }: { current?: PlanCapacity; close: () => void }) {
   const t = useText(planText)
+  const { locale } = useLocale()
   const { options, plan } = usePlan()
   const save = usePatchScenario(close)
   const choices = options.teams.filter((team) =>
@@ -121,7 +124,7 @@ export function CapacityForm({ current, close }: { current?: PlanCapacity; close
                   <option value="">{t('choose')}</option>
                   {sprints.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name} · {s.period_start} – {s.period_end}
+                      {s.name} · {calendarPeriod(s.period_start, s.period_end, locale)}
                     </option>
                   ))}
                 </select>
@@ -131,7 +134,7 @@ export function CapacityForm({ current, close }: { current?: PlanCapacity; close
           )}
           {dates && (
             <p className="small muted">
-              {dates.period_start} – {dates.period_end} · {plan.timezone}
+              <DateSpan start={dates.period_start} end={dates.period_end} /> · {plan.timezone}
             </p>
           )}
           {intersects && (
@@ -176,6 +179,7 @@ export function ReleaseForm({ current, close }: { current?: PlanRelease; close: 
     (r) => !plan.project_ids || plan.project_ids.includes(r.project_id),
   )
   const t = useText(planText)
+  const { locale } = useLocale()
   const save = usePatchScenario(close)
   const [name, rename] = useState(current?.name ?? '')
   const [date, choose] = useState(current?.target_date ?? '')
@@ -227,7 +231,7 @@ export function ReleaseForm({ current, close }: { current?: PlanRelease; close: 
                 disabled={!ids.includes(r.id) && ids.length >= 500}
                 onChange={(e) => select(e.target.checked ? [...ids, r.id] : ids.filter((id) => id !== r.id))}
               />
-              {projects.get(r.project_id)?.key} · {r.name} · {r.target_date ?? '—'}
+              {projects.get(r.project_id)?.key} · {r.name} · {calendarDay(r.target_date, locale)}
             </label>
           ))}
           {!available.length && <p className="muted">{t('noLocal')}</p>}
@@ -239,11 +243,14 @@ export function ReleaseForm({ current, close }: { current?: PlanRelease; close: 
 
 export function RemoveItem({ item, close }: { item: PlanCapacity | PlanRelease; close: () => void }) {
   const t = useText(planText)
+  const { locale } = useLocale()
   const c = useText(common)
   const { teams } = usePlan()
   const save = usePatchScenario(close)
   const title =
-    'name' in item ? item.name : [teams.get(item.team_id), item.period_start, item.period_end].join(' · ')
+    'name' in item
+      ? item.name
+      : [teams.get(item.team_id), calendarPeriod(item.period_start, item.period_end, locale)].join(' · ')
   const submit = () =>
     save.patch(
       'name' in item

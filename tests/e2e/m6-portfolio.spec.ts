@@ -43,7 +43,7 @@ test('S4-06 AC-S4-04: цель, программа и два согласова�
   await f.call(f.path, 'PATCH', { changes: [{ issue_id: a.id, due_date: '2027-02-11' }] }, scenario.version)
   await btn(page, 'Обновить данные').click()
   await expect(one).toContainText('На подтверждении')
-  await expect(one).toContainText('2027-02-11')
+  await expect(one.locator('time[datetime="2027-02-11"]')).toHaveText(/11\s+фев.*2027/)
   await expect(two).toContainText('Подтверждено')
   await expect(two).toContainText('Маршруты согласованы')
   const changed = await f.read(id)
@@ -55,7 +55,9 @@ test('S4-06 AC-S4-04: цель, программа и два согласова�
   await page.locator('summary').filter({ hasText: 'История периода' }).click()
   const first = page.locator('summary').filter({ hasText: 'Базовая версия 1' })
   await first.click()
-  await expect(page.locator('.pf-baseline[open]')).toContainText('2027-02-02')
+  await expect(page.locator('.pf-baseline[open] time[datetime="2027-02-02"]').first()).toHaveText(
+    /2\s+фев.*2027/,
+  )
   await expect(page.locator('.pf-answer')).toHaveCount(2)
   await expect(page.locator('.pf-answer').filter({ hasText: 'Успеваем к запуску' })).toHaveCount(1)
   await first.scrollIntoViewIfNeeded()
@@ -75,7 +77,7 @@ test('S4-06: устаревшее подтверждение, отказ и ис
   await expect(dialog.getByRole('alert')).toContainText('Данные изменились')
   await btn(dialog, 'Отмена').click()
   await btn(page, 'Обновить данные').click()
-  await expect(one).toContainText('2027-02-23')
+  await expect(one.locator('time[datetime="2027-02-23"]')).toHaveText(/23\s+фев.*2027/)
   await f.decide(item.id, firstTeam, 'Нужна ещё одна неделя', false)
   await expect(one).toContainText('Отклонено')
   await btn(page, 'Изменить период').click()

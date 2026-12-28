@@ -1,3 +1,4 @@
+import { DayStamp } from './DayStamp'
 import { CsvImport } from './CsvImport'
 import { BulkToolbar, togglePicked } from './BulkActions'
 import { LifecycleDirectory } from './IssueLifecycle'
@@ -102,7 +103,7 @@ function InputCell({ field, row, project, close }: {
       <strong>{task('conflict')}</strong>
       {latest.data && <span>{task('now')} · {
         field === 'summary' ? latest.data.summary : field === 'priority' ? label(latest.data.priority)
-          : field === 'due' ? latest.data.due_date ?? '—' : latest.data.assignee?.name ?? t('unassigned')
+          : field === 'due' ? <DayStamp day={latest.data.due_date} /> : latest.data.assignee?.name ?? t('unassigned')
       }</span>}
       {latest.isError && <Problem reason={latest.error} retry={() => void latest.refetch()} />}
     </div>}

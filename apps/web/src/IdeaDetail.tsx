@@ -1,3 +1,4 @@
+import { DateSpan } from './DayStamp'
 import { useState, type FormEvent } from 'react'
 import { Pencil, ThumbsUp, Unlink, Send } from 'lucide-react'
 import type { DiscoveryConfig } from '../../../packages/contracts/src/discovery.js'
@@ -19,7 +20,8 @@ import {
   useDiscoveryRefresh,
 } from './DiscoveryControls'
 import { discoveryText } from './discovery-text'
-import { ideaPath, decimalText } from './discovery-model'
+import { decimalText } from './display-format'
+import { ideaPath } from './discovery-model'
 import { instantValue } from './field-model'
 import { RiceDetails } from './IdeaLayouts'
 import IdeaEditor from './IdeaEditor'
@@ -163,7 +165,7 @@ function Overview({ item, config }: ActionProps) {
         <span className="muted small">{t('formula')}</span>
         {dates && (
           <p>
-            {item.start_date || '…'} – {item.end_date || '…'}
+            <DateSpan start={item.start_date} end={item.end_date} empty="…" />
           </p>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { calendarDay } from './display-format.js'
 import type { Member, Project, ProjectRole, ProjectUser } from '../../../packages/contracts/src/types.js'
 
 export { projectKinds } from '../../../packages/contracts/src/templates.js'
@@ -77,11 +78,11 @@ export function projectRoute(project: Pick<Project, 'key' | 'board_id' | 'start_
 }
 
 export function formatDate(value: string, locale: string, zona: string, time = false) {
-  const dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(value)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return calendarDay(value, locale)
   const moment = new Date(value)
   if (Number.isNaN(moment.valueOf())) return '—'
   return new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-GB', {
-    day: 'numeric', month: 'short', year: 'numeric', timeZone: dayOnly ? 'UTC' : zona,
-    ...(time && !dayOnly ? { hour: '2-digit', minute: '2-digit' } : {}),
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: zona,
+    ...(time ? { hour: '2-digit', minute: '2-digit' } : {}),
   }).format(moment)
 }

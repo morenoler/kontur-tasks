@@ -35,7 +35,9 @@ test('Q2-01: service · у клиента только своё обращени
   check()
 })
 
-test('Q2-01: portfolio · руководитель видит два эпика и разные решения команд', async ({ page }) => {
+test('Q2-01 B2-05: portfolio · руководитель видит два эпика и локальные даты в обоих языках', async ({
+  page,
+}) => {
   await signIn(page, 'lead@portfolio.test', 'demo-portfolio')
   await page.goto('/t/demo-portfolio/portfolio')
   await page.getByRole('link', { name: 'Точная доставка' }).click()
@@ -48,6 +50,13 @@ test('Q2-01: portfolio · руководитель видит два эпика 
   await expect(two).toContainText('На подтверждении')
   await one.scrollIntoViewIfNeeded()
   await capture(page, 'example-portfolio')
+  const due = one.locator('time[datetime="2027-02-05"]')
+  await expect(due).toHaveText(/5\s+фев.*2027/)
+  await page.getByRole('button', { name: 'Язык интерфейса' }).click()
+  await expect(due).toHaveText(/5\s+Feb.*2027/)
+  await expect(one).toContainText('Confirmed')
+  await page.getByRole('button', { name: 'Interface language' }).click()
+  await expect(due).toHaveText(/5\s+фев.*2027/)
 })
 
 test('Q2-01: service · агент видит обе заявки и отличает заметку от ответа', async ({ page }) => {

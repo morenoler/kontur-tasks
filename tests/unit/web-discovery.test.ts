@@ -1,11 +1,11 @@
 import { test } from 'node:test'
+import { decimalText } from '../../apps/web/src/display-format.js'
 import assert from 'node:assert/strict'
 import type { DiscoveryConfig, IdeaField } from '../../packages/contracts/src/discovery.js'
 import type { Idea } from '../../packages/contracts/src/ideas.js'
 import {
   blankIdea,
   customValues,
-  decimalText,
   discoveryLayout,
   discoveryPath,
   effortBand,

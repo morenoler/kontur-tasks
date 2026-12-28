@@ -1,3 +1,4 @@
+import { DayStamp, DateSpan } from './DayStamp'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import type { PlanWarning, PlanValues } from '../../../packages/contracts/src/plans.js'
@@ -111,7 +112,7 @@ export function Dates({ value }: { value: Pick<PlanValues, 'start_date' | 'due_d
   if (!value.start_date && !value.due_date) return <span className="muted">{t('noDates')}</span>
   return (
     <span className="plan-dates">
-      {value.start_date ?? '—'} → {value.due_date ?? '—'}
+      <DateSpan start={value.start_date} end={value.due_date} separator=" → " />
     </span>
   )
 }
@@ -153,7 +154,7 @@ export function PlanWarnings({ items }: { items: PlanWarning[] }) {
             )}
             {w.team_id && teams.get(w.team_id) && <span>{teams.get(w.team_id)}</span>}
             {w.user_id && users.get(w.user_id) && <span>{users.get(w.user_id)}</span>}
-            {w.period_start && <time dateTime={w.period_start}>{w.period_start}</time>}
+            {w.period_start && <DayStamp day={w.period_start} />}
           </li>
         ))}
       </ul>

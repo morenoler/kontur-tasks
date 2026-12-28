@@ -145,7 +145,9 @@ test('P3-01 P3-03 P3-04 AC-P3-01 AC-Q2-04: два источника, ёмкос
   await page.getByLabel('Сравнить с').selectOption(second.scenarios[0]!.id)
   await expect(page.locator('.plan-differences')).toContainText(second.name)
   await btn(page, 'Шкала времени').click()
-  await expect(page.locator('.plan-timeline')).toContainText('2027-01-04')
+  await expect(page.locator('.plan-timeline .plan-dates time[datetime="2027-01-04"]').first()).toHaveText(
+    /4\s+янв.*2027/,
+  )
   await page.locator('.plan-timeline').scrollIntoViewIfNeeded()
   await capture(page, 'plan-timeline')
   async function pick() {

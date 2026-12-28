@@ -8,7 +8,8 @@ import {
 } from '../../../packages/contracts/src/discovery-options.js'
 import { useLocale, useText } from './locale'
 import { discoveryText } from './discovery-text'
-import { decimalText, effortBands, matrixGroups, timelineExtent } from './discovery-model'
+import { decimalText } from './display-format'
+import { effortBands, matrixGroups, timelineExtent } from './discovery-model'
 import { StagePill } from './DiscoveryControls'
 
 type ViewProps = { items: Idea[]; open: (item: Idea) => void }

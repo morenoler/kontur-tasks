@@ -1,3 +1,4 @@
+import { DayStamp } from './DayStamp'
 import { Download, FileUp, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { useText, useLocale } from './locale'
@@ -78,7 +79,9 @@ export function PlanPeople() {
               {ordered.slice(0, limit).map((row, i) => (
                 <tr key={i} className={'overload' in row && row.overload ? 'plan-over' : ''}>
                   <th scope="row">{'user_id' in row ? (users.get(row.user_id) ?? '—') : t(row.kind)}</th>
-                  <td>{row.week_start}</td>
+                  <td>
+                    <DayStamp day={row.week_start} />
+                  </td>
                   <td>
                     <PlanAmount seconds={row.seconds} />
                   </td>
