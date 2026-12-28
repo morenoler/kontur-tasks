@@ -7258,12 +7258,86 @@
       "package": "T11"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W3-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/views.test.ts",
+          "name": "W3-02 AC-W3-02: inclusive cross-month ranges, single day and unscheduled issues, sprint and release layers, visible BLOCKS and independent dates"
+        },
+        {
+          "file": "tests/integration/views.test.ts",
+          "name": "W3-02 AC-W3-02: visible activity and seven local calendar days, every bucket drills down to the same accessible issues"
+        },
+        {
+          "file": "tests/integration/views.test.ts",
+          "name": "W3-02: personal edits create an isolated copy, reject stale writes, preserve sort, grouping, pagination and private filters"
+        },
+        {
+          "file": "tests/integration/views.test.ts",
+          "name": "W3-02: view references never publish private filters, edits and revocation are evaluated on every read"
+        },
+        {
+          "file": "tests/unit/view-dates.test.ts",
+          "name": "W3-02 AC-W3-02: inclusive date changes preserve calendar days, leap days and one-ended spans across DST"
+        },
+        {
+          "file": "tests/unit/view-dates.test.ts",
+          "name": "W3-02: a full grid starts Monday, splits a multi-week span and reserves a separate lane for overlaps"
+        },
+        {
+          "file": "tests/e2e/m2-views.spec.ts",
+          "name": "W3-02 AC-W3-02: календарь, две даты через границу месяца, настройка срока и независимая связь на шкале"
+        },
+        {
+          "file": "tests/e2e/m2-views.spec.ts",
+          "name": "W3-02 AC-W3-02: общий вид, личная копия, сводка без скрытой задачи и переход из показателя"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/041_project_views.sql",
+        "packages/contracts/src/views.ts",
+        "packages/contracts/src/view-layout.ts",
+        "packages/contracts/src/navigation.ts",
+        "packages/domain/src/views.ts",
+        "packages/domain/src/view-items.ts",
+        "packages/domain/src/search.ts",
+        "packages/domain/src/filters.ts",
+        "apps/api/src/views.ts",
+        "apps/web/src/ProjectViews.tsx",
+        "apps/web/src/ViewEditor.tsx",
+        "apps/web/src/ViewOverview.tsx",
+        "apps/web/src/ViewSchedule.tsx",
+        "apps/web/src/view-dates.ts",
+        "apps/web/src/ProjectPages.tsx",
+        "apps/web/src/styles/views.css"
+      ],
+      "revision": "109667583a300840eb2c0b365eb4cdd66efb044b",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T03:03:45.791Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:57:46.802Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:55:38.543Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:59:10.508Z",
+          "note": "GitHub Actions, задание 161457589937 в прогоне 52211924016. Полный доступный набор WebKit, 110 успешных проверок."
+        }
+      ],
       "open_questions": [],
       "requirement": "W3-02",
       "kind": "requirement",
@@ -7815,13 +7889,47 @@
       "package": "T11"
     },
     {
-      "state": "todo",
+      "state": "blocked",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
+      "tests": [
+        {
+          "file": "tests/unit/load.test.ts",
+          "name": "Q1-04: nearest-rank p95, inclusive latency thresholds, missing SSE, no HTTP errors counted as successes"
+        },
+        {
+          "file": "tests/unit/load.test.ts",
+          "name": "Q1-04: remote mode accepts a host alias only and forwards just the allocated loopback API port"
+        },
+        {
+          "file": "tests/unit/load.test.ts",
+          "name": "Q1-04: the full fixture and two adjacent decks match the acceptance mix"
+        },
+        {
+          "file": "tests/unit/load.test.ts",
+          "name": "Q1-04: the load generator accepts only a local server URL and an application path"
+        }
+      ],
+      "implementation_files": [
+        "scripts/load.ts",
+        "docs/runbooks/load.md",
+        "tests/load/client.ts",
+        "tests/load/driver.ts",
+        "tests/load/events.sql",
+        "tests/load/generator.ts",
+        "tests/load/history.sql",
+        "tests/load/import.ts",
+        "tests/load/measure.ts",
+        "tests/load/profile.ts",
+        "tests/load/seed.sql",
+        "tests/load/seed.ts",
+        "tests/load/transport.ts"
+      ],
+      "revision": "109667583a300840eb2c0b365eb4cdd66efb044b",
       "evidence": [],
-      "open_questions": [],
+      "open_questions": [
+        "Доступен локальный компьютер с Windows и генератором в отдельном процессе. Для приёмки нужны Linux с общим лимитом 8 vCPU и 32 ГиБ ОЗУ, SSD и генератор на отдельном узле.",
+        "Повторить полный профиль на выделенном стенде по docs/runbooks/load.md и приложить отчёт с измерениями и описанием окружения."
+      ],
       "requirement": "Q1-04",
       "kind": "requirement",
       "milestone": "M2",
@@ -7888,12 +7996,72 @@
       "package": "T11"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/views.test.ts",
+          "name": "W3-02 AC-W3-02: inclusive cross-month ranges, single day and unscheduled issues, sprint and release layers, visible BLOCKS and independent dates"
+        },
+        {
+          "file": "tests/integration/views.test.ts",
+          "name": "W3-02 AC-W3-02: visible activity and seven local calendar days, every bucket drills down to the same accessible issues"
+        },
+        {
+          "file": "tests/unit/view-dates.test.ts",
+          "name": "W3-02 AC-W3-02: inclusive date changes preserve calendar days, leap days and one-ended spans across DST"
+        },
+        {
+          "file": "tests/e2e/m2-views.spec.ts",
+          "name": "W3-02 AC-W3-02: календарь, две даты через границу месяца, настройка срока и независимая связь на шкале"
+        },
+        {
+          "file": "tests/e2e/m2-views.spec.ts",
+          "name": "W3-02 AC-W3-02: общий вид, личная копия, сводка без скрытой задачи и переход из показателя"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/041_project_views.sql",
+        "packages/contracts/src/views.ts",
+        "packages/contracts/src/view-layout.ts",
+        "packages/contracts/src/navigation.ts",
+        "packages/domain/src/views.ts",
+        "packages/domain/src/view-items.ts",
+        "packages/domain/src/search.ts",
+        "packages/domain/src/filters.ts",
+        "apps/api/src/views.ts",
+        "apps/web/src/ProjectViews.tsx",
+        "apps/web/src/ViewEditor.tsx",
+        "apps/web/src/ViewOverview.tsx",
+        "apps/web/src/ViewSchedule.tsx",
+        "apps/web/src/view-dates.ts",
+        "apps/web/src/ProjectPages.tsx",
+        "apps/web/src/styles/views.css"
+      ],
+      "revision": "109667583a300840eb2c0b365eb4cdd66efb044b",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T03:03:45.791Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:57:46.802Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:55:38.543Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:59:10.508Z",
+          "note": "GitHub Actions, задание 161457589937 в прогоне 52211924016. Полный доступный набор WebKit, 110 успешных проверок."
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W3-02",
       "kind": "check",
@@ -8184,12 +8352,44 @@
       "package": "T11"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/e2e/m2-approvals.spec.ts",
+          "name": "AC-Q2-02: заявка на баннер от формы до макета и двух независимых раундов согласования"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/025_approvals.sql",
+        "packages/db/migrations/030_forms.sql",
+        "packages/db/migrations/041_project_views.sql",
+        "packages/domain/src/approval-rounds.ts",
+        "packages/domain/src/form-access.ts",
+        "packages/domain/src/view-items.ts",
+        "apps/web/src/PublicForm.tsx",
+        "apps/web/src/ViewSchedule.tsx",
+        "apps/web/src/ApprovalPanel.tsx"
+      ],
+      "revision": "109667583a300840eb2c0b365eb4cdd66efb044b",
+      "evidence": [
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:57:46.802Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:55:38.543Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T02:59:10.508Z",
+          "note": "GitHub Actions, задание 161457589937 в прогоне 52211924016. Полный доступный набор WebKit, 110 успешных проверок."
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-Q2-02",
       "kind": "check",
