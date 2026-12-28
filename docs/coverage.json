@@ -7386,12 +7386,83 @@
       "package": "T11"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W5-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "W5-05 W2-03: final deletion releases bytes only after the last independent clone"
+        },
+        {
+          "file": "tests/integration/deletions.test.ts",
+          "name": "W5-05: one tenant-bound purge erases the whole operation and personal history while reserving keys"
+        },
+        {
+          "file": "tests/integration/lifecycle.test.ts",
+          "name": "W5-05 AC-W5-03: restore at 29 days but never at 720 hours even if the cleaner is offline"
+        },
+        {
+          "file": "tests/integration/lifecycle.test.ts",
+          "name": "W5-05 P2-01: planned scope records removal, active scope blocks parent and inherited children until explicit removal"
+        },
+        {
+          "file": "tests/integration/lifecycle.test.ts",
+          "name": "W5-05: independent archive lineage survives project archive, trash and grouped restoration"
+        },
+        {
+          "file": "tests/integration/restore.test.ts",
+          "name": "W5-05 Q1-06: restoration replays a contiguous external journal before copying bytes, preserving holds and later key reservations"
+        },
+        {
+          "file": "tests/e2e/m2-lifecycle.spec.ts",
+          "name": "W5-05: архив задачи, корзина, возврат подзадач одной операции и срок восстановления"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/037_issue_lifecycle.sql",
+        "packages/db/migrations/038_final_deletions.sql",
+        "packages/contracts/src/lifecycle.ts",
+        "packages/domain/src/lifecycle.ts",
+        "packages/domain/src/permissions.ts",
+        "packages/domain/src/workflow-publish.ts",
+        "packages/domain/src/sprint-lock.ts",
+        "apps/api/src/issues.ts",
+        "apps/worker/src/deletions.ts",
+        "apps/worker/src/main.ts",
+        "packages/adapters/src/backup.ts",
+        "packages/adapters/src/deletion-journal.ts",
+        "packages/adapters/src/backup-files.ts",
+        "scripts/replay-deletions.ts",
+        "docs/runbooks/restore.md",
+        "apps/web/src/IssueLifecycle.tsx",
+        "apps/web/src/IssueTable.tsx",
+        "apps/web/src/IssueCard.tsx"
+      ],
+      "revision": "26c36f78e6dcd71788cd13707dbce39b904ddafd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:29:16.208Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:25:03.633Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:31:27.501Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:37:32.007Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W5-05",
       "kind": "requirement",
