@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
+import { physicalRecovery } from './recovery.js'
 import { source, type inspectRelease } from './images.js'
 
 export const releaseChecks = [
@@ -20,6 +21,10 @@ export const releaseChecks = [
   'stale_write',
   'worker',
   'journal_delivery',
+  'pg_verifybackup',
+  'named_restore_point',
+  'pinned_object',
+  'recovery_quarantine',
 ] as const
 
 const stamp = z.iso.datetime()
@@ -51,6 +56,7 @@ const smoke = z.strictObject({
   finished_at: stamp,
   migrations: z.number().int().positive(),
   checks: z.array(z.string()),
+  physical_recovery: physicalRecovery,
 })
 
 export function checkReports(
@@ -68,7 +74,9 @@ export function checkReports(
     b.data.migrations !== migrations ||
     !isDeepStrictEqual(b.data.checks, releaseChecks) ||
     Date.parse(a.data.built_at) > Date.parse(b.data.started_at) ||
-    Date.parse(b.data.started_at) > Date.parse(b.data.finished_at)
+    Date.parse(b.data.started_at) > Date.parse(b.data.physical_recovery.restore_point_at) ||
+    Date.parse(b.data.physical_recovery.incident_at) + b.data.physical_recovery.rto_ms >
+      Date.parse(b.data.finished_at)
   ) {
     throw new Error('Build and verification must identify the same revision, images and migration catalogue.')
   }

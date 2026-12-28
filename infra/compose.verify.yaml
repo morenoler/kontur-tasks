@@ -2,6 +2,15 @@
 networks:
   default:
     internal: true
+volumes:
+  # Shared between the primary and the networkless recovery process.
+  # The backup and WAL vanish when the last container releases the mount.
+  rehearsal:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=768m,mode=1777,nosuid,nodev,noexec
 configs:
   verify_certificate:
     file: ${VERIFY_CERTIFICATE:?run test release}
@@ -51,7 +60,17 @@ services:
       timeout: 4s
       retries: 45
   db:
-    image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    image: &postgres postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=240s
+      - -c
+      - archive_command=test ! -f /rehearsal/%f && cp %p /rehearsal/%f.tmp && mv /rehearsal/%f.tmp /rehearsal/%f
+    volumes:
+      - rehearsal:/rehearsal
     env_file:
       - path: ${VERIFY_DB_FILE:?run test release}
         format: raw
@@ -67,6 +86,21 @@ services:
       interval: 1s
       timeout: 3s
       retries: 60
+  recovery:
+    image: *postgres
+    network_mode: none
+    user: postgres
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["/bin/sh", "-eu", "-s"]
+    volumes:
+      - rehearsal:/rehearsal:ro
+    tmpfs:
+      - /restore:rw,nosuid,nodev,noexec,size=768m,mode=1777
+      - /tmp:rw,nosuid,nodev,noexec,size=32m,mode=1777
   objects:
     image: rustfs/rustfs@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
     command: ["/data"]

@@ -1,3 +1,4 @@
+import { rehearseRecovery } from './recovery.js'
 import { releaseChecks } from './manifest.js'
 import { localCertificate } from './tls.js'
 import { spawnSync } from 'node:child_process'
@@ -152,6 +153,7 @@ async function verify() {
         return {
           migrations: catalog.length,
           checks: releaseChecks,
+          physical_recovery: await rehearseRecovery(compose, catalog.length),
         }
       }
       await delay(500)

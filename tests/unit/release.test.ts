@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import { zip } from '../fixtures/zip.js'
 import { checkBundle } from '../../scripts/release/bundle.js'
 import { checkReports, releaseChecks, sourceFiles } from '../../scripts/release/manifest.js'
+import { compareSnapshots } from '../../scripts/release/recovery.js'
 import { imageName, targets, verifyImage } from '../../scripts/release/images.js'
 
 const revision = 'af'.repeat(20)
@@ -85,6 +86,24 @@ test('Q3-06: bundle requires matching images, archive, catalogue and all smoke c
     finished_at: '2026-12-27T00:00:09.000Z',
     migrations: 72,
     checks: releaseChecks,
+    physical_recovery: {
+      restore_point_at: '2026-12-27T00:00:02.000Z',
+      incident_at: '2026-12-27T00:00:03.000Z',
+      rpo_ms: 1000,
+      rto_ms: 2200,
+      backup_verified: true,
+      isolated: true,
+      restored_version: 3,
+      discarded_version: 4,
+      object_bytes: 22,
+      verified_previous_object: true,
+      history: 3,
+      active_members: 1,
+      processed_events: 5,
+      journal_position: 7,
+      purges: 0,
+      repeated_external_attempts: 0,
+    },
   }
   const verify = (a: unknown, b: unknown) => checkReports(revision, images, smoke.migrations, a, b)
   assert.deepEqual(verify(build, smoke), { build, smoke })
@@ -97,8 +116,24 @@ test('Q3-06: bundle requires matching images, archive, catalogue and all smoke c
     { checks: [...releaseChecks, 'unknown'] },
     { started_at: '2026-12-26T00:00:09.000Z' },
     { finished_at: build.built_at },
+    { finished_at: '2026-12-27T00:00:04.000Z' },
   ])
     assert.throws(() => verify(build, { ...smoke, ...patch }), /same revision/)
+  for (const patch of [
+    { rpo_ms: 0 },
+    { rto_ms: 0 },
+    { verified_previous_object: false },
+    { isolated: false },
+    { backup_verified: false },
+    { restored_version: 4 },
+    { file: 'ignored' },
+    { repeated_external_attempts: 1 },
+  ]) {
+    assert.throws(() =>
+      verify(build, { ...smoke, physical_recovery: { ...smoke.physical_recovery, ...patch } }),
+    )
+  }
+  assert.throws(() => verify(build, { ...smoke, physical_recovery: undefined }))
   for (const patch of [
     { archive: undefined },
     { archive: { file: '../other.tar', sha256: build.archive.sha256 } },
@@ -158,4 +193,62 @@ test('Q3-06: inspect the packaged files and the bytes of image tar without extra
   await assert.rejects(checkBundle(file, tracked, generated), /Unexpected/)
   await writeFile(file, zip({ 'README.md': 'doc' }))
   await assert.rejects(checkBundle(file, tracked, generated), /Missing files/)
+})
+
+test('Q1-06 AC-Q1-02 Q3-06: recovery requires both edits, the prior file version and unchanged delivery state', () => {
+  const key = '12345678-1234-4123-b123-123456789abc/quarantine/12345678-1234-4123-b123-123456789abc'
+  const file = { key, version: 'old', sha256: '1'.repeat(64), bytes: 22 }
+  const safe = {
+    migrations: 72,
+    issue_version: 3,
+    history: 3,
+    external_attempts: 1,
+    processed: 4,
+    position: 7,
+    members: 1,
+    purges: 0,
+    fingerprint: 'b'.repeat(64),
+    file,
+    expected_text: true,
+  }
+  const later = {
+    ...safe,
+    issue_version: 4,
+    history: 4,
+    expected_text: false,
+    fingerprint: 'd'.repeat(64),
+    file: { ...file, version: 'new', sha256: '2'.repeat(64) },
+  }
+  const recovered = compareSnapshots(72, safe, later, structuredClone(safe))
+  assert.deepEqual(recovered, safe)
+  assert.throws(() => compareSnapshots(71, safe, later, safe))
+  assert.throws(() => compareSnapshots(72, safe, safe, safe))
+  assert.throws(() => compareSnapshots(72, safe, later, later))
+  for (const patch of [
+    { file: later.file },
+    { file: { ...file, bytes: 2 } },
+    { file: { ...file, sha256: 'private-marker' } },
+    { history: 4 },
+    { processed: 3 },
+    { position: 8 },
+    { expected_text: false },
+    { members: 2 },
+    { external_attempts: 2 },
+    { purges: 1 },
+    { fingerprint: later.fingerprint },
+  ])
+    assert.throws(
+      () => compareSnapshots(72, safe, later, { ...safe, ...patch }),
+      (e: unknown) => e instanceof Error && !e.message.includes('private-marker'),
+    )
+  for (const patch of [
+    { expected_text: true },
+    { history: safe.history },
+    { issue_version: 5 },
+    { fingerprint: safe.fingerprint },
+    { file: { ...later.file, version: file.version } },
+    { file: { ...later.file, sha256: file.sha256 } },
+    { file: { ...later.file, key: '../different' } },
+  ])
+    assert.throws(() => compareSnapshots(72, safe, { ...later, ...patch }, safe))
 })
