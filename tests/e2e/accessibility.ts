@@ -23,3 +23,13 @@ export async function checkAccessibility(page: Page) {
   )
   expect.soft(violations, screen).toEqual([])
 }
+
+export async function checkPage(page: Page) {
+  await checkAccessibility(page)
+  const overflow = await page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll('main, dialog[open]')]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1)
+      .map((el) => [el.tagName, el.clientWidth, el.scrollWidth]),
+  )
+  expect.soft(overflow, new URL(page.url()).pathname).toEqual([])
+}

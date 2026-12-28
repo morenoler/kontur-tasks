@@ -15,7 +15,7 @@ import { secondsText } from './issue-model'
 import { allowedTargets, matchesCard, uniqueCards, cardColor, groupCards, type BoardFilter } from './board-model'
 import { boardText } from './board-text'
 import { Loading } from './frame'
-import { IssueLink, useIssues } from './issue-context'
+import { IssueLink, useIssues, useStatusAction } from './issue-context'
 import { issueText } from './issue-text'
 import { Due, Priority, QuickCreate, StatusBadge, TypeIcon } from './IssueParts'
 import { useLocale, useText } from './locale'
@@ -39,24 +39,23 @@ interface Dragging {
 function CardContent({ issue, multi, allowed, items, overlay = false }: {
   issue: Issue; multi: boolean; allowed: boolean; items?: Issue[]; overlay?: boolean
 }) {
-  const { move, moving } = useIssues()
+  const { busy, open } = useStatusAction(issue)
   const t = useText(boardText)
   const task = useText(issueText)
   const {locale} = useLocale()
   const {layout, backlog} = useCardActions()
   const fields = layout.card_fields
   const title = <><span className="sr-only">{issue.key} · </span>{issue.summary}</>
-  const busy = moving === issue.id
   return <>
     <div className="board-card-head">
       {fields.includes('type') && <TypeIcon type={issue.type} />}
       <span className="issue-key">{issue.key}</span>
       {issue.flagged && <Flag size={14} fill="currentColor" aria-label={task('flagged')} className="flag-mark" />}
       {items && !overlay && <Order issue={issue} items={items} />}
-      {allowed && !overlay && <button className="icon-button card-options" type="button" disabled={busy}
+      {allowed && !overlay && <button className="icon-button card-options" type="button" aria-disabled={busy} aria-haspopup="dialog"
         aria-label={t('move') + ' · ' + issue.key} title={t('move')}
         onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()}
-        onClick={() => move({ issue })}>
+        onClick={open}>
         <Ellipsis size={18} aria-hidden />
       </button>}
     </div>

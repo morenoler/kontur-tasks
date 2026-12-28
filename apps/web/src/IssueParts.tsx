@@ -5,7 +5,7 @@ import {
 import { useState, type FormEvent } from 'react'
 import type { DictionaryEntry, IssueDetail, IssueType, ProjectDetail, Status } from '../../../packages/contracts/src/types.js'
 import { failure } from './identity'
-import { useIssues, useRefreshIssues } from './issue-context'
+import { useIssues, useRefreshIssues, useStatusAction } from './issue-context'
 import { defaultIssueType, statusTone, todayAt, validSummary, type MoveSubject } from './issue-model'
 import { issueText } from './issue-text'
 import { common, useLocale, useText } from './locale'
@@ -51,11 +51,11 @@ export function StatusBadge({ status, interactive = false }: { status: Status; i
 export function MoveButton({ issue, allowed }: { issue: MoveSubject; allowed: boolean }) {
   const t = useText(issueText)
   const label = useCatalogLabel()
-  const { move, moving } = useIssues()
+  const { busy, open } = useStatusAction(issue)
   if (!allowed) return <StatusBadge status={issue.status} />
-  return <button type="button" className="status-action" disabled={moving === issue.id}
+  return <button type="button" className="status-action" aria-disabled={busy} aria-haspopup="dialog"
     title={t('changeStatus')} aria-label={t('changeStatus') + ' · ' + issue.key + ' · ' + label(issue.status)}
-    onClick={() => move({ issue })}>
+    onClick={open}>
     <StatusBadge status={issue.status} interactive />
   </button>
 }

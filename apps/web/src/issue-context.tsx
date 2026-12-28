@@ -91,6 +91,18 @@ export function useIssues() {
   return actions
 }
 
+// Native disabled would blur the trigger before the lazy dialog can save
+// its return target. Keep it focusable and guard repeated activations here.
+export function useStatusAction(issue: MoveSubject) {
+  const { move, moving } = useIssues()
+  function open(event: MouseEvent<HTMLButtonElement>) {
+    if (moving) return
+    event.currentTarget.focus({ preventScroll: true })
+    move({ issue })
+  }
+  return { busy: moving === issue.id, open }
+}
+
 export function useIssue(issueKey: string, enabled = true) {
   const { api, key } = useSite()
   const path = issueResource(issueKey)
