@@ -7094,12 +7094,77 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W1-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "AC-W1-03 W1-07 W2-03: cloning gives ready attachments independent lifetimes while pending objects stay private"
+        },
+        {
+          "file": "tests/integration/derivatives.test.ts",
+          "name": "W1-07 AC-W1-03: split exactly eight points into five and three; reject a surplus without consuming a number or editing the parent"
+        },
+        {
+          "file": "tests/integration/derivatives.test.ts",
+          "name": "W1-07 P1-05: Kanban must have an enabled backlog and an explicit placement, Scrum rejects a card in any sprint"
+        },
+        {
+          "file": "tests/integration/derivatives.test.ts",
+          "name": "W1-07 P2-02: exact decimal and second conservation, stale sprint version and unrelated boards roll back the entire split"
+        },
+        {
+          "file": "tests/integration/derivatives.test.ts",
+          "name": "W1-07 W1-06: clone resets workflow and effort, optionally maps subtask edges and keeps external directions"
+        },
+        {
+          "file": "tests/integration/fields.test.ts",
+          "name": "W1-07 B3-05 B1-05: only visible and writable creation fields transfer to a clone, including false and zero"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "W1-07 AC-W1-03: разделение баллов и времени из бэклога, клонирование с отдельными подзадачами"
+        }
+      ],
+      "implementation_files": [
+        "packages/contracts/src/issues.ts",
+        "packages/domain/src/issue-clone.ts",
+        "packages/domain/src/issue-split.ts",
+        "packages/domain/src/attachments.ts",
+        "packages/domain/src/attachment-events.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/links.ts",
+        "packages/domain/src/sprint-members.ts",
+        "apps/api/src/issues.ts",
+        "apps/web/src/IssueDerivatives.tsx",
+        "apps/web/src/IssueCard.tsx",
+        "apps/web/src/BoardActions.tsx"
+      ],
+      "revision": "ca84d0bd065ae840928098362be2c679a0584c8f",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:09:21.685Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:06:33.668Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:12:33.756Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:18:26.528Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W1-07",
       "kind": "requirement",
@@ -7207,12 +7272,74 @@
       "package": "T11"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W4-02",
+        "AC-B1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/subscriptions.test.ts",
+          "name": "AC-W4-02 W4-06 AC-B1-02: concurrent workers commit one digest each, 200 of 205 vs 3, and recheck access on read"
+        },
+        {
+          "file": "tests/integration/subscriptions.test.ts",
+          "name": "W4-06 A2-05: empty digests are opt-in, suppressed on deactivation; owners can cancel schedules"
+        },
+        {
+          "file": "tests/integration/subscriptions.test.ts",
+          "name": "W4-06 A3-06: the same JQL resolves dates and currentUser per recipient; only that recipient receives the stream id"
+        },
+        {
+          "file": "tests/integration/subscriptions.test.ts",
+          "name": "W4-06 W4-05 AC-B1-02: the owner alone grants access; editors can update but never share or delete; replay checks revocation"
+        },
+        {
+          "file": "tests/unit/subscriptions.test.ts",
+          "name": "W4-06 A2-05: a skipped Sunday minute runs at the gap boundary, a repeated minute only on the first pass"
+        },
+        {
+          "file": "tests/e2e/m2-subscriptions.spec.ts",
+          "name": "W4-06 AC-W4-02: владелец делится фильтром, получатель открывает дайджест и теряет доступ после отзыва"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/036_filter_subscriptions.sql",
+        "packages/contracts/src/search.ts",
+        "packages/domain/src/filter-access.ts",
+        "packages/domain/src/filters.ts",
+        "packages/domain/src/subscriptions.ts",
+        "packages/domain/src/board-source.ts",
+        "packages/domain/src/signals.ts",
+        "apps/worker/src/digests.ts",
+        "apps/api/src/search.ts",
+        "apps/web/src/FilterSharing.tsx",
+        "apps/web/src/FilterDigests.tsx",
+        "apps/web/src/SearchPage.tsx"
+      ],
+      "revision": "ca84d0bd065ae840928098362be2c679a0584c8f",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:09:21.685Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:06:33.668Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:12:33.756Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:18:26.528Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W4-06",
       "kind": "requirement",
@@ -7285,12 +7412,59 @@
       "package": "T11"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/attachments.test.ts",
+          "name": "AC-W1-03 W1-07 W2-03: cloning gives ready attachments independent lifetimes while pending objects stay private"
+        },
+        {
+          "file": "tests/integration/derivatives.test.ts",
+          "name": "W1-07 AC-W1-03: split exactly eight points into five and three; reject a surplus without consuming a number or editing the parent"
+        },
+        {
+          "file": "tests/e2e/m2-sprints.spec.ts",
+          "name": "W1-07 AC-W1-03: разделение баллов и времени из бэклога, клонирование с отдельными подзадачами"
+        }
+      ],
+      "implementation_files": [
+        "packages/contracts/src/issues.ts",
+        "packages/domain/src/issue-clone.ts",
+        "packages/domain/src/issue-split.ts",
+        "packages/domain/src/attachments.ts",
+        "packages/domain/src/attachment-events.ts",
+        "packages/domain/src/issues.ts",
+        "packages/domain/src/links.ts",
+        "packages/domain/src/sprint-members.ts",
+        "apps/api/src/issues.ts",
+        "apps/web/src/IssueDerivatives.tsx",
+        "apps/web/src/IssueCard.tsx",
+        "apps/web/src/BoardActions.tsx"
+      ],
+      "revision": "ca84d0bd065ae840928098362be2c679a0584c8f",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:09:21.685Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:06:33.668Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:12:33.756Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:18:26.528Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W1-03",
       "kind": "check",
@@ -7311,12 +7485,55 @@
       "package": "T11"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/subscriptions.test.ts",
+          "name": "AC-W4-02 W4-06 AC-B1-02: concurrent workers commit one digest each, 200 of 205 vs 3, and recheck access on read"
+        },
+        {
+          "file": "tests/e2e/m2-subscriptions.spec.ts",
+          "name": "W4-06 AC-W4-02: владелец делится фильтром, получатель открывает дайджест и теряет доступ после отзыва"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/036_filter_subscriptions.sql",
+        "packages/contracts/src/search.ts",
+        "packages/domain/src/filter-access.ts",
+        "packages/domain/src/filters.ts",
+        "packages/domain/src/subscriptions.ts",
+        "packages/domain/src/board-source.ts",
+        "packages/domain/src/signals.ts",
+        "apps/worker/src/digests.ts",
+        "apps/api/src/search.ts",
+        "apps/web/src/FilterSharing.tsx",
+        "apps/web/src/FilterDigests.tsx",
+        "apps/web/src/SearchPage.tsx"
+      ],
+      "revision": "ca84d0bd065ae840928098362be2c679a0584c8f",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:09:21.685Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:06:33.668Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:12:33.756Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T01:18:26.528Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-W4-02",
       "kind": "check",
