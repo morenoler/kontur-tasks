@@ -2048,6 +2048,26 @@
         {
           "file": "tests/unit/journeys.test.ts",
           "name": "Q2-01 Q3-06: Q2 journeys use the specified milestone and each SHOP-42 starts in a new test database"
+        },
+        {
+          "file": "tests/e2e/m6-examples.spec.ts",
+          "name": "Q2-01: sprint · действующий спринт, следующий и остаток в бэклоге"
+        },
+        {
+          "file": "tests/e2e/m6-examples.spec.ts",
+          "name": "Q2-01: service · у клиента только своё обращение и ответ агента"
+        },
+        {
+          "file": "tests/e2e/m6-examples.spec.ts",
+          "name": "Q2-01 B2-05: portfolio · руководитель видит два эпика и локальные даты в обоих языках"
+        },
+        {
+          "file": "tests/e2e/m6-examples.spec.ts",
+          "name": "Q2-01: service · агент видит обе заявки и отличает заметку от ответа"
+        },
+        {
+          "file": "tests/e2e/m6-examples.spec.ts",
+          "name": "Q2-01: portfolio · ответ доступен только команде витрины за свой объём"
         }
       ],
       "implementation_files": [
@@ -2062,7 +2082,8 @@
         "packages/db/src/sample-portfolio.ts",
         "packages/db/src/seed-search.ts",
         "docs/runbooks/accounts.md",
-        "tests/e2e/setup.ts"
+        "tests/e2e/setup.ts",
+        "apps/web/src/PortfolioScope.tsx"
       ],
       "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
       "evidence": [
@@ -2076,6 +2097,24 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T13:54:57.483Z",
           "note": "Дополнительно на 60f5f84a450f4edf45707bea551ec5b391d5ce49 проверены независимость пяти наборов, вход с разными ролями, повторный запуск, отказ при конфликте файлов и недоступность в production."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:10:17.484Z",
+          "note": "Дополнительно на dce16d8247f91842e65374dddae1f82090225e15 chromium на компьютере и телефоне. Три учебных набора открываются с правами клиента, агента, руководителя и команды."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:14:59.364Z",
+          "note": "Дополнительно на dce16d8247f91842e65374dddae1f82090225e15 firefox на компьютере и телефоне. Три учебных набора открываются с правами клиента, агента, руководителя и команды."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:22:01.292Z",
+          "note": "Дополнительно на dce16d8247f91842e65374dddae1f82090225e15 webkit на компьютере и телефоне. Три учебных набора открываются с правами клиента, агента, руководителя и команды."
         }
       ],
       "open_questions": [],
@@ -2754,6 +2793,26 @@
         {
           "file": "tests/e2e/m1-tasks.spec.ts",
           "name": "W3-01 B2-05 A3-04 конфликт в ячейке требует явного подтверждения правки"
+        },
+        {
+          "file": "tests/unit/calendar-day.test.ts",
+          "name": "B2-05 A2-05: work days use the selected language without moving at a time zone boundary"
+        },
+        {
+          "file": "tests/unit/calendar-day.test.ts",
+          "name": "B2-05: missing and invalid dates stay empty, distinct from a valid partial range"
+        },
+        {
+          "file": "tests/unit/calendar-day.test.ts",
+          "name": "B2-05: timeline axes agree on day and month with the full date and retain decimal scale"
+        },
+        {
+          "file": "tests/unit/web-automation.test.ts",
+          "name": "X1-01 B2-05 вставка и клавиатурное перемещение не теряют соседние шаги"
+        },
+        {
+          "file": "tests/e2e/m6-examples.spec.ts",
+          "name": "Q2-01 B2-05: portfolio · руководитель видит два эпика и локальные даты в обоих языках"
         }
       ],
       "implementation_files": [
@@ -2762,7 +2821,23 @@
         "apps/web/src/IssueForm.tsx",
         "apps/web/src/MoveIssue.tsx",
         "apps/web/src/styles/base.css",
-        "apps/web/src/locale.tsx"
+        "apps/web/src/locale.tsx",
+        "apps/web/src/DayStamp.tsx",
+        "apps/web/src/display-format.ts",
+        "apps/web/src/projects.ts",
+        "apps/web/src/PlanTimeline.tsx",
+        "apps/web/src/PlanProgram.tsx",
+        "apps/web/src/AnalyticsResults.tsx",
+        "apps/web/src/ReportCharts.tsx",
+        "apps/web/src/Portfolio.tsx",
+        "apps/web/src/PortfolioScope.tsx",
+        "apps/web/src/PortfolioHistory.tsx",
+        "apps/web/src/PortfolioPeriod.tsx",
+        "apps/web/src/AiAdmin.tsx",
+        "apps/web/src/IncidentDetail.tsx",
+        "apps/web/src/IdeaLayouts.tsx",
+        "apps/web/src/IdeaDetail.tsx",
+        "apps/web/src/Releases.tsx"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -2785,6 +2860,30 @@
           "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
           "exit_code": 0,
           "finished_at": "2026-12-27T18:13:15.984Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sddateqa.json \"tests/integration/bootstrap.test.ts\" \"tests/integration/example-workspaces.test.ts\" \"tests/integration/search.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:06:04.347Z",
+          "note": "Дополнительно на dce16d8247f91842e65374dddae1f82090225e15 Форматирование дня, шкалы и суммы малых расходов при смене языка."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:10:17.484Z",
+          "note": "Дополнительно на dce16d8247f91842e65374dddae1f82090225e15 chromium на компьютере и телефоне. Локализованные календарные даты в портфеле."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:14:59.364Z",
+          "note": "Дополнительно на dce16d8247f91842e65374dddae1f82090225e15 firefox на компьютере и телефоне. Локализованные календарные даты в портфеле."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:22:01.292Z",
+          "note": "Дополнительно на dce16d8247f91842e65374dddae1f82090225e15 webkit на компьютере и телефоне. Локализованные календарные даты в портфеле."
         }
       ],
       "open_questions": [],
@@ -12460,6 +12559,14 @@
         {
           "file": "tests/e2e/m6-discovery.spec.ts",
           "name": "S4-03: шкала объединяет два разрешённых проекта, редактирование с конфликтом сохраняет чужое изменение"
+        },
+        {
+          "file": "tests/unit/web-discovery.test.ts",
+          "name": "S4-03: compact and wide matrices group the same ideas once and preserve their ordering"
+        },
+        {
+          "file": "tests/e2e/m6-discovery.spec.ts",
+          "name": "S4-03 Q1-08: матрица идей сохраняет группы, выбор и клавиатурную навигацию на узком экране"
         }
       ],
       "implementation_files": [
@@ -12498,6 +12605,30 @@
           "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
           "exit_code": 0,
           "finished_at": "2026-12-28T09:23:15.855Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sddateqa.json \"tests/integration/bootstrap.test.ts\" \"tests/integration/example-workspaces.test.ts\" \"tests/integration/search.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:06:04.347Z",
+          "note": "Дополнительно на dce16d8247f91842e65374dddae1f82090225e15 Группы идей на компактном и широком экранах и крайняя дата шкалы."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:10:17.484Z",
+          "note": "Дополнительно на dce16d8247f91842e65374dddae1f82090225e15 chromium на компьютере и телефоне. Выбор группы с клавиатуры, возврат фокуса после закрытия, редактирование на шкале."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:14:59.364Z",
+          "note": "Дополнительно на dce16d8247f91842e65374dddae1f82090225e15 firefox на компьютере и телефоне. Выбор группы с клавиатуры, возврат фокуса после закрытия, редактирование на шкале."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:22:01.292Z",
+          "note": "Дополнительно на dce16d8247f91842e65374dddae1f82090225e15 webkit на компьютере и телефоне. Выбор группы с клавиатуры, возврат фокуса после закрытия, редактирование на шкале."
         }
       ],
       "open_questions": [],
