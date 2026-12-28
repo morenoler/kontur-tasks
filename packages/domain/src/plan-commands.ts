@@ -8,6 +8,7 @@ import { checkVersion, Problem } from './errors.js'
 import { accessScenario, type ScenarioAccess } from './plan-access.js'
 import { saveSnapshot, stateFor, writeDeltas, type PlanState } from './plan-snapshots.js'
 import { sourcesOf } from './plan-access.js'
+import { syncCommitments } from './portfolio-sync.js'
 
 export async function planEvent(
   tx: Tx,
@@ -82,6 +83,7 @@ export async function advance(
     .executeTakeFirstOrThrow()
   if (snapshot || revision.rewrite)
     await writeDeltas(tx, ctx, scenario.id, changed.snapshot_id, state.base, state.proposals)
+  if (snapshot || revision.rewrite) await syncCommitments(tx, ctx, state, changed)
   await planEvent(tx, ctx, 'scenario', changed, event)
   return { plan, scenario: changed }
 }

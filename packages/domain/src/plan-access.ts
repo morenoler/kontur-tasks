@@ -101,7 +101,7 @@ export async function planOptions(tx: Tx, ctx: Context): Promise<PlanOptions> {
 
 // All source ACLs are live, even on a replay. Being an organization
 // administrator, creating the plan or joining a team gives no plan.manage.
-function visiblePlans(tx: Tx, ctx: Context) {
+export function visiblePlans(tx: Tx, ctx: Context) {
   internalMember(ctx)
   return tx
     .selectFrom('plans as pl')

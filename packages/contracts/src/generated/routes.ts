@@ -152,6 +152,50 @@ export const routes = {
     "DELETE",
     "/api/v1/tenants/{tenant_id}/ideas/{id}/signals/{signal_id}"
   ],
+  "portfolio.programs": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/portfolio/programs"
+  ],
+  "portfolio.createProgram": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/portfolio/programs"
+  ],
+  "portfolio.program": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/portfolio/programs/{id}"
+  ],
+  "portfolio.editProgram": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/portfolio/programs/{id}"
+  ],
+  "portfolio.increments": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/portfolio/increments"
+  ],
+  "portfolio.createIncrement": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/portfolio/increments"
+  ],
+  "portfolio.increment": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/portfolio/increments/{id}"
+  ],
+  "portfolio.editIncrement": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/portfolio/increments/{id}"
+  ],
+  "portfolio.commit": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/portfolio/increments/{id}/commitments"
+  ],
+  "portfolio.baselines": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/portfolio/increments/{id}/baselines"
+  ],
+  "portfolio.answers": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/portfolio/increments/{id}/answers"
+  ],
   "service.organizationOptions": [
     "GET",
     "/api/v1/tenants/{tenant_id}/service/brands/{id}/organization-options"
