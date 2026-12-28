@@ -78,3 +78,65 @@ test('W5-01 W5-02 AC-W5-01: выбор строк, подтверждение п
     await restore()
   }
 })
+
+test('W1-08 W5-01 W5-02 AC-W5-02: перенос семьи с явным выбором видимости и переход по старому ключу', async ({
+  page,
+}) => {
+  const { call, p, key, view, restore } = await openFixture(page, 'MOV')
+  try {
+    const target = await call<ProjectDetail>('/projects', 'POST', {
+      key: key + 'T',
+      name: 'Получатель',
+      kind: 'SOFTWARE',
+      template: 'STANDARD',
+    })
+    const level = async (project: string, name: string) =>
+      (
+        await call<{ id: string }>('/projects/' + project + '/security-levels', 'POST', {
+          name,
+          members: [{ role: 'project_admin' }],
+        })
+      ).id
+    const security_level_id = await level(p.id, 'Руководители')
+    const next = await level(target.id, 'Координаторы')
+    const resource = '/projects/' + p.id + '/issues'
+    const root = await call<IssueDetail>(resource, 'POST', {
+      type_id: p.types.find((r) => r.level === 0)!.id,
+      summary: 'Договор',
+      security_level_id,
+    })
+    const issues = [root]
+    for (const summary of ['Проверка документа', 'Визирование'])
+      issues.push(
+        await call<IssueDetail>(resource, 'POST', {
+          type_id: p.types.find((r) => r.level === -1)!.id,
+          parent_id: root.id,
+          summary,
+        }),
+      )
+    await page.goto(view, { waitUntil: 'domcontentloaded' })
+    await page.getByRole('checkbox', { name: 'Выбрать ' + root.key, exact: true }).check()
+    await button(page, 'Изменить выбранные').click()
+    const modal = page.getByRole('dialog')
+    await modal.getByRole('combobox', { name: 'Действие', exact: true }).selectOption('MOVE')
+    await modal.getByRole('combobox', { name: 'Проект назначения' }).selectOption(target.id)
+    await modal.getByRole('combobox', { name: 'Видимость · Руководители' }).selectOption(next)
+    await button(modal, 'Проверить изменения').click()
+    await expect(modal.getByText('Координаторы', { exact: true })).toHaveCount(3)
+    await expect(modal.getByText('Руководители', { exact: true })).toHaveCount(3)
+    expect(await modal.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+    await page.screenshot({ path: test.info().outputPath('move-preview.png'), animations: 'disabled' })
+    await button(modal, 'Подтвердить изменения').click()
+    await expect(page.locator('.job-row[aria-current=true]')).toContainText('Выполнено', { timeout: 15000 })
+    for (const issue of issues) {
+      const moved = await call<IssueDetail>('/issues/by-key/' + issue.key)
+      expect(moved.id).toBe(issue.id)
+      expect(moved.project_id).toBe(target.id)
+      expect(moved.security_level_id).toBe(next)
+    }
+    await page.goto('/t/north/i/' + root.key, { waitUntil: 'domcontentloaded' })
+    await expect(page).toHaveURL(new RegExp('/i/' + target.key + '-1'))
+  } finally {
+    await restore()
+  }
+})

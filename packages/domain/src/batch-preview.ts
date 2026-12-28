@@ -4,6 +4,9 @@ import type { BatchDiff, BatchEdit, BatchInput, BatchOptions } from '../../contr
 import type { PlannedRow } from '../../db/src/batch-schema.js'
 import type { Tx } from '../../db/src/index.js'
 import { lockAccess } from './access.js'
+import { baseRow, batchSources, type Source } from './batch-sources.js'
+import { moveOptions } from './move-options.js'
+import { previewMove } from './move.js'
 import { storeBatch } from './batch-store.js'
 import type { Context } from './context.js'
 import { checkVersion, Problem, invalid } from './errors.js'
@@ -14,30 +17,6 @@ import { selectedIssues } from './search.js'
 import { transitionPreview, listTransitions } from './transitions.js'
 
 type Selection = { id: string; version: number }
-export type Source = {
-  id: string
-  version: string
-  parent_id: string | null
-  level: number
-  project_id: string
-  workflow_version_id: string
-  scheme_version_id: string
-  archived_at: Date | null
-  type_id: string
-  status_id: string
-  key: string
-  status_name: string
-}
-export async function batchSources(tx: Tx, ctx: Context, ids: string[], archived = false) {
-  const { rows } =
-    await sql<Source>`select i.id,i.version,i.parent_id,t.level,i.project_id,i.workflow_version_id,
-  b.scheme_version_id,i.archived_at,i.type_id,i.status_id,i.key,st.name as status_name
-  from public.issues i join public.issue_types t on t.tenant_id=i.tenant_id and t.id=i.type_id
-  join public.statuses st on st.tenant_id=i.tenant_id and st.id=i.status_id
-  join public.scheme_bindings b on b.tenant_id=i.tenant_id and b.project_id=i.project_id and b.type_id=i.type_id and b.active
-  where i.id=any(${ids}::uuid[]) and ${issueVisible(ctx, 'i', !archived)}`.execute(tx)
-  return new Map(rows.map((r) => [r.id, r]))
-}
 async function selection(tx: Tx, ctx: Context, pick: BatchInput['selection']): Promise<Selection[]> {
   if ('issues' in pick) return pick.issues.map((row) => ({ id: row.id.toLowerCase(), version: row.version }))
   const query = await selectedIssues(tx, ctx, pick.jql, new Date().toISOString())
@@ -49,19 +28,6 @@ async function selection(tx: Tx, ctx: Context, pick: BatchInput['selection']): P
   return rows
 }
 
-export function baseRow(source: Source | undefined, group_id: string, root = true): PlannedRow {
-  return {
-    group_id,
-    root,
-    project_id: source?.project_id ?? null,
-    issue_id: source?.id ?? null,
-    expected_version: source?.version ?? null,
-    workflow_version_id: source?.workflow_version_id ?? null,
-    scheme_version_id: source?.scheme_version_id ?? null,
-    command: null,
-    preview: null,
-  }
-}
 export function diff(
   before: BatchDiff['before'],
   after: BatchDiff['after'],
@@ -144,6 +110,7 @@ async function planGroup(
   const { id } = source
   const version = Number(source.version)
   const template = baseRow(source, group_id)
+  if (input.operation === 'MOVE') return previewMove(tx, ctx, input.parameters, source, group_id, requested)
   if (input.operation === 'ARCHIVE' || input.operation === 'DELETE') {
     const remove = input.operation === 'DELETE'
     const group = await lifecycleGroup(tx, ctx, id, remove ? 'delete' : 'archive', version)
@@ -204,7 +171,7 @@ export async function previewBatch(tx: Tx, ctx: Context, secret: string, input: 
   const picks = await selection(tx, ctx, input.selection)
   const requested = new Map(picks.map((r) => [r.id, r.version]))
   const sources = await batchSources(tx, ctx, [...requested.keys()])
-  const cascade = input.operation === 'ARCHIVE' || input.operation === 'DELETE'
+  const cascade = input.operation === 'ARCHIVE' || input.operation === 'DELETE' || input.operation === 'MOVE'
   // A selected child belongs to its selected parent, even if the parent fails.
   const roots = picks.filter(({ id }) => {
     const source = sources.get(id)
@@ -226,7 +193,7 @@ export async function previewBatch(tx: Tx, ctx: Context, secret: string, input: 
       checkVersion(source.version, pick.version)
       rows.push(...(await planGroup(tx, ctx, input, source, group_id, requested, edits)))
     } catch (error) {
-      if (!(error instanceof Problem)) throw error
+      if (!(error instanceof Problem) || error.errors?.[0]?.code === 'CLONE_RELEASED_FIX') throw error
       rows.push({
         ...baseRow(source, group_id),
         state: 'FAILED',
@@ -244,7 +211,14 @@ export async function previewBatch(tx: Tx, ctx: Context, secret: string, input: 
     }
     if (rows.length > 1000) invalid('selection', 'BATCH_SIZE')
   }
-  return storeBatch(tx, ctx, secret, input.operation, rows)
+  return storeBatch(
+    tx,
+    ctx,
+    secret,
+    input.operation,
+    rows,
+    input.operation === 'MOVE' ? { destination: input.parameters.project_id } : {},
+  )
 }
 
 export async function batchOptions(
@@ -278,5 +252,6 @@ export async function batchOptions(
       transitions: data,
     })
   }
-  return { total: picks.length, projects: [...projects], groups: [...groups.values()] }
+  const move = projects.size === 1 ? await moveOptions(tx, ctx, [...sources.values()]) : null
+  return { total: picks.length, projects: [...projects], groups: [...groups.values()], move }
 }

@@ -26,11 +26,26 @@ const words = {
   noChange: ['Без изменений', 'No changes'],
   old: ['Было', 'Before'],
   next: ['Станет', 'After'],
+  project_id: ['Проект', 'Project'],
+  fix_ids: ['Исправленные версии', 'Fix versions'],
+  affects_ids: ['Затронутые версии', 'Affected versions'],
+  component_ids: ['Компоненты', 'Components'],
+  type_id: ['Тип', 'Type'],
+  parent_id: ['Родитель', 'Parent'],
+  status_id: ['Статус', 'Status'],
+  secure: ['Сопоставьте ограничения видимости', 'Map visibility levels'],
+  wider: [
+    'После переноса появятся новые читатели. Выберите более узкий уровень доступа.',
+    'Choose a narrower level to avoid adding readers.',
+  ],
+  reparent: ['Сначала привяжите задачи к другому эпику', 'Reparent the issues before moving this epic'],
+  mapping: ['Нужно выбрать соответствие', 'Select a mapping'],
+  clone: ['Создайте копию задачи выпущенной версии', 'Clone the issue fixed in a published version'],
   lost: ['Будут потеряны поля', 'Fields to remove'],
   access: ['Изменение доступа', 'Access change'],
   HIDDEN: ['Задача будет скрыта', 'Issue will be hidden'],
   CHANGED: ['Изменится круг читателей', 'Readers will change'],
-  RESTRICTED: ['Доступ сузится', 'Fewer readers'],
+  RESTRICTED: ['Видимость ограничена', 'Visibility is restricted'],
   state: ['Состояние', 'State'],
   yes: ['Да', 'Yes'],
   no: ['Нет', 'No'],
@@ -74,7 +89,13 @@ function Row({ row, names }: { row: BatchItem; names: Record<string, string> }) 
     return Object.hasOwn(names, String(v)) ? names[String(v)]! : String(v)
   }
   const entry = row.preview
-  const fields = entry ? [...new Set([...Object.keys(entry.before), ...Object.keys(entry.after)])] : []
+  const order = ['project_id', 'security_level_id', 'parent_id', 'type_id', 'status_id']
+  const priority = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length)
+  const fields = entry
+    ? [...new Set([...Object.keys(entry.before), ...Object.keys(entry.after)])]
+        .filter((k) => JSON.stringify(entry.before[k]) !== JSON.stringify(entry.after[k]))
+        .sort((a, b) => priority(a) - priority(b))
+    : []
   const code = row.error_code
   const errors: Record<string, keyof typeof words> = {
     STALE_VERSION: 'conflict',
@@ -82,6 +103,12 @@ function Row({ row, names }: { row: BatchItem; names: Record<string, string> }) 
     PARENT_FAILED: 'parent',
     NOT_FOUND: 'missing',
     REMOVE_FROM_ACTIVE_SPRINT: 'sprint',
+    REMOVE_FROM_SPRINT: 'sprint',
+    SECURITY_MAPPING_REQUIRED: 'secure',
+    READERS_WOULD_EXPAND: 'wider',
+    REPARENT_CHILDREN: 'reparent',
+    MAPPING_REQUIRED: 'mapping',
+    CLONE_RELEASED_FIX: 'clone',
   }
   return (
     <article className="batch-row">
@@ -104,8 +131,8 @@ function Row({ row, names }: { row: BatchItem; names: Record<string, string> }) 
           fields.map((field) => (
             <div key={field}>
               <span className="small muted">
-                {field === 'state'
-                  ? t('state')
+                {Object.hasOwn(words, field)
+                  ? t(field as keyof typeof words)
                   : Object.hasOwn(issueText, field)
                     ? issue(field as keyof typeof issueText)
                     : (names[field] ?? field)}
@@ -156,6 +183,8 @@ function Details({ plan, names = {} }: { plan: BatchPage; names?: Record<string,
   )
   const page = (rows.data?.pages[0] as BatchPage | undefined) ?? plan
   const entries = rows.items.length ? rows.items : plan.data
+  const labels = { ...names }
+  for (const item of entries) if (item.issue_id && item.key) labels[item.issue_id] = item.key
   return (
     <>
       <Counts page={page} />
@@ -164,7 +193,7 @@ function Details({ plan, names = {} }: { plan: BatchPage; names?: Record<string,
       {page.state === 'PREVIEW' && !!page.failed && <div className="note warning">{t('partial')}</div>}
       <div className="batch-rows" tabIndex={0}>
         {entries.map((row) => (
-          <Row key={row.row_number} names={names} row={row} />
+          <Row key={row.row_number} names={labels} row={row} />
         ))}
         <More list={rows} />
       </div>

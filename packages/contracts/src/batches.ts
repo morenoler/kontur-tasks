@@ -24,7 +24,21 @@ const selection = z.union([
   }),
   z.strictObject({ jql: search.shape.jql }),
 ])
+const named = z.strictObject({ id, name: z.string() })
+const moveOptions = z.strictObject({
+  types: z.array(id),
+  statuses: z.array(id),
+  levels: z.array(named),
+  components: z.array(named),
+  releases: z.array(named),
+  fields: z.array(named.extend({ kind: z.string() })),
+  parent: z.enum(['REQUIRED', 'OPTIONAL', 'NONE']),
+  assigned: z.boolean(),
+  unrestricted: z.boolean(),
+})
+export type MoveOptions = z.infer<typeof moveOptions>
 const options = z.strictObject({
+  move: moveOptions.nullable(),
   total: z.int().positive(),
   projects: z.array(id),
   groups: z.array(
@@ -59,8 +73,24 @@ const transitions = z
       ).size === rows.length,
   )
 const empty = z.strictObject({})
+const mapping = z.record(id, id)
+const optionalMapping = z.record(id, id.nullable())
+const move = z.strictObject({
+  project_id: id,
+  type_map: mapping.optional(),
+  status_map: mapping.optional(),
+  security_map: mapping.optional(),
+  default_security_level_id: id.optional(),
+  parent_id: id.nullable().optional(),
+  unassign: z.boolean().optional(),
+  component_map: optionalMapping.optional(),
+  release_map: optionalMapping.optional(),
+  field_map: optionalMapping.optional(),
+})
+export type BatchMove = z.infer<typeof move>
 export const batchInput = z.discriminatedUnion('operation', [
   z.strictObject({ selection, operation: z.literal('EDIT'), parameters: edit }),
+  z.strictObject({ selection, operation: z.literal('MOVE'), parameters: move }),
   z.strictObject({
     selection,
     operation: z.literal('TRANSITION'),
@@ -169,6 +199,7 @@ export const batchOperations: Operation[] = [
         result: {
           total: 1,
           projects: [uid],
+          move: null,
           groups: [
             {
               workflow_version_id: uid,

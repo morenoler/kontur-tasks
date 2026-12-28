@@ -4905,6 +4905,35 @@ export interface operations {
                             /** Format: uuid */
                             workflow_version_id: string;
                         }[];
+                        move: {
+                            assigned: boolean;
+                            components: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            fields: {
+                                /** Format: uuid */
+                                id: string;
+                                kind: string;
+                                name: string;
+                            }[];
+                            levels: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            /** @enum {string} */
+                            parent: "REQUIRED" | "OPTIONAL" | "NONE";
+                            releases: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            statuses: string[];
+                            types: string[];
+                            unrestricted: boolean;
+                        } | null;
                         projects: string[];
                         total: number;
                     };
@@ -5049,6 +5078,44 @@ export interface operations {
                         reporter_id?: string;
                         start_date?: string | null;
                         summary?: string;
+                    };
+                    selection: {
+                        issues: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        }[];
+                    } | {
+                        jql: string;
+                    };
+                } | {
+                    /** @constant */
+                    operation: "MOVE";
+                    parameters: {
+                        component_map?: {
+                            [key: string]: string | null;
+                        };
+                        /** Format: uuid */
+                        default_security_level_id?: string;
+                        field_map?: {
+                            [key: string]: string | null;
+                        };
+                        parent_id?: string | null;
+                        /** Format: uuid */
+                        project_id: string;
+                        release_map?: {
+                            [key: string]: string | null;
+                        };
+                        security_map?: {
+                            [key: string]: string;
+                        };
+                        status_map?: {
+                            [key: string]: string;
+                        };
+                        type_map?: {
+                            [key: string]: string;
+                        };
+                        unassign?: boolean;
                     };
                     selection: {
                         issues: {

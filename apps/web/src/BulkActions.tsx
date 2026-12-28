@@ -6,6 +6,8 @@ import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import type { Component } from '../../../packages/contracts/src/components.js'
 import type { SearchRow } from './read-models'
 import { FieldInputs, useCustomDraft } from './CustomFields'
+import { failure } from './identity'
+import { MoveFields, moveParameters } from './MoveFields'
 import { BatchReview } from './BatchReview'
 import { Loading } from './frame'
 import { useText } from './locale'
@@ -28,6 +30,11 @@ const words = {
   operation: ['Действие', 'Action'],
   preview: ['Проверить изменения', 'Review changes'],
   EDIT: ['Правка полей', 'Edit fields'],
+  MOVE: ['Перенести в проект', 'Move to project'],
+  clone: [
+    'Задачу из выпущенной версии перенести нельзя. Создайте копию.',
+    'An issue fixed in a published version cannot be moved. Clone it instead.',
+  ],
   TRANSITION: ['Переход', 'Transition'],
   ARCHIVE: ['Архивировать', 'Archive'],
   DELETE: ['В корзину', 'Move to trash'],
@@ -156,6 +163,8 @@ function ScopeFields({
     path + '/available-levels?limit=100',
     !!project && operation === 'SECURITY',
   )
+  if (operation === 'MOVE')
+    return project && options.move ? <MoveFields source={project} options={options.move} /> : <Loading />
   if (operation === 'DELETE' || operation === 'ARCHIVE')
     return <div className="note warning">{t(operation === 'DELETE' ? 'trash' : 'archive')}</div>
   if (operation === 'TRANSITION')
@@ -303,6 +312,7 @@ function ScopeFields({
 
 function parameters(form: FormData, operation: BatchInput['operation'], options: BatchOptions) {
   const text = (key: string) => String(form.get(key) ?? '')
+  if (operation === 'MOVE') return moveParameters(form)
   if (operation === 'SECURITY') return { security_level_id: text('level') === '-' ? null : text('level') }
   if (operation === 'TRANSITION')
     return {
@@ -356,7 +366,8 @@ export function BatchForm({ selection, close }: { selection: Selection; close: (
   const [action, choose] = useState<BatchInput['operation']>('EDIT')
   const [review, show] = useState<BatchPage | null>(null)
   const check = useCommand<BatchPage>(show)
-  const names: Record<string, string> = {}
+  const [moveLabels, setLabels] = useState<Record<string, string>>({})
+  const names: Record<string, string> = action === 'MOVE' ? { ...moveLabels } : {}
   if (review) {
     if (project) {
       for (const member of project.members) names[member.id] = member.name
@@ -365,6 +376,7 @@ export function BatchForm({ selection, close }: { selection: Selection; close: (
     }
   }
   const actions: BatchInput['operation'][] = ['EDIT', 'TRANSITION', 'ARCHIVE', 'DELETE']
+  if (scope?.move && project) actions.splice(1, 0, 'MOVE')
   if (project?.permissions.includes('issue.set_security')) actions.push('SECURITY')
   return (
     <>
@@ -384,6 +396,11 @@ export function BatchForm({ selection, close }: { selection: Selection; close: (
             onKeyDown={requireConfirmation}
             onSubmit={(event) => {
               event.preventDefault()
+              const form = new FormData(event.currentTarget)
+              if (action === 'MOVE') {
+                if (!form.has('names')) return
+                setLabels(JSON.parse(String(form.get('names'))))
+              }
               if (!check.isPending)
                 check.mutate({
                   path: '/batches/preview',
@@ -392,7 +409,7 @@ export function BatchForm({ selection, close }: { selection: Selection; close: (
                     body: {
                       operation: action,
                       selection,
-                      parameters: parameters(new FormData(event.currentTarget), action, scope),
+                      parameters: parameters(form, action, scope),
                     },
                   },
                 })
@@ -420,7 +437,14 @@ export function BatchForm({ selection, close }: { selection: Selection; close: (
             </label>
             <ScopeFields key={action} operation={action} project={project} options={scope} />
             <span className="small muted">{t('help')}</span>
-            {check.isError && <Problem reason={check.error} />}
+            {check.isError &&
+              (failure(check.error).errors?.some((r) => r.code === 'CLONE_RELEASED_FIX') ? (
+                <p role="alert" className="field-error">
+                  {t('clone')}
+                </p>
+              ) : (
+                <Problem reason={check.error} />
+              ))}
             <div className="dialog-actions">
               <Cancel onClick={close} disabled={check.isPending} />
               <Submit busy={check.isPending} icon={SearchCheck}>

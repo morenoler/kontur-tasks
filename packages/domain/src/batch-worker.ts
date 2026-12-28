@@ -3,13 +3,14 @@ import type { BatchRow, Plan } from '../../db/src/batch-schema.js'
 import type { StoredJob } from '../../db/src/jobs-schema.js'
 import type { Tx, DB } from '../../db/src/index.js'
 import { audit } from './audit.js'
-import { batchSources } from './batch-preview.js'
+import { batchSources } from './batch-sources.js'
 import { authorizeBatch } from './batch-store.js'
 import type { Context } from './context.js'
 import { checkVersion, Problem } from './errors.js'
 import { editIssue, type EditIssue } from './issues.js'
 import { jobChange } from './job-store.js'
 import { changeLifecycle } from './lifecycle.js'
+import { executeMove } from './move.js'
 import { transitionIssue, type TransitionCommand } from './transitions.js'
 
 async function applyGroup(tx: Tx, ctx: Context, plan: Plan, root: BatchRow, group: BatchRow[]) {
@@ -32,6 +33,9 @@ async function applyGroup(tx: Tx, ctx: Context, plan: Plan, root: BatchRow, grou
   const id = root.issue_id!
   const version = Number(root.expected_version)
   switch (plan.operation) {
+    case 'MOVE':
+      await executeMove(tx, ctx, sources.get(id)!, root, group, expected)
+      break
     case 'ARCHIVE':
     case 'DELETE':
       await changeLifecycle(
