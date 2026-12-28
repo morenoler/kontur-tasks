@@ -13,6 +13,7 @@ import {
   stateLabel,
 } from './acceptance-records.js'
 import type { checkReports } from './manifest.js'
+import type { Receipt } from './receipt.js'
 import type { collectEvidence } from './report.js'
 
 type Results = Awaited<ReturnType<typeof collectEvidence>>
@@ -55,7 +56,62 @@ const metrics: Record<string, string> = {
   edit: 'Изменение',
   sse: 'Обновление SSE',
 }
-function measurements({ load: l, journeys: j, restore: r }: Results, checkout: Checkout, smoke?: Smoke) {
+const browserName = { chromium: 'Chromium', firefox: 'Firefox', webkit: 'WebKit' }
+
+function receiptPanel({ producer, receiver, journeys }: Receipt) {
+  const clock = (value: string) => day(value) + ' · ' + new Date(value).toISOString().slice(11, 19) + ' UTC'
+  const baseline = producer.physical_recovery
+  const tests = journeys.tests
+    .map(({ story, name, duration_ms: times }) => {
+      const elapsed = journeys.runs
+        .map(({ browser }) => {
+          const show = (viewport: 'desktop' | 'mobile') => time(times[viewport][browser]!)
+          return `<li><span>${browserName[browser]}</span><b>${show('desktop')} / ${show('mobile')}</b></li>`
+        })
+        .join('')
+      return `<details class="timing"><summary>${h(name)}</summary>
+      <p class="small">Время выполнения теста, сначала настольный экран, затем мобильный</p>
+      <ul class="facts">${elapsed}</ul><a href="#${h(story)}">Открыть критерий ${h(story)}</a></details>`
+    })
+    .join('')
+  const runs = journeys.runs
+    .map(
+      ({ browser, finished_at, passed }) =>
+        `<li><span>${browserName[browser]} · ${passed} проверок</span><b>${clock(finished_at)}</b></li>`,
+    )
+    .join('')
+  return `<article class="panel physical" aria-labelledby="replay">
+    <h3 id="replay">Повторная проверка комплекта</h3>
+    <p>На образах ${h(journeys.delivery.platform)} повторно проверены HTTPS, API, фоновый процесс и восстановление. Пройдено проверок поставки — ${receiver.checks.length}. На этих же образах выполнены истории Q2.</p>
+    <p class="small">Для почты, антивируса и модели использовались тестовые сервисы. Для AC-Q3-02 нужен протокол другого исполнителя на чистой машине.</p>
+    <h4>Окончание проверок</h4>
+    <ul class="facts"><li><span>Исходная поставка</span><b>${clock(producer.finished_at)}</b></li>
+      <li><span>Повторная проверка поставки</span><b>${clock(receiver.finished_at)}</b></li>${runs}</ul>
+    <details><summary>Контрольная сумма и исходный замер</summary>
+      <code>images.tar · SHA-256 · ${h(journeys.delivery.archive_sha256)}</code>
+      <p>При сборке RPO составил ${time(baseline.rpo_ms)}, RTO — ${time(baseline.rto_ms)}. В разделе восстановления на момент времени приведён повторный замер.</p>
+    </details>
+    <h4>Сценарии Q2 на образах поставки</h4>
+    <p class="small">Длительность сценария включает действия в браузере и ожидание событий. Задержки запросов приведены в разделе нагрузки.</p>
+    ${tests}
+    </article>`
+}
+
+function measurements(
+  { load: l, journeys: original, restore: r }: Results,
+  checkout: Checkout,
+  smoke?: Smoke,
+  replay?: Receipt,
+) {
+  const j = replay
+    ? {
+        revision: replay.receiver.revision,
+        web_sha256: replay.journeys.web_sha256,
+        runs: replay.journeys.runs,
+        stories: selectStories().length,
+        passed: replay.journeys.runs.reduce((count, run) => count + run.passed, 0),
+      }
+    : original
   const p = smoke?.physical_recovery
   const runtimes = j.runs.map((run) => `<li><span>${h(run.browser)}</span><b>${run.passed}</b></li>`).join('')
   const values = Object.entries(l.p95_ms)
@@ -108,7 +164,7 @@ function measurements({ load: l, journeys: j, restore: r }: Results, checkout: C
       </article>`
           : ''
       }
-    </div></section>`
+    ${replay ? receiptPanel(replay) : ''}</div></section>`
 }
 
 function asset(file: 'acceptance.css' | 'acceptance-ui.js') {
@@ -118,7 +174,9 @@ function asset(file: 'acceptance.css' | 'acceptance-ui.js') {
 
 const option = (value: string, label = value) => `<option value="${h(value)}">${h(label)}</option>`
 
-export function acceptancePage(data: Results, checkout: Checkout, smoke?: Smoke) {
+export function acceptancePage(data: Results, checkout: Checkout, verification?: Smoke | Receipt) {
+  const smoke = verification && 'receiver' in verification ? verification.receiver : verification
+  const replay = verification && 'receiver' in verification ? verification : undefined
   const css = asset('acceptance.css'),
     js = asset('acceptance-ui.js')
   const { entries, summary } = data
@@ -132,12 +190,15 @@ export function acceptancePage(data: Results, checkout: Checkout, smoke?: Smoke)
       .join('')
   const latest = entries.flatMap((e) => e.evidence.map((r) => Date.parse(r.finished_at)))
   if (smoke) latest.push(Date.parse(smoke.finished_at))
+  if (replay) latest.push(...replay.journeys.runs.map((run) => Date.parse(run.finished_at)))
   const stamp = latest.length ? day(new Date(Math.max(...latest)).toISOString()) : 'Нет данных'
-  const situation = smoke
-    ? 'Проверка поставки'
-    : checkout.dirty
-      ? 'Рабочая копия с изменениями'
-      : 'Реестр проверок'
+  const situation = replay
+    ? 'Повторная проверка поставки'
+    : smoke
+      ? 'Проверка поставки'
+      : checkout.dirty
+        ? 'Рабочая копия с изменениями'
+        : 'Реестр проверок'
   const pageTag = checkout.revision ? h(checkout.revision) : 'Источник без Git'
   const packageNames = unique('package')
   const statusNames = states.map((s) => option(s, stateLabel[s])).join('')
@@ -156,7 +217,7 @@ export function acceptancePage(data: Results, checkout: Checkout, smoke?: Smoke)
     <div class="build"><span>Последняя проверка · ${stamp}</span><code>${pageTag}</code></div>
   </div>
   <div class="tiles">${tile('Требования', summary.requirements)}${tile('Критерии приёмки', summary.checks)}${tile('Пакеты разработки', summary.packages)}</div>
-  <section class="attention" aria-labelledby="pending"><h2 id="pending">${headline}${pending.length ? ' · ' + pending.length : ''}</h2>
+  ${replay ? '<p><a href="#replay">Результаты повторной проверки и время сценариев Q2 ↓</a></p>' : ''}<section class="attention" aria-labelledby="pending"><h2 id="pending">${headline}${pending.length ? ' · ' + pending.length : ''}</h2>
     ${pending.map((row) => `<a href="#${h(row.requirement)}"><strong>${h(row.requirement)}</strong><span>${h(row.open_questions[0] ?? descriptions.get(row.requirement)!)}</span><span aria-hidden="true">→</span></a>`).join('')}
   </section>
   <section aria-labelledby="registry"><div class="section-head"><h2 id="registry">Реестр проверок</h2><output id="count" aria-live="polite">${entries.length} из ${entries.length}</output></div>
@@ -173,7 +234,7 @@ export function acceptancePage(data: Results, checkout: Checkout, smoke?: Smoke)
     <div class="more" hidden><button type="button" id="next">Показать ещё</button><button type="button" id="all">Показать все</button><a href="#registry">К фильтрам ↑</a></div>
     <p id="empty" hidden>Совпадений нет. Измените фильтры или сбросьте поиск.</p>
   </section>
-  ${measurements(data, checkout, smoke)}
+  ${measurements(data, checkout, smoke, replay)}
   <section aria-labelledby="connections"><div class="section-head"><h2 id="connections">Подключения и инфраструктура</h2><span class="counter">${adapters.length}</span></div>
     <p class="small">Для каждого подключения указаны границы проверок. Работа с имитацией сервиса подтверждает поведение приложения. Доступ к реальному поставщику проверяется отдельно.</p>
     <div class="adapters">${adapters.map((a) => `<details><summary>${h(a.name)}</summary><h3>Что проверено</h3><p>${h(a.verified)}</p><h3>Что проверить на установке</h3><p>${h(a.remaining)}</p></details>`).join('')}</div>

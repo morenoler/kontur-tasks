@@ -10,7 +10,7 @@
 
 [Поиск и фильтры](docs/screens/search.png) · [Доска на экране 360 px](docs/screens/board-mobile.png) · [Проверки GitHub Actions](https://github.com/morenoler/kontur-tasks/actions)
 
-**Отчёт о приёмке** открывается без веб-сервера. После установки зависимостей выполните `pnpm report:acceptance` и откройте `reports/acceptance.html` в браузере. В проверенном архиве поставки уже есть `delivery/report.html` с результатами испытания образов. [Как сверить его с протоколами](docs/runbooks/release.md#проверка-до-загрузки-образов).
+**Отчёт о приёмке** открывается без веб-сервера. После установки зависимостей выполните `pnpm report:acceptance` и откройте `reports/acceptance.html` в браузере. В проверенном архиве поставки уже есть `delivery/report.html` с результатами испытания образов. [Как сверить его с протоколами](docs/runbooks/release.md#проверка-до-загрузки-образов). После [повторных испытаний на образах](docs/runbooks/acceptance.md#истории-q2-на-образах-из-архива) команда `pnpm report:acceptance --delivery <ревизия>` создаёт отдельный отчёт с результатами получателя.
 
 ## Первые шаги
 

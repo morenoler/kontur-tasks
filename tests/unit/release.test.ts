@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { zip } from '../fixtures/zip.js'
 import { checkBundle } from '../../scripts/release/bundle.js'
-import { checkReports, releaseChecks, sourceFiles } from '../../scripts/release/manifest.js'
+import { receipt } from '../../scripts/release/receipt.js'
+import { selectStories } from '../../scripts/journeys.js'
+import { collectPackaged, type collectJourneys } from '../../scripts/release/journeys.js'
+import { acceptancePage } from '../../scripts/release/acceptance-view.js'
+import { checkReports, releaseChecks, releaseTarget, sourceFiles } from '../../scripts/release/manifest.js'
 import { readCatalog } from '../../packages/db/src/catalog.js'
-import { assembleReport, checkDelivery } from '../../scripts/release/report.js'
+import { assembleReport, checkDelivery, collectEvidence } from '../../scripts/release/report.js'
 import { compareSnapshots } from '../../scripts/release/recovery.js'
 import { imageName, targets, verifyImage } from '../../scripts/release/images.js'
 
@@ -340,4 +344,66 @@ test('Q3-06 AC-Q3-02: a receiver detects mixed migrations, misleading reports an
   await assert.rejects(offline(), /archive differs/)
   await save('smoke.json', { revision, success: false })
   await assert.rejects(verify(), /release tests/)
+})
+
+test('Q3-06: receiver results require a new smoke test and three matching packaged browser reports', async () => {
+  const { build, smoke, images } = sampleReports()
+  const original = checkReports(revision, images, smoke.migrations, build, smoke)
+  const target = releaseTarget(original.build)
+  const repeated: unknown = JSON.parse(JSON.stringify(smoke).replaceAll('2026-12-27T00', '2026-12-27T01'))
+  const matrix = JSON.parse(await readFile('docs/verification/journeys.json', 'utf8')) as ReturnType<
+    typeof collectJourneys
+  >
+  const profiles = matrix.runs.map(({ browser, started_at, finished_at }) => ({
+    delivery: target,
+    browser,
+    started_at,
+    finished_at,
+    success: true,
+    ids: selectStories(),
+    web_sha256: '8'.repeat(64),
+    tests: matrix.tests.flatMap(({ story, file, name, duration_ms }) =>
+      (['desktop', 'mobile'] as const).map((viewport) => ({
+        story,
+        file,
+        name,
+        viewport,
+        duration_ms: duration_ms[viewport][browser],
+      })),
+    ),
+  }))
+  const summary = collectPackaged(profiles, target)
+  const result = receipt(original, repeated, profiles, summary)
+  assert.deepEqual(result.receiver, repeated)
+  assert.deepEqual(result.producer, smoke)
+  assert.throws(() => receipt(original, smoke, profiles, summary), /повторной/)
+  assert.throws(() => receipt(original, { success: false }, profiles, summary))
+  assert.throws(() => receipt(original, repeated, profiles.slice(1), summary))
+  assert.throws(
+    () =>
+      receipt(
+        original,
+        repeated,
+        profiles.map((row) => ({ ...row, started_at: smoke.started_at })),
+        summary,
+      ),
+    /повторной/,
+  )
+  assert.throws(
+    () => receipt(original, repeated, profiles, { ...summary, tests: summary.tests.slice(1) }),
+    /Сводка/,
+  )
+  const data = await collectEvidence()
+  const checkout = { revision, dirty: false }
+  const before = acceptancePage(data, checkout, original.smoke)
+  const page = acceptancePage(data, checkout, result)
+  assert.ok(!before.includes('id="replay"'))
+  assert.ok(before.includes(data.journeys.web_sha256))
+  assert.ok(page.includes('id="replay"') && page.includes('href="#replay"'))
+  assert.ok(page.includes(target.archive_sha256) && page.includes(profiles[0]!.web_sha256))
+  assert.ok(!page.includes(data.journeys.web_sha256))
+  assert.equal(page.match(/class="timing"/g)?.length, summary.tests.length)
+  assert.ok(page.includes('00:00:09 UTC') && page.includes('01:00:09 UTC'))
+  assert.ok(page.includes('Q1-04') && page.includes('AC-Q3-02'))
+  assert.equal(acceptancePage(data, checkout, original.smoke) === before, true)
 })
