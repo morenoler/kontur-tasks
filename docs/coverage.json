@@ -12537,12 +12537,128 @@
       "package": "T20"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S4-04"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/portfolio-access.test.ts",
+          "name": "S4-06 AC-S4-04: новый состав, возврат команды и исключение эпика запрашивают решение заново, переименование не меняет состав"
+        },
+        {
+          "file": "tests/integration/portfolio-access.test.ts",
+          "name": "S4-06 B1-03: скрытые эпики и предшественники не обнаруживаются через признаки блокировки, исходный план и журнал ответов"
+        },
+        {
+          "file": "tests/integration/portfolio-access.test.ts",
+          "name": "S4-06: только руководитель с правами на сценарий выбирает период, назначение не даёт доступа к цели или плану"
+        },
+        {
+          "file": "tests/integration/portfolio-access.test.ts",
+          "name": "S4-06: чужой сценарий, неизвестный эпик, незаданная команда, версии и границы периода проверяются до сохранения"
+        },
+        {
+          "file": "tests/integration/portfolio-work-access.test.ts",
+          "name": "S4-06 B1-03: повторные проверки доступа после просмотра и после запуска фонового импорта"
+        },
+        {
+          "file": "tests/integration/portfolio-work-access.test.ts",
+          "name": "S4-06 W5-02: сопоставление, обязательная резолюция, два независимых предпросмотра и запрет повторной привязки ключа"
+        },
+        {
+          "file": "tests/integration/portfolio-work-access.test.ts",
+          "name": "S4-06 W5-04: общий реестр Jira между обычным импортом и портфелем, архив нельзя скопировать заново"
+        },
+        {
+          "file": "tests/integration/portfolio-work.test.ts",
+          "name": "S4-06 W5-02: изменение только команды не перезаписывает устаревшее сопоставление и делает старый снимок P3 устаревшим"
+        },
+        {
+          "file": "tests/integration/portfolio-work.test.ts",
+          "name": "S4-06 W5-04: разбор и предварительный просмотр без записи, Jira и Azure DevOps с одинаковым ID, переходы и команда в P3"
+        },
+        {
+          "file": "tests/integration/portfolio-work.test.ts",
+          "name": "S4-06: явное обновление по стабильному ID Jira и защита ручной правки после просмотра"
+        },
+        {
+          "file": "tests/integration/portfolio.test.ts",
+          "name": "S4-06 AC-S4-04: перенос срока в сценарии P3 отзывает подтверждение одной команды, вторая и история сохраняются"
+        },
+        {
+          "file": "tests/unit/portfolio-work.test.ts",
+          "name": "S4-06 A3-03: повторяющиеся внешние идентификаторы, опасные имена и неполные строки отклоняются до сопоставления"
+        },
+        {
+          "file": "tests/unit/portfolio-work.test.ts",
+          "name": "S4-06: независимые адаптеры Jira и Azure DevOps, буквальные имена полей и даты календаря"
+        },
+        {
+          "file": "tests/e2e/m6-portfolio.spec.ts",
+          "name": "S4-06 AC-S4-04: цель, программа и два согласования, перенос срока возвращает только первую команду"
+        },
+        {
+          "file": "tests/e2e/m6-portfolio.spec.ts",
+          "name": "S4-06: устаревшее подтверждение, отказ и исключение эпика из периода"
+        },
+        {
+          "file": "tests/e2e/m6-work-import.spec.ts",
+          "name": "S4-06: импорт работ Jira и Azure DevOps через файл, сопоставление, версии и повтор без дубликатов"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/071_portfolio.sql",
+        "packages/contracts/src/portfolio-model.ts",
+        "packages/contracts/src/portfolio.ts",
+        "apps/api/src/portfolio.ts",
+        "packages/domain/src/portfolio-programs.ts",
+        "packages/domain/src/portfolio-read.ts",
+        "packages/domain/src/portfolio-sync.ts",
+        "packages/domain/src/portfolio-access.ts",
+        "packages/domain/src/portfolio-write.ts",
+        "packages/domain/src/portfolio-history.ts",
+        "packages/domain/src/plan-commands.ts",
+        "apps/web/src/Portfolio.tsx",
+        "apps/web/src/PortfolioScope.tsx",
+        "apps/web/src/PortfolioPeriod.tsx",
+        "apps/web/src/PortfolioHistory.tsx",
+        "docs/runbooks/portfolio.md",
+        "packages/db/migrations/072_portfolio_work.sql",
+        "packages/contracts/src/portfolio-work.ts",
+        "apps/api/src/portfolio-work.ts",
+        "packages/adapters/src/portfolio-work.ts",
+        "packages/domain/src/portfolio-work.ts",
+        "packages/domain/src/portfolio-work-command.ts",
+        "packages/domain/src/portfolio-work-status.ts",
+        "packages/domain/src/portfolio-work-map.ts",
+        "packages/domain/src/plan-sources.ts",
+        "apps/web/src/PortfolioImport.tsx",
+        "apps/web/src/PortfolioMapping.tsx"
+      ],
+      "revision": "6a7d39ce39e9a323c37a7061214abef592773d2e",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd20accept.json \"tests/integration/db.test.ts\" \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/source-import.test.ts\" \"tests/integration/batches.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/ideas.test.ts\" \"tests/integration/idea-deliveries.test.ts\" \"tests/integration/feedback.test.ts\" \"tests/integration/feedback-signals.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T10:00:03.148Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T10:01:57.799Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T10:04:09.588Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T10:06:29.696Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S4-06",
       "kind": "requirement",
@@ -12764,12 +12880,63 @@
       "package": "T20"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/portfolio-access.test.ts",
+          "name": "S4-06 AC-S4-04: новый состав, возврат команды и исключение эпика запрашивают решение заново, переименование не меняет состав"
+        },
+        {
+          "file": "tests/integration/portfolio.test.ts",
+          "name": "S4-06 AC-S4-04: перенос срока в сценарии P3 отзывает подтверждение одной команды, вторая и история сохраняются"
+        },
+        {
+          "file": "tests/e2e/m6-portfolio.spec.ts",
+          "name": "S4-06 AC-S4-04: цель, программа и два согласования, перенос срока возвращает только первую команду"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/071_portfolio.sql",
+        "packages/contracts/src/portfolio-model.ts",
+        "packages/contracts/src/portfolio.ts",
+        "apps/api/src/portfolio.ts",
+        "packages/domain/src/portfolio-programs.ts",
+        "packages/domain/src/portfolio-read.ts",
+        "packages/domain/src/portfolio-sync.ts",
+        "packages/domain/src/portfolio-access.ts",
+        "packages/domain/src/portfolio-write.ts",
+        "packages/domain/src/portfolio-history.ts",
+        "packages/domain/src/plan-commands.ts",
+        "apps/web/src/Portfolio.tsx",
+        "apps/web/src/PortfolioScope.tsx",
+        "apps/web/src/PortfolioPeriod.tsx",
+        "apps/web/src/PortfolioHistory.tsx",
+        "docs/runbooks/portfolio.md"
+      ],
+      "revision": "6a7d39ce39e9a323c37a7061214abef592773d2e",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd20accept.json \"tests/integration/db.test.ts\" \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/source-import.test.ts\" \"tests/integration/batches.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/ideas.test.ts\" \"tests/integration/idea-deliveries.test.ts\" \"tests/integration/feedback.test.ts\" \"tests/integration/feedback-signals.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T10:00:03.148Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T10:01:57.799Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T10:04:09.588Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T10:06:29.696Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S4-04",
       "kind": "check",
