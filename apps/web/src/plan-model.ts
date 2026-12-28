@@ -116,7 +116,10 @@ export function weekOf(date: string) {
   return { period_start: monday.toString(), period_end: monday.add({ days: 6 }).toString() }
 }
 export function capacityRatio(value: number | null, locale: string) {
-  return value === null ? '—' : (value * 100).toLocaleString(locale, { maximumFractionDigits: 2 }) + '%'
+  return value === null
+    ? '—'
+    : (value * 100).toLocaleString(locale, { maximumFractionDigits: value > 1 && value < 1.00005 ? 4 : 2 }) +
+        '%'
 }
 export type Measure = 'percent' | 'days' | 'seconds'
 export function duration(unit: Measure, amount: string) {

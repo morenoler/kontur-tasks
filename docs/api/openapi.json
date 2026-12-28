@@ -135756,14 +135756,24 @@
           {
             "body": {
               "csv": "user_id,week_start,kind,days\n00000000-0000-4000-8000-000000000001,2027-01-04,LEAVE,2",
-              "dry_run": true
+              "dry_run": true,
+              "include_preview": true
             },
             "result": {
               "valid": true,
               "applied": false,
               "version": 1,
               "count": 1,
-              "errors": []
+              "errors": [],
+              "preview": [
+                {
+                  "user_id": "00000000-0000-4000-8000-000000000001",
+                  "week_start": "2027-01-04",
+                  "issue_id": null,
+                  "kind": "LEAVE",
+                  "seconds": 57600
+                }
+              ]
             }
           },
           {
@@ -135837,28 +135847,56 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "csv": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 1000000
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "csv": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000000
+                      },
+                      "dry_run": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "include_preview": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "csv",
+                      "dry_run"
+                    ],
+                    "additionalProperties": false
                   },
-                  "dry_run": {
-                    "type": "boolean"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "csv": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000000
+                      },
+                      "dry_run": {
+                        "type": "boolean",
+                        "const": false
+                      }
+                    },
+                    "required": [
+                      "csv",
+                      "dry_run"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "csv",
-                  "dry_run"
-                ],
-                "additionalProperties": false
+                ]
               },
               "examples": {
                 "case1": {
                   "value": {
                     "csv": "user_id,week_start,kind,days\n00000000-0000-4000-8000-000000000001,2027-01-04,LEAVE,2",
-                    "dry_run": true
+                    "dry_run": true,
+                    "include_preview": true
                   }
                 }
               }
@@ -135902,6 +135940,58 @@
                       "minimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "preview": {
+                      "maxItems": 10000,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "user_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "week_start": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "issue_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "WORK",
+                              "LEAVE",
+                              "OTHER"
+                            ]
+                          },
+                          "seconds": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2147483647
+                          }
+                        },
+                        "required": [
+                          "user_id",
+                          "week_start",
+                          "issue_id",
+                          "kind",
+                          "seconds"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "errors": {
                       "type": "array",
                       "items": {
@@ -135944,7 +136034,16 @@
                       "applied": false,
                       "version": 1,
                       "count": 1,
-                      "errors": []
+                      "errors": [],
+                      "preview": [
+                        {
+                          "user_id": "00000000-0000-4000-8000-000000000001",
+                          "week_start": "2027-01-04",
+                          "issue_id": null,
+                          "kind": "LEAVE",
+                          "seconds": 57600
+                        }
+                      ]
                     }
                   }
                 }

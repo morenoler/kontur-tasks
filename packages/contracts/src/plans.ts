@@ -195,8 +195,17 @@ export const planOperations: Operation[] = [
     response: allocationResult,
     examples: [
       {
-        body: { csv: header, dry_run: true },
-        result: { valid: true, applied: false, version: 1, count: 1, errors: [] },
+        body: { csv: header, dry_run: true, include_preview: true },
+        result: {
+          valid: true,
+          applied: false,
+          version: 1,
+          count: 1,
+          errors: [],
+          preview: [
+            { user_id: uid, week_start: '2027-01-04', issue_id: null, kind: 'LEAVE', seconds: 57600 },
+          ],
+        },
       },
       stale,
     ],

@@ -157,12 +157,17 @@ export const scenarioPatch = z
   })
   .refine((value) => Object.keys(value).length > 0)
 export const scheduleInput = z.strictObject({ locked_issue_ids: ids })
-export const allocationImport = z.strictObject({ csv: z.string().min(1).max(1000000), dry_run: z.boolean() })
+const allocationCsv = z.string().min(1).max(1000000)
+export const allocationImport = z.discriminatedUnion('dry_run', [
+  z.strictObject({ csv: allocationCsv, dry_run: z.literal(true), include_preview: z.boolean().optional() }),
+  z.strictObject({ csv: allocationCsv, dry_run: z.literal(false) }),
+])
 export const allocationResult = z.strictObject({
   valid: z.boolean(),
   applied: z.boolean(),
   version,
   count: z.int().nonnegative(),
+  preview: z.array(allocation).max(10000).optional(),
   errors: z.array(z.strictObject({ row: z.int().positive(), field: z.string(), code: z.string() })),
 })
 export const applyInput = z.strictObject({ issue_ids: ids.refine((value) => value.length > 0) })

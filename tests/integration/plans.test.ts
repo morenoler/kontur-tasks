@@ -245,8 +245,20 @@ test('P3-05 AC-P3-02: atomically preview and replace assignments, count leave on
   const csv = header + first + [smoke.ivan, '2027-02-01', '', 'OTHER', '', '20', ''].join(',')
   const checked = await call<AllocationResult>(anna, upload, post({ csv, dry_run: true }, 2))
   assert.deepEqual(checked, { applied: false, valid: true, count: 2, errors: [], version: 2 })
+  const inspect = (csv: string) => post({ csv, dry_run: true, include_preview: true }, 2)
+  const invalidPlan = await call<AllocationResult>(anna, upload, inspect(header + first + invalidRow))
+  assert.equal(invalidPlan.valid, false)
+  assert.equal(invalidPlan.preview, undefined)
+  const review = await call<AllocationResult>(anna, upload, inspect(csv))
+  assert.deepEqual(review.preview, [
+    { user_id: smoke.anna, week_start: '2027-02-01', issue_id: issue.id, kind: 'WORK', seconds: 7200 },
+    { user_id: smoke.ivan, week_start: '2027-02-01', issue_id: null, kind: 'OTHER', seconds: 28800 },
+  ])
+  await call(anna, upload, post({ csv, dry_run: false, include_preview: true }, 2), 422)
   assert.deepEqual((await read(anna, url)).allocations, manual.allocations)
   const applied = await call<AllocationResult>(anna, upload, post({ csv, dry_run: false }, 2))
+  assert.equal(applied.preview, undefined)
+  await call(anna, upload, inspect(csv), 412)
   assert.equal(applied.version, 3)
   const current = await read(anna, url)
   assert.equal(
@@ -618,6 +630,19 @@ test('P3-01 P3-02 B1-04: no privilege from team membership, hidden dependency ID
   await call(ivan, url, patch({ name: 'Только просмотр' }, 2), 403)
   await allow(anna, [grant(smoke.anna), grant(smoke.ivan), deny(smoke.ivan, 'issue.edit')], 2)
   await call(ivan, url, patch({ allocations: [] }, 2), 403)
+  await call(
+    ivan,
+    url + '/allocations/import',
+    post(
+      {
+        csv: 'user_id,week_start,kind,days\n' + smoke.ivan + ',2027-02-01,LEAVE,1',
+        dry_run: true,
+        include_preview: true,
+      },
+      2,
+    ),
+    403,
+  )
   await call(ivan, url, patch({ changes: [{ issue_id: secret.id, due_date: null }] }, 2), 404)
   const owned = await call<Plan>(ivan, '/plans', post(portfolio), 201)
   const mine = scenario(owned)

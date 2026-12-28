@@ -290,6 +290,38 @@ export const planText = {
   csvFile: ['Файл CSV', 'CSV file'],
   csv: ['Текст CSV', 'CSV text'],
   previewCsv: ['Проверить CSV', 'Check CSV'],
+  changesReview: ['Изменения назначений', 'Allocation changes'],
+  rowsKeep: ['Без изменений', 'Unchanged'],
+  rowsRemove: ['Будет удалено', 'To remove'],
+  rowsAdd: ['Добавится', 'To add'],
+  weeksAffected: ['Затронуто недель по сотрудникам', 'Person-weeks changed'],
+  weeksOver: ['Из них с перегрузкой', 'Over capacity after changes'],
+  noAllocationChanges: [
+    'Назначения совпадают. Сохранять изменения не нужно.',
+    'The allocations match. There are no changes to save.',
+  ],
+  clearAllocations: [
+    'Все назначения сценария будут удалены.',
+    'All allocations in this scenario will be deleted.',
+  ],
+  lostPreview: [
+    'Нет проверенного списка назначений. Проверьте данные повторно.',
+    'No validated preview is available. Check the data again.',
+  ],
+  readPreserved: [
+    'Сохранён предыдущий текст CSV. Проверьте его перед заменой.',
+    'The previous CSV text was kept. Review it before replacing allocations.',
+  ],
+  retryPreview: ['Повторить проверку', 'Check again'],
+  latestPreview: ['Сверить с новой версией', 'Compare with latest version'],
+  latestHint: [
+    'Назначения могли измениться. Сверьте черновик с новой версией сценария перед заменой.',
+    'Allocations may have changed. Review your draft against the latest scenario before replacing them.',
+  ],
+  latestReviewed: [
+    'Сравнение обновлено. Проверьте, какие записи других участников будут заменены.',
+    'Comparison updated. Check which allocations from other contributors will be replaced.',
+  ],
   replace: ['Заменить назначения', 'Replace allocations'],
   valid: ['Проверка пройдена. Строк', 'Check passed. Rows'],
   confirmCsv: [

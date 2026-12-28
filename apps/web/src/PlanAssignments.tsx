@@ -5,12 +5,13 @@ import type { AllocationResult, PlanAllocation } from '../../../packages/contrac
 import { allocationHeader, allocationKinds } from '../../../packages/contracts/src/plan-options.js'
 import { exchangeText } from './exchange-text'
 import { common, useText } from './locale'
-import { usePlan, usePatchScenario, usePlanRefresh } from './plan-data'
+import { usePlan } from './plan-data'
 import { allocationCsv, duration, weekOf, type Measure } from './plan-model'
 import { planText } from './plan-text'
-import { PlanAmount, PlanActions } from './PlanShared'
-import { Cancel, Dialog, Problem, requireConfirmation } from './ui'
-import { useCommand, useSite } from './work-context'
+import { PlanAmount } from './PlanShared'
+import { Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
+import { useAssignments } from './assignment-commands'
+import { AllocationReview } from './AllocationReview'
 
 function RowInput({
   row,
@@ -212,25 +213,36 @@ function Cards({
     </div>
   )
 }
-function CsvInput({ csv, change }: { csv: string; change: (value: string) => void }) {
+function CsvInput({
+  csv,
+  change,
+  failed,
+  fail,
+  wait,
+  reset,
+}: {
+  csv: string
+  change: (value: string) => void
+  failed: boolean
+  fail: (value: boolean) => void
+  wait: (value: boolean) => void
+  reset: () => void
+}) {
   const t = useText(planText)
   const { scenario, options } = usePlan()
-  const [failed, set] = useState(false)
-  const [reading, wait] = useState(false)
   async function load(file?: File) {
-    change('')
     if (!file) return
+    reset()
     wait(true)
-    set(false)
     try {
       if (file.size > 1_000_000) {
-        set(true)
+        fail(true)
         return
       }
       const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
       change(text)
     } catch {
-      set(true)
+      fail(true)
     } finally {
       wait(false)
     }
@@ -244,8 +256,11 @@ function CsvInput({ csv, change }: { csv: string; change: (value: string) => voi
           className="control"
           type="file"
           accept=".csv,text/csv"
-          disabled={reading}
-          onChange={(e) => void load(e.target.files?.[0])}
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ''
+            void load(file)
+          }}
         />
       </label>
       <label className="field">
@@ -253,18 +268,17 @@ function CsvInput({ csv, change }: { csv: string; change: (value: string) => voi
         <textarea
           className="control"
           rows={6}
-          disabled={reading}
           value={csv}
           placeholder={allocationHeader}
           onChange={(e) => {
             change(e.target.value)
-            set(false)
           }}
         />
       </label>
       {failed && (
         <p role="alert" className="note warning">
           {t('csvFailed')}
+          {csv && ' ' + t('readPreserved')}
         </p>
       )}
       <details>
@@ -313,46 +327,23 @@ function Errors({ rows, csv }: { rows: AllocationResult['errors']; csv: boolean 
 
 export function AssignmentDialog({ csv: upload, close }: { csv: boolean; close: () => void }) {
   const t = useText(planText)
-  const save = usePatchScenario(close)
-  const { notify } = useSite()
-  const refresh = usePlanRefresh()
-  const [rows, set] = useState(save.initial.allocations)
+  const { scenario } = usePlan()
+  const [rows, set] = useState(scenario.allocations)
   const [index, edit] = useState(-1)
   const [text, change] = useState('')
-  const [checked, reviewed] = useState<AllocationResult>()
-  const [confirm, toggle] = useState(false)
-  const resource = '/scenarios/' + save.initial.id + '/allocations/import'
-  const step = useCommand<AllocationResult>(async (next) => {
-    if (next.applied) {
-      await refresh()
-      close()
-      notify(t('saved'))
-    } else reviewed(next)
-  })
-  const busy = step.isPending || save.isPending
+  const [reading, wait] = useState(false)
+  const [failed, fail] = useState(false)
   const csv = upload ? text : allocationCsv(rows)
-  const large = csv.length > 1000000 || new Blob([JSON.stringify({ csv, dry_run: false })]).size > 1024 * 1024
-  const valid = !!checked?.valid
-  const changed = upload ? !!csv.trim() : JSON.stringify(rows) !== JSON.stringify(save.initial.allocations)
+  const large =
+    csv.length > 1000000 ||
+    new Blob([JSON.stringify({ csv, dry_run: true, include_preview: true })]).size > 1024 * 1024
+  const draft = useAssignments(upload, rows, csv, close)
+  const { review, base, confirmation, confirm, toggle, stale, checked } = draft
+  const busy = reading || draft.busy
+  const changed = upload ? !!csv.trim() : JSON.stringify(rows) !== JSON.stringify(base.allocations)
   function reset() {
-    reviewed(undefined)
-    toggle(false)
-    step.reset()
-    save.reset()
-  }
-  function command(dry_run: boolean) {
-    if (!upload && !dry_run) {
-      save.patch({ allocations: rows })
-      return
-    }
-    if (!upload && !rows.length) {
-      reviewed({ valid: true, applied: false, version: save.initial.version, count: 0, errors: [] })
-      return
-    }
-    step.mutate({
-      path: resource,
-      options: { method: 'POST', version: save.initial.version, body: { csv, dry_run } },
-    })
+    fail(false)
+    draft.reset()
   }
   return (
     <Dialog size="wide" title={t(upload ? 'import' : 'assignments')} onClose={close} busy={busy}>
@@ -361,7 +352,7 @@ export function AssignmentDialog({ csv: upload, close }: { csv: boolean; close: 
         onKeyDown={requireConfirmation}
         onSubmit={(e) => {
           e.preventDefault()
-          if (valid && (!upload || confirm) && !busy) command(false)
+          if (!busy) draft.apply()
         }}
       >
         <p className="small muted">{t('workHint')}</p>
@@ -369,6 +360,10 @@ export function AssignmentDialog({ csv: upload, close }: { csv: boolean; close: 
           {upload ? (
             <CsvInput
               csv={text}
+              failed={failed}
+              fail={fail}
+              wait={wait}
+              reset={reset}
               change={(value) => {
                 reset()
                 change(value)
@@ -376,16 +371,18 @@ export function AssignmentDialog({ csv: upload, close }: { csv: boolean; close: 
             />
           ) : (
             <>
-              <RowInput
-                key={index}
-                row={rows[index]}
-                cancel={() => edit(-1)}
-                submit={(row) => {
-                  reset()
-                  set(index < 0 ? [...rows, row] : rows.map((old, i) => (i === index ? row : old)))
-                  edit(-1)
-                }}
-              />
+              <div onChange={reset}>
+                <RowInput
+                  key={index}
+                  row={rows[index]}
+                  cancel={() => edit(-1)}
+                  submit={(row) => {
+                    reset()
+                    set(index < 0 ? [...rows, row] : rows.map((old, i) => (i === index ? row : old)))
+                    edit(-1)
+                  }}
+                />
+              </div>
               <Cards
                 rows={rows}
                 index={index}
@@ -408,42 +405,67 @@ export function AssignmentDialog({ csv: upload, close }: { csv: boolean; close: 
           <button
             type="button"
             className="button"
-            disabled={!changed || index >= 0 || busy || large}
+            disabled={!changed || index >= 0 || busy || large || stale}
             onClick={() => {
-              reset()
-              command(true)
+              fail(false)
+              draft.preview()
             }}
           >
             {t(upload ? 'previewCsv' : 'previewAssignments')}
           </button>
         </fieldset>
         {checked?.errors.length ? <Errors rows={checked.errors} csv={upload} /> : null}
-        {valid ? (
+        {review && (
           <>
             <p className="note" role="status">
               {t('valid')} · {checked?.count}
+              {draft.updated && ' · ' + t('latestReviewed')}
             </p>
-            {upload && (
+            <AllocationReview result={review} name={base.name} version={base.version} />
+            {confirmation && !!review.affected.length && (
               <label className="plan-check">
-                <input type="checkbox" checked={confirm} onChange={(e) => toggle(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={confirm && !stale}
+                  disabled={busy || stale}
+                  onChange={(e) => toggle(e.target.checked)}
+                />
                 {t('confirmCsv')}
               </label>
             )}
-            <PlanActions
-              close={close}
-              save={upload ? step : save}
-              ready={!upload || confirm}
-              button={t(upload ? 'replace' : 'saveAssignments')}
-            />
-          </>
-        ) : (
-          <>
-            {step.isError && <Problem reason={step.error} />}
-            <div className="dialog-actions">
-              <Cancel onClick={close} disabled={busy} />
-            </div>
           </>
         )}
+        {!review && checked?.valid && (
+          <p className="note warning" role="alert">
+            {t('lostPreview')}
+          </p>
+        )}
+        {draft.error != null && (
+          <Problem reason={draft.error}>
+            {stale ? (
+              <>
+                <p>{t('latestHint')}</p>
+                <button type="button" className="button" disabled={busy} onClick={() => void draft.latest()}>
+                  {t('latestPreview')}
+                </button>
+              </>
+            ) : (
+              !review && (
+                <button type="button" className="button" disabled={busy} onClick={() => draft.preview()}>
+                  {t('retryPreview')}
+                </button>
+              )
+            )}
+          </Problem>
+        )}
+        <div className="dialog-actions">
+          <Cancel onClick={close} disabled={busy} />
+          {review && (
+            <Submit busy={busy} disabled={!draft.ready || busy} danger={review.removed > 0}>
+              {t(upload ? 'replace' : 'saveAssignments')}
+            </Submit>
+          )}
+        </div>
       </form>
     </Dialog>
   )

@@ -241,5 +241,7 @@ export async function importScenarioAllocations(
     await saveAllocations(tx, ctx, id, allocations)
     current = Number((await advance(tx, ctx, state, 'allocations_imported')).scenario.version)
   }
-  return { valid, applied, version: current, count: allocations.length, errors }
+  // Only echo a complete, validated set to an explicit preview request.
+  const preview = valid && input.dry_run && input.include_preview ? { preview: allocations } : {}
+  return { valid, applied, version: current, count: allocations.length, errors, ...preview }
 }

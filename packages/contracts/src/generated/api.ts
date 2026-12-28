@@ -73996,7 +73996,13 @@ export interface operations {
             content: {
                 "application/json": {
                     csv: string;
-                    dry_run: boolean;
+                    /** @constant */
+                    dry_run: true;
+                    include_preview?: boolean;
+                } | {
+                    csv: string;
+                    /** @constant */
+                    dry_run: false;
                 };
             };
         };
@@ -74016,6 +74022,16 @@ export interface operations {
                             code: string;
                             field: string;
                             row: number;
+                        }[];
+                        preview?: {
+                            issue_id: string | null;
+                            /** @enum {string} */
+                            kind: "WORK" | "LEAVE" | "OTHER";
+                            seconds: number;
+                            /** Format: uuid */
+                            user_id: string;
+                            /** Format: date */
+                            week_start: string;
                         }[];
                         valid: boolean;
                         version: number;
