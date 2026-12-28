@@ -1541,13 +1541,23 @@
         {
           "file": "tests/unit/web-projects.test.ts",
           "name": "B1-03 B2-06 доступ к настройкам проекта проверяется отдельно от чтения"
+        },
+        {
+          "file": "tests/integration/home.test.ts",
+          "name": "B2-04 B2-06 B1-05: board and filter bookmarks stay personal and respect archival, ownership and deletion"
+        },
+        {
+          "file": "tests/integration/navigation.test.ts",
+          "name": "B2-04 B2-06 A3-04: start tab and view ordering are versioned, shared and project-admin only"
         }
       ],
       "implementation_files": [
         "apps/api/src/projects.ts",
         "packages/domain/src/favorites.ts",
         "packages/domain/src/issue-read.ts",
-        "apps/web/src/Home.tsx"
+        "apps/web/src/Home.tsx",
+        "packages/contracts/src/projects.ts",
+        "packages/domain/src/projects.ts"
       ],
       "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
       "evidence": [
@@ -1555,6 +1565,12 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/t04core.json tests/integration/issues.test.ts tests/integration/projects-api.test.ts tests/integration/projects.test.ts tests/unit/web-issues.test.ts tests/unit/web-projects.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-27T17:14:29.484Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdnavqa.json \"tests/integration/project-sections.test.ts\" \"tests/integration/navigation.test.ts\" \"tests/integration/templates.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/board-settings.test.ts\" \"tests/integration/home.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/integration/projects.test.ts\" \"tests/integration/projects-api.test.ts\" \"tests/integration/sprints.test.ts\" \"tests/integration/reports.test.ts\" \"tests/integration/report-jobs.test.ts\" \"tests/integration/analytics.test.ts\" \"tests/integration/dashboards.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:30:30.275Z",
+          "note": "Дополнительно на 1870549f445d67f3987e5573160e847a4d2cf19c Активная вкладка проекта в каталоге, избранном и недавних проектах."
         }
       ],
       "open_questions": [],
@@ -2705,6 +2721,26 @@
         {
           "file": "tests/e2e/m1-tasks.spec.ts",
           "name": "T06 W3-01 W4-01 B2-03 B2-06 список, правка в ячейке, поиск по ключу и избранное"
+        },
+        {
+          "file": "tests/integration/project-sections.test.ts",
+          "name": "B2-03 B2-04 P1-01: the start view follows board settings and enabled reports without losing the saved preference"
+        },
+        {
+          "file": "tests/unit/navigation.test.ts",
+          "name": "B2-03 B2-04: optional project tabs retain their slots while a board or a profile is disabled"
+        },
+        {
+          "file": "tests/unit/project-locations.test.ts",
+          "name": "B2-03 P1-01 P2-01: backlog links keep board filters, never combine a sprint and the backlog"
+        },
+        {
+          "file": "tests/unit/project-locations.test.ts",
+          "name": "B2-03 P5-01: reject invalid report URLs, wrong source, unavailable group and disabled delivery"
+        },
+        {
+          "file": "tests/unit/project-locations.test.ts",
+          "name": "B2-03 P5-07: project report links preserve the effective date range, filters, units and typed settings"
         }
       ],
       "implementation_files": [
@@ -2713,7 +2749,13 @@
         "apps/web/src/Workspace.tsx",
         "apps/web/src/Home.tsx",
         "apps/web/src/issue-context.tsx",
-        "apps/web/src/GlobalSearch.tsx"
+        "apps/web/src/GlobalSearch.tsx",
+        "apps/web/src/ProjectPages.tsx",
+        "apps/web/src/ProjectSections.tsx",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/ProjectReports.tsx",
+        "apps/web/src/report-location.ts",
+        "apps/web/src/projects.ts"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -2736,6 +2778,12 @@
           "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
           "exit_code": 0,
           "finished_at": "2026-12-27T18:13:15.984Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdnavqa.json \"tests/integration/project-sections.test.ts\" \"tests/integration/navigation.test.ts\" \"tests/integration/templates.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/board-settings.test.ts\" \"tests/integration/home.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/integration/projects.test.ts\" \"tests/integration/projects-api.test.ts\" \"tests/integration/sprints.test.ts\" \"tests/integration/reports.test.ts\" \"tests/integration/report-jobs.test.ts\" \"tests/integration/analytics.test.ts\" \"tests/integration/dashboards.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:30:30.275Z",
+          "note": "Дополнительно на 1870549f445d67f3987e5573160e847a4d2cf19c Переход с доски в бэклог, фильтры и адреса отчётов без подмены источника."
         }
       ],
       "open_questions": [],
@@ -4319,6 +4367,26 @@
         {
           "file": "tests/e2e/m2-navigation.spec.ts",
           "name": "B2-04 тихие часы, уведомления и порядок личного меню"
+        },
+        {
+          "file": "tests/integration/project-sections.test.ts",
+          "name": "B2-03 B2-04 P1-01: the start view follows board settings and enabled reports without losing the saved preference"
+        },
+        {
+          "file": "tests/unit/field-model.test.ts",
+          "name": "B3-05 B2-04: field editor reads the profile time zone, handles fractional offsets and rejects a daylight saving gap"
+        },
+        {
+          "file": "tests/unit/navigation.test.ts",
+          "name": "B2-03 B2-04: optional project tabs retain their slots while a board or a profile is disabled"
+        },
+        {
+          "file": "tests/unit/navigation.test.ts",
+          "name": "B2-04 P4-01: release tab completes legacy project preferences without losing their order"
+        },
+        {
+          "file": "tests/unit/navigation.test.ts",
+          "name": "B2-04: navigation permits only complete permutations and returns a defensive copy"
         }
       ],
       "implementation_files": [
@@ -4368,6 +4436,12 @@
           "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
           "exit_code": 0,
           "finished_at": "2026-12-27T19:25:12.071Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdnavqa.json \"tests/integration/project-sections.test.ts\" \"tests/integration/navigation.test.ts\" \"tests/integration/templates.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/board-settings.test.ts\" \"tests/integration/home.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/integration/projects.test.ts\" \"tests/integration/projects-api.test.ts\" \"tests/integration/sprints.test.ts\" \"tests/integration/reports.test.ts\" \"tests/integration/report-jobs.test.ts\" \"tests/integration/analytics.test.ts\" \"tests/integration/dashboards.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:30:30.275Z",
+          "note": "Дополнительно на 1870549f445d67f3987e5573160e847a4d2cf19c Сохранение порядка и начальной вкладки при отключении модуля или бэклога."
         }
       ],
       "open_questions": [],
@@ -6681,6 +6755,26 @@
         {
           "file": "tests/e2e/m2-sprints.spec.ts",
           "name": "T10 P5-01 P5-02 P5-03 AC-P5-01: график по спринту и детализация видимого остатка"
+        },
+        {
+          "file": "tests/integration/report-jobs.test.ts",
+          "name": "Q1-04 P5-01 A3-07: exactly 500 events stay inline, a queued report freezes visible selection and history, rechecks every result"
+        },
+        {
+          "file": "tests/integration/reports.test.ts",
+          "name": "P5-01 P5-02 P5-03: empty and unit-filtered history, active Scrum selection and second-based re-estimation"
+        },
+        {
+          "file": "tests/unit/project-locations.test.ts",
+          "name": "B2-03 P5-01: reject invalid report URLs, wrong source, unavailable group and disabled delivery"
+        },
+        {
+          "file": "tests/unit/project-locations.test.ts",
+          "name": "P5-01 B2-05: allow the server date boundary and keep the draft when an endpoint is missing"
+        },
+        {
+          "file": "tests/unit/report-scale.test.ts",
+          "name": "P5-01: discrete scales have only whole issue counts, points retain precision"
         }
       ],
       "implementation_files": [
@@ -6694,7 +6788,9 @@
         "apps/web/src/ReportButton.tsx",
         "apps/web/src/ReportDialog.tsx",
         "apps/web/src/ReportCharts.tsx",
-        "apps/worker/src/jobs.ts"
+        "apps/worker/src/jobs.ts",
+        "apps/web/src/ProjectReports.tsx",
+        "apps/web/src/report-location.ts"
       ],
       "revision": "810f367800398020c525f043051070d490858b92",
       "evidence": [
@@ -6717,6 +6813,12 @@
           "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
           "exit_code": 0,
           "finished_at": "2026-12-28T00:21:04.507Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdnavqa.json \"tests/integration/project-sections.test.ts\" \"tests/integration/navigation.test.ts\" \"tests/integration/templates.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/board-settings.test.ts\" \"tests/integration/home.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/integration/projects.test.ts\" \"tests/integration/projects-api.test.ts\" \"tests/integration/sprints.test.ts\" \"tests/integration/reports.test.ts\" \"tests/integration/report-jobs.test.ts\" \"tests/integration/analytics.test.ts\" \"tests/integration/dashboards.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:30:30.275Z",
+          "note": "Дополнительно на 1870549f445d67f3987e5573160e847a4d2cf19c Параметры отчёта проекта, предел периода и повторная проверка доступа к результатам."
         }
       ],
       "open_questions": [],
