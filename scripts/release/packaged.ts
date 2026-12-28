@@ -1,3 +1,4 @@
+import { invalidateReceipt } from './receipt-path.js'
 import { releaseTarget } from './manifest.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -21,6 +22,7 @@ export async function runPackaged(revision: string, browser: string, ids: Story[
   const dir = join('reports', 'delivery', revision, 'journeys')
   const file = join(dir, browser + suffix + '.json')
   await mkdir(dir, { recursive: true })
+  if (!suffix) await invalidateReceipt(revision)
   const started_at = new Date().toISOString()
   const start = { started_at, browser, ids }
   await writeFile(file, JSON.stringify({ success: false, revision, ...start }) + '\n')

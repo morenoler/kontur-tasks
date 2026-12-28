@@ -31,7 +31,7 @@
     "test:contract": "node --import tsx --test \"tests/contract/*.test.ts\"",
     "test:e2e": "node --import tsx scripts/e2e.ts",
     "test:journeys": "node --import tsx scripts/e2e.ts --journeys",
-    "report:journeys": "tsx scripts/release/journeys.ts",
+    "report:journeys": "tsx scripts/release/report-journeys.ts",
     "report:acceptance": "tsx scripts/release/acceptance.ts",
     "test:load": "node --env-file=.env.test --import tsx scripts/load.ts",
     "monitor": "node --env-file=.env --import tsx scripts/monitor.ts",

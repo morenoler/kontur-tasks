@@ -1,7 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { isDeepStrictEqual, parseArgs } from 'node:util'
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 import { readFileSync } from 'node:fs'
 import { declaredTests } from '../spec-tests.js'
 import type { releaseTarget } from './manifest.js'
@@ -96,31 +93,3 @@ export function collectPackaged(raw: unknown[], expected: Identity) {
     tests: summary.tests,
   }
 }
-
-async function collect() {
-  const {
-    values: { delivery },
-  } = parseArgs({ options: { delivery: { type: 'string' } } })
-  if (delivery !== undefined && !/^[0-9a-f]{40}$/.test(delivery))
-    throw new Error('Usage: pnpm report:journeys [--delivery <full-commit-id>]')
-  const root = delivery ? 'reports/delivery/' + delivery + '/journeys' : 'reports/journeys'
-  const file = root + '/summary.json'
-  await mkdir(root, { recursive: true })
-  await writeFile(file, JSON.stringify({ success: false }) + '\n')
-  try {
-    const raw = await Promise.all(
-      engines.map(
-        async (engine) => JSON.parse(await readFile(root + '/' + engine + '.json', 'utf8')) as unknown,
-      ),
-    )
-    const summary = delivery
-      ? collectPackaged(raw, await (await import('./packaged.js')).deliveryIdentity(delivery, 'before-load'))
-      : collectJourneys(raw)
-    await writeFile(file, JSON.stringify(summary, null, 2) + '\n')
-  } catch {
-    throw new Error('Проверьте полные отчёты трёх движков, набор историй, ревизию и сборку клиента.')
-  }
-  console.log(file)
-}
-
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) await collect()

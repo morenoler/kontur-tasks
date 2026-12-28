@@ -1,3 +1,4 @@
+import { invalidateReceipt } from './receipt-path.js'
 import { rehearseRecovery } from './recovery.js'
 import { checkDelivery } from './report.js'
 import { releaseChecks } from './manifest.js'
@@ -17,6 +18,7 @@ const dir = receiving ? join('reports', 'delivery', revision) : releaseDir(revis
 const file = join(dir, 'smoke.json')
 const started_at = new Date().toISOString()
 await mkdir(dir, { recursive: true })
+if (receiving) await invalidateReceipt(revision)
 // An aborted retry cannot leave a usable receipt from an earlier run.
 await writeFile(file, JSON.stringify({ revision, started_at, success: false }) + '\n')
 const images = inspectRelease(revision)

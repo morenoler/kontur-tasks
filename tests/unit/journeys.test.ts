@@ -1,6 +1,8 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
-import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { summarizeJourneys } from '../../scripts/release/evidence.js'
@@ -224,4 +226,33 @@ test('Q3-06: reuse of a previous web build detects changes to names, inputs and 
   assert.throws(() => checkWebBuild({ ...actual, web_sha256: next }, actual))
   await rename(file, file + '.old')
   assert.notEqual(treeChecksum(root), next)
+})
+
+test('Q3-06: an invalid extracted delivery exits with a diagnostic and drops stale combined results', async (t) => {
+  const cwd = await mkdtemp(join(tmpdir(), 'kontur-incomplete-'))
+  t.after(() => rm(cwd, { recursive: true, force: true }))
+  const revision = 'c'.repeat(40)
+  const dir = join(cwd, 'reports', 'delivery', revision)
+  const profiles = join(dir, 'journeys')
+  await mkdir(profiles, { recursive: true })
+  const receipt = join(dir, 'acceptance.html')
+  await writeFile(receipt, 'old')
+  const summary = join(profiles, 'summary.json')
+  await writeFile(summary, '{"success":true}')
+  for (const engine of engines) await writeFile(join(profiles, engine + '.json'), '{}')
+  const file = fileURLToPath(new URL('../../scripts/release/report-journeys.ts', import.meta.url))
+  const cli = spawnSync(
+    process.execPath,
+    ['--import', import.meta.resolve('tsx'), file, '--delivery', revision],
+    {
+      cwd,
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 30000,
+    },
+  )
+  assert.equal(cli.status, 1, cli.stderr)
+  assert.match(cli.stderr, /Проверьте полные отчёты/)
+  assert.deepEqual(JSON.parse(readFileSync(summary, 'utf8')), { success: false })
+  assert.throws(() => readFileSync(receipt, 'utf8'), { code: 'ENOENT' })
 })
