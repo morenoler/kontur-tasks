@@ -32,6 +32,66 @@ export const routes = {
     "DELETE",
     "/api/v1/tenants/{tenant_id}/discovery/views/{id}"
   ],
+  "idea.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/ideas"
+  ],
+  "idea.timeline": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/discovery/timeline"
+  ],
+  "idea.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/ideas"
+  ],
+  "idea.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}"
+  ],
+  "idea.update": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}"
+  ],
+  "idea.vote": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/vote"
+  ],
+  "idea.events": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/events"
+  ],
+  "idea.note": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/notes"
+  ],
+  "idea.links": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/links"
+  ],
+  "idea.link": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/links"
+  ],
+  "idea.unlink": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/links/{solution_id}"
+  ],
+  "idea.deliveries": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/deliveries"
+  ],
+  "idea.deliver": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/deliveries"
+  ],
+  "idea.undeliver": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/deliveries/{delivery_id}"
+  ],
+  "idea.progress": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/ideas/{id}/progress"
+  ],
   "service.organizationOptions": [
     "GET",
     "/api/v1/tenants/{tenant_id}/service/brands/{id}/organization-options"

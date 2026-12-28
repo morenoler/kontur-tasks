@@ -1,4 +1,5 @@
 import { discoveryOperations } from './discovery.js'
+import { ideaOperations } from './idea-operations.js'
 import { serviceBrandOperations } from './service-brands.js'
 import { assetAqlOperations } from './asset-aql.js'
 import { assetImportOperations } from './asset-imports.js'
@@ -50,6 +51,7 @@ import { identityOperations } from './identity.js'
 export * from './base.js'
 export const operations: Operation[] = [
   ...discoveryOperations,
+  ...ideaOperations,
   ...serviceBrandOperations,
   ...assetAqlOperations,
   ...assetImportOperations,

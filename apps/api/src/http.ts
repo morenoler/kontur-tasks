@@ -165,6 +165,23 @@ async function prepare(
   return { req, reply, params, session: logged, body, query, key, version }
 }
 
+const collections = new Map<string, string>([
+  ['issue.create', 'issues'],
+  ['release.create', 'releases'],
+  ['component.create', 'components'],
+  ['worklog.create', 'worklogs'],
+  ['attachment.reserve', 'attachments'],
+  ['comment.create', 'comments'],
+  ['workflowDraft.create', 'drafts'],
+  ['security.create', 'security-levels'],
+  ['idea.create', 'ideas'],
+  ['discovery.createView', 'discovery/views'],
+])
+function createdLocation(operation: string, tenant: string, path: string, id: string) {
+  const collection = collections.get(operation)
+  return (collection ? '/api/v1/tenants/' + tenant + '/' + collection : path) + '/' + id
+}
+
 export function asResult(op: Operation, value: unknown, location?: string): Result {
   const background = op.accepted && typeof value === 'object' && value !== null && 'job_id' in value
   const status = background ? 202 : successStatus(op)
@@ -220,7 +237,12 @@ export class Routes {
   identity(id: string, handle: (ctx: HttpContext) => Promise<unknown>) {
     this.add(id, async (ctx, op) => asResult(op, await handle(ctx)))
   }
-  tenant(id: string, handle: TenantHandler, authorize?: Authorize) {
+  tenant(
+    id: string,
+    handle: TenantHandler,
+    authorize?: Authorize,
+    authorizeResult?: (ctx: TenantContext, value: unknown) => Promise<unknown>,
+  ) {
     const { db, config } = this.services
     this.add(id, async (ctx, op) => {
       const { user_id } = requireSession(ctx)
@@ -238,25 +260,7 @@ export class Routes {
           const data = await handle(input)
           const location =
             op.status === 201 && data && typeof data === 'object' && 'id' in data
-              ? (op.id === 'issue.create'
-                  ? '/api/v1/tenants/' + tenant_id + '/issues'
-                  : op.id === 'release.create'
-                    ? '/api/v1/tenants/' + tenant_id + '/releases'
-                    : op.id === 'component.create'
-                      ? '/api/v1/tenants/' + tenant_id + '/components'
-                      : op.id === 'worklog.create'
-                        ? '/api/v1/tenants/' + tenant_id + '/worklogs'
-                        : op.id === 'attachment.reserve'
-                          ? '/api/v1/tenants/' + tenant_id + '/attachments'
-                          : op.id === 'comment.create'
-                            ? '/api/v1/tenants/' + tenant_id + '/comments'
-                            : op.id === 'workflowDraft.create'
-                              ? '/api/v1/tenants/' + tenant_id + '/drafts'
-                              : op.id === 'security.create'
-                                ? '/api/v1/tenants/' + tenant_id + '/security-levels'
-                                : path) +
-                '/' +
-                data.id
+              ? createdLocation(op.id, tenant_id, path, String(data.id))
               : undefined
           const result = asResult(op, data, location)
           // A read can become a durable job after evaluating the visible
@@ -266,7 +270,7 @@ export class Routes {
           return result
         }
         if (!ctx.key) return execute()
-        return runCommand(
+        const result = await runCommand(
           tx,
           {
             tenant_id,
@@ -292,6 +296,9 @@ export class Routes {
           },
           execute,
         )
+        // A stored result can refer to another resource that became private since the original command.
+        await authorizeResult?.(input, result.body)
+        return result
       })
     })
   }
