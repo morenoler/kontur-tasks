@@ -5901,12 +5901,58 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/board-settings.test.ts",
+          "name": "P1-03 P1-05 AC-P1-02: WIP is counted after access and before intersecting filters, backlog has independent placement"
+        },
+        {
+          "file": "tests/integration/board-settings.test.ts",
+          "name": "P1-05 P4-01: backlog groups all FIX versions together without duplicating cards or grouping by AFFECTS"
+        },
+        {
+          "file": "tests/e2e/m2-boards.spec.ts",
+          "name": "T10 P1-03 AC-P1-02 P1-05: быстрая выборка, WIP, бэклог и оценка на дополнительной доске"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/031_board_ranks.sql",
+        "packages/db/migrations/032_board_configuration.sql",
+        "packages/db/migrations/035_releases.sql",
+        "packages/contracts/src/boards.ts",
+        "packages/domain/src/boards.ts",
+        "packages/domain/src/board-ranks.ts",
+        "apps/web/src/Board.tsx",
+        "apps/web/src/BoardActions.tsx",
+        "apps/web/src/board-model.ts"
+      ],
+      "revision": "b2c709264bee3845b437e5c68e7ff6b4f6765602",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:48:33.518Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:46:18.857Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:52:10.272Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:57:51.769Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P1-05",
       "kind": "requirement",
@@ -6203,12 +6249,81 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P4-02",
+        "AC-P4-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/board-settings.test.ts",
+          "name": "P1-05 P4-01: backlog groups all FIX versions together without duplicating cards or grouping by AFFECTS"
+        },
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-01 P4-02 B1-05: a manager missing a FIX sees only visible totals, cannot publish and loses access to the snapshot item"
+        },
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-01 P4-02 P4-03 AC-P4-02: 75 percent, change after preview rolls back, MOVE freezes only three delivered issues"
+        },
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-01 P4-03 AC-P4-01: both roles merge once, increment the issue once and keep a tombstone"
+        },
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-01 P4-03: normalized names, inclusive dates, paging, guarded edits, archive and deletion"
+        },
+        {
+          "file": "tests/unit/navigation.test.ts",
+          "name": "B2-04 P4-01: release tab completes legacy project preferences without losing their order"
+        },
+        {
+          "file": "tests/e2e/m2-releases.spec.ts",
+          "name": "T10 P4-01 P4-03 AC-P4-01: версия обнаружения и версия исправления, слияние без повторов"
+        },
+        {
+          "file": "tests/e2e/m2-releases.spec.ts",
+          "name": "T10 P4-01 P4-02 P4-03 AC-P4-02: готовность, конфликт подтверждения, перенос, снимок и архив"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/035_releases.sql",
+        "packages/contracts/src/releases.ts",
+        "packages/domain/src/release-read.ts",
+        "packages/domain/src/release-write.ts",
+        "packages/domain/src/release-links.ts",
+        "packages/domain/src/release-publish.ts",
+        "packages/domain/src/signals.ts",
+        "apps/api/src/releases.ts",
+        "apps/web/src/Releases.tsx",
+        "apps/web/src/ReleaseForms.tsx",
+        "apps/web/src/IssueReleases.tsx"
+      ],
+      "revision": "b2c709264bee3845b437e5c68e7ff6b4f6765602",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:48:33.518Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:46:18.857Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:52:10.272Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:57:51.769Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P4-01",
       "kind": "requirement",
@@ -6216,12 +6331,64 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P4-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-01 P4-02 B1-05: a manager missing a FIX sees only visible totals, cannot publish and loses access to the snapshot item"
+        },
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-01 P4-02 P4-03 AC-P4-02: 75 percent, change after preview rolls back, MOVE freezes only three delivered issues"
+        },
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-02 P4-03: no empty publication, explicit KEEP reason, subtask warnings and immutable snapshot"
+        },
+        {
+          "file": "tests/e2e/m2-releases.spec.ts",
+          "name": "T10 P4-01 P4-02 P4-03 AC-P4-02: готовность, конфликт подтверждения, перенос, снимок и архив"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/035_releases.sql",
+        "packages/contracts/src/releases.ts",
+        "packages/domain/src/release-read.ts",
+        "packages/domain/src/release-write.ts",
+        "packages/domain/src/release-links.ts",
+        "packages/domain/src/release-publish.ts",
+        "packages/domain/src/signals.ts",
+        "apps/api/src/releases.ts",
+        "apps/web/src/Releases.tsx",
+        "apps/web/src/ReleaseForms.tsx",
+        "apps/web/src/IssueReleases.tsx"
+      ],
+      "revision": "b2c709264bee3845b437e5c68e7ff6b4f6765602",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:48:33.518Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:46:18.857Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:52:10.272Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:57:51.769Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P4-02",
       "kind": "requirement",
@@ -6229,12 +6396,77 @@
       "package": "T10"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P4-02",
+        "AC-P4-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-01 P4-02 P4-03 AC-P4-02: 75 percent, change after preview rolls back, MOVE freezes only three delivered issues"
+        },
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-01 P4-03 AC-P4-01: both roles merge once, increment the issue once and keep a tombstone"
+        },
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-01 P4-03: normalized names, inclusive dates, paging, guarded edits, archive and deletion"
+        },
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-02 P4-03: no empty publication, explicit KEEP reason, subtask warnings and immutable snapshot"
+        },
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-03: a shared plan dependency blocks deleting or merging a planned release"
+        },
+        {
+          "file": "tests/e2e/m2-releases.spec.ts",
+          "name": "T10 P4-01 P4-03 AC-P4-01: версия обнаружения и версия исправления, слияние без повторов"
+        },
+        {
+          "file": "tests/e2e/m2-releases.spec.ts",
+          "name": "T10 P4-01 P4-02 P4-03 AC-P4-02: готовность, конфликт подтверждения, перенос, снимок и архив"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/035_releases.sql",
+        "packages/contracts/src/releases.ts",
+        "packages/domain/src/release-read.ts",
+        "packages/domain/src/release-write.ts",
+        "packages/domain/src/release-links.ts",
+        "packages/domain/src/release-publish.ts",
+        "packages/domain/src/signals.ts",
+        "apps/api/src/releases.ts",
+        "apps/web/src/Releases.tsx",
+        "apps/web/src/ReleaseForms.tsx",
+        "apps/web/src/IssueReleases.tsx"
+      ],
+      "revision": "b2c709264bee3845b437e5c68e7ff6b4f6765602",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:48:33.518Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:46:18.857Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:52:10.272Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:57:51.769Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P4-03",
       "kind": "requirement",
@@ -6697,12 +6929,54 @@
       "package": "T10"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-01 P4-03 AC-P4-01: both roles merge once, increment the issue once and keep a tombstone"
+        },
+        {
+          "file": "tests/e2e/m2-releases.spec.ts",
+          "name": "T10 P4-01 P4-03 AC-P4-01: версия обнаружения и версия исправления, слияние без повторов"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/035_releases.sql",
+        "packages/contracts/src/releases.ts",
+        "packages/domain/src/release-read.ts",
+        "packages/domain/src/release-write.ts",
+        "packages/domain/src/release-links.ts",
+        "packages/domain/src/release-publish.ts",
+        "packages/domain/src/signals.ts",
+        "apps/api/src/releases.ts",
+        "apps/web/src/Releases.tsx",
+        "apps/web/src/ReleaseForms.tsx",
+        "apps/web/src/IssueReleases.tsx"
+      ],
+      "revision": "b2c709264bee3845b437e5c68e7ff6b4f6765602",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:48:33.518Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:46:18.857Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:52:10.272Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:57:51.769Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P4-01",
       "kind": "check",
@@ -6710,12 +6984,54 @@
       "package": "T10"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/releases.test.ts",
+          "name": "P4-01 P4-02 P4-03 AC-P4-02: 75 percent, change after preview rolls back, MOVE freezes only three delivered issues"
+        },
+        {
+          "file": "tests/e2e/m2-releases.spec.ts",
+          "name": "T10 P4-01 P4-02 P4-03 AC-P4-02: готовность, конфликт подтверждения, перенос, снимок и архив"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/035_releases.sql",
+        "packages/contracts/src/releases.ts",
+        "packages/domain/src/release-read.ts",
+        "packages/domain/src/release-write.ts",
+        "packages/domain/src/release-links.ts",
+        "packages/domain/src/release-publish.ts",
+        "packages/domain/src/signals.ts",
+        "apps/api/src/releases.ts",
+        "apps/web/src/Releases.tsx",
+        "apps/web/src/ReleaseForms.tsx",
+        "apps/web/src/IssueReleases.tsx"
+      ],
+      "revision": "b2c709264bee3845b437e5c68e7ff6b4f6765602",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:48:33.518Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:46:18.857Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:52:10.272Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:57:51.769Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P4-02",
       "kind": "check",
@@ -6817,12 +7133,73 @@
       "package": "T11"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W4-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/fields.test.ts",
+          "name": "W4-03 W4-04 B3-05: custom search predicates require the typed value, visible context and read role"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "W4-02 W4-03 W4-04 AC-W4-01: four M2 examples complement the three baseline queries on the same imported data"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "W4-03 W4-04: ambiguity is resolved per visible project and hidden anchors cannot broaden NOT IN"
+        },
+        {
+          "file": "tests/integration/search.test.ts",
+          "name": "W4-04: assignee intervals use actual changes, including nulls, excluding edits after the cursor instant"
+        },
+        {
+          "file": "tests/unit/jql.test.ts",
+          "name": "W4-02 W4-03 W4-04: set functions, numeric literals, custom fields and history grammar"
+        },
+        {
+          "file": "tests/e2e/m2-search.spec.ts",
+          "name": "W4-02 W4-03 W4-04 AC-W4-01: числовое условие, версии, метки и история исполнителя сохраняются при сортировке"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/jql.ts",
+        "packages/domain/src/search.ts",
+        "packages/domain/src/search-multiple.ts",
+        "packages/domain/src/search-custom.ts",
+        "packages/domain/src/search-history.ts",
+        "packages/db/src/seed-search.ts",
+        "apps/api/src/search.ts",
+        "packages/contracts/src/search.ts",
+        "apps/web/src/search-model.ts",
+        "apps/web/src/search-query.ts",
+        "apps/web/src/SearchPage.tsx",
+        "apps/web/src/IssueTable.tsx"
+      ],
+      "revision": "b2c709264bee3845b437e5c68e7ff6b4f6765602",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/run.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:48:33.518Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:46:18.857Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:52:10.272Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T00:57:51.769Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W4-04",
       "kind": "requirement",
