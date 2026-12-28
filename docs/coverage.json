@@ -3195,6 +3195,10 @@
         {
           "file": "tests/e2e/m4-plans.spec.ts",
           "name": "P3-05 B2-05 A3-04: фоновая ошибка не закрывает импорт, повтор после потери ответа не дублирует замену"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-02 P3-03 AC-P3-03 B2-05 Q1-08: проверка частичной публикации находит пропущенного предшественника без записи"
         }
       ],
       "implementation_files": [
@@ -3245,7 +3249,10 @@
         "packages/contracts/src/plan-model.ts",
         "apps/web/src/PlanAssignments.tsx",
         "apps/web/src/AllocationReview.tsx",
-        "apps/web/src/assignment-commands.ts"
+        "apps/web/src/assignment-commands.ts",
+        "apps/web/src/PlanApplyReview.tsx",
+        "apps/web/src/PlanCommands.tsx",
+        "apps/web/src/PlanShared.tsx"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -3472,6 +3479,30 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T17:45:48.757Z",
           "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/apfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:48:44.586Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли 305 тестов Node.js, включая проверку зависимостей, прав и отсутствия записи при проверке неполного расписания."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:51:48.753Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:55:07.919Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:58:33.939Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
         }
       ],
       "open_questions": [],
@@ -4444,6 +4475,14 @@
         {
           "file": "tests/e2e/m4-plan-links.spec.ts",
           "name": "P3-01 B2-03 B2-05 Q1-08: сравнение по прямой ссылке за первой страницей каталога, поиск и смена сторон"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-05 B2-05 Q1-08: при замене CSV повторы учитываются по отдельности, ошибка чтения и конфликт сохраняют черновик"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-02 P3-03 AC-P3-03 B2-05 Q1-08: проверка частичной публикации находит пропущенного предшественника без записи"
         }
       ],
       "implementation_files": [
@@ -4463,7 +4502,9 @@
         "apps/web/src/AiAdmin.tsx",
         "apps/web/src/AiEditor.tsx",
         "apps/web/src/PlanScope.tsx",
-        "apps/web/src/styles/plans.css"
+        "apps/web/src/styles/plans.css",
+        "apps/web/src/PlanApplyReview.tsx",
+        "apps/web/src/PlanShared.tsx"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -4576,6 +4617,30 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T17:31:07.850Z",
           "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/apfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:48:44.586Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли 305 тестов Node.js, включая проверку зависимостей, прав и отсутствия записи при проверке неполного расписания."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:51:48.753Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:55:07.919Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:58:33.939Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
         }
       ],
       "open_questions": [],
@@ -11711,6 +11776,18 @@
         {
           "file": "tests/unit/web-plans.test.ts",
           "name": "P3-01 P3-02 даты на шкале включительны, обрезка сохраняет границы и порядок столбцов"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-02 P3-03 B1-04: сообщение о публикации содержит только доступные карточки и никогда не подставляет UUID вместо подписи"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-01 P3-02 P3-05 AC-P3-03: цикл блокирует расчёт, общий выпуск сохраняет локальные даты"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-02 P3-03 AC-P3-03 B2-05 Q1-08: проверка частичной публикации находит пропущенного предшественника без записи"
         }
       ],
       "implementation_files": [
@@ -11719,7 +11796,9 @@
         "packages/domain/src/plan-graph.ts",
         "packages/domain/src/plan-snapshots.ts",
         "packages/domain/src/plan-differences.ts",
-        "apps/web/src/PlanCompare.tsx"
+        "apps/web/src/PlanCompare.tsx",
+        "packages/domain/src/plan-apply.ts",
+        "apps/web/src/PlanApplyReview.tsx"
       ],
       "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
       "evidence": [
@@ -11727,6 +11806,30 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T06:15:46.638Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/apfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:48:44.586Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли 305 тестов Node.js, включая проверку зависимостей, прав и отсутствия записи при проверке неполного расписания."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:51:48.753Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:55:07.919Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:58:33.939Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
         }
       ],
       "open_questions": [],
@@ -11774,6 +11877,18 @@
         {
           "file": "tests/unit/web-plans.test.ts",
           "name": "P3-03 AC-Q2-04 применяются только явно выбранные доступные строки"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-02 P3-03 B1-04: сообщение о публикации содержит только доступные карточки и никогда не подставляет UUID вместо подписи"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-01 P3-03 P3-04 AC-P3-01 AC-Q2-04: два источника, ёмкость, сравнение и отзыв устаревшей публикации"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-02 P3-03 AC-P3-03 B2-05 Q1-08: проверка частичной публикации находит пропущенного предшественника без записи"
         }
       ],
       "implementation_files": [
@@ -11782,7 +11897,12 @@
         "packages/domain/src/plan-recalculate.ts",
         "packages/domain/src/plan-apply.ts",
         "apps/web/src/PlanProgram.tsx",
-        "apps/web/src/PlanTimeline.tsx"
+        "apps/web/src/PlanTimeline.tsx",
+        "packages/contracts/src/plan-model.ts",
+        "packages/contracts/src/plans.ts",
+        "apps/api/src/plans.ts",
+        "apps/web/src/PlanApplyReview.tsx",
+        "apps/web/src/PlanCommands.tsx"
       ],
       "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
       "evidence": [
@@ -11790,6 +11910,30 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T06:15:46.638Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/apfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:48:44.586Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли 305 тестов Node.js, включая проверку зависимостей, прав и отсутствия записи при проверке неполного расписания."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:51:48.753Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:55:07.919Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:58:33.939Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
         }
       ],
       "open_questions": [],
@@ -12080,6 +12224,14 @@
         {
           "file": "tests/unit/web-plans.test.ts",
           "name": "P3-01 AC-P3-03 цикл не зацикливает цепочку, неразрешённые идентификаторы не показываются"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-01 P3-02 P3-05 AC-P3-03: цикл блокирует расчёт, общий выпуск сохраняет локальные даты"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-02 P3-03 AC-P3-03 B2-05 Q1-08: проверка частичной публикации находит пропущенного предшественника без записи"
         }
       ],
       "implementation_files": [
@@ -12088,7 +12240,10 @@
         "packages/domain/src/plan-graph.ts",
         "packages/domain/src/plan-snapshots.ts",
         "packages/domain/src/plan-differences.ts",
-        "apps/web/src/PlanCompare.tsx"
+        "apps/web/src/PlanCompare.tsx",
+        "packages/domain/src/plan-apply.ts",
+        "apps/web/src/PlanApplyReview.tsx",
+        "apps/web/src/PlanCommands.tsx"
       ],
       "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
       "evidence": [
@@ -12096,6 +12251,30 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T06:15:46.638Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/apfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/portfolio.test.ts\" \"tests/integration/releases.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:48:44.586Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли 305 тестов Node.js, включая проверку зависимостей, прав и отсутствия записи при проверке неполного расписания."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:51:48.753Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:55:07.919Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:58:33.939Z",
+          "note": "Дополнительно на b7eda7b7c1f748f3e5575c4a30aba8cdf9aaae46 прошли все 34 запуска M4. На двух ширинах проверены выбор предшественника с клавиатуры, смена состава, пересчёт и публикация выбранных изменений."
         }
       ],
       "open_questions": [],
