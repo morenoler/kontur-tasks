@@ -42,7 +42,11 @@ test('W4-06 AC-W4-02: владелец делится фильтром, полу
   await ownerDialog.getByRole('combobox', { name: 'Участник', exact: true }).selectOption(ivan.user_id)
   await button(ownerDialog, 'Добавить').click()
   await expect(ownerDialog.getByLabel('Доступ к фильтру · ' + ivan.name)).toHaveValue('VIEW')
-  await button(ownerDialog, 'Сохранить доступ').press('Enter')
+  const share = button(ownerDialog, 'Сохранить доступ')
+  // The grant list may be refetching while the member selection is already
+  // shown. A keyboard press on a disabled submit button is discarded.
+  await expect(share).toBeEnabled()
+  await share.click()
   await expect(ownerDialog).toHaveCount(0)
   await expect(button(page, 'Подписки')).toBeVisible()
   const other = await browser.newPage({
@@ -64,6 +68,7 @@ test('W4-06 AC-W4-02: владелец делится фильтром, полу
     await button(dialog, 'Ежедневно').press('Enter')
     await dialog.getByLabel('Часовой пояс').fill('Asia/Kathmandu')
     await dialog.getByLabel('Время', { exact: true }).fill('08:30')
+    await expect(button(dialog, 'Создать подписку')).toBeEnabled()
     await button(dialog, 'Создать подписку').press('Enter')
     await expect(dialog.getByText('Я · 08:30')).toBeVisible()
     await expect(dialog.getByText('Ежедневно · Asia/Kathmandu')).toBeVisible()
@@ -84,10 +89,12 @@ test('W4-06 AC-W4-02: владелец делится фильтром, полу
       ),
     ).toBeLessThanOrEqual(1)
     await other.screenshot({ path: test.info().outputPath('digest.png'), animations: 'disabled' })
+    await page.bringToFront()
     await button(page, 'Доступ к фильтру').click()
     await button(ownerDialog, 'Отозвать · ' + ivan.name).click()
     await expect(ownerDialog.getByText(/удалены подписки/)).toBeVisible()
-    await button(ownerDialog, 'Сохранить доступ').press('Enter')
+    await expect(share).toBeEnabled()
+    await share.press('Enter')
     await expect(ownerDialog).toHaveCount(0)
     // The digest and the saved search both refetch on revocation. The two
     // failures may briefly coexist until the search unmounts the dialog.
