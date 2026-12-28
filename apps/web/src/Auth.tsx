@@ -13,7 +13,7 @@ import {
   MailCheck,
   UserRound,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { authRequest } from './api'
 import {
@@ -98,7 +98,7 @@ export function Auth() {
   })
   useTitle(t(status ?? title))
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Redact the bearer token before any further navigation. Keep it only for this mounted form.
     if (invite || reset) window.history.replaceState(window.history.state, '', pathname)
   }, [invite, reset, pathname])

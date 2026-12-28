@@ -70,6 +70,9 @@ function PublicAction() {
   useEffect(() => {
     // Following another mail link in the same tab can reuse the browser's default history key.
     function revisit(event: HashChangeEvent) {
+      // A late event can belong to a link already consumed or superseded in this tab.
+      // Only the current fragment may replace the mounted form and its draft.
+      if (event.newURL !== window.location.href) return
       const url = new URL(event.newURL)
       if (url.pathname === pathname && readTicket(url.search, url.hash)) {
         navigate(pathname + url.search + url.hash, { replace: true })

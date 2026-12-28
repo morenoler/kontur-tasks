@@ -242,27 +242,53 @@ test('B1-02: смена пароля по почте завершает дейс
     expect(submission.status()).toBe(202)
     await expect(recovery.getByRole('heading', { name: 'Проверьте почту' })).toBeVisible()
     const url = await mailLink(email, 'reset')
-    const reset = async (target: Page) => {
-      await target.goto(url)
+    const reset = async (target: Page, expected: 204 | 410) => {
+      await target.goto(url, { waitUntil: 'domcontentloaded' })
       await expect(target.getByRole('heading', { name: 'Новый пароль' })).toBeVisible()
       await expect.poll(() => new URL(target.url()).hash.length).toBe(0)
       await target.getByLabel('Пароль', { exact: true }).fill(next)
       await target.getByLabel('Повторите пароль').fill(next)
-      await target.getByRole('button', { name: 'Сохранить пароль' }).click()
+      const [result] = await Promise.all([
+        target.waitForResponse(
+          (r) => r.url() === origin + '/api/v1/auth/reset' && r.request().method() === 'POST',
+        ),
+        target.getByRole('button', { name: 'Сохранить пароль' }).click(),
+      ])
+      expect(result.status()).toBe(expected)
     }
-    await reset(recovery)
+    await reset(recovery, 204)
     await expect(recovery.getByRole('heading', { name: 'Пароль изменён' })).toBeVisible()
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Вход в рабочее пространство' })).toBeVisible()
     // Both same-tab fragment navigation and a fresh tab must reject the consumed token.
-    await reset(recovery)
+    await reset(recovery, 410)
     await expect(recovery.getByRole('heading', { name: 'Ссылка недействительна' })).toBeVisible()
     const duplicate = await second.newPage()
-    await reset(duplicate)
+    await reset(duplicate, 410)
     await expect(duplicate.getByRole('heading', { name: 'Ссылка недействительна' })).toBeVisible()
     await signIn(page, email, next)
     await signOut(page)
   } finally {
     await second.close()
   }
+})
+
+test('B1-02: отложенное событие уже скрытой ссылки не сбрасывает ввод на новой форме', async ({ page }) => {
+  const path = '/reset#token=first-test-link'
+  await page.goto(path, { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: 'Новый пароль' })).toBeVisible()
+  await expect.poll(() => new URL(page.url()).hash).toBe('')
+  const password = page.getByLabel('Пароль', { exact: true })
+  await password.fill('first-draft')
+  await page.goto('/reset#token=second-test-link')
+  await expect(password).toHaveValue('')
+  await expect.poll(() => new URL(page.url()).hash).toBe('')
+  await password.fill('second-draft')
+  // Replay the earlier notification after the browser has already replaced the URL.
+  await page.evaluate((path) => {
+    window.dispatchEvent(new HashChangeEvent('hashchange', { newURL: new URL(path, location.origin).href }))
+  }, path)
+  await page.getByLabel('Повторите пароль').fill('second-draft')
+  await expect(password).toHaveValue('second-draft')
+  await expect(page).toHaveURL(origin + '/reset')
 })
