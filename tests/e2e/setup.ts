@@ -1,3 +1,4 @@
+import { processRules } from '../../apps/worker/src/rules.js'
 import { randomUUID } from 'node:crypto'
 import { asMember } from '../../packages/domain/src/context.js'
 import { setLimits } from '../../packages/domain/src/rate-limits.js'
@@ -19,7 +20,7 @@ import { seedSmoke, smoke } from '../../packages/db/src/seed.js'
 import { temporaryDatabase } from '../fixtures/database.js'
 
 /** One real HTTP service, a private database and a mail sink per test run. */
-export async function startM0(staticRoot?: string, files = false) {
+export async function startM0(staticRoot?: string, files = false, automation = false) {
   const cluster = await temporaryDatabase()
   const config = { ...cluster.config, API_HOST: '127.0.0.1', demo: false, MAIL_MODE: 'file' as const }
   let server: Awaited<ReturnType<typeof createServer>> | undefined
@@ -67,6 +68,7 @@ export async function startM0(staticRoot?: string, files = false) {
         await rename(staging, join(directory, id + '.json'))
       })
       if (!stopping) await drainOnce(cluster.db)
+      if (!stopping && automation) await processRules(cluster.db)
       if (!stopping) await runJobBatch(cluster.db, { steps: 20 })
       // Advance only the digest scheduler on this disposable host. This
       // exercises real weekly delivery without waiting for a wall-clock slot.

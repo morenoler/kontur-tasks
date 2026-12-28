@@ -1,3 +1,4 @@
+import { processRules } from './rules.js'
 import { integrationHandlers } from './integrations.js'
 import { channelHandlers } from './channels.js'
 import { browserPush } from '../../../packages/adapters/src/web-push.js'
@@ -73,6 +74,7 @@ try {
       (await drainOnce(db, { signal: abort.signal, handlers })) +
       (await drainAccountMail(db, config, send)) +
       (await deliverDigests(db, new Date(), abort.signal)) +
+      (await processRules(db, new Date(), abort.signal)) +
       (await purgeIssues(db, abort.signal)) +
       (await processFiles(db, store, scan, abort.signal)),
     50,
