@@ -24,7 +24,7 @@ export function affectedResources(type: string): string[] {
   if (type.startsWith('filter.')) return ['/views/', '/filters', '/filter-digests', '/boards/', '/sprints/', '/home']
   if (type.startsWith('sprint.')) return ['/views/', '/sprints/', '/boards/']
   if (type.startsWith('release.')) return ['/views/', '/releases/', '/projects/', '/issues/', '/boards/']
-  if (type.startsWith('issue.')) return ['/service/queues', '/service/requests', '/views/', '/issues/', '/filter-digests', '/releases/', '/search', '/boards/', '/sprints/', '/home', '/notifications']
+  if (type.startsWith('issue.')) return ['/ideas/', '/portfolio/', '/scenarios/', '/service/queues', '/service/requests', '/views/', '/issues/', '/filter-digests', '/releases/', '/search', '/boards/', '/sprints/', '/home', '/notifications']
   if (type.startsWith('notification.')) return ['/notifications']
   if (type.startsWith('comment.')) return ['/service/queues', '/service/requests', '/issues/', '/notifications', '/home']
   if (type.startsWith('board.')) return ['/boards/', '/sprints/', '/projects/', '/home']

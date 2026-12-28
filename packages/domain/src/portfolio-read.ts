@@ -7,7 +7,9 @@ import { planOptions } from './plan-access.js'
 import { readyForCommitment } from './portfolio-sync.js'
 
 export async function getPeriod(tx: Tx, ctx: Context, id: string): Promise<Increment> {
-  const { program, plan, scenario, row } = await periodAccess(tx, ctx, id)
+  // Read the scope and the team responses from the same baseline even when
+  // a scenario is being revised concurrently.
+  const { program, plan, scenario, row } = await periodAccess(tx, ctx, id, false, 'read')
   const current = await tx
     .selectFrom('increment_baselines')
     .where('increment_id', '=', id)

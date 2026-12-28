@@ -78,6 +78,8 @@ test('A3-06 X1-07 клиент перечитывает доступные ре�
   assert.ok(affectedResources('comment.changed').includes('/issues/'))
   assert.ok(affectedResources('issue.created').includes('/boards/'))
   assert.ok(affectedResources('issue.updated').includes('/service/queues'))
+  for (const path of ['/portfolio/', '/ideas/', '/scenarios/'])
+    assert.ok(affectedResources('issue.updated').includes(path))
   assert.ok(affectedResources('comment.changed').includes('/service/requests'))
   assert.ok(affectedResources('project.updated').includes('/projects'))
   assert.deepEqual(affectedResources('resync_required'), [])

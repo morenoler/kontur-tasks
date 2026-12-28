@@ -9,7 +9,13 @@ import { accessScenario, visiblePlans } from './plan-access.js'
 import { Problem } from './errors.js'
 import { paging } from './members.js'
 
-export async function periodAccess(tx: Tx, ctx: Context, id: string, manage = false, lock = false) {
+export async function periodAccess(
+  tx: Tx,
+  ctx: Context,
+  id: string,
+  manage = false,
+  lock: boolean | 'read' = false,
+) {
   const ref = await tx
     .selectFrom('program_increments')
     .where('id', '=', id)
@@ -17,9 +23,10 @@ export async function periodAccess(tx: Tx, ctx: Context, id: string, manage = fa
     .executeTakeFirst()
   if (!ref) throw new Problem('NOT_FOUND')
   const program = await getProgram(tx, ctx, ref.program_id, manage ? 'manage' : 'read')
-  const access = await accessScenario(tx, ctx, ref.scenario_id, manage, lock)
+  const access = await accessScenario(tx, ctx, ref.scenario_id, manage, lock === true)
   let query = tx.selectFrom('program_increments').where('id', '=', id).selectAll()
-  if (lock) query = query.forUpdate()
+  if (lock === 'read') query = query.forShare()
+  else if (lock) query = query.forUpdate()
   const row = await query.executeTakeFirstOrThrow()
   if (row.scenario_id !== access.scenario.id) throw new Problem('CONFLICT')
   return { row, program, ...access }
