@@ -103,12 +103,15 @@ test('S1-01 S1-03 S1-04: клиент через отдельный портал
     await expect(replyBody).toBeEditable({ timeout: 20000 })
     await replyBody.fill('Спасибо, всё получилось', { timeout: 20000 })
     await expect(replyBody).toHaveValue('Спасибо, всё получилось')
-    const reply = reader.waitForResponse(
-      (r) => r.request().method() === 'POST' && r.url().endsWith('/replies'),
-      { timeout: 30000 },
-    )
-    await btn(reader, 'Отправить ответ').press('Enter')
-    const response = await reply
+    const submit = btn(reader, 'Отправить ответ')
+    await expect(submit).toBeEnabled()
+    const [response] = await Promise.all([
+      reader.waitForResponse(
+        (r) => r.request().method() === 'POST' && r.url().endsWith('/requests/' + item.id + '/replies'),
+        { timeout: 30000 },
+      ),
+      submit.click({ timeout: 20000 }),
+    ])
     expect(response.ok()).toBe(true)
     const savedReply = (await response.json()) as PortalRequest
     expect(savedReply.replies.some((r) => r.mine && r.body === 'Спасибо, всё получилось')).toBe(true)
