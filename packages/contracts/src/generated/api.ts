@@ -205,6 +205,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants/{tenant_id}/ai/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Мои сессии и их состояния */
+        get: operations["ai.list"];
+        put?: never;
+        /** Поставить сессию в очередь без права записи в задачи */
+        post: operations["ai.start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/ai/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Результаты с повторной проверкой источников */
+        get: operations["ai.session"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/ai/sessions/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Подтвердить выбранные действия по отпечатку плана */
+        post: operations["ai.apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/ai/sessions/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отменить сессию и удалить черновик */
+        post: operations["ai.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/{tenant_id}/approvals/{id}/votes": {
         parameters: {
             query?: never;
@@ -3471,6 +3540,23 @@ export interface paths {
         get: operations["aiAdmin.settings"];
         /** Включить провайдера с явной политикой или остановить передачу данных */
         put: operations["aiAdmin.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/organization/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Расходы за 31 день по дате UTC, модели и валюте */
+        get: operations["aiAdmin.usage"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -8342,6 +8428,7 @@ export interface operations {
                         model?: string;
                         projects: {
                             can_share_restricted: boolean;
+                            commands: ("CREATE" | "UPDATE" | "COMMENT" | "LINK")[];
                             /** Format: uuid */
                             id: string;
                             key: string;
@@ -8379,6 +8466,871 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "ai.list": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            mode: "NOTES" | "SEARCH" | "EDITOR" | "SUMMARY" | "AGENT";
+                            /** @enum {string} */
+                            state: "CREATED" | "RUNNING" | "AWAITING_REVIEW" | "APPLIED" | "CANCELLED" | "FAILED";
+                            /** Format: date-time */
+                            updated_at: string;
+                            version: number;
+                        }[];
+                        has_more: boolean;
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "ai.start": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    instruction: string;
+                    /** @constant */
+                    mode: "NOTES";
+                    targets: {
+                        /** Format: uuid */
+                        project_id: string;
+                        type_ids?: string[];
+                    };
+                } | {
+                    instruction: string;
+                    /** @constant */
+                    mode: "SEARCH";
+                    targets: {
+                        /** Format: uuid */
+                        project_id: string;
+                    };
+                } | {
+                    /** @enum {string} */
+                    field: "SUMMARY" | "DESCRIPTION";
+                    fragment: string;
+                    instruction: string;
+                    /** @constant */
+                    mode: "EDITOR";
+                    /** @enum {string} */
+                    operation: "REWRITE" | "ACCEPTANCE" | "TESTS" | "DECOMPOSE";
+                    targets: {
+                        /** Format: uuid */
+                        project_id: string;
+                        source?: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                    };
+                } | {
+                    instruction: string;
+                    /** @constant */
+                    mode: "SUMMARY";
+                    targets: {
+                        issue_ids: string[];
+                        /** Format: uuid */
+                        project_id: string;
+                    };
+                } | {
+                    budget: number;
+                    commands: ("CREATE" | "UPDATE" | "COMMENT" | "LINK")[];
+                    instruction: string;
+                    /** @constant */
+                    mode: "AGENT";
+                    targets: {
+                        issue_ids: string[];
+                        /** Format: uuid */
+                        project_id: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    ETag?: string;
+                    Location?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        state: "CREATED" | "RUNNING" | "AWAITING_REVIEW" | "APPLIED" | "CANCELLED" | "FAILED";
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "ai.session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        created_at: string;
+                        failure: ("UNAVAILABLE" | "TIMEOUT" | "INTERRUPTED" | "INVALID_RESPONSE" | "STALE_SOURCE" | "EXPIRED" | "ACCESS_CHANGED" | "QUOTA_EXCEEDED") | null;
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        mode: "NOTES" | "SEARCH" | "EDITOR" | "SUMMARY" | "AGENT";
+                        results: {
+                            /** Format: uuid */
+                            action_id: string;
+                            /** Format: uuid */
+                            issue_id?: string;
+                            key?: string;
+                        }[];
+                        review: {
+                            diff: ({
+                                after: {
+                                    description?: string;
+                                    due_date?: string | null;
+                                    points?: number | null;
+                                    summary: string;
+                                };
+                                /** Format: uuid */
+                                id: string;
+                                /** @constant */
+                                kind: "CREATE";
+                                missing: string[];
+                                parent_ref: string | null;
+                                ref: string;
+                                similar: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    key: string;
+                                    summary: string;
+                                    version: number;
+                                }[];
+                                /** Format: uuid */
+                                type_id: string;
+                                type_name: string;
+                            } | {
+                                after: {
+                                    description?: string;
+                                    due_date?: string | null;
+                                    points?: number | null;
+                                    summary?: string;
+                                };
+                                before: {
+                                    description?: string;
+                                    due_date?: string | null;
+                                    points?: number | null;
+                                    summary?: string;
+                                };
+                                /** Format: uuid */
+                                id: string;
+                                issue: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    key: string;
+                                    summary: string;
+                                    version: number;
+                                };
+                                /** @constant */
+                                kind: "UPDATE";
+                            } | {
+                                body: string;
+                                /** Format: uuid */
+                                id: string;
+                                issue: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    key: string;
+                                    summary: string;
+                                    version: number;
+                                };
+                                /** @constant */
+                                kind: "COMMENT";
+                            } | {
+                                /** Format: uuid */
+                                id: string;
+                                issue: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    key: string;
+                                    summary: string;
+                                    version: number;
+                                };
+                                /** @constant */
+                                kind: "LINK";
+                                /** @enum {string} */
+                                relation: "RELATES" | "BLOCKS" | "DUPLICATES";
+                                target: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    key: string;
+                                    summary: string;
+                                    version: number;
+                                };
+                            } | {
+                                ambiguities: string[];
+                                conditions: string[];
+                                /** Format: uuid */
+                                id: string;
+                                jql: string;
+                                /** @constant */
+                                kind: "QUERY";
+                            } | {
+                                /** Format: uuid */
+                                id: string;
+                                /** @constant */
+                                kind: "INSERT";
+                                /** @enum {string} */
+                                operation: "REWRITE" | "ACCEPTANCE" | "TESTS" | "DECOMPOSE";
+                                text: string;
+                            } | {
+                                citations: string[];
+                                /** Format: uuid */
+                                id: string;
+                                /** @constant */
+                                kind: "DRAFT";
+                                text: string;
+                            })[];
+                            digest: string;
+                            evidence_refs: {
+                                /** Format: date-time */
+                                at?: string;
+                                /** Format: uuid */
+                                comment_id?: string;
+                                /** @enum {string} */
+                                field: "SUMMARY" | "DESCRIPTION" | "STATUS" | "POINTS" | "DUE_DATE" | "SHARED_COMMENTS" | "HISTORY" | "METRICS" | "KNOWLEDGE";
+                                /** Format: uuid */
+                                issue_id: string;
+                                issue_key: string;
+                                ref: string;
+                                value: string;
+                                version: number;
+                            }[];
+                            /** Format: date-time */
+                            expires_at: string;
+                            journal: {
+                                items: string[];
+                                /** @enum {string} */
+                                step: "PLAN" | "READ" | "PROPOSE";
+                            }[];
+                            text: string;
+                            warnings: string[];
+                        } | null;
+                        /** @enum {string} */
+                        state: "CREATED" | "RUNNING" | "AWAITING_REVIEW" | "APPLIED" | "CANCELLED" | "FAILED";
+                        /** Format: date-time */
+                        updated_at: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "ai.apply": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    digest: string;
+                    selected_action_ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        state: "CREATED" | "RUNNING" | "AWAITING_REVIEW" | "APPLIED" | "CANCELLED" | "FAILED";
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "ai.cancel": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        state: "CREATED" | "RUNNING" | "AWAITING_REVIEW" | "APPLIED" | "CANCELLED" | "FAILED";
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -48633,6 +49585,108 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "aiAdmin.usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        daily_requests: number;
+                        data: {
+                            cost: string;
+                            currency: string;
+                            /** Format: date */
+                            day: string;
+                            input_tokens: number;
+                            metered: number;
+                            model: string;
+                            output_tokens: number;
+                            requests: number;
+                        }[];
+                        monthly_dialogs: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

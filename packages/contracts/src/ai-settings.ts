@@ -44,7 +44,13 @@ const settings = z.strictObject({
   models: z.array(z.strictObject({ provider: z.literal('OLLAMA'), model: modelName })),
   policy: aiPolicy.nullable(),
 })
-const project = z.strictObject({ id, key: z.string(), name: z.string(), can_share_restricted: z.boolean() })
+const project = z.strictObject({
+  id,
+  key: z.string(),
+  name: z.string(),
+  commands: actions,
+  can_share_restricted: z.boolean(),
+})
 const options = z.strictObject({
   available: z.boolean(),
   projects: z.array(project),

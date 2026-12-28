@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 type WorkerEvent =
   | { operation: 'worker.readiness'; ready: boolean }
-  | { operation: 'worker.cycle' | 'worker.jobs'; processed?: number }
+  | { operation: 'worker.cycle' | 'worker.jobs' | 'worker.ai'; processed?: number }
 
 // Поля разрешены явно. Содержимое события, адрес получателя, токены,
 // пути файлов и исключения адаптеров не передаются в журнал.

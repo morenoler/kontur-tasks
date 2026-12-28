@@ -12,6 +12,8 @@ import { type Context, requireManager } from './context.js'
 import { checkVersion, invalid, Problem } from './errors.js'
 import { hasFeature, requireFeature } from './features.js'
 import { permissionsFor, projectVisible } from './permissions.js'
+import { permittedCommands } from './ai-commands.js'
+import { resetPending } from './ai-lifecycle.js'
 import { internalMember } from './teams.js'
 
 export type AiRuntime = { models: AiSettings['models']; deployment: string | null }
@@ -125,6 +127,7 @@ export async function updateAiSettings(
       .values(ids.map((project_id) => ({ tenant_id: ctx.tenant_id, settings_id: updated.id, project_id })))
       .execute()
   }
+  if (before) await resetPending(tx, input.enabled ? input.policy.retention_hours : undefined)
   await accessEvent(tx, ctx, 'ai_policy', updated, {
     enabled: input.enabled,
     projects: ids.length,
@@ -143,13 +146,14 @@ export async function aiProjects(tx: Tx, ctx: Context, policy: AiPolicy) {
     .where('pm.role', '!=', 'guest')
     .where('p.id', 'in', policy.project_ids)
     .where('p.archived_at', 'is', null)
-    .select(['p.id', 'p.key', 'p.name', 'pm.role', 'pm.allows', 'pm.denies'])
+    .select(['p.id', 'p.key', 'p.name', 'p.kind', 'pm.role', 'pm.allows', 'pm.denies'])
     .orderBy('p.key')
     .execute()
-  return rows.map(({ id, key, name, ...grant }) => ({
+  return rows.map(({ id, key, name, kind, ...grant }) => ({
     id,
     key,
     name,
+    commands: permittedCommands(policy, kind, permissionsFor(grant)),
     can_share_restricted: policy.allow_restricted && permissionsFor(grant).includes('ai.restricted'),
   }))
 }

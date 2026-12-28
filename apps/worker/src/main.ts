@@ -1,5 +1,6 @@
 import { tickIncidentEscalations } from '../../../packages/domain/src/ops-escalations.js'
 import { tickServiceSla } from '../../../packages/domain/src/service-sla.js'
+import { aiRunner } from './ai.js'
 import { sheetHandler } from './sheets.js'
 import { logWorker } from './worker-log.js'
 import { processRules } from './rules.js'
@@ -35,10 +36,10 @@ const handlers = config.sandbox
 const store = privateStore(config),
   scan = clamScanner(config)
 
-// Both loops check the migration catalogue before starting a batch. A busy
+// All loops check the migration catalogue before starting a batch. A busy
 // import must not delay mail or event delivery, and vice versa.
 async function poll(
-  operation: 'worker.jobs' | 'worker.cycle',
+  operation: 'worker.jobs' | 'worker.cycle' | 'worker.ai',
   run: () => Promise<number>,
   activeDelay: number,
 ) {
@@ -66,6 +67,8 @@ async function poll(
   }
 }
 
+const runAi = aiRunner(db, config)
+const inference = poll('worker.ai', () => runAi(abort.signal), 50)
 const jobs = poll('worker.jobs', () => runJobBatch(db, { signal: abort.signal, steps: 20 }), 0)
 try {
   await poll(
@@ -83,7 +86,7 @@ try {
   )
 } finally {
   abort.abort()
-  await jobs
+  await Promise.all([jobs, inference])
   store.close()
   await db.destroy()
 }

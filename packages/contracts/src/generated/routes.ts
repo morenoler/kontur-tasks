@@ -216,6 +216,30 @@ export const routes = {
     "GET",
     "/api/v1/tenants/{tenant_id}/ai/options"
   ],
+  "ai.start": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/ai/sessions"
+  ],
+  "ai.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/ai/sessions"
+  ],
+  "ai.session": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/ai/sessions/{id}"
+  ],
+  "ai.apply": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/ai/sessions/{id}/apply"
+  ],
+  "ai.cancel": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/ai/sessions/{id}/cancel"
+  ],
+  "aiAdmin.usage": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/organization/ai/usage"
+  ],
   "service.organizationOptions": [
     "GET",
     "/api/v1/tenants/{tenant_id}/service/brands/{id}/organization-options"
