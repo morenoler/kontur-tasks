@@ -162,6 +162,11 @@ function Row({ row, selected, project }: { row: SearchRow; selected: Column[]; p
       case 'project': return project?.name ?? row.project ?? '—'
       case 'resolution': return row.resolution ? label(row.resolution) : '—'
       case 'parent': return row.parent ? <IssueLink issueKey={row.parent.key}>{row.parent.key}</IssueLink> : '—'
+      case 'points': return row.points?.toLocaleString(locale) ?? '—'
+      case 'component':
+      case 'sprint':
+      case 'labels':
+      case 'fixVersion': return row[field]?.join(', ') || '—'
       case 'created':
       case 'updated': {
         const value = row[field]

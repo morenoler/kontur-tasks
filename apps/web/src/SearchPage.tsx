@@ -36,6 +36,10 @@ function ClauseValue({ clause, change, projectKey }: {
   const isPerson = field === 'assignee' || field === 'reporter'
   const people = usePages<Member>('/members?limit=100', isPerson && canReadTeam(tenant.role))
   const detail = useProject(isDictionary ? project?.id : undefined)
+  const named = field === 'fixVersion' || field === 'component'
+  const scope = projectKey && project?.key === projectKey ? project.id : undefined
+  const choices = usePages<{ id: string; name: string }>(
+    '/projects/' + scope + (field === 'fixVersion' ? '/releases' : '/components') + '?limit=100', named && !!scope)
   const entries = detail.data
   const dict = field === 'type' ? entries?.types : field === 'status' ? entries?.statuses
     : field === 'priority' ? entries?.priorities : entries?.resolutions
@@ -68,7 +72,11 @@ function ClauseValue({ clause, change, projectKey }: {
   return <>
     <input className="control" autoComplete="off" aria-label={name} value={value}
       placeholder={field === 'summary' ? t('searchList') : date ? 'YYYY-MM-DD' : t('value')}
-      list={date || isDictionary ? listId : undefined} onChange={(event) => setValue(event.target.value)} />
+      inputMode={field === 'points' ? 'decimal' : undefined}
+      list={date || isDictionary || (named && scope) ? listId : undefined} onChange={(event) => setValue(event.target.value)} />
+    {named && scope && <datalist id={listId}>
+      {choices.items.map((item) => <option value={item.name} key={item.id} />)}
+    </datalist>}
     {isDictionary && <datalist id={listId}>
       {dict?.map((item) => <option value={item.code} label={label(item)} key={item.id} />)}
     </datalist>}

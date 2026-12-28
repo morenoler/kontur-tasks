@@ -3,11 +3,7 @@ import { useMemo } from 'react'
 import type { Page } from './api'
 import type { SearchRow } from './read-models'
 import { useSite } from './work-context'
-
-export const rowFields = [
-  'key', 'summary', 'project', 'type', 'status', 'assignee', 'priority', 'due', 'reporter', 'resolution', 'parent',
-  'created', 'updated',
-] as const
+import { columns as rowFields } from './search-model'
 
 export function useSearch(jql: string, enabled = true, quick = false) {
   const { key, api } = useSite()

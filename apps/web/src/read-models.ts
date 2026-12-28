@@ -29,6 +29,11 @@ export interface SearchRow extends IssueRef {
   reporter?: IssueDetail['reporter']
   priority?: IssueDetail['priority']
   resolution?: IssueDetail['resolution']
+  points?: number | null
+  labels?: string[]
+  component?: string[]
+  fixVersion?: string[]
+  sprint?: string[]
   parent?: IssueDetail['parent']
   due?: string | null
   created?: string
