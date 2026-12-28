@@ -69,7 +69,12 @@ export function Dialog({ title, children, onClose, busy, size = 'regular', class
   }, [])
 
   return <dialog ref={ref} aria-labelledby={id} className={`dialog dialog-${size} ${className}`}
-    onCancel={(event) => { event.preventDefault(); if (!busy) onClose() }}
+    onCancel={(event) => {
+      event.preventDefault()
+      // Only the topmost dialog owns Escape. React also dispatches cancel to its parents.
+      event.stopPropagation()
+      if (!busy) onClose()
+    }}
     onPointerDown={(event) => { pointerOutside.current = event.target === event.currentTarget }}
     onClick={(event) => {
       if (!busy && pointerOutside.current && event.target === event.currentTarget) onClose()

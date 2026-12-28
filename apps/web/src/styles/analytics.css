@@ -1,0 +1,380 @@
+.report-input .analytics-columns,
+.report-input .analytics-input,
+.report-input .analytics-lookup {
+  flex: 1 0 100%;
+  min-width: 0;
+  min-inline-size: 0;
+  grid-column: 1/-1;
+}
+.report-input .analytics-jql {
+  flex: 1 1 270px;
+  grid-column: 1/-1;
+}
+.report-input .analytics-input,
+.analytics-lookup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.analytics-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  min-height: 36px;
+}
+.analytics-check input {
+  accent-color: var(--blue);
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+.analytics-columns {
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  margin: 0;
+}
+.analytics-columns legend {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.analytics-columns .analytics-check {
+  min-height: 30px;
+}
+.analytics-results,
+.analytics-forecast {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.report-result .analytics-results h3 {
+  margin-bottom: 0;
+}
+.analytics-results .report-chart,
+.analytics-results p {
+  margin-block: 0;
+}
+.analytics-results .report-totals dd {
+  font-size: clamp(1rem, 1.8vw, 1.25rem);
+}
+.analytics-results .button {
+  justify-self: start;
+}
+.analytics-stat-group {
+  display: grid;
+  gap: 8px;
+}
+.analytics-forecast ol {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+}
+.analytics-forecast li {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.analytics-forecast time,
+.analytics-forecast li strong {
+  padding: 8px 10px;
+}
+.analytics-forecast time {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+.analytics-forecast li strong {
+  font-variant-numeric: tabular-nums;
+  background: var(--blue-subtle);
+  color: var(--blue-strong);
+}
+.analytics-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+.analytics-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.analytics-legend i,
+.analytics-categories i {
+  display: block;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.analysis-plot {
+  display: block;
+  width: min(100%, 850px);
+  height: auto;
+  margin-inline: auto;
+  padding-top: 10px;
+}
+.analysis-plot text {
+  fill: var(--text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.analytics-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.snapshot-issues,
+.analytics-drawer {
+  font-size: 0.93rem;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.analytics-drawer .dialog-content {
+  color: var(--text);
+}
+.analytics-scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  max-height: 420px;
+  min-width: 0;
+}
+.analytics-scroll table,
+.snapshot-issues table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.91rem;
+  overflow-wrap: anywhere;
+}
+.analytics-scroll td,
+.analytics-scroll th,
+.snapshot-issues th,
+.snapshot-issues td {
+  font-weight: 400;
+  padding: 9px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.analytics-scroll th:first-child,
+.snapshot-issues th {
+  text-align: left;
+}
+.analytics-scroll td,
+.snapshot-issues td {
+  white-space: nowrap;
+}
+.analytics-scroll thead th,
+.snapshot-issues thead th {
+  background: var(--aside);
+  font-weight: 580;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.analytics-scroll th {
+  min-width: 6.5rem;
+  max-width: 18rem;
+}
+.snapshot-issues a {
+  color: var(--blue-strong);
+}
+.snapshot-issues a:hover {
+  text-decoration: underline;
+}
+.analytics-matrix td {
+  padding: 3px;
+}
+.analytics-matrix td button {
+  border: 0;
+  background: rgb(37 83 180 / var(--intensity));
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 5px;
+  text-align: right;
+  color: var(--blue-strong);
+  font-weight: 600;
+  cursor: pointer;
+}
+.analytics-matrix td button:hover {
+  background: var(--blue);
+  color: white;
+}
+.custom-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.analytics-total {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  padding: 10px 12px;
+  color: var(--text-secondary);
+  background: var(--aside);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.analytics-total strong {
+  font-size: 1.26rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.analytics-number {
+  display: grid;
+  gap: 4px;
+  justify-content: start;
+  text-align: start;
+}
+.analytics-number strong {
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  font-weight: 630;
+  line-height: 1.24;
+  color: var(--blue-strong);
+}
+.analytics-total:not(:disabled):hover {
+  background: var(--blue-subtle);
+  border-color: var(--blue);
+}
+.analytics-total:disabled {
+  cursor: default;
+}
+.analytics-series {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.chart-PIE {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+.chart-PIE .analytics-categories {
+  flex: 1 1 155px;
+  min-width: 0;
+}
+.analytics-pie {
+  display: block;
+  width: min(42%, 165px);
+  min-width: 104px;
+}
+.analytics-line {
+  display: block;
+  width: min(100%, 440px);
+  margin: auto;
+  height: auto;
+}
+.analytics-line circle,
+.analytics-pie circle:not(:first-child) {
+  cursor: pointer;
+}
+.analytics-line circle:hover,
+.analytics-pie circle:not(:first-child):hover {
+  filter: brightness(0.7);
+}
+.analytics-categories {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 0.91rem;
+  gap: 3px;
+}
+.analytics-categories button {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 7px 8px;
+  cursor: pointer;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  border: 0;
+  overflow-wrap: anywhere;
+  font-size: inherit;
+}
+.analytics-categories button:hover {
+  background: var(--blue-subtle);
+}
+.analytics-categories strong {
+  font-weight: 610;
+  font-variant-numeric: tabular-nums;
+}
+.chart-BAR .analytics-categories button {
+  grid-template-columns: minmax(0, 35%) minmax(24px, 1fr) minmax(auto, 30%);
+}
+.analytics-bar {
+  height: 13px;
+  background: var(--aside);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.analytics-bar span {
+  display: block;
+  background: var(--blue);
+  height: 100%;
+  border-radius: 4px;
+}
+@media (max-width: 700px) {
+  .report-input .analytics-input {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+  }
+  .report-input .analytics-input .field:first-child {
+    grid-column: auto;
+  }
+  .report-input > .button:last-child {
+    grid-column: 1/-1;
+  }
+  .analytics-forecast ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .analysis-plot text {
+    font-size: 22px;
+  }
+  .analytics-results .report-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .analytics-results .report-totals div:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .analytics-categories button {
+    gap: 8px;
+    padding-inline: 5px;
+  }
+  .analytics-scroll th,
+  .analytics-scroll td,
+  .snapshot-issues td,
+  .snapshot-issues th {
+    padding: 7px;
+  }
+}
+@media (max-width: 420px) {
+  .report-input .analytics-input {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -11,6 +11,10 @@ import type {
 } from '../../../packages/contracts/src/reports.js'
 import type { IssueRef } from '../../../packages/contracts/src/types.js'
 import type { ReportSource } from './ReportButton'
+import { AnalyticsResults } from './AnalyticsResults'
+import { ReportFields } from './AnalyticsForm'
+import { defaultsFor, readyToQuery, reportKinds } from './analytics-model'
+import { analyticsText } from './analytics-text'
 import { BurnChart, Velocity } from './ReportCharts'
 import { Loading } from './frame'
 import { failure } from './identity'
@@ -168,8 +172,9 @@ function Result({
           : !data.filters?.jql && t('all')}
         {data.filters?.jql && <span> {data.filters.jql}</span>}
       </p>
+      <AnalyticsResults key={data.run_id} data={data} close={close} refresh={refresh} />
       {!data.series.length ? (
-        <p>{t('empty')}</p>
+        !data.analysis && !data.warnings.includes('EMPTY_PERIOD') && <p>{t('empty')}</p>
       ) : data.report === 'VELOCITY' ? (
         <>
           <h3>{t(data.report)}</h3>
@@ -278,10 +283,25 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
       }),
   })
   const data = graph.data
-  const reports: ReportQuery['report'][] = ['BURNUP', 'BURNDOWN']
-  if (source.kind === 'SPRINT') reports.unshift('SPRINT')
-  if (source.velocity || source.kind === 'SPRINT') reports.push('VELOCITY')
-  const unitChoice = source.kind !== 'SPRINT' && draft.report !== 'VELOCITY'
+  const a = useText(analyticsText)
+  const reports = reportKinds(source.kind, source.velocity)
+  const unitChoice =
+    source.kind !== 'SPRINT' && ['BURNUP', 'BURNDOWN', 'RELEASE', 'EPIC'].includes(draft.report)
+  const marksChoice = ['SPRINT', 'BURNUP', 'BURNDOWN', 'RELEASE', 'EPIC'].includes(draft.report)
+  const valid = readyToQuery(draft.report, draft.settings)
+  const jql = draft.filters?.jql?.trim() || undefined
+  const quick_filter_ids = draft.filters?.quick_filter_ids
+  const filters =
+    draft.report === 'DELIVERY' || (!jql && !quick_filter_ids?.length) ? undefined : { quick_filter_ids, jql }
+  const settings =
+    draft.report === 'DELIVERY'
+      ? {
+          service: draft.settings?.service?.trim() || undefined,
+          environment: draft.settings?.environment?.trim() || undefined,
+        }
+      : draft.settings
+  const next = { ...draft, unit: unitChoice ? draft.unit : undefined, settings, filters }
+  const changed = JSON.stringify(next) !== JSON.stringify(input)
   const refresh = () => apply({ input, idempotencyKey: crypto.randomUUID() })
   return (
     <Dialog size="full" className="report-view" title={t(source.kind) + ' · ' + source.name} onClose={close}>
@@ -289,8 +309,7 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
         className="report-input"
         onSubmit={(e) => {
           e.preventDefault()
-          const query = { ...draft, unit: unitChoice ? draft.unit : undefined }
-          apply({ input: query, idempotencyKey: crypto.randomUUID() })
+          if (valid && !graph.isFetching) apply({ input: next, idempotencyKey: crypto.randomUUID() })
         }}
       >
         <label className="field">
@@ -298,7 +317,10 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
           <select
             className="control"
             value={draft.report}
-            onChange={(e) => set({ ...draft, report: e.target.value as ReportQuery['report'] })}
+            onChange={(e) => {
+              const report = e.target.value as ReportQuery['report']
+              set({ ...draft, report, settings: defaultsFor(report) })
+            }}
           >
             {reports.map((kind) => (
               <option key={kind} value={kind}>
@@ -345,12 +367,13 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
             </select>
           </label>
         )}
-        <button className="button primary" type="submit" disabled={graph.isFetching}>
+        <ReportFields source={source} draft={draft} update={set} />
+        <button className="button primary" type="submit" disabled={graph.isFetching || !valid}>
           {t('calculate')}
         </button>
       </form>
       <div className="report-options">
-        {draft.report !== 'VELOCITY' && (
+        {marksChoice && (
           <label>
             <input
               type="checkbox"
@@ -372,13 +395,14 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
           <label>
             <input
               type="checkbox"
-              checked={!!draft.filters}
+              checked={!!quick_filter_ids?.length}
               onChange={(e) =>
                 set({
                   ...draft,
-                  filters: e.target.checked
-                    ? { quick_filter_ids: source.quick?.map((f) => f.id) }
-                    : undefined,
+                  filters: {
+                    ...draft.filters,
+                    quick_filter_ids: e.target.checked ? source.quick?.map((f) => f.id) : undefined,
+                  },
                 })
               }
             />
@@ -386,6 +410,11 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
           </label>
         )}
       </div>
+      {changed && (
+        <p className="small note" role="status">
+          {a('changed')}
+        </p>
+      )}
       {graph.isError ? (
         <Problem reason={graph.error} retry={() => void graph.refetch()} />
       ) : !data ? (

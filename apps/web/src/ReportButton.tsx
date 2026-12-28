@@ -15,6 +15,7 @@ export type ReportSource = {
   unit?: ReportQuery['unit'] | null
   start?: string | null
   end?: string | null
+  columns?: { id: string; name: string }[]
   quick?: { id: string; name: string }[]
 }
 export function ReportButton(source: ReportSource) {
