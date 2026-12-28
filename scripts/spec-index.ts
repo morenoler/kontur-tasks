@@ -1,4 +1,5 @@
-import { realpathSync, statSync } from 'node:fs'
+import { readFileSync, realpathSync, statSync } from 'node:fs'
+import { declaredTests } from './spec-tests.js'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { z } from 'zod'
 
@@ -214,5 +215,16 @@ export function validateCoverage(spec: Spec, input: unknown, cwd = process.cwd()
     for (const file of item.implementation_files) files.add(file)
   }
   for (const file of files) assertFile(root, file)
+  const declared = new Map<string, Set<string>>()
+  for (const item of coverage.entries) {
+    for (const { file, name } of item.tests) {
+      if (!declared.has(file))
+        declared.set(file, declaredTests(file, readFileSync(resolve(root, file), 'utf8')))
+      invariant(
+        declared.get(file)!.has(name),
+        item.requirement + ' · не найдено объявление теста в ' + file + ' · ' + name,
+      )
+    }
+  }
   return coverage
 }

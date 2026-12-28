@@ -1,7 +1,7 @@
 {
   "profile": "full",
   "host": {
-    "revision": "109667583a300840eb2c0b365eb4cdd66efb044b",
+    "revision": "c741b1890491df99915cb459164b964de10de9fe",
     "dirty": false,
     "platform": "win32",
     "release": "10.0.26300",
@@ -27,10 +27,10 @@
     "largest": 5000,
     "sprint": 500,
     "postgres": "17.12",
-    "db_bytes": 2586482355,
-    "index_bytes": 1662214144,
-    "issue_index_bytes": 74989568,
-    "setup_seconds": 329
+    "db_bytes": 2596427443,
+    "index_bytes": 1665155072,
+    "issue_index_bytes": 73891840,
+    "setup_seconds": 221
   },
   "preset": {
     "sessions": 100,
@@ -41,15 +41,15 @@
     "pace": 3200
   },
   "generator": {
-    "revision": "109667583a300840eb2c0b365eb4cdd66efb044b",
+    "revision": "c741b1890491df99915cb459164b964de10de9fe",
     "dirty": false,
     "node": "v24.24.0",
     "platform": "win32",
     "cpus": 28,
     "ram_bytes": 68546990080
   },
-  "started_at": "2026-12-28T03:03:19.144Z",
-  "finished_at": "2026-12-28T03:33:19.174Z",
+  "started_at": "2026-12-28T12:26:20.825Z",
+  "finished_at": "2026-12-28T12:56:20.830Z",
   "warm": {
     "seconds": 300,
     "total": 9394,
@@ -66,63 +66,63 @@
         "name": "card",
         "count": 3760,
         "limit_ms": 350,
-        "p50_ms": 34,
-        "p95_ms": 124,
-        "p99_ms": 152,
+        "p50_ms": 24,
+        "p95_ms": 28,
+        "p99_ms": 36,
         "pass": true
       },
       {
         "name": "list",
         "count": 1172,
         "limit_ms": 350,
-        "p50_ms": 24,
-        "p95_ms": 67,
-        "p99_ms": 96,
+        "p50_ms": 16,
+        "p95_ms": 33,
+        "p99_ms": 35,
         "pass": true
       },
       {
         "name": "board",
         "count": 1169,
         "limit_ms": 900,
-        "p50_ms": 122,
-        "p95_ms": 227,
-        "p99_ms": 270,
+        "p50_ms": 107,
+        "p95_ms": 134,
+        "p99_ms": 182,
         "pass": true
       },
       {
         "name": "search",
         "count": 1890,
         "limit_ms": 900,
-        "p50_ms": 24,
-        "p95_ms": 70,
-        "p99_ms": 103,
+        "p50_ms": 17,
+        "p95_ms": 38,
+        "p99_ms": 42,
         "pass": true
       },
       {
         "name": "report",
         "count": 464,
         "limit_ms": 2000,
-        "p50_ms": 52,
-        "p95_ms": 106,
-        "p99_ms": 131,
+        "p50_ms": 33,
+        "p95_ms": 45,
+        "p99_ms": 59,
         "pass": true
       },
       {
         "name": "edit",
         "count": 939,
         "limit_ms": 600,
-        "p50_ms": 75,
-        "p95_ms": 188,
-        "p99_ms": 227,
+        "p50_ms": 47,
+        "p95_ms": 57,
+        "p99_ms": 83,
         "pass": true
       },
       {
         "name": "sse",
         "count": 939,
         "limit_ms": 3000,
-        "p50_ms": 1301,
-        "p95_ms": 2129,
-        "p99_ms": 2266,
+        "p50_ms": 1231,
+        "p95_ms": 2011,
+        "p99_ms": 2246,
         "pass": true
       }
     ]
@@ -143,63 +143,63 @@
         "name": "card",
         "count": 22559,
         "limit_ms": 350,
-        "p50_ms": 27,
-        "p95_ms": 54,
-        "p99_ms": 109,
+        "p50_ms": 24,
+        "p95_ms": 28,
+        "p99_ms": 34,
         "pass": true
       },
       {
         "name": "list",
         "count": 7040,
         "limit_ms": 350,
-        "p50_ms": 19,
-        "p95_ms": 43,
-        "p99_ms": 74,
+        "p50_ms": 16,
+        "p95_ms": 33,
+        "p99_ms": 35,
         "pass": true
       },
       {
         "name": "board",
         "count": 7052,
         "limit_ms": 900,
-        "p50_ms": 104,
-        "p95_ms": 151,
-        "p99_ms": 193,
+        "p50_ms": 107,
+        "p95_ms": 127,
+        "p99_ms": 150,
         "pass": true
       },
       {
         "name": "search",
         "count": 11273,
         "limit_ms": 900,
-        "p50_ms": 20,
-        "p95_ms": 47,
-        "p99_ms": 70,
+        "p50_ms": 16,
+        "p95_ms": 38,
+        "p99_ms": 41,
         "pass": true
       },
       {
         "name": "report",
         "count": 2820,
         "limit_ms": 2000,
-        "p50_ms": 41,
-        "p95_ms": 79,
-        "p99_ms": 116,
+        "p50_ms": 38,
+        "p95_ms": 49,
+        "p99_ms": 66,
         "pass": true
       },
       {
         "name": "edit",
         "count": 5625,
         "limit_ms": 600,
-        "p50_ms": 55,
-        "p95_ms": 103,
-        "p99_ms": 167,
+        "p50_ms": 46,
+        "p95_ms": 55,
+        "p99_ms": 91,
         "pass": true
       },
       {
         "name": "sse",
         "count": 5625,
         "limit_ms": 3000,
-        "p50_ms": 1218,
-        "p95_ms": 2056,
-        "p99_ms": 2234,
+        "p50_ms": 1201,
+        "p95_ms": 2046,
+        "p99_ms": 2227,
         "pass": true
       }
     ]
@@ -211,8 +211,8 @@
   "pass": true,
   "csv": {
     "rows": 10000,
-    "preview_ms": 1104,
-    "ms": 189552,
+    "preview_ms": 644,
+    "ms": 119171,
     "progress": true,
     "complete": true,
     "replay": true,

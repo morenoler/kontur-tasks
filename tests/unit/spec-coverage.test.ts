@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { initialCoverage, loadSpec, validateCoverage } from '../../scripts/spec-index.js'
+import { declaredTests } from '../../scripts/spec-tests.js'
 import { applyUpdates, selectEntries, summarize } from '../../scripts/spec-progress.js'
 
 const source = readFileSync('docs/spec.md', 'utf8')
@@ -111,4 +112,31 @@ test('Q3-03: a bulk edit is atomic, blocked needs context and re-opening changes
   const complete = applyUpdates(spec, original, [update], readReport)
   const reopened = applyUpdates(spec, complete, [{ ids: ['Q3-02'], state: 'review' }], readReport)
   assert.equal(summarize(spec, reopened.entries).requirements.passed, 0)
+})
+
+test('Q3-02 AC-Q3-01: a stale name in an existing test file is rejected even with the correct ID', () => {
+  const marked = applyUpdates(spec, initialCoverage(spec), [update], readReport)
+  const row = marked.entries.find((r) => r.requirement === 'Q3-02')!
+  row.tests[0]!.name = 'Q3-02 AC-Q3-01 old and removed'
+  assert.throws(() => validateCoverage(spec, marked), /не найдено объявление теста/)
+})
+
+test('Q3-02: test declarations include constant and conditional titles, excluding comments, skips and placeholders', () => {
+  const tests = declaredTests(
+    'tests/unit/example.test.ts',
+    [
+      "const title = 'constant'",
+      'test(title, () => {})',
+      "test(flag ? 'left' : 'right', run)",
+      "test('literal', { skip: false }, run)",
+      "// test('removed', run)",
+      'const description = "test(\'example\', run)"',
+      "test.todo('later')",
+      "test.skip('skipped', run)",
+      "test('disabled', { skip: true }, run)",
+      "test('placeholder', { todo: 'later' }, run)",
+      "test('without a body')",
+    ].join('\n'),
+  )
+  assert.deepEqual([...tests].sort(), ['constant', 'left', 'literal', 'right'])
 })

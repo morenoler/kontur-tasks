@@ -1,0 +1,222 @@
+{
+  "profile": "full",
+  "host": {
+    "revision": "109667583a300840eb2c0b365eb4cdd66efb044b",
+    "dirty": false,
+    "platform": "win32",
+    "release": "10.0.26300",
+    "node": "v24.24.0",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) i7-14700KF",
+    "logical_cpus": 28,
+    "ram_bytes": 68546990080,
+    "image": "source checkout",
+    "generator": "Node child process on API host, loopback HTTP",
+    "reference_hardware": false
+  },
+  "data": {
+    "tenants": 2,
+    "projects": 100,
+    "users": 1000,
+    "issues": 100000,
+    "hidden": 10000,
+    "comments": 500000,
+    "history": 1000000,
+    "events": 1000000,
+    "projected": 1000000,
+    "largest": 5000,
+    "sprint": 500,
+    "postgres": "17.12",
+    "db_bytes": 2586482355,
+    "index_bytes": 1662214144,
+    "issue_index_bytes": 74989568,
+    "setup_seconds": 329
+  },
+  "preset": {
+    "sessions": 100,
+    "warmup": 300,
+    "seconds": 1800,
+    "csv": 10000,
+    "small": false,
+    "pace": 3200
+  },
+  "generator": {
+    "revision": "109667583a300840eb2c0b365eb4cdd66efb044b",
+    "dirty": false,
+    "node": "v24.24.0",
+    "platform": "win32",
+    "cpus": 28,
+    "ram_bytes": 68546990080
+  },
+  "started_at": "2026-12-28T03:03:19.144Z",
+  "finished_at": "2026-12-28T03:33:19.174Z",
+  "warm": {
+    "seconds": 300,
+    "total": 9394,
+    "success": 9394,
+    "failed": 0,
+    "errors": {},
+    "rps": 31.31,
+    "rate_ok": true,
+    "errors_ok": true,
+    "confirmed": 939,
+    "sse_complete": true,
+    "metrics": [
+      {
+        "name": "card",
+        "count": 3760,
+        "limit_ms": 350,
+        "p50_ms": 34,
+        "p95_ms": 124,
+        "p99_ms": 152,
+        "pass": true
+      },
+      {
+        "name": "list",
+        "count": 1172,
+        "limit_ms": 350,
+        "p50_ms": 24,
+        "p95_ms": 67,
+        "p99_ms": 96,
+        "pass": true
+      },
+      {
+        "name": "board",
+        "count": 1169,
+        "limit_ms": 900,
+        "p50_ms": 122,
+        "p95_ms": 227,
+        "p99_ms": 270,
+        "pass": true
+      },
+      {
+        "name": "search",
+        "count": 1890,
+        "limit_ms": 900,
+        "p50_ms": 24,
+        "p95_ms": 70,
+        "p99_ms": 103,
+        "pass": true
+      },
+      {
+        "name": "report",
+        "count": 464,
+        "limit_ms": 2000,
+        "p50_ms": 52,
+        "p95_ms": 106,
+        "p99_ms": 131,
+        "pass": true
+      },
+      {
+        "name": "edit",
+        "count": 939,
+        "limit_ms": 600,
+        "p50_ms": 75,
+        "p95_ms": 188,
+        "p99_ms": 227,
+        "pass": true
+      },
+      {
+        "name": "sse",
+        "count": 939,
+        "limit_ms": 3000,
+        "p50_ms": 1301,
+        "p95_ms": 2129,
+        "p99_ms": 2266,
+        "pass": true
+      }
+    ]
+  },
+  "report": {
+    "seconds": 1800,
+    "total": 56369,
+    "success": 56369,
+    "failed": 0,
+    "errors": {},
+    "rps": 31.31,
+    "rate_ok": true,
+    "errors_ok": true,
+    "confirmed": 5625,
+    "sse_complete": true,
+    "metrics": [
+      {
+        "name": "card",
+        "count": 22559,
+        "limit_ms": 350,
+        "p50_ms": 27,
+        "p95_ms": 54,
+        "p99_ms": 109,
+        "pass": true
+      },
+      {
+        "name": "list",
+        "count": 7040,
+        "limit_ms": 350,
+        "p50_ms": 19,
+        "p95_ms": 43,
+        "p99_ms": 74,
+        "pass": true
+      },
+      {
+        "name": "board",
+        "count": 7052,
+        "limit_ms": 900,
+        "p50_ms": 104,
+        "p95_ms": 151,
+        "p99_ms": 193,
+        "pass": true
+      },
+      {
+        "name": "search",
+        "count": 11273,
+        "limit_ms": 900,
+        "p50_ms": 20,
+        "p95_ms": 47,
+        "p99_ms": 70,
+        "pass": true
+      },
+      {
+        "name": "report",
+        "count": 2820,
+        "limit_ms": 2000,
+        "p50_ms": 41,
+        "p95_ms": 79,
+        "p99_ms": 116,
+        "pass": true
+      },
+      {
+        "name": "edit",
+        "count": 5625,
+        "limit_ms": 600,
+        "p50_ms": 55,
+        "p95_ms": 103,
+        "p99_ms": 167,
+        "pass": true
+      },
+      {
+        "name": "sse",
+        "count": 5625,
+        "limit_ms": 3000,
+        "p50_ms": 1218,
+        "p95_ms": 2056,
+        "p99_ms": 2234,
+        "pass": true
+      }
+    ]
+  },
+  "streams": true,
+  "confirmed_total": 6564,
+  "verified_total": 6564,
+  "loss": 0,
+  "pass": true,
+  "csv": {
+    "rows": 10000,
+    "preview_ms": 1104,
+    "ms": 189552,
+    "progress": true,
+    "complete": true,
+    "replay": true,
+    "imported": 10000,
+    "pass": true
+  }
+}

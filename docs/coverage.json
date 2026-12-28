@@ -3939,7 +3939,7 @@
         },
         {
           "file": "tests/integration/security.test.ts",
-          "name": "B1-05 A2-03 A3-03: active groups, level edits and parent changes are immediate, isolated and versioned"
+          "name": "B1-05 AC-W1-04 A2-03 A3-03: active groups, level edits and parent changes are immediate, isolated and versioned"
         },
         {
           "file": "tests/integration/security.test.ts",
@@ -4005,6 +4005,12 @@
           "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
           "exit_code": 0,
           "finished_at": "2026-12-27T22:11:45.455Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdrelink.json tests/integration/security.test.ts tests/integration/rules.test.ts tests/unit/rule-model.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T13:00:36.285Z",
+          "note": "Повтор переименованных тестов на c741b1890491df99915cb459164b964de10de9fe. Прежние результаты относятся к исходной ревизии строки."
         }
       ],
       "open_questions": [],
@@ -7924,13 +7930,19 @@
         "tests/load/seed.ts",
         "tests/load/transport.ts"
       ],
-      "revision": "109667583a300840eb2c0b365eb4cdd66efb044b",
+      "revision": "c741b1890491df99915cb459164b964de10de9fe",
       "evidence": [
         {
           "command": "pnpm test:load",
           "exit_code": 0,
           "finished_at": "2026-12-28T03:36:29.608Z",
-          "note": "Локально, Windows. За 30 мин 56 369 успешных запросов, 31,31 запроса/с, потерь нет. CSV 10 000 строк за 189552 мс. Генератор на том же узле. См. docs/verification/load-full.json"
+          "note": "Локально, Windows. За 30 мин 56 369 успешных запросов, 31,31 запроса/с, потерь нет. CSV 10 000 строк за 189552 мс. Генератор на том же узле. См. docs/verification/load-1096675.json"
+        },
+        {
+          "command": "pnpm test:load --full",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T12:58:21.266Z",
+          "note": "За 30 минут выполнено 56 369 успешных запросов из 56 369. Частота составила 31,31 запроса/с. С учётом прогрева в БД подтверждено 6 564 из 6 564 изменений. Импорт 10 000 строк занял 119 171 мс. Повторное подтверждение вернуло то же задание, в БД осталось ровно 10 000 уникальных строк. Локально на Windows, генератор на той же машине. См. docs/verification/load-full.json"
         }
       ],
       "open_questions": [
@@ -8447,19 +8459,19 @@
       "tests": [
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: duplicate payment event, concurrent workers and recovery from revoked comment rights"
+          "name": "X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: повтор события оплаты, параллельные обработчики и восстановление после отзыва права комментирования"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-02 X1-03 X1-04 AC-X1-02: schedule coalesces missed Mondays, holds original selection, exactly one notification per overdue task"
+          "name": "X1-02 X1-03 X1-04 AC-X1-02: планировщик объединяет пропущенные понедельники, сохраняет выборку и уведомляет один раз о каждой просрочке"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-02 X1-04: normalized incoming hooks can create an issue without a target, but cannot resolve a different tenant"
+          "name": "X1-02 X1-04: входящий вебхук создаёт задачу без идентификатора цели и не видит другие организации"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-02 X1-06: completion schedules the next copy exactly once, then waits for that copy and pauses when the actor loses rights"
+          "name": "X1-02 X1-06: завершение порождает одну копию, следующее завершение ожидается от копии, отзыв прав приостанавливает серию"
         },
         {
           "file": "tests/unit/web-automation.test.ts",
@@ -8478,6 +8490,12 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T04:51:36.636Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdrelink.json tests/integration/security.test.ts tests/integration/rules.test.ts tests/unit/rule-model.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T13:00:36.285Z",
+          "note": "Повтор переименованных тестов на c741b1890491df99915cb459164b964de10de9fe. Прежние результаты относятся к исходной ревизии строки."
         }
       ],
       "open_questions": [],
@@ -8494,23 +8512,23 @@
       "tests": [
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-01 X1-03 X1-04 X1-05: nested conditions, role, query, deterministic branches, transition, creation and scoped trigger templates"
+          "name": "X1-01 X1-03 X1-04 X1-05: вложенные условия, роли, запросы, порядок ветвей, переходы, создание и переменные исходной задачи"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-01 X1-03 X1-05 A3-03: immutable scoped revisions, version conflicts, preview rollback, access and tenant isolation"
+          "name": "X1-01 X1-03 X1-05 A3-03: неизменяемые редакции, конфликты версий, откат предварительной проверки и изоляция организаций"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-02 X1-03 X1-04 AC-X1-02: schedule coalesces missed Mondays, holds original selection, exactly one notification per overdue task"
+          "name": "X1-02 X1-03 X1-04 AC-X1-02: планировщик объединяет пропущенные понедельники, сохраняет выборку и уведомляет один раз о каждой просрочке"
         },
         {
           "file": "tests/unit/rule-model.test.ts",
-          "name": "X1-01 X1-03 X1-04: rule API and graph reject unknown nodes, unsafe variables and incoherent paths"
+          "name": "X1-01 X1-03 X1-04: контракт и граф отвергают неизвестные узлы, опасные переменные и неправильные пути"
         },
         {
           "file": "tests/unit/rule-model.test.ts",
-          "name": "X1-03: templates read named values, distinguish trigger and branch, honor field types and never evaluate values"
+          "name": "X1-03: шаблоны различают ветвь и исходную задачу, проверяют тип и не исполняют текст как код"
         },
         {
           "file": "tests/unit/web-automation.test.ts",
@@ -8533,6 +8551,12 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T04:51:36.636Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdrelink.json tests/integration/security.test.ts tests/integration/rules.test.ts tests/unit/rule-model.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T13:00:36.285Z",
+          "note": "Повтор переименованных тестов на c741b1890491df99915cb459164b964de10de9fe. Прежние результаты относятся к исходной ревизии строки."
         }
       ],
       "open_questions": [],
@@ -8554,23 +8578,23 @@
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: duplicate payment event, concurrent workers and recovery from revoked comment rights"
+          "name": "X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: повтор события оплаты, параллельные обработчики и восстановление после отзыва права комментирования"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-01 X1-03 X1-04 X1-05: nested conditions, role, query, deterministic branches, transition, creation and scoped trigger templates"
+          "name": "X1-01 X1-03 X1-04 X1-05: вложенные условия, роли, запросы, порядок ветвей, переходы, создание и переменные исходной задачи"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-02 X1-03 X1-04 AC-X1-02: schedule coalesces missed Mondays, holds original selection, exactly one notification per overdue task"
+          "name": "X1-02 X1-03 X1-04 AC-X1-02: планировщик объединяет пропущенные понедельники, сохраняет выборку и уведомляет один раз о каждой просрочке"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-02 X1-04: normalized incoming hooks can create an issue without a target, but cannot resolve a different tenant"
+          "name": "X1-02 X1-04: входящий вебхук создаёт задачу без идентификатора цели и не видит другие организации"
         },
         {
           "file": "tests/unit/rule-model.test.ts",
-          "name": "X1-01 X1-03 X1-04: rule API and graph reject unknown nodes, unsafe variables and incoherent paths"
+          "name": "X1-01 X1-03 X1-04: контракт и граф отвергают неизвестные узлы, опасные переменные и неправильные пути"
         },
         {
           "file": "tests/unit/web-automation.test.ts",
@@ -8594,6 +8618,12 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T04:51:36.636Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdrelink.json tests/integration/security.test.ts tests/integration/rules.test.ts tests/unit/rule-model.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T13:00:36.285Z",
+          "note": "Повтор переименованных тестов на c741b1890491df99915cb459164b964de10de9fe. Прежние результаты относятся к исходной ревизии строки."
         }
       ],
       "open_questions": [],
@@ -8615,19 +8645,19 @@
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: duplicate payment event, concurrent workers and recovery from revoked comment rights"
+          "name": "X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: повтор события оплаты, параллельные обработчики и восстановление после отзыва права комментирования"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-01 X1-03 X1-04 X1-05: nested conditions, role, query, deterministic branches, transition, creation and scoped trigger templates"
+          "name": "X1-01 X1-03 X1-04 X1-05: вложенные условия, роли, запросы, порядок ветвей, переходы, создание и переменные исходной задачи"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-01 X1-03 X1-05 A3-03: immutable scoped revisions, version conflicts, preview rollback, access and tenant isolation"
+          "name": "X1-01 X1-03 X1-05 A3-03: неизменяемые редакции, конфликты версий, откат предварительной проверки и изоляция организаций"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-05 AC-X1-03: causal chain A → B → A stops with a safe reason and ignores unapproved cascading"
+          "name": "X1-05 AC-X1-03: причинная цепочка А → Б → А останавливается с безопасным кодом, каскадные вызовы требуют разрешения"
         }
       ],
       "implementation_files": [
@@ -8642,6 +8672,12 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T04:51:36.636Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdrelink.json tests/integration/security.test.ts tests/integration/rules.test.ts tests/unit/rule-model.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T13:00:36.285Z",
+          "note": "Повтор переименованных тестов на c741b1890491df99915cb459164b964de10de9fe. Прежние результаты относятся к исходной ревизии строки."
         }
       ],
       "open_questions": [],
@@ -8658,15 +8694,15 @@
       "tests": [
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-02 X1-06: completion schedules the next copy exactly once, then waits for that copy and pauses when the actor loses rights"
+          "name": "X1-02 X1-06: завершение порождает одну копию, следующее завершение ожидается от копии, отзыв прав приостанавливает серию"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-06 AC-X1-03: 31 January, 28 February and 31 March preserve day, tree, date offsets and fresh state with no links, comments or duplicate copies"
+          "name": "X1-06 AC-X1-03: 31 января, 28 февраля и 31 марта сохраняют дерево и смещение дат без повторных копий, связей и комментариев"
         },
         {
           "file": "tests/unit/rule-model.test.ts",
-          "name": "X1-06 AC-X1-03: recurrence pins the original day, shifts planned dates and handles zones, pause and end"
+          "name": "X1-06 AC-X1-03: повторения сохраняют исходный день, учитывают зону, паузу, дату окончания и сдвиг сроков"
         }
       ],
       "implementation_files": [
@@ -8681,6 +8717,12 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T04:51:36.636Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdrelink.json tests/integration/security.test.ts tests/integration/rules.test.ts tests/unit/rule-model.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T13:00:36.285Z",
+          "note": "Повтор переименованных тестов на c741b1890491df99915cb459164b964de10de9fe. Прежние результаты относятся к исходной ревизии строки."
         }
       ],
       "open_questions": [],
@@ -8695,7 +8737,7 @@
       "tests": [
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: duplicate payment event, concurrent workers and recovery from revoked comment rights"
+          "name": "X1-01 X1-02 X1-04 X1-05 Q2-01 AC-X1-01: повтор события оплаты, параллельные обработчики и восстановление после отзыва права комментирования"
         }
       ],
       "implementation_files": [
@@ -8711,6 +8753,12 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T04:51:36.636Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdrelink.json tests/integration/security.test.ts tests/integration/rules.test.ts tests/unit/rule-model.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T13:00:36.285Z",
+          "note": "Повтор переименованных тестов на c741b1890491df99915cb459164b964de10de9fe. Прежние результаты относятся к исходной ревизии строки."
         }
       ],
       "open_questions": [],
@@ -8725,7 +8773,7 @@
       "tests": [
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-02 X1-03 X1-04 AC-X1-02: schedule coalesces missed Mondays, holds original selection, exactly one notification per overdue task"
+          "name": "X1-02 X1-03 X1-04 AC-X1-02: планировщик объединяет пропущенные понедельники, сохраняет выборку и уведомляет один раз о каждой просрочке"
         }
       ],
       "implementation_files": [
@@ -8741,6 +8789,12 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T04:51:36.636Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdrelink.json tests/integration/security.test.ts tests/integration/rules.test.ts tests/unit/rule-model.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T13:00:36.285Z",
+          "note": "Повтор переименованных тестов на c741b1890491df99915cb459164b964de10de9fe. Прежние результаты относятся к исходной ревизии строки."
         }
       ],
       "open_questions": [],
@@ -8755,15 +8809,15 @@
       "tests": [
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-05 AC-X1-03: causal chain A → B → A stops with a safe reason and ignores unapproved cascading"
+          "name": "X1-05 AC-X1-03: причинная цепочка А → Б → А останавливается с безопасным кодом, каскадные вызовы требуют разрешения"
         },
         {
           "file": "tests/integration/rules.test.ts",
-          "name": "X1-06 AC-X1-03: 31 January, 28 February and 31 March preserve day, tree, date offsets and fresh state with no links, comments or duplicate copies"
+          "name": "X1-06 AC-X1-03: 31 января, 28 февраля и 31 марта сохраняют дерево и смещение дат без повторных копий, связей и комментариев"
         },
         {
           "file": "tests/unit/rule-model.test.ts",
-          "name": "X1-06 AC-X1-03: recurrence pins the original day, shifts planned dates and handles zones, pause and end"
+          "name": "X1-06 AC-X1-03: повторения сохраняют исходный день, учитывают зону, паузу, дату окончания и сдвиг сроков"
         }
       ],
       "implementation_files": [
@@ -8778,6 +8832,12 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3a2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T04:51:36.636Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdrelink.json tests/integration/security.test.ts tests/integration/rules.test.ts tests/unit/rule-model.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T13:00:36.285Z",
+          "note": "Повтор переименованных тестов на c741b1890491df99915cb459164b964de10de9fe. Прежние результаты относятся к исходной ревизии строки."
         }
       ],
       "open_questions": [],
