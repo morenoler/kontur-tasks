@@ -89,12 +89,14 @@ test('W4-06 AC-W4-02: владелец делится фильтром, полу
     await expect(ownerDialog.getByText(/удалены подписки/)).toBeVisible()
     await button(ownerDialog, 'Сохранить доступ').press('Enter')
     await expect(ownerDialog).toHaveCount(0)
+    // The digest and the saved search both refetch on revocation. The two
+    // failures may briefly coexist until the search unmounts the dialog.
+    await expect(dialog).toHaveCount(0, { timeout: 10000 })
     await expect(other.getByRole('main').getByRole('alert')).toContainText(
       'Страница не найдена или доступ к ней закрыт',
       { timeout: 10000 },
     )
     await expect(other.getByText(card.summary)).toHaveCount(0)
-    await expect(dialog).toHaveCount(0)
   } finally {
     await other.close()
   }
