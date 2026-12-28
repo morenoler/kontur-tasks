@@ -9210,12 +9210,48 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X2-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-03 X2-04 X2-05 AC-X2-02: SHOP credentials cannot read HR, removed chat access, extension command, hook, token and panel stop independently"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-05 AC-X2-02: only approved installed panel receives a permission-checked count that vanishes after revoke"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-05: disconnecting a source or its subscription retires the dependent extension and keeps independent hooks"
+        },
+        {
+          "file": "tests/integration/web-static.test.ts",
+          "name": "X2-05 Q1-08 Q2-01: application deep links, native panel permissions and private fallback responses"
+        },
+        {
+          "file": "tests/unit/web-integrations.test.ts",
+          "name": "X2-05 изолированное расширение принимает только число из родительского окна"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/extensions.ts",
+        "packages/domain/src/extension-access.ts",
+        "packages/domain/src/integration-hooks.ts",
+        "packages/domain/src/integration-tokens.ts",
+        "apps/web/src/ExtensionPanels.tsx",
+        "apps/web/src/BlockerReport.tsx"
+      ],
+      "revision": "5dff01d5848cb7a33ce15fc18f049f1f3c8bb012",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3x1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/integrations.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/provider-actions.test.ts tests/integration/development.test.ts tests/integration/federation.test.ts tests/integration/web-static.test.ts tests/integration/identity.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:48:48.962Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X2-05",
       "kind": "requirement",
@@ -9399,12 +9435,38 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-02 X2-03 X2-06 AC-X2-01 AC-X2-02: verify exact bytes before parsing, prevent inbound duplicates and cross-project events"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-03 X2-04 X2-05 AC-X2-02: SHOP credentials cannot read HR, removed chat access, extension command, hook, token and panel stop independently"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-05 AC-X2-02: only approved installed panel receives a permission-checked count that vanishes after revoke"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/extensions.ts",
+        "packages/domain/src/extension-access.ts",
+        "packages/domain/src/integration-hooks.ts",
+        "packages/domain/src/integration-tokens.ts",
+        "apps/web/src/ExtensionPanels.tsx",
+        "apps/web/src/BlockerReport.tsx"
+      ],
+      "revision": "5dff01d5848cb7a33ce15fc18f049f1f3c8bb012",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3x1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/integrations.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/provider-actions.test.ts tests/integration/development.test.ts tests/integration/federation.test.ts tests/integration/web-static.test.ts tests/integration/identity.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:48:48.962Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-X2-02",
       "kind": "check",
@@ -9755,12 +9817,117 @@
       "package": "T14"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/features.test.ts",
+          "name": "X3-02 AC-X3-01 Q1-08: две транзакции претендуют на последнее списание, повтор ключа и откат не меняют счётчик"
+        },
+        {
+          "file": "tests/integration/features.test.ts",
+          "name": "X3-02 AC-X3-01: отключение модуля блокирует команды и планировщик, административная выгрузка сохраняет права и аудит"
+        },
+        {
+          "file": "tests/integration/features.test.ts",
+          "name": "X3-02 AC-X3-01: последнее место фонового задания доступно одной команде, отмена и завершение освобождают место"
+        },
+        {
+          "file": "tests/integration/features.test.ts",
+          "name": "X3-02 P5-03 X1-02: отключение интеграций останавливает зависимые правила и отчёт поставки при включённых отчётах и автоматизации"
+        },
+        {
+          "file": "tests/integration/features.test.ts",
+          "name": "X3-02 Q1-07: переход с 049 пересчитывает начальное потребление без повторного списания"
+        },
+        {
+          "file": "tests/integration/features.test.ts",
+          "name": "X3-02: блокировка пользователя уменьшает занятость, снижение лимита не удаляет членства и отключённые отправки ждут"
+        },
+        {
+          "file": "tests/integration/features.test.ts",
+          "name": "X3-02: место хранения резервируется до загрузки, снимается при отказе и учитывает общие объекты один раз"
+        },
+        {
+          "file": "tests/integration/federation.test.ts",
+          "name": "X3-02 AC-X3-01: disabling identity closes directory sessions and permanently revokes active keys without removing links"
+        },
+        {
+          "file": "tests/integration/federation.test.ts",
+          "name": "X3-02 B1-02: no implicit account takeover, explicit link, scoped session, replay rejection and unlink revoke existing sessions"
+        },
+        {
+          "file": "tests/integration/federation.test.ts",
+          "name": "X3-02 X3-01: SCIM grants require active administrators and never return the secret twice or expose it in history"
+        },
+        {
+          "file": "tests/integration/federation.test.ts",
+          "name": "X3-02: state is short lived, session bound and single use even under parallel exchange, provider and domain restrictions apply"
+        },
+        {
+          "file": "tests/integration/scim.test.ts",
+          "name": "X3-02 B1-02: provisioning, first verified OIDC sign-in, conditional replace and removal revoke all sign-ins without taking another account"
+        },
+        {
+          "file": "tests/integration/scim.test.ts",
+          "name": "X3-02: замена и удаление группы в каталоге не снимают выданный отдельно локальный доступ"
+        },
+        {
+          "file": "tests/integration/scim.test.ts",
+          "name": "X3-02: SCIM filters, paging, discovery, bearer-only credentials and live grant checks"
+        },
+        {
+          "file": "tests/integration/scim.test.ts",
+          "name": "X3-02: SCIM groups map only directory IDs, batch patches are atomic, removal affects local access and membership ETags"
+        },
+        {
+          "file": "tests/unit/federation.test.ts",
+          "name": "X3-02: authorization code and S256 challenge use a bound nonce, signed ID token, exact issuer, verified e-mail and client audience"
+        },
+        {
+          "file": "tests/unit/federation.test.ts",
+          "name": "X3-02: duplicate realms, unapproved domains and non-HTTPS endpoints fail without disclosing configuration"
+        },
+        {
+          "file": "tests/unit/scim-model.test.ts",
+          "name": "X3-02: directory links and filters handle duplicates, invalid paths and missing targets explicitly"
+        },
+        {
+          "file": "tests/unit/scim-model.test.ts",
+          "name": "X3-02: SCIM applies attribute updates in order without changing immutable or unrelated account data"
+        },
+        {
+          "file": "tests/unit/web-features.test.ts",
+          "name": "X3-02 выключенные команды следуют общему каталогу API, доступ к экспорту сохраняется"
+        },
+        {
+          "file": "tests/unit/web-features.test.ts",
+          "name": "X3-02 индикатор не выходит за пределы при понижении лимита ниже текущего использования"
+        },
+        {
+          "file": "tests/unit/web-features.test.ts",
+          "name": "X3-02 переключение профиля не изменяет предустановку, пустое поле означает отсутствие предела"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/features.ts",
+        "packages/domain/src/federation.ts",
+        "packages/domain/src/scim-read.ts",
+        "packages/domain/src/scim-write.ts",
+        "apps/web/src/Directory.tsx",
+        "apps/web/src/CompanySignIn.tsx",
+        "apps/web/src/FeatureSettings.tsx"
+      ],
+      "revision": "d0d404b096896fd7c8cf1caab50f1dc3c7c49acb",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4g3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/federation.test.ts tests/integration/scim.test.ts tests/integration/sandbox.test.ts tests/integration/sandbox-runtime.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/source-import.test.ts tests/integration/web-static.test.ts tests/integration/identity.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T06:08:47.970Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X3-02",
       "kind": "requirement",
@@ -9768,12 +9935,32 @@
       "package": "T15"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/e2e/m4-goals.spec.ts",
+          "name": "X3-03 AC-X3-01: команда, цель, основной эпик, скрытые ссылки, публикация и подписка"
+        }
+      ],
+      "implementation_files": [
+        "apps/api/src/goals.ts",
+        "packages/domain/src/goals.ts",
+        "packages/domain/src/teams.ts",
+        "packages/domain/src/goal-updates.ts",
+        "apps/web/src/Goals.tsx",
+        "apps/web/src/TeamEditor.tsx"
+      ],
+      "revision": "e45a96d7744e663f12080e29cd457637ed712674",
+      "evidence": [
+        {
+          "command": "pnpm run test:e2e --milestone M4 --reuse-build --partial",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:50:18.856Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X3-03",
       "kind": "requirement",
@@ -9781,12 +9968,81 @@
       "package": "T15"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/sandbox-runtime.test.ts",
+          "name": "X3-04: независимая БД, хранилище с версиями и запуск обработчика без внешней доставки"
+        },
+        {
+          "file": "tests/integration/sandbox.test.ts",
+          "name": "X3-04 AC-X3-01: перенос схемы между отдельными базами, подтверждение публикации и отсутствие ключей подключения"
+        },
+        {
+          "file": "tests/integration/sandbox.test.ts",
+          "name": "X3-04: версия цели, срок плана, повтор команды и защита контекста автора"
+        },
+        {
+          "file": "tests/integration/sandbox.test.ts",
+          "name": "X3-04: неполные соответствия, опасные изменения прав и несогласованные схемы не публикуются"
+        },
+        {
+          "file": "tests/integration/sandbox.test.ts",
+          "name": "X3-04: общая схема меняется только в выбранном проекте, соседняя команда остаётся на прежней редакции"
+        },
+        {
+          "file": "tests/integration/sandbox.test.ts",
+          "name": "X3-04: одобрения с личными назначениями и значения пользовательских полей исключаются без ослабления локальных ограничений"
+        },
+        {
+          "file": "tests/integration/sandbox.test.ts",
+          "name": "X3-04: перенос отдельной роли сохраняет локальные запреты для несопоставленных ролей"
+        },
+        {
+          "file": "tests/integration/sandbox.test.ts",
+          "name": "X3-04: статусы исключённого этапа нужно явно заменить перед миграцией задач"
+        },
+        {
+          "file": "tests/integration/sandbox.test.ts",
+          "name": "X3-04: тестовый экземпляр блокирует вебхуки, сетевые адаптеры, внешние действия и загрузку реальных настроек"
+        },
+        {
+          "file": "tests/unit/sandbox.test.ts",
+          "name": "X3-04: каналы имеют разные ключи, сетевые пространства, образы, тома и флаги без доступа к окружению основной установки"
+        },
+        {
+          "file": "tests/unit/web-sandbox.test.ts",
+          "name": "X3-04 локальный разбор пакета отклоняет личные поля, произвольные действия и неподдерживаемые версии"
+        },
+        {
+          "file": "tests/unit/web-sandbox.test.ts",
+          "name": "X3-04 подтверждение невозможно при истечении плана, ошибках и неполном сопоставлении"
+        },
+        {
+          "file": "tests/unit/web-sandbox.test.ts",
+          "name": "X3-04 разные коды статусов требуют явного сопоставления, снятые статусы и роли проверяются до публикации"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/sandbox.ts",
+        "packages/domain/src/sandbox-model.ts",
+        "scripts/sandbox.ts",
+        "scripts/sandbox-start.ts",
+        "compose.sandbox.yaml",
+        "apps/web/src/Sandbox.tsx",
+        "packages/domain/src/source-import.ts"
+      ],
+      "revision": "d0d404b096896fd7c8cf1caab50f1dc3c7c49acb",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4g3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/federation.test.ts tests/integration/scim.test.ts tests/integration/sandbox.test.ts tests/integration/sandbox-runtime.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/source-import.test.ts tests/integration/web-static.test.ts tests/integration/identity.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T06:08:47.970Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X3-04",
       "kind": "requirement",
@@ -9794,12 +10050,52 @@
       "package": "T15"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/features.test.ts",
+          "name": "X3-02 AC-X3-01 Q1-08: две транзакции претендуют на последнее списание, повтор ключа и откат не меняют счётчик"
+        },
+        {
+          "file": "tests/integration/features.test.ts",
+          "name": "X3-02 AC-X3-01: отключение модуля блокирует команды и планировщик, административная выгрузка сохраняет права и аудит"
+        },
+        {
+          "file": "tests/integration/features.test.ts",
+          "name": "X3-02 AC-X3-01: последнее место фонового задания доступно одной команде, отмена и завершение освобождают место"
+        },
+        {
+          "file": "tests/integration/federation.test.ts",
+          "name": "X3-02 AC-X3-01: disabling identity closes directory sessions and permanently revokes active keys without removing links"
+        },
+        {
+          "file": "tests/integration/goals.test.ts",
+          "name": "X3-03 AC-X3-01: подписки, журнал, отзыв уровня безопасности и удаление участника без следов скрытых ссылок"
+        },
+        {
+          "file": "tests/integration/goals.test.ts",
+          "name": "X3-03 AC-X3-01: синхронизация главного эпика различается по читателю, отвязка прекращает обновления"
+        },
+        {
+          "file": "tests/integration/sandbox.test.ts",
+          "name": "X3-04 AC-X3-01: перенос схемы между отдельными базами, подтверждение публикации и отсутствие ключей подключения"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/features.ts",
+        "packages/domain/src/goals.ts",
+        "packages/domain/src/sandbox.ts",
+        "apps/web/src/Goals.tsx"
+      ],
+      "revision": "d0d404b096896fd7c8cf1caab50f1dc3c7c49acb",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4g3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/federation.test.ts tests/integration/scim.test.ts tests/integration/sandbox.test.ts tests/integration/sandbox-runtime.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/source-import.test.ts tests/integration/web-static.test.ts tests/integration/identity.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T06:08:47.970Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-X3-01",
       "kind": "check",
@@ -9807,7 +10103,7 @@
       "package": "T15"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9820,7 +10116,7 @@
       "package": "T16"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9833,7 +10129,7 @@
       "package": "T16"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9846,7 +10142,7 @@
       "package": "T16"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9859,7 +10155,7 @@
       "package": "T16"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9872,7 +10168,7 @@
       "package": "T16"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9885,7 +10181,7 @@
       "package": "T16"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9898,7 +10194,7 @@
       "package": "T16"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9911,7 +10207,7 @@
       "package": "T16"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
