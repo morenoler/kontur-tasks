@@ -8866,12 +8866,45 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-03",
+        "AC-P4-04",
+        "AC-P4-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/development.test.ts",
+          "name": "P4-04 P4-05 AC-Q2-03: SHOP-42 release, sprint, PR merge, acknowledged change and frozen release notes"
+        },
+        {
+          "file": "tests/integration/development.test.ts",
+          "name": "P4-04 P4-06 AC-P4-04: reverse delivery order, scoped services, first deployment, 14 days and a four-hour median"
+        },
+        {
+          "file": "tests/integration/development.test.ts",
+          "name": "P4-04 X2-04 AC-P4-03: exact issue keys, aliases, late revision, replay, repository reader and revocation"
+        },
+        {
+          "file": "tests/integration/provider-actions.test.ts",
+          "name": "X2-04 P4-04: GitHub and GitLab native repository bindings, batch receipts, pipelines and review state"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/development.ts",
+        "packages/domain/src/development-read.ts",
+        "packages/domain/src/provider-events.ts",
+        "apps/web/src/IssueProviders.tsx",
+        "apps/web/src/DeliveryMetrics.tsx"
+      ],
+      "revision": "b6090f84e8607ebf336735b939e7ddfb3bd121d7",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3e1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/integrations.test.ts tests/integration/development.test.ts tests/integration/provider-actions.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:34:17.000Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P4-04",
       "kind": "requirement",
@@ -8879,12 +8912,46 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/development.test.ts",
+          "name": "P4-04 P4-05 AC-Q2-03: SHOP-42 release, sprint, PR merge, acknowledged change and frozen release notes"
+        },
+        {
+          "file": "tests/integration/development.test.ts",
+          "name": "P4-05 X2-04: external notes require fresh destination and content confirmation and return one draft across retries"
+        },
+        {
+          "file": "tests/integration/development.test.ts",
+          "name": "P4-05: latest pipeline outcome, required review and repository rights on released snapshots"
+        },
+        {
+          "file": "tests/unit/provider-requests.test.ts",
+          "name": "X2-04 P4-05: vendor destinations are fixed, receive only the target content and cannot redirect a service credential"
+        },
+        {
+          "file": "tests/unit/web-providers.test.ts",
+          "name": "P4-05 P4-06: безопасный текст в HTML и единицы времени поставки"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/release-notes.ts",
+        "packages/domain/src/release-publish.ts",
+        "apps/web/src/ReleaseNotes.tsx",
+        "apps/web/src/Releases.tsx"
+      ],
+      "revision": "b6090f84e8607ebf336735b939e7ddfb3bd121d7",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3e1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/integrations.test.ts tests/integration/development.test.ts tests/integration/provider-actions.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:34:17.000Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P4-05",
       "kind": "requirement",
@@ -9029,12 +9096,39 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X2-01",
+        "AC-X2-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-02 X2-03 X2-06 AC-X2-01 AC-X2-02: verify exact bytes before parsing, prevent inbound duplicates and cross-project events"
+        },
+        {
+          "file": "tests/unit/integration-security.test.ts",
+          "name": "X2-02 X2-03 AC-X2-01: bound signatures use unmodified UTF-8 bytes and the complete timestamp window"
+        },
+        {
+          "file": "tests/unit/integration-security.test.ts",
+          "name": "X2-03: GitLab signing tokens verify the provider-defined message id, timestamp and binary body"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/integration-inbound.ts",
+        "packages/adapters/src/provider-git.ts",
+        "packages/adapters/src/provider-chat.ts",
+        "packages/adapters/src/integration-security.ts"
+      ],
+      "revision": "37f02abde47c82d965691f5c5d8f5546dd871987",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3c3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/analytics.test.ts tests/integration/reports.test.ts tests/integration/report-jobs.test.ts tests/integration/dashboards.test.ts tests/integration/integrations.test.ts tests/integration/development.test.ts tests/integration/provider-actions.test.ts tests/integration/features.test.ts tests/integration/channels.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:25:57.943Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X2-03",
       "kind": "requirement",
@@ -9042,12 +9136,73 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P4-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/development.test.ts",
+          "name": "P4-04 X2-04 AC-P4-03: exact issue keys, aliases, late revision, replay, repository reader and revocation"
+        },
+        {
+          "file": "tests/integration/development.test.ts",
+          "name": "P4-05 X2-04: external notes require fresh destination and content confirmation and return one draft across retries"
+        },
+        {
+          "file": "tests/integration/provider-actions.test.ts",
+          "name": "X2-04 Confluence: page id, current readers, URL origin, user-specific service options, visibility after revoke"
+        },
+        {
+          "file": "tests/integration/provider-actions.test.ts",
+          "name": "X2-04 P4-04: GitHub and GitLab native repository bindings, batch receipts, pipelines and review state"
+        },
+        {
+          "file": "tests/integration/provider-actions.test.ts",
+          "name": "X2-04 Slack: authenticated message, account mapping, one confirmed task and one outbound notification"
+        },
+        {
+          "file": "tests/integration/provider-actions.test.ts",
+          "name": "X2-04 Teams: native HMAC, exact user grant, stale and forbidden transitions, signed and replayed actions"
+        },
+        {
+          "file": "tests/unit/channels.test.ts",
+          "name": "X1-07 X2-04: push endpoint only accepts an HTTPS browser push service"
+        },
+        {
+          "file": "tests/unit/office.test.ts",
+          "name": "W5-04 X2-04: document formats preserve types, XML escaping and literal spreadsheet formulas"
+        },
+        {
+          "file": "tests/unit/provider-requests.test.ts",
+          "name": "X2-04 P4-05: vendor destinations are fixed, receive only the target content and cannot redirect a service credential"
+        },
+        {
+          "file": "tests/unit/sheets.test.ts",
+          "name": "W5-04 X2-04: Sheets quotes sheet names, includes column headings, bounds the authorized range and uses a single RAW update"
+        },
+        {
+          "file": "tests/unit/web-providers.test.ts",
+          "name": "X2-04: адрес Confluence и действия с сохранением ограничений пользователя и подключения"
+        }
+      ],
+      "implementation_files": [
+        "packages/adapters/src/provider-git.ts",
+        "packages/adapters/src/provider-chat.ts",
+        "packages/domain/src/chat.ts",
+        "packages/domain/src/provider-links.ts",
+        "packages/domain/src/provider-deliveries.ts",
+        "apps/web/src/ProviderAdmin.tsx",
+        "apps/web/src/ChatInbox.tsx"
+      ],
+      "revision": "b6090f84e8607ebf336735b939e7ddfb3bd121d7",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3e1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/integrations.test.ts tests/integration/development.test.ts tests/integration/provider-actions.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:34:17.000Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X2-04",
       "kind": "requirement",
@@ -9257,12 +9412,49 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P5-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/analytics.test.ts",
+          "name": "P5-04 AC-P5-02: board status history keeps one issue in its last column and ignores a task which is still inside"
+        },
+        {
+          "file": "tests/unit/analytics.test.ts",
+          "name": "P5-04 AC-P5-02: 09–11 and 14–17 are five hours, never eight. The final column receives one issue"
+        },
+        {
+          "file": "tests/unit/analytics.test.ts",
+          "name": "P5-04 P5-06: local dates cross a DST gap without creating phantom days or inventing a one-hour interval"
+        },
+        {
+          "file": "tests/unit/analytics.test.ts",
+          "name": "P5-04: control chart includes earlier visits, excludes unfinished reentry, and uses nearest rank even for a sparse sample"
+        },
+        {
+          "file": "tests/unit/web-analytics.test.ts",
+          "name": "P5-04 P5-05 P5-06 только подходящие источнику отчёты и обязательные параметры"
+        },
+        {
+          "file": "tests/unit/web-analytics.test.ts",
+          "name": "P5-04 P5-06 группировка слоёв накопительной диаграммы и выбор меток сохраняют крайние точки"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/report-flow.ts",
+        "packages/domain/src/report-analysis.ts",
+        "apps/web/src/AnalyticsResults.tsx"
+      ],
+      "revision": "37f02abde47c82d965691f5c5d8f5546dd871987",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3c3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/analytics.test.ts tests/integration/reports.test.ts tests/integration/report-jobs.test.ts tests/integration/dashboards.test.ts tests/integration/integrations.test.ts tests/integration/development.test.ts tests/integration/provider-actions.test.ts tests/integration/features.test.ts tests/integration/channels.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:25:57.943Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P5-04",
       "kind": "requirement",
@@ -9270,12 +9462,45 @@
       "package": "T14"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P5-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/analytics.test.ts",
+          "name": "P5-05 AC-P5-03: epic and FIX membership are reconstructed independently and a short history is explicit"
+        },
+        {
+          "file": "tests/unit/analytics.test.ts",
+          "name": "P5-05 AC-P5-03: four complete weeks 0 4 6 8 have median 5 and predict three weeks for 11, while 0 0 0 8 cannot predict"
+        },
+        {
+          "file": "tests/unit/analytics.test.ts",
+          "name": "P5-05: require membership at the last DONE transition and at week end, use the historical amount, and count only one result per item per week"
+        },
+        {
+          "file": "tests/unit/analytics.test.ts",
+          "name": "P5-05: unknown and missing history are distinct from zero work. Weeks begin at local midnight and exclude the current partial week"
+        },
+        {
+          "file": "tests/unit/web-analytics.test.ts",
+          "name": "P5-04 P5-05 P5-06 только подходящие источнику отчёты и обязательные параметры"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/report-forecast.ts",
+        "packages/domain/src/report-analysis.ts",
+        "apps/web/src/AnalyticsResults.tsx"
+      ],
+      "revision": "37f02abde47c82d965691f5c5d8f5546dd871987",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3c3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/analytics.test.ts tests/integration/reports.test.ts tests/integration/report-jobs.test.ts tests/integration/dashboards.test.ts tests/integration/integrations.test.ts tests/integration/development.test.ts tests/integration/provider-actions.test.ts tests/integration/features.test.ts tests/integration/channels.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:25:57.943Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P5-05",
       "kind": "requirement",
@@ -9283,12 +9508,43 @@
       "package": "T14"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/analytics.test.ts",
+          "name": "P5-06: queue workload respects the working date, soft deletion, authorship, unassigned tasks and changes to remaining time"
+        },
+        {
+          "file": "tests/unit/analytics.test.ts",
+          "name": "P5-04 P5-06: local dates cross a DST gap without creating phantom days or inventing a one-hour interval"
+        },
+        {
+          "file": "tests/unit/analytics.test.ts",
+          "name": "P5-06: unique completions per day, age and last resolution use history, logged hours stay with the author when reassigned"
+        },
+        {
+          "file": "tests/unit/web-analytics.test.ts",
+          "name": "P5-04 P5-05 P5-06 только подходящие источнику отчёты и обязательные параметры"
+        },
+        {
+          "file": "tests/unit/web-analytics.test.ts",
+          "name": "P5-04 P5-06 группировка слоёв накопительной диаграммы и выбор меток сохраняют крайние точки"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/report-flow.ts",
+        "packages/domain/src/report-analysis.ts",
+        "apps/web/src/AnalyticsResults.tsx"
+      ],
+      "revision": "37f02abde47c82d965691f5c5d8f5546dd871987",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3c3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/analytics.test.ts tests/integration/reports.test.ts tests/integration/report-jobs.test.ts tests/integration/dashboards.test.ts tests/integration/integrations.test.ts tests/integration/development.test.ts tests/integration/provider-actions.test.ts tests/integration/features.test.ts tests/integration/channels.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:25:57.943Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P5-06",
       "kind": "requirement",
@@ -9296,12 +9552,52 @@
       "package": "T14"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P5-04"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/analytics.test.ts",
+          "name": "P5-07 P4-06: delivery metric parameters and custom widgets are validated before queries reach the grouping engine"
+        },
+        {
+          "file": "tests/integration/dashboards.test.ts",
+          "name": "P5-07 AC-P5-04: seven tasks for the owner, five for the reader, no edit permission, no item after loss of source access"
+        },
+        {
+          "file": "tests/integration/dashboards.test.ts",
+          "name": "P5-07: dimensions, sources, grants, hidden widget references, saved expressions and concurrent updates are checked at save time"
+        },
+        {
+          "file": "tests/integration/dashboards.test.ts",
+          "name": "P5-07: provision a project panel, apply layout changes atomically and privately copy only visible widgets, never another person’s grants"
+        },
+        {
+          "file": "tests/unit/web-analytics.test.ts",
+          "name": "P5-07 временный фильтр объединяется со статическим, границы расчёта включительны и учитывают календарь пользователя"
+        },
+        {
+          "file": "tests/unit/web-analytics.test.ts",
+          "name": "P5-07 ширина и порядок закрытых виджетов сохраняются. Открытые отправляются без серверного ID"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/dashboard-read.ts",
+        "packages/domain/src/dashboard-write.ts",
+        "packages/domain/src/report-custom.ts",
+        "apps/web/src/Dashboards.tsx",
+        "apps/web/src/DashboardWidget.tsx",
+        "apps/web/src/DashboardWidgetForm.tsx"
+      ],
+      "revision": "7c972fd99546c5ee90dea3403465c56ba1a83dda",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3d1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/dashboards.test.ts tests/integration/analytics.test.ts tests/integration/report-jobs.test.ts tests/integration/reports.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:31:22.744Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P5-07",
       "kind": "requirement",
@@ -9309,12 +9605,31 @@
       "package": "T14"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/analytics.test.ts",
+          "name": "P5-04 AC-P5-02: board status history keeps one issue in its last column and ignores a task which is still inside"
+        },
+        {
+          "file": "tests/unit/analytics.test.ts",
+          "name": "P5-04 AC-P5-02: 09–11 and 14–17 are five hours, never eight. The final column receives one issue"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/report-flow.ts",
+        "packages/domain/src/report-analysis.ts",
+        "apps/web/src/AnalyticsResults.tsx"
+      ],
+      "revision": "37f02abde47c82d965691f5c5d8f5546dd871987",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3c3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/analytics.test.ts tests/integration/reports.test.ts tests/integration/report-jobs.test.ts tests/integration/dashboards.test.ts tests/integration/integrations.test.ts tests/integration/development.test.ts tests/integration/provider-actions.test.ts tests/integration/features.test.ts tests/integration/channels.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:25:57.943Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P5-02",
       "kind": "check",
@@ -9322,12 +9637,31 @@
       "package": "T14"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/analytics.test.ts",
+          "name": "P5-05 AC-P5-03: epic and FIX membership are reconstructed independently and a short history is explicit"
+        },
+        {
+          "file": "tests/unit/analytics.test.ts",
+          "name": "P5-05 AC-P5-03: four complete weeks 0 4 6 8 have median 5 and predict three weeks for 11, while 0 0 0 8 cannot predict"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/report-forecast.ts",
+        "packages/domain/src/report-analysis.ts",
+        "apps/web/src/AnalyticsResults.tsx"
+      ],
+      "revision": "37f02abde47c82d965691f5c5d8f5546dd871987",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3c3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/analytics.test.ts tests/integration/reports.test.ts tests/integration/report-jobs.test.ts tests/integration/dashboards.test.ts tests/integration/integrations.test.ts tests/integration/development.test.ts tests/integration/provider-actions.test.ts tests/integration/features.test.ts tests/integration/channels.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:25:57.943Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P5-03",
       "kind": "check",
@@ -9335,12 +9669,28 @@
       "package": "T14"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/dashboards.test.ts",
+          "name": "P5-07 AC-P5-04: seven tasks for the owner, five for the reader, no edit permission, no item after loss of source access"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/dashboard-read.ts",
+        "packages/domain/src/dashboard-write.ts",
+        "packages/domain/src/report-custom.ts",
+        "packages/domain/src/report-runs.ts"
+      ],
+      "revision": "37f02abde47c82d965691f5c5d8f5546dd871987",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3c3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/analytics.test.ts tests/integration/reports.test.ts tests/integration/report-jobs.test.ts tests/integration/dashboards.test.ts tests/integration/integrations.test.ts tests/integration/development.test.ts tests/integration/provider-actions.test.ts tests/integration/features.test.ts tests/integration/channels.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:25:57.943Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P5-04",
       "kind": "check",
@@ -9405,7 +9755,7 @@
       "package": "T14"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9418,7 +9768,7 @@
       "package": "T15"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9431,7 +9781,7 @@
       "package": "T15"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9444,7 +9794,7 @@
       "package": "T15"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
