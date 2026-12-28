@@ -88,6 +88,8 @@ jobs:
         run: pnpm test:contract
       - if: matrix.target == 'server'
         run: pnpm coverage:code
+      - if: matrix.target == 'server'
+        run: pnpm test:load --smoke
       - run: pnpm build
       - if: matrix.target != 'server'
         run: pnpm exec playwright install --with-deps ${{ matrix.target }}

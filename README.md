@@ -60,9 +60,12 @@ pnpm test:e2e --milestone M1
 pnpm test:e2e --milestone M2 --partial
 pnpm coverage:code
 pnpm test:restore
+pnpm test:load --smoke
 pnpm build
 pnpm coverage:spec --check
 ~~~
+
+Для полного нагрузочного испытания Q1-04 выполните `pnpm test:load` на отдельном стенде. Профили, подготовка базы и формат отчёта описаны в [инструкции по нагрузочному тестированию](docs/runbooks/load.md).
 
 Браузерные проверки по умолчанию используют Chromium из Playwright либо установленный Edge или Chrome на Windows. Для воспроизведения CI установите все три движка командой `pnpm exec playwright install chromium firefox webkit`. Повторите команды с параметрами `--browser firefox` и `--browser webkit`. После свежего `pnpm build` параметр `--reuse-build` позволяет проверять одну и ту же сборку. Абсолютный путь к локальному Chromium можно передать в PLAYWRIGHT_EXECUTABLE_PATH. Флаг `--partial` запускает реализованные сценарии M2. Для полной приёмки этапа по-прежнему требуется закрыть все пункты его реестра.
 
