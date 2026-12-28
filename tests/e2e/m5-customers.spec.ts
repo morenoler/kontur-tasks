@@ -145,17 +145,32 @@ test('S1-09: предложение статьи до отправки, ссыл
       { transition_id: transition.id, fields: { resolution_id: f.project.resolutions[0]!.id } },
       issue.version,
     )
+    await reader.bringToFront()
     await reader.goto(f.portalPath + '/requests/' + id)
-    await reader.getByRole('radio', { name: '5', exact: true }).press('Space')
-    await reader.getByLabel('Комментарий').fill('Спасибо', { timeout: 20000 })
-    const rating = reader.waitForResponse(
-      (response) => response.url().endsWith('/rating') && response.request().method() === 'POST',
-      { timeout: 30000 },
-    )
-    await btn(reader, 'Отправить оценку').press('Enter')
-    expect((await rating).ok()).toBe(true)
+    const score = reader.getByRole('radio', { name: '5', exact: true })
+    await score.press('Space')
+    await expect(score).toBeChecked()
+    const comment = reader.getByLabel('Комментарий')
+    await comment.fill('Спасибо', { timeout: 20000 })
+    await expect(comment).toHaveValue('Спасибо')
+    const submit = btn(reader, 'Отправить оценку')
+    await expect(submit).toBeEnabled()
+    await submit.focus({ timeout: 20000 })
+    await expect(submit).toBeFocused()
+    // Submission removes the form. Send the key to the focused control, and
+    // supervise the key and the matching request together through unmount.
+    const [rating] = await Promise.all([
+      reader.waitForResponse(
+        (r) => r.url().endsWith('/requests/' + id + '/rating') && r.request().method() === 'POST',
+        { timeout: 30000 },
+      ),
+      reader.keyboard.press('Enter'),
+    ])
+    expect(rating.status()).toBe(200)
+    expect(await rating.json()).toMatchObject({ score: 5, comment: 'Спасибо' })
     await expect(reader.getByText('Ваша оценка · 5/5')).toBeVisible()
-    await expect(btn(reader, 'Отправить оценку')).toHaveCount(0)
+    await expect(reader.getByText('Спасибо', { exact: true })).toBeVisible()
+    await expect(submit).toHaveCount(0)
     await capture(reader, 'portal-rating')
     verified()
   } finally {
