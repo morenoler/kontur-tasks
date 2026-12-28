@@ -24,6 +24,7 @@ import {
   installExtension,
   revokeExtension,
   extensionPanels,
+  extensionCommand,
 } from '../../../packages/domain/src/extensions.js'
 import { receiveHook } from '../../../packages/domain/src/integration-inbound.js'
 import { Problem } from '../../../packages/domain/src/errors.js'
@@ -72,6 +73,17 @@ export function registerIntegrations(routes: Routes) {
   )
   routes.tenant('extension.revoke', ({ tx, actor, params, version }) =>
     revokeExtension(tx, actor, params.id!, version),
+  )
+  routes.tenant('extension.command', ({ tx, actor, params, query, secret, session, req }) =>
+    extensionCommand(
+      tx,
+      actor,
+      secret,
+      params.id!,
+      params.extension_id!,
+      query as IntegrationQuery,
+      req.headers.authorization ? session?.session_id : undefined,
+    ),
   )
   routes.tenant('extension.panels', ({ tx, actor, params, query, secret }) =>
     extensionPanels(tx, actor, secret, params.id!, query as IntegrationQuery),

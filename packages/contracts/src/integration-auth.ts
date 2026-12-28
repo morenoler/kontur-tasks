@@ -29,6 +29,7 @@ const individual = new Set([
   'dev.ingest',
   'dev.objects',
   'dev.metrics',
+  'extension.command',
 ])
 export function acceptsPersonalToken(op: Operation) {
   return (

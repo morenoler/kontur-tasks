@@ -21,3 +21,12 @@ export const blockersManifest: Manifest = {
   scopes: ['issues.read'],
   points: ['PANEL'],
 }
+
+export const blockerReportManifest: Manifest = {
+  id: 'demo.blocker-report',
+  version: '1.0.0',
+  provider: 'Kontur',
+  api_versions: [1],
+  scopes: ['issues.read', 'webhooks.receive'],
+  points: ['COMMAND', 'WEBHOOK'],
+}

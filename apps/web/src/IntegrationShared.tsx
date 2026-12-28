@@ -182,7 +182,9 @@ export function Revoke({
   kind,
   id,
   version,
+  linked = false,
 }: {
+  linked?: boolean
   name: string
   kind: keyof typeof actions
   id: string
@@ -196,7 +198,7 @@ export function Revoke({
   const invalidate = useInvalidate()
   const path = '/' + kind
   const stop = useCommand<void>(async () => {
-    if (kind === 'extensions' || kind === 'connections') await refresh()
+    if (linked || kind === 'extensions' || kind === 'connections') await refresh()
     else await invalidate(path)
     show(false)
     notify(t(result))
@@ -221,6 +223,7 @@ export function Revoke({
           >
             <strong className="integration-name">{name}</strong>
             <p>{t(hint)}</p>
+            {linked && <p className="note warning">{t('reportSubscription')}</p>}
             <p className="small muted">{t('onlyOne')}</p>
             {stop.isError && <Problem reason={stop.error} />}
             <footer className="dialog-actions">

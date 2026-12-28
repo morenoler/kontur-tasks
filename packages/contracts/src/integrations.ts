@@ -1,4 +1,5 @@
 import { providerOperations, providerHook } from './provider-actions.js'
+import { issueRef } from './issues.js'
 import { developmentOperations, noteOperations } from './development.js'
 import { z } from 'zod'
 import {
@@ -21,8 +22,9 @@ import {
   connectionScopes,
   hookEvents,
   blockersManifest,
+  blockerReportManifest,
 } from './integration-options.js'
-export { providers, tokenScopes, connectionScopes, hookEvents, blockersManifest }
+export { providers, tokenScopes, connectionScopes, hookEvents, blockersManifest, blockerReportManifest }
 const unique = <T>(values: T[]) => new Set(values).size === values.length
 const fixed = { id, version, created_at: dateTime }
 const name = z.string().trim().min(1).max(120)
@@ -30,6 +32,7 @@ const projectIds = z.array(id).min(1).max(100).refine(unique)
 const account = z.string().trim().min(1).max(255)
 const endpoint = z.url({ protocol: /^https$/ }).max(2048)
 export const tokenInput = z.strictObject({
+  extension_id: id.optional(),
   name,
   scopes: z.array(z.enum(tokenScopes)).min(1).max(2).refine(unique),
   expires_at: dateTime,
@@ -75,6 +78,7 @@ const hookBase = {
 }
 export const webhookInput = z.strictObject({ ...hookBase, filter_id: id.optional() })
 export const webhookView = z.strictObject({
+  extension_id: id.optional(),
   ...fixed,
   ...hookBase,
   filter_id: id.nullable(),
@@ -117,8 +121,13 @@ export const manifestSchema = z.strictObject({
     .refine(unique),
 })
 export type Manifest = z.infer<typeof manifestSchema>
-export const extensionInput = z.strictObject({ manifest: manifestSchema, confirmed: z.literal(true) })
+export const extensionInput = z.strictObject({
+  manifest: manifestSchema,
+  confirmed: z.literal(true),
+  connection_id: id.optional(),
+})
 export const extensionView = z.strictObject({
+  connection_id: id.optional(),
   ...fixed,
   manifest: manifestSchema,
   grants: extensionScopes,
@@ -126,7 +135,7 @@ export const extensionView = z.strictObject({
 })
 export const panelView = z.strictObject({
   id,
-  manifest_id: z.literal('demo.blockers'),
+  manifest_id: z.enum(['demo.blockers', 'demo.blocker-report']),
   blockers: z.int().nonnegative(),
 })
 export type Extension = z.infer<typeof extensionView>
@@ -311,6 +320,13 @@ export const integrationOperations: Operation[] = [
     ],
   },
   remove('extension', '/extensions', 'Отозвать полномочия и скрыть расширение'),
+  list(
+    'extension.command',
+    '/issues/{id}/extensions/{extension_id}/blockers',
+    'Выполнить команду расширения и показать доступные блокирующие задачи',
+    issueRef,
+    'issue',
+  ),
   list(
     'extension.panels',
     '/issues/{id}/extensions',

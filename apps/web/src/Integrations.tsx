@@ -1,3 +1,4 @@
+import { BlockerReport } from './BlockerReport'
 import { Cable, Check, History, Plug2, Plus, Puzzle, Webhook as WebhookIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -206,7 +207,16 @@ function Hooks() {
                     <History size={15} aria-hidden />
                     {t('deliveries')}
                   </button>
-                  {active && <Revoke name={label} id={row.id} version={row.version} kind="webhooks" />}
+                  {active && (
+                    <Revoke
+                      name={label}
+                      id={row.id}
+                      version={row.version}
+                      kind="webhooks"
+                      linked={!!row.extension_id}
+                    />
+                  )}
+                  {row.extension_id && <span className="badge blue">{t('commandReport')}</span>}
                 </div>
               </article>
             )
@@ -239,6 +249,7 @@ function Extensions() {
   const [agreed, confirm] = useState(false)
   const list = usePages<Extension>('/extensions?limit=100')
   const active = list.items.find((row) => row.active && row.manifest.id === blockersManifest.id)
+  const report = list.items.find((row) => row.active && row.manifest.id === 'demo.blocker-report')
   const save = useCommand<Extension>(async () => {
     await invalidate('/extensions', '/issues/', '/audit')
     notify(t('installed'))
@@ -277,6 +288,7 @@ function Extensions() {
             </div>
           </article>
         )}
+        {list.isSuccess && <BlockerReport active={report} />}
         <More list={list} />
       </div>
       {install && (

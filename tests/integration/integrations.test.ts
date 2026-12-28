@@ -1,12 +1,15 @@
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { randomUUID, createHmac } from 'node:crypto'
 import { apiFixture, smoke } from '../fixtures/api.js'
 import { seedProjects, smokeProjects } from '../../packages/db/src/seed-projects.js'
 import { withTenant } from '../../packages/db/src/index.js'
 import type { IssueDetail, ProjectDetail } from '../../packages/contracts/src/types.js'
 import {
   blockersManifest,
+  blockerReportManifest,
+  type Extension,
+  type Webhook,
   type HookDelivery,
   type Connection,
 } from '../../packages/contracts/src/integrations.js'
@@ -476,4 +479,220 @@ test('X2-05 AC-X2-02: only approved installed panel receives a permission-checke
   )
   assert.deepEqual((await ivan.send(panel)).json().data, [])
   assert.equal((await ivan.send('/issues/' + pay.id)).statusCode, 200)
+})
+
+test('X2-03 X2-04 X2-05 AC-X2-02: SHOP credentials cannot read HR, removed chat access, extension command, hook, token and panel stop independently', async (t) => {
+  const { anna, ivan, db, config, server, issue, other, connection, work } = await fixture(t)
+  const primary = await issue('Проверить оплату')
+  const blocker = await issue('Доступные данные')
+  const hidden = await issue('Закрытые сведения', await other())
+  for (const source of [blocker, hidden]) {
+    const result = await anna.send('/issues/' + source.id + '/links', {
+      method: 'POST',
+      version: source.version,
+      body: { kind: 'BLOCKS', target_id: primary.id },
+    })
+    assert.equal(result.statusCode, 201)
+  }
+  const target = await connection()
+  const install = (manifest = blockerReportManifest, connection_id: string | undefined = target.id) => ({
+    method: 'POST' as const,
+    body: { manifest, connection_id, confirmed: true },
+  })
+  assert.equal(
+    (
+      await anna.send('/extensions', {
+        method: 'POST',
+        body: { manifest: blockerReportManifest, confirmed: true },
+      })
+    ).statusCode,
+    422,
+  )
+  assert.equal((await anna.send('/extensions', install(blockersManifest))).statusCode, 422)
+  const ordinary = await anna.send('/extensions', {
+    method: 'POST',
+    body: { manifest: blockersManifest, confirmed: true },
+  })
+  const report = await anna.send('/extensions', install())
+  assert.equal(report.statusCode, 201, report.body)
+  const extension = report.json<Extension>()
+  assert.equal(extension.connection_id, target.id)
+  const panel = '/issues/' + primary.id + '/extensions',
+    endpoint = panel + '/' + extension.id + '/blockers'
+  const visible = (await anna.send(panel + '?limit=1')).json()
+  assert.ok(visible.next_cursor)
+  const next = (await anna.send(panel + '?limit=1&cursor=' + visible.next_cursor)).json()
+  assert.equal(next.has_more, false)
+  assert.notEqual(visible.data[0].id, next.data[0].id)
+  const entries = [...visible.data, ...next.data]
+  assert.equal(entries.find((row) => row.id === extension.id).blockers, 1)
+  assert.equal(entries.find((row) => row.id === ordinary.json().id).blockers, 2)
+  assert.equal((await ivan.send(endpoint)).statusCode, 404)
+  const keyBody = {
+    name: 'Команда проверки',
+    scopes: ['read'],
+    extension_id: extension.id,
+    expires_at: expires(),
+  }
+  const create = { method: 'POST' as const, key: randomUUID(), body: keyBody }
+  assert.equal((await ivan.send('/tokens', create)).statusCode, 403)
+  assert.equal(
+    (await anna.send('/tokens', { method: 'POST', body: { ...keyBody, scopes: ['write'] } })).statusCode,
+    403,
+  )
+  assert.equal(
+    (await anna.send('/tokens', { method: 'POST', body: { ...keyBody, extension_id: ordinary.json().id } }))
+      .statusCode,
+    404,
+  )
+  const issued = await anna.send('/tokens', create)
+  assert.equal(issued.statusCode, 201)
+  const token = issued.json().token as string
+  assert.ok(token)
+  assert.equal((await anna.send('/tokens', create)).json().token, undefined)
+  const invoke = (url = endpoint) =>
+    server.inject({ url: path + url, headers: { authorization: 'Bearer ' + token } })
+  const result = await invoke()
+  assert.equal(result.statusCode, 200, result.body)
+  assert.deepEqual(result.json().data, [{ id: blocker.id, key: blocker.key, summary: blocker.summary }])
+  assert.ok(!result.body.includes(hidden.summary))
+  assert.equal(
+    (await invoke('/issues/' + hidden.id + '/extensions/' + extension.id + '/blockers')).statusCode,
+    404,
+  )
+  assert.equal((await invoke('/projects')).statusCode, 403)
+
+  const slack = await connection({
+    provider: 'SLACK',
+    scopes: ['read', 'write'],
+    endpoint: undefined,
+    external_account: 'T1',
+  })
+  const actors = '/connections/' + slack.id + '/mappings'
+  const mapping = await anna.send(actors, {
+    method: 'POST',
+    body: { external_id: 'U1', user_id: smoke.anna, source_revision: 1 },
+  })
+  assert.equal(mapping.statusCode, 201)
+  const event = (item: IssueDetail) => ({
+    action: 'TRANSITION',
+    external_user: 'U1',
+    event_id: randomUUID(),
+    project_id: project,
+    issue_id: item.id,
+    issue_version: item.version,
+    transition: { transition_id: randomUUID(), fields: {} },
+  })
+  const send = (value: unknown) => {
+    const raw = JSON.stringify(value),
+      stamp = String(Math.floor(Date.now() / 1000))
+    const signature = createHmac('sha256', slack.signing_secret)
+      .update('v0:' + stamp + ':' + raw)
+      .digest('hex')
+    return server.inject({
+      method: 'POST',
+      url: '/api/v1/hooks/' + slack.id,
+      headers: {
+        'content-type': 'application/json',
+        'x-slack-request-timestamp': stamp,
+        'x-slack-signature': 'v0=' + signature,
+      },
+      payload: raw,
+    })
+  }
+  assert.equal((await send(event(hidden))).statusCode, 404)
+  assert.equal(
+    (await anna.send(actors + '/' + mapping.json().id, { method: 'DELETE', version: 1 })).statusCode,
+    204,
+  )
+  const snapshot = (await anna.send('/issues/' + primary.id)).json<IssueDetail>()
+  assert.equal((await send(event(snapshot))).statusCode, 403)
+  assert.equal((await anna.send('/issues/' + primary.id)).json().version, snapshot.version)
+
+  const delivery = (await anna.send('/webhooks'))
+    .json<{ data: Webhook[] }>()
+    .data.find((item) => item.extension_id === extension.id)!
+  assert.ok(delivery.active)
+  const received: HookMessage[] = []
+  const relay: HookTransport = async (value) => {
+    received.push(value)
+    return { status: 204 }
+  }
+  const actual = await issue('Событие расширения')
+  await work(relay)
+  await work(relay)
+  assert.equal(received.length, 1)
+  assert.equal(JSON.parse(received[0]!.body.toString()).issue_id, actual.id)
+  await issue('Отложенная отправка')
+  const expand = integrationHandlers(db, config, relay)['webhook-expand']!
+  await drainOnce(db, { tenantId: smoke.north, maxPerTenant: 100, handlers: { 'webhook-expand': expand } })
+  const states = async () =>
+    (await anna.send('/webhooks/' + delivery.id + '/deliveries'))
+      .json<{ data: HookDelivery[] }>()
+      .data.map((row) => row.state)
+      .sort()
+  assert.deepEqual(await states(), ['PENDING', 'SUCCEEDED'])
+  const unlink = async (id: string) => anna.send('/extensions/' + id, { method: 'DELETE', version: 1 })
+  assert.equal((await unlink(extension.id)).statusCode, 204)
+  assert.equal((await invoke()).statusCode, 401)
+  assert.deepEqual(await states(), ['FAILED', 'SUCCEEDED'])
+  assert.equal((await anna.send(endpoint)).statusCode, 404)
+  assert.ok((await anna.send('/tokens')).json().data[0].revoked_at)
+  assert.equal((await anna.send('/webhooks')).json().data[0].active, false)
+  assert.equal((await unlink(ordinary.json().id)).statusCode, 204)
+  await issue('Событие после отзыва')
+  await work(relay)
+  await work(relay)
+  assert.equal(received.length, 1)
+  assert.deepEqual((await ivan.send(panel)).json().data, [])
+  assert.equal((await ivan.send('/issues/' + primary.id)).statusCode, 200)
+  assert.equal((await ivan.send('/issues/' + primary.id + '/history')).statusCode, 200)
+})
+
+test('X2-05: disconnecting a source or its subscription retires the dependent extension and keeps independent hooks', async (t) => {
+  const { anna, ivan, issue, connection } = await fixture(t)
+  const first = await connection({ reader_ids: [smoke.ivan] })
+  const second = await connection()
+  const task = await issue('Проверить полномочия')
+  const ordinary = await anna.send('/webhooks', {
+    method: 'POST',
+    body: { connection_id: first.id, events: ['issue.created'], message_version: 1 },
+  })
+  assert.equal(ordinary.statusCode, 201)
+  const register = async (id: string) => {
+    const created = await anna.send('/extensions', {
+      method: 'POST',
+      body: { manifest: blockerReportManifest, confirmed: true, connection_id: id },
+    })
+    assert.equal(created.statusCode, 201, created.body)
+    return created.json<Extension>()
+  }
+  const install = await register(first.id)
+  const assigned = (await anna.send('/webhooks'))
+    .json<{ data: Webhook[] }>()
+    .data.find((row) => row.extension_id === install.id)!
+  assert.equal(
+    (await ivan.send('/issues/' + task.id + '/extensions/' + install.id + '/blockers')).statusCode,
+    200,
+  )
+  assert.equal(
+    (await anna.send('/webhooks/' + assigned.id, { method: 'DELETE', version: assigned.version })).statusCode,
+    204,
+  )
+  assert.equal((await anna.send('/extensions')).json().data[0].active, false)
+  const enabled = (await anna.send('/webhooks')).json<{ data: Webhook[] }>().data.filter((row) => row.active)
+  assert.deepEqual(
+    enabled.map((row) => row.id),
+    [ordinary.json().id],
+  )
+  const active = await register(second.id)
+  assert.equal(
+    (await anna.send('/connections/' + second.id, { method: 'DELETE', version: 1 })).statusCode,
+    204,
+  )
+  const state = (await anna.send('/extensions'))
+    .json<{ data: Extension[] }>()
+    .data.find((row) => row.id === active.id)!
+  assert.equal(state.active, false)
+  assert.deepEqual(state.grants, [])
 })

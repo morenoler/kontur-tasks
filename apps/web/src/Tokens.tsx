@@ -12,14 +12,22 @@ import { teamText } from './team-text'
 import { Blank, Cancel, Dialog, More, Problem, Submit } from './ui'
 import { addDays, localDay } from './view-dates'
 import { useCommand, useInvalidate, usePages, useSite } from './work-context'
-function CreateToken({ issued, close }: { issued: (value: Issued) => void; close: () => void }) {
+export function CreateToken({
+  issued,
+  close,
+  extension,
+}: {
+  issued: (value: Issued) => void
+  close: () => void
+  extension?: string
+}) {
   const t = useText(integrationText)
   const {
     session: { user },
   } = useSite()
   const invalidate = useInvalidate()
   const today = localDay(user.timezone)
-  const [name, rename] = useState('')
+  const [name, rename] = useState(extension ? t('commandReport') : '')
   const [day, changeDay] = useState(() => addDays(today, 29))
   const [scopes, choose] = useState<TokenInput['scopes']>(['read'])
   const expires_at = expiry(day, user.timezone)
@@ -30,13 +38,13 @@ function CreateToken({ issued, close }: { issued: (value: Issued) => void; close
     void invalidate('/tokens')
   })
   return (
-    <Dialog title={t('newToken')} onClose={close} busy={create.isPending}>
+    <Dialog title={t(extension ? 'reportToken' : 'newToken')} onClose={close} busy={create.isPending}>
       <form
         className="dialog-form"
         onSubmit={(e) => {
           e.preventDefault()
           if (!enabled || !expires_at || create.isPending) return
-          const body: TokenInput = { name: name.trim(), scopes, expires_at }
+          const body: TokenInput = { name: name.trim(), scopes, expires_at, extension_id: extension }
           create.mutate({ path: '/tokens', options: { method: 'POST', body } })
         }}
       >
@@ -69,12 +77,16 @@ function CreateToken({ issued, close }: { issued: (value: Issued) => void; close
             </span>
           )}
         </label>
-        <Checks title="permissions" items={tokenScopes} value={scopes} set={choose} />
+        {extension ? (
+          <p className="small muted">{t('reportAccess')}</p>
+        ) : (
+          <Checks title="permissions" items={tokenScopes} value={scopes} set={choose} />
+        )}
         {create.isError && <Problem reason={create.error} />}
         <footer className="dialog-actions">
           <Cancel onClick={close} disabled={create.isPending} />
           <Submit busy={create.isPending} disabled={!enabled} icon={KeyRound}>
-            {t('newToken')}
+            {t(extension ? 'reportToken' : 'newToken')}
           </Submit>
         </footer>
       </form>
@@ -121,6 +133,7 @@ export default function Tokens() {
                   <span className={'badge dot ' + (state === 'active' ? 'positive' : '')}>{t(state)}</span>
                 </div>
                 <div className="integration-badges">
+                  {row.extension_id && <span className="badge blue">{t('reportKey')}</span>}
                   {row.scopes.map((item) => (
                     <span className="badge" key={item}>
                       {t(item)}

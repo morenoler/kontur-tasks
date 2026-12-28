@@ -1,3 +1,4 @@
+import { authorizeExtensionToken } from './extension-access.js'
 import { randomBytes } from 'node:crypto'
 import { sql } from 'kysely'
 import type {} from '../../db/src/integrations-schema.js'
@@ -16,6 +17,7 @@ const now = sql<Date>`clock_timestamp()`
 function present(row: {
   id: string
   name: string
+  extension_id: string | null
   scopes: Token['scopes']
   created_at: Date
   expires_at: Date
@@ -24,6 +26,7 @@ function present(row: {
 }): Token {
   return {
     id: row.id,
+    ...(row.extension_id ? { extension_id: row.extension_id } : {}),
     name: row.name,
     scopes: row.scopes,
     expires_at: row.expires_at.toISOString(),
@@ -37,7 +40,7 @@ export async function listTokens(tx: Tx, ctx: Context, secret: string, query: Qu
     after = page.position<string>()
   const rows = await tx
     .selectFrom('personal_tokens')
-    .select(['id', 'name', 'scopes', 'expires_at', 'revoked_at', 'created_at', 'version'])
+    .select(['id', 'extension_id', 'name', 'scopes', 'expires_at', 'revoked_at', 'created_at', 'version'])
     .where('user_id', '=', ctx.user_id)
     .$if(!!after, (q) => q.where('id', '>', after!))
     .orderBy('id')
@@ -46,6 +49,7 @@ export async function listTokens(tx: Tx, ctx: Context, secret: string, query: Qu
   return page.finish(rows.map(present), (row) => row.id)
 }
 export async function issueToken(tx: Tx, ctx: Context, input: TokenInput) {
+  if (input.extension_id) await authorizeExtensionToken(tx, ctx, input.extension_id, input.scopes)
   const expires_at = new Date(input.expires_at)
   if (!Number.isFinite(expires_at.getTime()) || expires_at.getTime() <= Date.now())
     invalid('expires_at', 'EXPIRED')
@@ -59,6 +63,7 @@ export async function issueToken(tx: Tx, ctx: Context, input: TokenInput) {
       scopes: input.scopes,
       expires_at,
       digest: digest(token),
+      extension_id: input.extension_id ?? null,
     })
     .returningAll()
     .executeTakeFirstOrThrow()
@@ -95,7 +100,7 @@ function activeTokens(tx: Tx) {
     .innerJoin('memberships as m', 'm.user_id', 'k.user_id')
     .innerJoin('users as u', 'u.id', 'k.user_id')
     .innerJoin('tenants as t', 't.id', 'k.tenant_id')
-    .select(['k.id', 'k.user_id', 'k.scopes'])
+    .select(['k.id', 'k.user_id', 'k.scopes', 'k.extension_id'])
     .whereRef('m.tenant_id', '=', 'k.tenant_id')
     .where('t.state', '=', 'ACTIVE')
     .where('u.state', '=', 'ACTIVE')
@@ -117,7 +122,8 @@ export async function personalIdentity(
     activeTokens(tx).where('k.digest', '=', digest(input[1]!)).executeTakeFirst(),
   )
   if (!found) throw new Problem('UNAUTHENTICATED')
-  if (!found.scopes.includes(personalScope(op))) throw new Problem('FORBIDDEN')
+  if (!found.scopes.includes(personalScope(op)) || !!found.extension_id !== (op.id === 'extension.command'))
+    throw new Problem('FORBIDDEN')
   // This reference can only enter tenant-scoped operations from the catalogue.
   return { user_id: found.user_id, session_id: found.id, csrf_token: '' }
 }
@@ -127,5 +133,10 @@ export async function holdPersonalToken(tx: Tx, user: SignedIn, op: Operation) {
     .where('k.user_id', '=', user.user_id)
     .forShare('k')
     .executeTakeFirst()
-  if (!found || !found.scopes.includes(personalScope(op))) throw new Problem('UNAUTHENTICATED')
+  if (
+    !found ||
+    !found.scopes.includes(personalScope(op)) ||
+    !!found.extension_id !== (op.id === 'extension.command')
+  )
+    throw new Problem('UNAUTHENTICATED')
 }

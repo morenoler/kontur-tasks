@@ -1,3 +1,5 @@
+import { retireExtensions } from './extension-access.js'
+import { lockAccess, invalidateAccess } from './access.js'
 import { visibleDevelopmentObjects } from './development-read.js'
 import { sql, type Selectable } from 'kysely'
 import type {} from '../../db/src/integrations-schema.js'
@@ -21,6 +23,7 @@ function present(row: Subscription): Webhook {
     version: Number(row.version),
     created_at: row.created_at.toISOString(),
     connection_id: row.connection_id,
+    ...(row.extension_id ? { extension_id: row.extension_id } : {}),
     events: row.events,
     message_version: row.message_version,
     filter_id: row.filter_id,
@@ -41,14 +44,20 @@ export async function listHooks(tx: Tx, ctx: Context, secret: string, query: Int
     .execute()
   return page.finish(rows.map(present), (row) => row.id)
 }
-export async function createHook(tx: Tx, ctx: Context, input: WebhookInput) {
+export async function createHook(tx: Tx, ctx: Context, input: WebhookInput, extensionId?: string) {
   requireManager(ctx)
   const connection = await activeConnection(tx, input.connection_id, 'send')
   if (!connection.endpoint_origin) invalid('connection_id', 'MISSING_RECEIVER')
   if (input.filter_id) await getFilter(tx, ctx, input.filter_id)
   const row = await tx
     .insertInto('webhook_subscriptions')
-    .values({ ...input, tenant_id: ctx.tenant_id, owner_id: ctx.user_id, filter_id: input.filter_id ?? null })
+    .values({
+      ...input,
+      tenant_id: ctx.tenant_id,
+      owner_id: ctx.user_id,
+      filter_id: input.filter_id ?? null,
+      extension_id: extensionId ?? null,
+    })
     .returningAll()
     .executeTakeFirstOrThrow()
   await audit(tx, ctx, {
@@ -61,6 +70,7 @@ export async function createHook(tx: Tx, ctx: Context, input: WebhookInput) {
 }
 export async function revokeHook(tx: Tx, ctx: Context, id: string, version?: number) {
   requireManager(ctx)
+  await lockAccess(tx, ctx)
   const row = await tx
     .selectFrom('webhook_subscriptions')
     .selectAll()
@@ -76,6 +86,10 @@ export async function revokeHook(tx: Tx, ctx: Context, id: string, version?: num
     .where('id', '=', id)
     .execute()
   await stopDispatches(tx, 'subscription_id', id)
+  if (row.extension_id) {
+    await retireExtensions(tx, ctx, [row.extension_id])
+    await invalidateAccess(tx, ctx)
+  }
   await audit(tx, ctx, { target_type: 'webhook', target_id: id, action: 'webhook.revoke' })
 }
 

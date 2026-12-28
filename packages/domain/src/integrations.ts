@@ -1,3 +1,4 @@
+import { retireExtensions } from './extension-access.js'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { sql, type Selectable } from 'kysely'
 import type {} from '../../db/src/integrations-schema.js'
@@ -196,12 +197,18 @@ export async function revokeConnection(tx: Tx, ctx: Context, id: string, version
     .where('id', '=', id)
     .execute()
   await tx.deleteFrom('connection_secrets').where('id', '=', row.secret_ref).execute()
-  await tx
+  const disabled = await tx
     .updateTable('webhook_subscriptions')
     .set({ ...changedAt, active: false })
     .where('connection_id', '=', id)
     .where('active', '=', true)
+    .returning('extension_id')
     .execute()
+  await retireExtensions(
+    tx,
+    ctx,
+    disabled.map((x) => x.extension_id),
+  )
   await stopDispatches(tx, 'connection_id', id)
   const pending = tx.selectFrom('provider_deliveries').select('delivery_id').where('connection_id', '=', id)
   await tx

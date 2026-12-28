@@ -16,6 +16,7 @@ declare module './index.js' {
   interface DB {
     personal_tokens: Entity &
       Pick<Token, 'scopes' | 'name'> & {
+        extension_id: Generated<string | null>
         user_id: string
         digest: string
         expires_at: Date
@@ -48,6 +49,7 @@ declare module './index.js' {
     }
     webhook_subscriptions: Entity &
       Pick<Webhook, 'connection_id' | 'events' | 'message_version' | 'filter_id'> & {
+        extension_id: Generated<string | null>
         owner_id: string
         active: Generated<boolean>
       }
@@ -69,6 +71,7 @@ declare module './index.js' {
       code: string
     }
     extension_installs: Entity & {
+      connection_id: Generated<string | null>
       installed_by: string
       manifest: Manifest
       grants: Manifest['scopes']

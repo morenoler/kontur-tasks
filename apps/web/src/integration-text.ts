@@ -140,6 +140,34 @@ export const integrationText = {
   ],
   webhookAdded: ['Вебхук создан', 'Webhook created'],
   webhookRemoved: ['Вебхук отключён', 'Webhook disabled'],
+  commandReport: ['Отчёт о блокировках', 'Blocker report'],
+  reportHint: [
+    'Команда в карточке показывает доступные блокирующие задачи из выбранных проектов. Вебхук передаёт события создания, изменения и перехода задач.',
+    'An issue command lists visible blockers in selected projects. The webhook receives issue creation, update and transition events.',
+  ],
+  bindReport: ['Подключить отчёт', 'Connect report'],
+  reportAgree: [
+    'Разрешаю чтение задач и отправку событий выбранному получателю',
+    'Allow issue reads and delivery to the selected recipient',
+  ],
+  reportReceiver: ['Получатель событий', 'Event recipient'],
+  reportRequirement: [
+    'Добавьте своё подключение типа «Вебхук» с правами чтения и отправки запросов.',
+    'Create a Webhook connection you own with read and send permissions.',
+  ],
+  reportToken: ['Создать токен расширения', 'Create extension token'],
+  reportKey: ['Токен расширения', 'Extension token'],
+  reportAccess: [
+    'Токен открывает только список блокирующих задач. Действуют текущие права установщика и список проектов подключения.',
+    'The token only grants access to the list of blockers. The installer’s current permissions and the connection’s project list apply.',
+  ],
+  reportCommand: ['Показать блокирующие задачи', 'Show blocking issues'],
+  reportHide: ['Скрыть блокирующие задачи', 'Hide blocking issues'],
+  noBlockers: ['Нет доступных блокирующих задач', 'No visible blockers'],
+  reportSubscription: [
+    'Отключение этой подписки также отключит отчёт и отзовёт его токены.',
+    'Disabling this subscription also disables the report and revokes its tokens.',
+  ],
   blockers: ['Блокирующие задачи', 'Blocking issues'],
   blockersInfo: [
     'Показывает в карточке число видимых вам блокирующих задач. Расширение получает только это число.',
@@ -153,8 +181,8 @@ export const integrationText = {
   installed: ['Расширение установлено', 'Extension installed'],
   uninstall: ['Отключить расширение', 'Disable extension'],
   uninstallHint: [
-    'Доступ расширения к данным прекратится. Панель исчезнет из карточек задач.',
-    'The extension will lose access to data and its panel will disappear from issues.',
+    'Расширение исчезнет из карточек задач. Его подписки и токены будут отключены.',
+    'The extension will disappear from issues. Its subscriptions and tokens will be disabled.',
   ],
   uninstalled: ['Расширение отключено', 'Extension disabled'],
   panel: ['Панель в карточке задачи', 'Issue panel'],
