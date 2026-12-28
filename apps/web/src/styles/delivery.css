@@ -1,0 +1,165 @@
+.delivery-form {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.delivery-form .dialog-actions,
+.delivery-row,
+.notes-template,
+.notes-fields,
+.notes-choice,
+.notes-fields label,
+.notes-preview strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+.delivery-form .dialog-actions {
+  justify-content: flex-end;
+}
+.delivery-row {
+  justify-content: space-between;
+}
+.delivery-form .grid-pair,
+.delivery-form .field {
+  min-width: 0;
+}
+.delivery-form input[type='date'] {
+  min-width: 0;
+  width: 100%;
+}
+.delivery-summary,
+.notes-destination,
+.notes-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.delivery-summary dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.delivery-summary dl > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--aside);
+}
+.delivery-summary dd {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.delivery-summary dt,
+.delivery-summary .delivery-row {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+.notes-fields,
+.notes-destination {
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  min-width: 0;
+  margin: 0;
+}
+.notes-fields {
+  gap: 12px;
+}
+.notes-fields legend {
+  font-weight: 550;
+  padding-inline: 5px;
+}
+.notes-fields label,
+.notes-choice {
+  flex-wrap: nowrap;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+.notes-fields input,
+.notes-choice input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.notes-template {
+  align-items: flex-end;
+}
+.notes-template .field {
+  flex: 1 1 200px;
+}
+.notes-destination {
+  background: var(--blue-subtle);
+}
+.notes-body {
+  min-height: 130px;
+  max-height: 40dvh;
+  overflow: auto;
+  background: var(--aside);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  padding: 14px 18px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.notes-body pre {
+  white-space: pre-wrap;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+.notes-body h3 {
+  margin: 10px 0 6px;
+  font-size: 1.04rem;
+}
+.notes-body h3:first-child {
+  margin-top: 0;
+}
+@media (max-width: 600px) {
+  .delivery-summary dl,
+  .delivery-form .grid-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .delivery-summary dl > div {
+    align-items: center;
+    flex-direction: row;
+    padding: 11px 14px;
+  }
+  .delivery-summary dd {
+    font-size: 1.2rem;
+    white-space: nowrap;
+  }
+  .delivery-form .dialog-actions .button {
+    flex: 1 1 auto;
+    white-space: normal;
+    height: auto;
+  }
+}
+.notes-dialog .dialog-head {
+  flex-wrap: nowrap;
+}
+.notes-dialog .dialog-head h2 {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .delivery-form,
+  .delivery-form .grid-pair {
+    gap: 11px;
+  }
+  .delivery-summary {
+    gap: 9px;
+  }
+  .delivery-summary dl {
+    gap: 6px;
+  }
+  .delivery-summary dl > div {
+    padding: 8px 12px;
+  }
+}

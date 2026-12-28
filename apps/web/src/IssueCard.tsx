@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, ChevronRight, Copy, Maximize2, Pencil, Plus, UserRound } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CustomDetails, FieldText } from './CustomFields'
 import type { FieldValue } from '../../../packages/contracts/src/fields.js'
@@ -170,6 +170,8 @@ function Activity({ issue, project }: { issue: IssueDetail; project?: ProjectDet
   </section>
 }
 
+const IssueProviders = lazy(() => import('./IssueProviders'))
+
 function IssueBody({ issue }: { issue: IssueDetail }) {
   const t = useText(issueText)
   const { edit } = useIssues()
@@ -217,6 +219,7 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
         <ApprovalPanel issue={issue} key={'approvals-' + issue.id} />
         <RelatedIssues issue={issue} />
         <LinkedIssues issue={issue} key={'links-' + issue.id} />
+        <Suspense fallback={null}><IssueProviders issue={issue} key={'providers-'+issue.id}/></Suspense>
         <ExtensionPanels key={'extensions-'+issue.id} issueId={issue.id} />
         <Activity key={issue.id} issue={issue} project={project.data} />
       </div>

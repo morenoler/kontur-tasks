@@ -5,9 +5,10 @@ import type { Project, ProjectDetail } from '../../../packages/contracts/src/typ
 import { projectOrder } from '../../../packages/contracts/src/navigation'
 import { Loading } from './frame'
 import { useText, useTitle } from './locale'
+import { ChatInbox } from './ChatInbox'
 import { ProjectList } from './IssueTable'
-import { ReportButton } from './ReportButton'
 import { dashboardText } from './dashboard-text'
+import { ReportButton } from './ReportButton'
 import { Favorite, ProjectMark, templateHints, useCatalogLabel, useProjectByKey, useProjects } from './project-context'
 import { ruleText } from './rule-text'
 import { projectText } from './project-text'
@@ -98,9 +99,9 @@ export function Projects() {
 
 function Summary({ project }: { project: ProjectDetail }) {
   const t = useText(projectText)
-  const label = useCatalogLabel()
   const panel = useText(dashboardText)
   const { path, tenant } = useSite()
+  const label = useCatalogLabel()
   return <div className="settings-view">
     <section className="project-section">
       <header><h2>{t('workflow')}</h2><span className="badge">{t(project.template)}</span></header>
@@ -165,6 +166,7 @@ export function ProjectPage() {
       <div className="project-title"><ProjectMark project={project} size="large" />
         <h1>{project.name}</h1>{!project.archived_at && <Favorite item={project} kind="project" />}
       </div>
+      {!project.archived_at && hasProjectPermission(project, 'issue.create') && <ChatInbox key={project.id} project={project} />}
       <div className="team-faces" aria-label={t('projectMembers')}>
         {project.members.slice(0, 5).map((person) => <span key={person.id} title={person.name}>
           <Avatar size="small" name={person.name} id={person.id} />

@@ -1,3 +1,5 @@
+import { ChatMappings, ProviderManifest } from './ProviderAdmin'
+import { providerText } from './provider-text'
 import { useQuery } from '@tanstack/react-query'
 import { Cable, Plus, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
@@ -31,7 +33,10 @@ function Connect({ close, issue }: { close: () => void; issue: (value: Issued) =
   const [endpoint, address] = useState('')
   const [minutes, age] = useState(1440)
   const dev = provider === 'GITHUB' || provider === 'GITLAB'
-  const sends = scopes.includes('send')
+  const native = useText(providerText)
+  const chat = provider === 'SLACK' || provider === 'TEAMS'
+  const needsToken = chat && scopes.includes('send')
+  const sends = !chat && scopes.includes('send')
   const allowed = !sends || secureReceiver(endpoint)
   const ready =
     name.trim() &&
@@ -107,7 +112,17 @@ function Connect({ close, issue }: { close: () => void; issue: (value: Issued) =
             maxLength={255}
             spellCheck={false}
           />
-          <span className="field-hint">{t('accountHint')}</span>
+          <span className="field-hint">
+            {dev
+              ? native('repository')
+              : provider === 'SLACK'
+                ? native('slack')
+                : provider === 'TEAMS'
+                  ? native('teams')
+                  : provider === 'CONFLUENCE'
+                    ? native('confluence')
+                    : t('accountHint')}
+          </span>
         </label>
         {dev && (
           <label className="field">
@@ -203,8 +218,9 @@ function Connect({ close, issue }: { close: () => void; issue: (value: Issued) =
             <More list={people} />
           </fieldset>
         </details>
-        <details className="integration-detail">
+        <details className="integration-detail" open={needsToken || undefined}>
           <summary>{t('credentials')}</summary>
+          {needsToken && <p className="field-hint">{native('tokenHint')}</p>}
           <label className="field">
             {t('accessToken')}
             <input
@@ -212,6 +228,7 @@ function Connect({ close, issue }: { close: () => void; issue: (value: Issued) =
               type="password"
               maxLength={16384}
               name="access"
+              required={needsToken}
               autoComplete="new-password"
             />
           </label>
@@ -290,12 +307,13 @@ function ConnectionRow({ row }: { row: Connection }) {
               <RefreshCw className={status.isFetching ? 'spin' : ''} size={14} aria-hidden />
               {t('status')}
             </button>
+            <ChatMappings connection={entry} />
             <Revoke name={row.name} id={row.id} version={entry.version} kind="connections" />
           </div>
         )}
       </div>
       {status.isError && <Problem reason={status.error} retry={() => void status.refetch()} />}
-      {entry.state === 'ACTIVE' && (
+      {entry.state === 'ACTIVE' && row.provider !== 'CONFLUENCE' && row.provider !== 'SHEETS' && (
         <details className="integration-detail">
           <summary>{t('inbound')}</summary>
           <CopyField title="url" value={new URL('/api/v1/hooks/' + row.id, location.origin).href} />
@@ -319,6 +337,7 @@ export function Connections() {
           {t('newConnection')}
         </button>
       </div>
+      <ProviderManifest />
       <div className="integration-list">
         {list.isPending ? (
           <Loading />

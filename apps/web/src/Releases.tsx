@@ -1,6 +1,6 @@
-import { Archive, ArrowLeft, CheckCircle2, Package, Plus } from 'lucide-react'
+import { FileText, ChartNoAxesCombined, Archive, ArrowLeft, CheckCircle2, Package, Plus } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import type {
@@ -18,6 +18,9 @@ import { releaseText } from './release-text'
 import { Blank, More, Problem } from './ui'
 import { useInvalidate, usePages, useSite } from './work-context'
 import './styles/releases.css'
+import { deliveryText } from './delivery-text'
+const Notes = lazy(() => import('./ReleaseNotes'))
+const Metrics = lazy(() => import('./DeliveryMetrics'))
 
 function State({ release: r }: { release: Release }) {
   const t = useText(releaseText)
@@ -97,6 +100,8 @@ function Sheet({
   const t = useText(releaseText)
   const { locale } = useLocale()
   const { session, key, api } = useSite()
+  const td = useText(deliveryText),
+    [notes, openNotes] = useState(false)
   const url = '/releases/' + id
   const [tab, select] = useState<'FIX' | 'AFFECTS' | 'snapshot'>('FIX')
   const list = usePages<ReleaseIssue>(url + '?kind=' + (tab === 'AFFECTS' ? 'AFFECTS' : 'FIX'))
@@ -171,9 +176,13 @@ function Sheet({
           ) : (
             review && <Progress review={review} />
           )}
-          {manage && (
-            <div className="release-actions">
-              {r.archived_at ? (
+          <div className="release-actions">
+            <button type="button" className="button compact" onClick={() => openNotes(true)}>
+              <FileText size={15} aria-hidden />
+              {td('notes')}
+            </button>
+            {manage &&
+              (r.archived_at ? (
                 action('restore')
               ) : (
                 <>
@@ -183,8 +192,12 @@ function Sheet({
                   {action('archive')}
                   {planned && action('delete')}
                 </>
-              )}
-            </div>
+              ))}
+          </div>
+          {notes && (
+            <Suspense fallback={<Loading />}>
+              <Notes release={r} manage={manage} close={() => openNotes(false)} />
+            </Suspense>
           )}
           {review && (
             <>
@@ -268,6 +281,8 @@ function Sheet({
 export default function Releases({ project }: { project: ProjectDetail }) {
   const t = useText(releaseText)
   const [params, setParams] = useSearchParams()
+  const td = useText(deliveryText),
+    [metrics, showMetrics] = useState(false)
   const archived = params.get('archived') === 'true'
   const id = params.get('release_id')
   const [editor, edit] = useState<Editor | null>(null)
@@ -294,6 +309,10 @@ export default function Releases({ project }: { project: ProjectDetail }) {
         <button type="button" className="button" onClick={() => go(undefined, !archived)}>
           {archived ? <ArrowLeft size={15} /> : <Archive size={15} />}
           {t(archived ? 'all' : 'archived')}
+        </button>
+        <button type="button" className="button" onClick={() => showMetrics(true)}>
+          <ChartNoAxesCombined size={16} aria-hidden />
+          {td('metrics')}
         </button>
         {manage && !archived && (
           <button type="button" className="button primary" onClick={() => edit({ action: 'create' })}>
@@ -334,6 +353,11 @@ export default function Releases({ project }: { project: ProjectDetail }) {
           <Blank icon={Package} title={t('title')} hint={t('newHint')} />
         )}
       </div>
+      {metrics && (
+        <Suspense fallback={<Loading />}>
+          <Metrics project={project.id} close={() => showMetrics(false)} />
+        </Suspense>
+      )}
       {editor && manage && (
         <ReleaseForms editor={editor} close={() => edit(null)} project={project.id} saved={saved} />
       )}
