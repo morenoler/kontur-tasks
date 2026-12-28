@@ -64,7 +64,10 @@ const critical = {
     'apps/api/src/fields.ts',
     'apps/api/src/workflows.ts',
   ],
-  W4: [...domain(['jql', 'search', 'filters', 'exports']), 'apps/api/src/search.ts'],
+  W4: [
+    ...domain(['jql', 'search', 'search-custom', 'search-history', 'search-multiple', 'filters', 'exports']),
+    'apps/api/src/search.ts',
+  ],
 }
 const normalize = (file: string) => relative(process.cwd(), file).split(sep).join('/')
 type Counter = { covered: number; total: number }

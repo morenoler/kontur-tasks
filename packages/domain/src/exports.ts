@@ -43,6 +43,7 @@ export async function prepareExport(tx: Tx, ctx: Context, job: StoredJob) {
 }
 
 function value(cell: unknown, english: boolean) {
+  if (Array.isArray(cell)) return cell.join(', ')
   if (!cell || typeof cell !== 'object') return String(cell ?? '')
   if ('key' in cell) return String(cell.key)
   if (english && 'name_en' in cell) return String(cell.name_en)

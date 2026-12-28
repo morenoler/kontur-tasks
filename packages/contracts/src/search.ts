@@ -35,9 +35,14 @@ const fields = z
       'due',
       'created',
       'updated',
+      'sprint',
+      'fixVersion',
+      'component',
+      'labels',
+      'points',
     ]),
   )
-  .max(16)
+  .max(21)
 export const search = z.strictObject({
   jql,
   fields,
@@ -62,6 +67,11 @@ const row = z.strictObject({
   due: z.iso.date().nullable().optional(),
   created: dateTime.optional(),
   updated: dateTime.optional(),
+  points: z.number().nullable().optional(),
+  sprint: z.array(z.string()).optional(),
+  fixVersion: z.array(z.string()).optional(),
+  component: z.array(z.string()).optional(),
+  labels: z.array(z.string()).optional(),
 })
 export const newFilter = z.strictObject({
   name: z

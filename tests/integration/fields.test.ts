@@ -375,3 +375,85 @@ test('B3-05: reject ambiguous, incomplete or out-of-scope definitions without or
   assert.equal(inactive.statusCode, 422)
   assert.equal((await anna.send(url + '/preview', post({ kind: 'NUMBER' }))).statusCode, 422)
 })
+
+test('W4-03 W4-04 B3-05: custom search predicates require the typed value, visible context and read role', async (t) => {
+  const { anna, ivan, add, create } = await setup(t)
+  const options = ['Alpha', 'Beta', 'Gamma'].map((name) => ({ name, active: true }))
+  const amount = await add({ name: 'Сумма', kind: 'NUMBER' })
+  const text = await add({ name: 'Основание', kind: 'LONG_TEXT' })
+  const flags = await add({ name: 'Модули', kind: 'MULTI_SELECT', options })
+  const flag = await add({ name: 'Канал', kind: 'SINGLE_SELECT', options })
+  const owner = await add({ name: 'Заказчик', kind: 'USER' })
+  const checked = await add({ name: 'Включить', kind: 'CHECKBOX' })
+  const date = await add({ name: 'Срок оплаты', kind: 'DATE' })
+  const stamp = await add({ name: 'Старт', kind: 'DATETIME' })
+  const privateField = await add({
+    name: 'Служебное',
+    read_roles: ['project_admin'],
+    write_roles: ['project_admin'],
+  })
+  const internal = await add({ name: 'Без просмотра', contexts: [{ ...context, screens: [all[0]] }] })
+  const a = await create({
+    [amount.id]: -1.5,
+    [text.id]: 'Заказ 50%_!',
+    [owner.id]: smoke.anna,
+    [flags.id]: [flags.options[0]!.id, flags.options[1]!.id],
+    [flag.id]: flag.options[2]!.id,
+    [checked.id]: false,
+    [date.id]: '1997-08-03',
+    [stamp.id]: '1997-08-04T03:00:00+03:00',
+    [privateField.id]: 'Не видно',
+    [internal.id]: 'Скрыто',
+  })
+  const b = await create({ [amount.id]: 5, [flags.id]: [flags.options[2]!.id], [checked.id]: true })
+  const c = await create()
+  const cf = (r: FieldDefinition) => 'cf[' + r.id + ']'
+  const find = async (jql: string, actor = anna) => actor.send('/search', post({ jql, fields: ['key'] }))
+  const keys = async (jql: string) => {
+    const r = await find(jql)
+    assert.equal(r.statusCode, 200, jql + ' · ' + r.body)
+    return r.json().data.map((i: { id: string }) => i.id)
+  }
+  const matching = [
+    cf(amount) + ' <= -1.5',
+    cf(text) + ' ~ "зАКАЗ 50%_!"',
+    cf(owner) + ' = currentUser()',
+    cf(owner) + ' = "' + smoke.anna + '"',
+    cf(flags) + ' in (Beta,Alpha)',
+    cf(flags) + ' != Gamma',
+    cf(flag) + ' = "' + flag.options[2]!.id + '"',
+    cf(checked) + ' = false',
+    cf(date) + ' = "1997-08-03"',
+    cf(date) + ' < startOfDay()',
+    cf(stamp) + ' < startOfDay()',
+    cf(stamp) + ' = "1997-08-04T00:00:00Z"',
+    cf(privateField) + ' IS NOT EMPTY',
+  ]
+  assert.deepEqual(await keys(matching.join(' AND ')), [a.id])
+  assert.deepEqual(await keys(cf(flags) + ' not in (Beta)'), [b.id])
+  assert.deepEqual(await keys(cf(flags) + ' is empty'), [c.id])
+  assert.deepEqual(await keys(cf(amount) + ' IN (-1.5,5) ORDER BY ' + cf(amount) + ' DESC'), [b.id, a.id])
+  assert.deepEqual(await keys(cf(amount) + ' NOT IN (5)'), [a.id])
+  for (const q of [
+    cf(internal) + ' IS EMPTY',
+    cf(amount) + ' ~ 2',
+    cf(amount) + ' = "2"',
+    cf(checked) + ' = other',
+    cf(flag) + ' = unknown',
+    cf(owner) + ' = Anna',
+    cf(text) + ' > val',
+    cf(stamp) + ' = "yesterday"',
+    cf(date) + ' = "2027-02-29"',
+    cf(checked) + ' = currentUser()',
+    cf(text) + ' = startOfDay()',
+    'project = SHOP ORDER BY cf[' + randomUUID() + ']',
+  ]) {
+    assert.equal((await find(q)).statusCode, 422, q)
+  }
+  for (const q of [
+    cf(privateField) + ' IS EMPTY',
+    cf(privateField) + ' ~ "видно"',
+    'project = SHOP ORDER BY ' + cf(privateField),
+  ])
+    assert.equal((await find(q, ivan)).statusCode, 422)
+})

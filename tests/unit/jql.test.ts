@@ -86,12 +86,12 @@ test('W4-02: diagnostics include one-based Unicode positions, expectations and e
     'summary = x ORDER BY status LAST',
     'summary = x ORDER BY unknown',
     'summary = x ; DROP',
-    'cf[20000000-0000-4000-8000-000000000001] = A',
-    'status WAS DONE',
-    'assignee CHANGED AFTER -7d',
-    'issue IN linkedIssues("SHOP-42")',
-    'priority NOT IN (LOW)',
-    'sprint IN openSprints()',
+    'cf[unknown] = A',
+    'status WAS',
+    'assignee CHANGED AFTER -7w',
+    'issue IN linkedIssues(SHOP-42)',
+    'priority NOT IN ()',
+    'sprint IN openSprints(1)',
   ])
     rejected(query)
 })
@@ -130,4 +130,56 @@ test('W4-02: complexity limits are exact at 8192 code points, 16 nested groups a
   const conditions = (n: number) => Array(n).fill('project = SHOP').join(' OR ')
   parseJql(conditions(100))
   rejected(conditions(101), 'JQL_LIMIT')
+})
+
+test('W4-02 W4-03 W4-04: set functions, numeric literals, custom fields and history grammar', () => {
+  for (const query of [
+    'cf[20000000-0000-4000-8000-000000000001] = A',
+    'CF [ 20000000-0000-4000-8000-000000000001 ] >= -123.45',
+    'status WAS DONE',
+    'assignee CHANGED AFTER -7d',
+    'status changed after -12H',
+    'assignee was currentUser() after startOfDay()',
+    'status changed after "2026-03-01T00:00:00Z"',
+    'issue IN linkedIssues("SHOP-42")',
+    'issue not in LINKEDISSUES("shop-43")',
+    'priority NOT IN (LOW)',
+    'sprint IN openSprints()',
+    'labels in ("Доска",new)',
+    'points in (5, 1.5, -1)',
+    'points <= 8 ORDER BY cf[20000000-0000-4000-8000-000000000001]',
+    'cf[20000000-0000-4000-8000-000000000001] IN (currentUser())',
+    'labels in (' + Array(500).fill('x').join(',') + ')',
+  ])
+    parseJql(query)
+  rejected('labels in (' + Array(501).fill('x').join(',') + ')', 'JQL_LIMIT')
+  for (const query of [
+    'status CHANGED AFTER 0',
+    'status changed after -0h',
+    'status changed after "today"',
+    'status CHANGED AFTER unknown()',
+    'status CHANGED AFTER -99999999999999999d',
+    'status WAS HIGH AFTER currentUser()',
+    'assignee WAS Ivan',
+    'summary CHANGED',
+    'due WAS "2026-03-01"',
+    'labels IN bad()',
+    'sprint IN linkedIssues("SHOP-42")',
+    'issue IN linkedIssues("NOT_A_KEY")',
+    'issue IN openSprints()',
+    'sprint = openSprints()',
+    'labels NOT = x',
+    'points = "-3"',
+    'points ~ 1',
+    'points = 3.',
+    'cf[1234] = 0',
+    'cf[20000000-0000-4000-8000-000000000001 = 0',
+    'cf = bad',
+    'unknown[20000000-0000-4000-8000-000000000001] = 0',
+    'status CHANGED AFTER -',
+    "issue IN linkedIssues('SHOP-42')",
+    'summary ~ now()',
+    'labels in (x,)',
+  ])
+    rejected(query)
 })

@@ -1,7 +1,7 @@
 import { Problem } from './errors.js'
 import { eventInstant, workDate } from './time.js'
 
-export const jqlFields = [
+export const coreFields = [
   'project',
   'issue',
   'summary',
@@ -17,18 +17,40 @@ export const jqlFields = [
   'created',
   'updated',
 ] as const
+export const multipleFields = ['sprint', 'fixVersion', 'component', 'labels'] as const
+export const jqlFields = [...coreFields, 'points', ...multipleFields] as const
 export const searchFields = [...jqlFields, 'id', 'key'] as const
-export type Field = (typeof jqlFields)[number]
+export type MultipleField = (typeof multipleFields)[number]
+export type ScalarField = (typeof coreFields)[number] | 'points'
+export type CustomField = `cf[${string}]`
+export type Field = (typeof jqlFields)[number] | CustomField
+export const customField = (field: string): field is CustomField => field.startsWith('cf[')
+export const multipleField = (field: string): field is MultipleField =>
+  multipleFields.some((f) => f === field)
 export type SearchField = (typeof searchFields)[number]
 export type Direction = 'ASC' | 'DESC'
 export type Sort = { field: Field; direction: Direction }
 export type Comparison = '=' | '!=' | '<' | '<=' | '>' | '>=' | '~'
-export type Value = { kind: 'text' | 'uuid' | 'currentUser' | 'startOfDay'; text: string; position: number }
+export type Value = {
+  kind: 'text' | 'uuid' | 'currentUser' | 'startOfDay' | 'number' | 'relative'
+  text: string
+  position: number
+}
+export type SetFunction = { kind: 'openSprints' } | { kind: 'linkedIssues'; key: string; position: number }
 export type Condition = {
   kind: 'condition'
   field: Field
   position: number
-} & ({ operator: Comparison; value: Value } | { operator: 'IS EMPTY' | 'IS NOT EMPTY'; value?: never })
+  after?: Value
+  values?: Value[]
+  set?: SetFunction
+} & (
+  | { operator: Comparison | 'WAS'; value: Value }
+  | { operator: 'IS EMPTY' | 'IS NOT EMPTY' | 'CHANGED'; value?: never }
+  | { operator: 'IN' | 'NOT IN'; value?: never; values: Value[] }
+  | { operator: 'IN' | 'NOT IN'; value?: never; set: SetFunction }
+)
+export const operands = (c: Condition) => c.values ?? (c.value ? [c.value] : [])
 export type Expression = Condition | { kind: 'and' | 'or'; children: Expression[] }
 export type Query = { where: Expression; order: Sort[] }
 
@@ -36,7 +58,7 @@ const issueKey = /^[a-z][a-z0-9]{1,9}-[1-9][0-9]*$/i
 const projectKey = /^[a-z][a-z0-9]{1,9}$/i
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
 const fieldMap = new Map(jqlFields.map((field) => [field.toLowerCase(), field]))
-const limits = { length: 8192, depth: 16, conditions: 100 } as const
+const limits = { length: 8192, depth: 16, conditions: 100, values: 500 } as const
 type Diagnostic = 'JQL_SYNTAX' | 'JQL_VALUE' | 'JQL_LIMIT'
 
 export function jqlError(
@@ -55,7 +77,11 @@ export function quickJql(text: string): string {
   return issueKey.test(value) ? 'issue = ' + value.toUpperCase() : 'summary ~ ' + JSON.stringify(value)
 }
 
-type Token = { kind: 'word' | 'string' | 'symbol' | 'end'; text: string; position: number }
+type Token = {
+  kind: 'word' | 'string' | 'number' | 'relative' | 'fieldId' | 'symbol' | 'end'
+  text: string
+  position: number
+}
 
 function tokenize(source: string): Token[] {
   // Positions and the length limit both count Unicode code points.
@@ -70,6 +96,32 @@ function tokenize(source: string): Token[] {
     const position = i + 1
     const char = input[i++]!
     if (/\s/u.test(char)) continue
+    if (char === '[') {
+      while (i < input.length && /\s/u.test(input[i]!)) i++
+      const first = i
+      while (i < input.length && /[a-f0-9-]/i.test(input[i]!)) i++
+      const text = input.slice(first, i).join('')
+      while (i < input.length && /\s/u.test(input[i]!)) i++
+      if (!uuid.test(text) || input[i] !== ']')
+        jqlError(position, '[uuid]', 'Укажите UUID поля в квадратных скобках.')
+      result.push({ kind: 'fieldId', text: text.toLowerCase(), position })
+      i++
+      continue
+    }
+    if (/[0-9-]/.test(char)) {
+      while (i < input.length && /[0-9]/.test(input[i]!)) i++
+      const relative = char === '-' && /[dh]/i.test(input[i] ?? '')
+      if (relative) i++
+      else if (input[i] === '.') {
+        i++
+        while (i < input.length && /[0-9]/.test(input[i]!)) i++
+      }
+      const text = input.slice(start, i).join('')
+      if (!(relative ? /^-[1-9][0-9]*[dh]$/i : /^-?[0-9]+(?:\.[0-9]+)?$/).test(text))
+        jqlError(position, 'number', 'Проверьте запись числа или интервала.')
+      result.push({ kind: relative ? 'relative' : 'number', text, position })
+      continue
+    }
     if (/[a-z]/i.test(char)) {
       while (i < input.length && /[a-z0-9_-]/i.test(input[i]!)) i++
       result.push({ kind: 'word', text: input.slice(start, i).join(''), position })
@@ -113,7 +165,14 @@ function literal(field: Field, token: Token): Value {
   const result: Value = { kind: 'text', text, position }
   const bad = (expected: string, reason: string): never => jqlError(position, expected, reason, 'JQL_VALUE')
   if (uuid.test(text) && token.kind !== 'string') bad('"uuid"', 'Заключите UUID в двойные кавычки.')
-  if (field === 'summary') return result
+  if (token.kind === 'number') {
+    if (field !== 'points' && !customField(field) && field !== 'summary' && field !== 'labels')
+      bad('compatible value', 'Это поле не принимает числовой литерал.')
+    if (!Number.isFinite(Number(text))) bad('number', 'Слишком большое число.')
+    return { ...result, kind: 'number' }
+  }
+  if (field === 'points') bad('number', 'Укажите оценку числом без кавычек.')
+  if (field === 'summary' || field === 'labels') return result
   if (field === 'assignee' || field === 'reporter') {
     if (!uuid.test(text))
       bad('"uuid" or currentUser()', 'Укажите пользователя по UUID или используйте currentUser().')
@@ -172,6 +231,13 @@ class Parser {
 
   private field(): Field {
     const token = this.current
+    if (token.kind === 'word' && token.text.toLowerCase() === 'cf') {
+      this.cursor++
+      const id = this.current
+      if (id.kind !== 'fieldId') jqlError(id.position, '[uuid]', 'После cf укажите идентификатор поля.')
+      this.cursor++
+      return `cf[${id.text}]`
+    }
     const field = token.kind === 'word' && fieldMap.get(token.text.toLowerCase())
     if (!field) jqlError(token.position, 'field', 'Укажите доступное поле поиска.')
     this.cursor++
@@ -180,20 +246,68 @@ class Parser {
 
   private value(field: Field): Value {
     const token = this.current
-    if (token.kind !== 'word' && token.kind !== 'string') {
+    if (token.kind !== 'word' && token.kind !== 'string' && token.kind !== 'number') {
       jqlError(token.position, 'value', 'После оператора требуется значение.')
     }
     this.cursor++
     if (token.kind === 'word' && this.take('(')) {
       const fn = token.text.toLowerCase()
-      const user = fn === 'currentuser' && (field === 'assignee' || field === 'reporter')
-      const date = fn === 'startofday' && ['due', 'created', 'updated'].includes(field)
+      const user =
+        fn === 'currentuser' && (field === 'assignee' || field === 'reporter' || customField(field))
+      const date =
+        fn === 'startofday' && (['due', 'created', 'updated'].includes(field) || customField(field))
       if (!user && !date)
         jqlError(token.position, 'compatible value', 'Функция не поддерживается для этого поля.', 'JQL_VALUE')
       this.expect(')')
       return { kind: user ? 'currentUser' : 'startOfDay', text: fn, position: token.position }
     }
     return literal(field, token)
+  }
+
+  private moment(): Value {
+    const token = this.current
+    if (token.kind === 'relative') {
+      this.cursor++
+      const hours = Number(token.text.slice(0, -1)) * (token.text.toLowerCase().endsWith('d') ? 24 : 1)
+      if (!Number.isSafeInteger(hours) || Math.abs(hours) > 87600000)
+        jqlError(token.position, 'relative', 'Слишком большой интервал.', 'JQL_VALUE')
+      return { kind: 'relative', text: String(hours), position: token.position }
+    }
+    if (token.kind !== 'string' && !this.at('STARTOFDAY'))
+      jqlError(token.position, 'moment', 'Укажите момент или интервал.')
+    return this.value('updated')
+  }
+  private at(word: string) {
+    return this.current.kind === 'word' && this.current.text.toUpperCase() === word
+  }
+  private set(field: Field, position: number, negative: boolean): Condition {
+    const operator = negative ? ('NOT IN' as const) : ('IN' as const)
+    const base = { field, kind: 'condition' as const, position, operator }
+    if (this.take('(')) {
+      const values: Value[] = []
+      do {
+        if (values.length >= limits.values)
+          jqlError(this.current.position, ')', 'В списке допустимо не более 500 значений.', 'JQL_LIMIT')
+        values.push(this.value(field))
+      } while (this.take(','))
+      this.expect(')')
+      return { ...base, values }
+    }
+    if (field === 'sprint' && this.take('OPENSPRINTS')) {
+      this.expect('(')
+      this.expect(')')
+      return { ...base, set: { kind: 'openSprints' } }
+    }
+    if (field === 'issue' && this.take('LINKEDISSUES')) {
+      this.expect('(')
+      const key = this.current
+      if (key.kind !== 'string' || !issueKey.test(key.text))
+        jqlError(key.position, '"issue key"', 'Укажите ключ задачи в кавычках.')
+      this.cursor++
+      this.expect(')')
+      return { ...base, set: { kind: 'linkedIssues', key: key.text.toUpperCase(), position: key.position } }
+    }
+    jqlError(this.current.position, 'list or set function', 'Ожидался список или совместимая функция.')
   }
 
   private factor(depth: number): Expression {
@@ -213,6 +327,21 @@ class Parser {
       this.expect('EMPTY')
       return { kind: 'condition', position, field, operator: negative ? 'IS NOT EMPTY' : 'IS EMPTY' }
     }
+    const negative = this.take('NOT')
+    if (negative || this.at('IN')) {
+      this.expect('IN')
+      return this.set(field, position, negative)
+    }
+    if (this.at('WAS') || this.at('CHANGED')) {
+      if (field !== 'assignee' && field !== 'status')
+        jqlError(position, 'assignee | status', 'История доступна для статуса и исполнителя.', 'JQL_VALUE')
+      const clause: Condition = this.take('WAS')
+        ? { kind: 'condition', position, field, operator: 'WAS', value: this.value(field) }
+        : { kind: 'condition', position, field, operator: 'CHANGED' }
+      if (clause.operator === 'CHANGED') this.expect('CHANGED')
+      if (this.take('AFTER')) clause.after = this.moment()
+      return clause
+    }
     const token = this.current
     const operator = token.text
     if (token.kind !== 'symbol' || !['=', '!=', '~', '>', '<', '>=', '<='].includes(operator)) {
@@ -223,10 +352,14 @@ class Parser {
       )
     }
     this.cursor++
-    if (operator === '~' && field !== 'summary') {
-      jqlError(token.position, 'text field', 'Поиск подстроки доступен для summary.', 'JQL_VALUE')
+    if (operator === '~' && field !== 'summary' && !customField(field)) {
+      jqlError(token.position, 'text field', 'Поиск подстроки доступен для текстовых полей.', 'JQL_VALUE')
     }
-    if (/^[<>]/.test(operator) && !['due', 'created', 'updated', 'priority'].includes(field)) {
+    if (
+      /^[<>]/.test(operator) &&
+      !['due', 'created', 'updated', 'priority', 'points'].includes(field) &&
+      !customField(field)
+    ) {
       jqlError(token.position, '= or !=', 'Упорядоченное сравнение недоступно для этого поля.', 'JQL_VALUE')
     }
     return { kind: 'condition', position, field, operator: operator as Comparison, value: this.value(field) }

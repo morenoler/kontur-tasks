@@ -7589,7 +7589,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated")[];
+                    columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated" | "sprint" | "fixVersion" | "component" | "labels" | "points")[];
                     /** @enum {string} */
                     delimiter?: "," | ";" | "\t";
                     /** @constant */
@@ -8823,7 +8823,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated")[];
+                            columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated" | "sprint" | "fixVersion" | "component" | "labels" | "points")[];
                             favorite: boolean;
                             /** Format: uuid */
                             id: string;
@@ -8939,7 +8939,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated")[];
+                    columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated" | "sprint" | "fixVersion" | "component" | "labels" | "points")[];
                     jql: string;
                     name: string;
                 };
@@ -8956,7 +8956,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated")[];
+                        columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated" | "sprint" | "fixVersion" | "component" | "labels" | "points")[];
                         favorite: boolean;
                         /** Format: uuid */
                         id: string;
@@ -9092,7 +9092,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated")[];
+                        columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated" | "sprint" | "fixVersion" | "component" | "labels" | "points")[];
                         favorite: boolean;
                         /** Format: uuid */
                         id: string;
@@ -9326,7 +9326,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    columns?: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated")[];
+                    columns?: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated" | "sprint" | "fixVersion" | "component" | "labels" | "points")[];
                     jql?: string;
                     name?: string;
                 };
@@ -9342,7 +9342,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated")[];
+                        columns: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated" | "sprint" | "fixVersion" | "component" | "labels" | "points")[];
                         favorite: boolean;
                         /** Format: uuid */
                         id: string;
@@ -25029,7 +25029,7 @@ export interface operations {
             content: {
                 "application/json": {
                     cursor?: string;
-                    fields: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated")[];
+                    fields: ("key" | "id" | "project" | "issue" | "summary" | "type" | "status" | "statusCategory" | "assignee" | "reporter" | "priority" | "resolution" | "parent" | "due" | "created" | "updated" | "sprint" | "fixVersion" | "component" | "labels" | "points")[];
                     jql: string;
                     limit?: number;
                 };
@@ -25050,19 +25050,23 @@ export interface operations {
                                 id: string;
                                 name: string;
                             } | null;
+                            component?: string[];
                             /** Format: date-time */
                             created?: string;
                             due?: string | null;
+                            fixVersion?: string[];
                             /** Format: uuid */
                             id: string;
                             issue?: string;
                             key: string;
+                            labels?: string[];
                             parent?: {
                                 /** Format: uuid */
                                 id: string;
                                 key: string;
                                 summary: string;
                             } | null;
+                            points?: number | null;
                             priority?: {
                                 code: string;
                                 /** Format: uuid */
@@ -25083,6 +25087,7 @@ export interface operations {
                                 name: string;
                                 name_en: string;
                             } | null;
+                            sprint?: string[];
                             status?: {
                                 /** @enum {string} */
                                 category: "TODO" | "IN_PROGRESS" | "DONE";

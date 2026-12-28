@@ -8,7 +8,8 @@ import { seedIssues } from '../../packages/db/src/seed-issues.js'
 import { smokeProjects } from '../../packages/db/src/seed-projects.js'
 import { searchFixture, searchNow, seedSearch } from '../../packages/db/src/seed-search.js'
 import { asMember, type Context } from '../../packages/domain/src/context.js'
-import { createIssue } from '../../packages/domain/src/issues.js'
+import { createProject } from '../../packages/domain/src/projects.js'
+import { createIssue, recordIssueChange } from '../../packages/domain/src/issues.js'
 import {
   createFilter,
   deleteFilter,
@@ -380,4 +381,174 @@ test('W4-05 W4-01: a saved query re-evaluates permissions and the old cursor exp
   )
   await assert.rejects(open(initial.next_cursor), { code: 'CURSOR_INVALID' })
   assert.deepEqual((await open()).data, [])
+})
+
+test('W4-02 W4-03 W4-04 AC-W4-01: four M2 examples complement the three baseline queries on the same imported data', async (t) => {
+  const { keys } = await prepare(t)
+  assert.deepEqual(await keys('project = SHOP AND status CHANGED AFTER -7d'), ['SHOP-42'])
+  assert.deepEqual(await keys('project = SHOP AND sprint in openSprints() AND resolution IS EMPTY'), [
+    'SHOP-42',
+  ])
+  assert.deepEqual(await keys('issue in linkedIssues("SHOP-42")'), ['SHOP-43'])
+  assert.deepEqual(await keys('project = SHOP AND fixVersion = "2.2" ORDER BY priority DESC'), [
+    'SHOP-42',
+    'SHOP-43',
+  ])
+  assert.deepEqual(await keys('issue in linkedIssues("SHOP-43")'), ['SHOP-42'])
+  assert.deepEqual(await keys('status CHANGED AFTER -24h'), [])
+  assert.deepEqual(await keys('status CHANGED AFTER -25h'), ['SHOP-42'])
+  assert.deepEqual(await keys('status WAS TODO AFTER "2026-03-09T12:00:00Z"'), ['SHOP-43'])
+  assert.deepEqual(await keys('status WAS DOING AFTER startOfDay()'), ['SHOP-42'])
+  assert.deepEqual(await keys('assignee WAS currentUser()'), ['SHOP-42'])
+  assert.deepEqual(await keys('assignee CHANGED'), [])
+  assert.deepEqual(await keys('sprint not in openSprints()'), ['SHOP-44'])
+  assert.deepEqual(await keys('sprint is empty'), ['SHOP-43'])
+  assert.deepEqual(await keys('fixVersion not in ("2.2")'), ['SHOP-44'])
+  assert.deepEqual(await keys('project in (shop) AND priority IN (HIGH, LOW) ORDER BY priority ASC'), [
+    'SHOP-43',
+    'SHOP-42',
+  ])
+})
+
+test('W4-03: multi-selects, empty sets, typed parent and numeric seek use the same accessible rows', async (t) => {
+  const { run, keys, find } = await prepare(t)
+  const one = searchFixture['SHOP-42'],
+    two = searchFixture['SHOP-43']
+  const id = await run(async (tx, { tenant_id }) => {
+    const project_id = smokeProjects.north
+    const { id } = await tx
+      .insertInto('components')
+      .values({ tenant_id, project_id, name: 'Оплата', lead_id: null })
+      .returning('id')
+      .executeTakeFirstOrThrow()
+    await tx
+      .insertInto('issue_components')
+      .values({ tenant_id, issue_id: one, project_id, component_id: id, position: 0 })
+      .execute()
+    await tx
+      .insertInto('issue_labels')
+      .values([
+        { tenant_id, issue_id: one, label: 'Карта' },
+        { tenant_id, issue_id: one, label: 'r2' },
+        { tenant_id, issue_id: two, label: 'QR' },
+      ])
+      .execute()
+    await tx.updateTable('issues').set({ points: 3.5 }).where('id', '=', one).execute()
+    await tx.updateTable('issues').set({ points: 13 }).where('id', '=', two).execute()
+    return id
+  })
+  assert.deepEqual(await keys('component = "ОПЛАТА" and labels in (foo,"карта") and points <= 3.5'), [
+    'SHOP-42',
+  ])
+  assert.deepEqual(await keys('component in ("' + id + '") and labels is not empty'), ['SHOP-42'])
+  assert.deepEqual(await keys('labels not in ("КАРТА",xf)'), ['SHOP-43'])
+  assert.deepEqual(await keys('labels != "QR"'), ['SHOP-42'])
+  assert.deepEqual(await keys('parent in (SHOP-44,"' + one + '") and parent not in (SHOP-43)'), ['SHOP-43'])
+  assert.deepEqual(await keys('component is empty and labels is empty'), ['SHOP-44'])
+  assert.deepEqual(await keys('points in (13, 3.50) ORDER BY labels DESC'), ['SHOP-42', 'SHOP-43'])
+  const jql = 'project = SHOP ORDER BY points asc, component'
+  const page: SearchInput = {
+    jql,
+    fields: ['component', 'labels', 'sprint', 'fixVersion', 'points'],
+    limit: 1,
+  }
+  const first = await find(jql, page)
+  assert.deepEqual(first.data, [
+    {
+      key: 'SHOP-42',
+      id: one,
+      version: 2,
+      component: ['Оплата'],
+      labels: ['r2', 'Карта'],
+      points: 3.5,
+      fixVersion: ['2.2'],
+      sprint: ['SHOP · 2026-03-09'],
+    },
+  ])
+  const second = await find(jql, { ...page, cursor: first.next_cursor! })
+  assert.deepEqual(
+    second.data.map((x) => x.key),
+    ['SHOP-43'],
+  )
+  const third = await find(jql, { ...page, cursor: second.next_cursor! })
+  assert.deepEqual(
+    third.data.map((x) => x.key),
+    ['SHOP-44'],
+  )
+  assert.equal(third.has_more, false)
+  assert.deepEqual(await keys('sprint = "SHOP · 2026-03-09"'), ['SHOP-42'])
+  await assert.rejects(keys('component = Other'), { code: 'VALIDATION_ERROR' })
+})
+
+test('W4-03 W4-04: ambiguity is resolved per visible project and hidden anchors cannot broaden NOT IN', async (t) => {
+  const { run, keys, find } = await prepare(t)
+  const id = await run(async (tx, ctx) => {
+    const project = await createProject(tx, ctx, {
+      key: 'OTHER',
+      name: 'Другой',
+      kind: 'SOFTWARE',
+      template: 'STANDARD',
+    })
+    const { id } = await tx
+      .insertInto('releases')
+      .values({ tenant_id: ctx.tenant_id, project_id: project.id, name: '2.2' })
+      .returning('id')
+      .executeTakeFirstOrThrow()
+    return id
+  })
+  await assert.rejects(keys('fixVersion = "2.2"'), { code: 'VALIDATION_ERROR' })
+  await assert.rejects(keys('project=SHOP or fixVersion="2.2"'), { code: 'VALIDATION_ERROR' })
+  assert.deepEqual(await keys('project=SHOP and (fixVersion="2.2" or issue=SHOP-50) order by issue'), [
+    'SHOP-42',
+    'SHOP-43',
+  ])
+  assert.deepEqual(await keys('fixVersion="' + id + '"'), [])
+  assert.deepEqual((await find('fixVersion="2.2"', {}, smoke.ivan)).data.length, 2)
+  await assert.rejects(find('fixVersion="' + id + '"', {}, smoke.ivan), { code: 'VALIDATION_ERROR' })
+  assert.deepEqual(await keys('issue not in linkedIssues("SHOP-42") order by issue'), ['SHOP-42', 'SHOP-44'])
+  await run(async (tx) => {
+    await tx.updateTable('issues').set({ archived_at: now }).where('key', '=', 'SHOP-43').execute()
+  })
+  assert.deepEqual(await keys('issue in linkedIssues("SHOP-43")'), [])
+  assert.deepEqual(await keys('issue not in linkedIssues("SHOP-43")'), [])
+})
+
+test('W4-04: assignee intervals use actual changes, including nulls, excluding edits after the cursor instant', async (t) => {
+  const { run, keys } = await prepare(t)
+  await run(async (tx, ctx) => {
+    let prior: string | null = smoke.anna
+    for (const [version, assignee_id, instant] of [
+      [3, smoke.anna, '2026-03-09T13:00:00Z'],
+      [4, null, '2026-03-09T14:00:00Z'],
+      [5, smoke.ivan, '2026-03-09T23:30:00Z'],
+      [6, smoke.anna, '2026-03-10T12:00:01Z'],
+    ] as const) {
+      const row = await tx
+        .updateTable('issues')
+        .set({ version, assignee_id })
+        .where('key', '=', 'SHOP-42')
+        .returning(['id', 'version'])
+        .executeTakeFirstOrThrow()
+      await recordIssueChange(
+        tx,
+        ctx,
+        row,
+        'issue.updated',
+        { assignee_id: prior },
+        { assignee_id },
+        {},
+        new Date(instant),
+      )
+      prior = assignee_id
+    }
+  })
+  assert.deepEqual(await keys('assignee changed'), ['SHOP-42'])
+  assert.deepEqual(await keys('assignee changed after startOfDay()'), [])
+  assert.deepEqual(await keys('assignee was currentUser() after -22h'), [])
+  assert.deepEqual(await keys('assignee was currentUser() after -23h'), ['SHOP-42'])
+  assert.deepEqual(await keys('assignee was "' + smoke.ivan + '" after -1h order by issue'), [
+    'SHOP-42',
+    'SHOP-44',
+  ])
+  assert.deepEqual(await keys('assignee was "' + smoke.ivan + '" after "2026-03-10T12:00:00Z"'), [])
 })
