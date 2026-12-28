@@ -113,6 +113,7 @@ pnpm coverage:spec --check
 - [Базы, изоляция и миграции](docs/runbooks/database.md)
 - [Обработка событий и повторов](docs/runbooks/worker.md)
 - [Резервные копии и восстановление](docs/runbooks/restore.md)
+- [Поминутные проверки и месячный отчёт о доступности](docs/runbooks/availability.md)
 - [Лимиты запросов](docs/runbooks/limits.md)
 - [Логи и метрики](docs/runbooks/observability.md)
 - [Идеи, метрики и прогресс](docs/runbooks/discovery.md)

@@ -34,6 +34,8 @@
     "report:journeys": "tsx scripts/release/report-journeys.ts",
     "report:acceptance": "tsx scripts/release/acceptance.ts",
     "test:load": "node --env-file=.env.test --import tsx scripts/load.ts",
+    "monitor:availability": "tsx scripts/availability/check.ts",
+    "report:availability": "tsx scripts/availability/report.ts",
     "monitor": "node --env-file=.env --import tsx scripts/monitor.ts",
     "db:backup": "node --env-file=.env --import tsx scripts/backup.ts",
     "db:restore": "node --env-file=.env --import tsx scripts/restore.ts",
