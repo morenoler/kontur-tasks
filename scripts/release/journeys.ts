@@ -2,7 +2,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { deliveryIdentity } from './packaged.js'
+import { readFileSync } from 'node:fs'
+import { declaredTests } from '../spec-tests.js'
+import type { releaseTarget } from './manifest.js'
 import { z } from 'zod'
 import { checkObservations, selectStories } from '../journeys.js'
 
@@ -67,7 +69,7 @@ export function collectJourneys(reports: unknown[]) {
   return { revision, dirty, web_sha256, build, runs: summary, tests }
 }
 
-type Identity = Awaited<ReturnType<typeof deliveryIdentity>>
+type Identity = ReturnType<typeof releaseTarget>
 const packagedProfile = profile
   .omit({ revision: true, dirty: true, reuse_build: true })
   .extend({ delivery: z.unknown() })
@@ -80,6 +82,10 @@ export function collectPackaged(raw: unknown[], expected: Identity) {
     return { ...observation, dirty: null, revision: null, reuse_build: false }
   })
   const summary = collectJourneys(profiles)
+  for (const test of summary.tests) {
+    if (!declaredTests(test.file, readFileSync(test.file, 'utf8')).has(test.name))
+      throw new Error('Q2 evidence does not match the supplied browser scenarios.')
+  }
   return {
     delivery: expected,
     web_sha256: summary.web_sha256,

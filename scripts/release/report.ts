@@ -11,7 +11,7 @@ import { summarizeLoad } from './load-result.js'
 import { checkReports, type ExpectedImages } from './manifest.js'
 import { acceptancePage } from './acceptance-view.js'
 
-async function report(path: string, limit = 64 * 1024): Promise<unknown> {
+export async function report(path: string, limit = 64 * 1024): Promise<unknown> {
   const info = await lstat(path)
   if (!info.isFile() || info.size > limit) throw new Error('Invalid release report file.')
   try {
@@ -85,7 +85,7 @@ export async function assembleReport(
     migrations: catalog.map(({ name, checksum }) => ({ name, checksum })),
   }
   const html = acceptancePage(evidence, { revision, dirty: false }, smoke)
-  return { build, smoke, tar, status, html }
+  return { build, smoke, tar, status, html, evidence }
 }
 
 // The operator first checks the ZIP against a trusted SHA-256. After extraction
@@ -97,7 +97,7 @@ export async function verifiedDelivery(
   catalog: Entry[],
   dir = 'delivery',
 ) {
-  const { build, tar, status, html } = await assembleReport(dir, revision, images, catalog)
+  const { build, tar, status, html, smoke, evidence } = await assembleReport(dir, revision, images, catalog)
   if (!isDeepStrictEqual(await report(join(dir, 'report.json'), 2 * 1024 * 1024), status))
     throw new Error('The delivery report differs from the supplied evidence or migration catalogue.')
   const viewFile = join(dir, 'report.html')
@@ -106,7 +106,7 @@ export async function verifiedDelivery(
     throw new Error('The acceptance page differs from the supplied evidence.')
   if ((await digest(createReadStream(tar))) !== build.archive.sha256)
     throw new Error('The image archive differs from the delivery manifest.')
-  return { status, build }
+  return { status, build, smoke, evidence }
 }
 
 export async function checkDelivery(...args: Parameters<typeof verifiedDelivery>) {

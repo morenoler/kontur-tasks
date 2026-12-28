@@ -100,6 +100,17 @@ export function checkReports(
   return { build: a.data, smoke: b.data }
 }
 
+export function releaseTarget(build: ReturnType<typeof checkReports>['build']) {
+  return {
+    revision: build.revision,
+    archive_sha256: build.archive.sha256,
+    platform: build.images[0]!.platform,
+    images: { api: build.images[0]!.id, worker: build.images[1]!.id, tools: build.images[2]!.id },
+    services: ['postgresql', 'rustfs'],
+    test_peers: ['smtp', 'clamd', 'ollama'],
+  }
+}
+
 const reserved = /^(?:delivery|reports|coverage|test-results|playwright-report|dist|build)(?:\/|$)/i
 const privateFile =
   /(?:^|\/)(?:\.local|node_modules|\.git|\.env[^/]*|.*\.(?:dump|backup|key|pem|p12|log|sqlite\w*))(?:\/|$)/i

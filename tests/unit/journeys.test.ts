@@ -50,6 +50,12 @@ test('Q3-06 AC-Q3-02: missing, duplicated or mismatched browser observations can
     [desktop, { ...mobile, name: 'AC-Q2-03: another journey' }],
     [desktop, { ...mobile, name: 'AC-Q2-08' }],
     [desktop, { ...mobile, file: '../other.ts' }],
+    [
+      desktop,
+      mobile,
+      { ...desktop, file: 'tests/e2e/other.spec.ts' },
+      { ...mobile, file: 'tests/e2e/other.spec.ts' },
+    ],
     [desktop, { ...mobile, arbitrary: 'data' }],
     [desktop, { ...mobile, duration_ms: -1 }],
   ])
@@ -142,6 +148,17 @@ test('Q3-06: the published Q2 matrix covers both viewports on one build in every
   }
   assert.throws(() => collectJourneys(deliveries))
   assert.throws(() => collectPackaged(inputs, target))
+  assert.throws(
+    () =>
+      collectPackaged(
+        deliveries.map((row) => ({
+          ...row,
+          tests: row.tests.map((test) => ({ ...test, name: test.name + ' altered' })),
+        })),
+        target,
+      ),
+    /match the supplied/,
+  )
   for (const patch of [
     { success: false },
     { web_sha256: '0'.repeat(64) },

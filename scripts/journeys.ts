@@ -53,7 +53,13 @@ export function checkObservations(ids: Story[], input: unknown) {
   const seen = new Set<string>()
   for (const row of evidence) {
     const signature = [row.story, row.viewport, row.file, row.name].join('#')
-    if (!ids.some((id) => row.story === id) || !testIds(row.name).includes(row.story) || seen.has(signature))
+    const id = ids.find((item) => row.story === item)
+    if (
+      !id ||
+      !stories[id].files.some((file) => row.file === 'tests/e2e/' + file + '.spec.ts') ||
+      !testIds(row.name).includes(row.story) ||
+      seen.has(signature)
+    )
       throw new Error('Несогласованные результаты проверки Q2.')
     seen.add(signature)
   }

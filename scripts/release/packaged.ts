@@ -1,3 +1,4 @@
+import { releaseTarget } from './manifest.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
@@ -13,14 +14,7 @@ export async function deliveryIdentity(
   installed: ReturnType<typeof inspectRelease> | 'before-load',
 ) {
   const { build } = await verifiedDelivery(revision, installed, await readCatalog())
-  return {
-    revision,
-    archive_sha256: build.archive.sha256,
-    platform: build.images[0]!.platform,
-    images: { api: build.images[0]!.id, worker: build.images[1]!.id, tools: build.images[2]!.id },
-    services: ['postgresql', 'rustfs'],
-    test_peers: ['smtp', 'clamd', 'ollama'],
-  }
+  return releaseTarget(build)
 }
 
 export async function runPackaged(revision: string, browser: string, ids: Story[], suffix: string) {
