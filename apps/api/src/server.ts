@@ -112,6 +112,11 @@ export async function createServer(opts: ServerOptions = {}) {
         wildcard: false,
         cacheControl: false,
         setHeaders(response, path) {
+          // The sandboxed built-in panel has an opaque origin. Its two
+          // static assets contain no credentials or tenant information.
+          if (/[\\/]blockers\.(?:js|css)$/.test(path)) {
+            response.header('Cross-Origin-Resource-Policy', 'cross-origin')
+          }
           if (/[\\/]blockers\.html$/.test(path)) {
             response.header('X-Frame-Options', 'SAMEORIGIN')
             response.header(

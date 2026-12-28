@@ -43,6 +43,7 @@ export interface SearchRow extends IssueRef {
 }
 
 export interface NotificationItem {
+  message?: string
   id: string
   issue: IssueRef
   actor: Person

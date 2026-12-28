@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { CustomDetails, FieldText } from './CustomFields'
 import type { FieldValue } from '../../../packages/contracts/src/fields.js'
 import { LifecycleActions } from './IssueLifecycle'
+import { ExtensionPanels } from './ExtensionPanels'
 import { RepeatAction } from './Recurrence'
 import { ManualRules } from './RuleRuns'
 import { CloneButton } from './IssueDerivatives'
@@ -216,6 +217,7 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
         <ApprovalPanel issue={issue} key={'approvals-' + issue.id} />
         <RelatedIssues issue={issue} />
         <LinkedIssues issue={issue} key={'links-' + issue.id} />
+        <ExtensionPanels key={'extensions-'+issue.id} issueId={issue.id} />
         <Activity key={issue.id} issue={issue} project={project.data} />
       </div>
     </div>

@@ -54,10 +54,12 @@ test('X1-01 X1-03 X1-04 X1-05: правило с условием, симуля�
   await btn(editor, 'Добавить первый шаг').press('Enter')
   const choice = page.getByRole('dialog', { name: 'Добавить шаг' })
   await btn(choice, 'Условие').press('Enter')
-  await expect(editor.getByRole('textbox',{name:'Запрос JQL',exact:true})).toHaveValue('assignee IS EMPTY')
+  await expect(editor.getByRole('textbox', { name: 'Запрос JQL', exact: true })).toHaveValue(
+    'assignee IS EMPTY',
+  )
   await btn(editor, 'Добавить шаг · Если да').press('Enter')
   await btn(choice, 'Добавить комментарий').press('Enter')
-  await editor.getByRole('textbox',{name:'Текст',exact:true}).fill('Проверено правило {{issue.key}}')
+  await editor.getByRole('textbox', { name: 'Текст', exact: true }).fill('Проверено правило {{issue.key}}')
   await capture(page, 'rule-builder')
   await btn(editor, 'Сохранить черновик').press('Enter')
   await expect(editor).toHaveCount(0)
@@ -104,7 +106,11 @@ test('X1-01 X1-02 B2-05: расписание, две ветви и явное �
   await expect(editor.getByLabel('Какие задачи выбрать (JQL)')).toHaveValue(
     'due < startOfDay() AND statusCategory != Done',
   )
-  await expect(editor.getByRole('group', {name:'Порядок выполнения'}).getByRole('button', { name: /Уведомить пользователя ·/ })).toHaveCount(2)
+  await expect(
+    editor
+      .getByRole('group', { name: 'Порядок выполнения' })
+      .getByRole('button', { name: /Уведомить пользователя ·/ }),
+  ).toHaveCount(2)
   await capture(page, 'rule-schedule')
   await btn(editor, 'Сохранить черновик').press('Enter')
   await expect(editor).toHaveCount(0)
@@ -132,7 +138,7 @@ test('X1-06: настройка, приостановка и отмена пов
   await open.press('Enter')
   const dialog = page.getByRole('dialog', { name: /Повторение задачи/ })
   await expect(dialog).toContainText('Исходная дата')
-  await dialog.getByRole('combobox',{name:'Период',exact:true}).selectOption('MONTH')
+  await dialog.getByRole('combobox', { name: 'Период', exact: true }).selectOption('MONTH')
   await dialog.getByLabel('Исходная дата', { exact: true }).fill('2099-01-31')
   await dialog.getByLabel('Дата окончания включительно').fill('2099-01-01')
   await expect(dialog.getByRole('alert')).toBeVisible()

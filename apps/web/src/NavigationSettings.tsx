@@ -25,6 +25,7 @@ const copy = {
   participating: ['События по правилам проекта', 'Project notification rules'],
   approvals: ['Приглашение к согласованию', 'Approval requests'],
   workflow: ['Изменение статуса по правилу процесса', 'Workflow status change'],
+  email: ['Получать уведомления по электронной почте', 'Send notifications by email'],
   quiet: ['Тихие часы', 'Quiet hours'],
   start: ['Начало', 'Start'],
   end: ['Окончание', 'End'],
@@ -69,6 +70,7 @@ function preferences(user: Profile) {
   return {
     sections: safeOrder(data.sections, sections), assigned: data.assigned !== false, mentions: data.mentions !== false,
     workflow: data.workflow !== false, approvals: data.approvals !== false,
+    email: data.email === true,
     watching:data.watching!==false,participating:data.participating!==false,
     quiet_hours: hours ? { start: hours.start, end: hours.end } : null,
   }
@@ -120,6 +122,7 @@ function PersonalDialog({ close }: { close: () => void }) {
         </label>)}
       </fieldset>
       <div className="alert-settings">
+        <label><input type="checkbox" checked={draft.email} onChange={event => setDraft({ ...draft, email: event.target.checked })} />{t('email')}</label>
         <label><input type="checkbox" checked={quiet} onChange={event =>
           setDraft({ ...draft, quiet_hours: event.target.checked ? hours : null })} />{t('quiet')}</label>
         {quiet && <>

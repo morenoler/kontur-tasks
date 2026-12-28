@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Building2, Check, ChevronRight, CircleAlert, LogOut, Pencil } from 'lucide-react'
+import { KeyRound, Building2, Check, ChevronRight, CircleAlert, LogOut, Pencil } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { sessionQuery } from './api'
@@ -7,9 +7,11 @@ import { tenantUrl } from './identity'
 import { common, useText, useTitle, type Locale } from './locale'
 import { canLeaveOrganization, errorKey, knownTimezone } from './organization'
 import { useIdentity } from './session'
+import { integrationText } from './integration-text'
 import { teamText } from './team-text'
 import { Avatar, Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
 import { useCommand, useSite } from './work-context'
+import { PushSettings } from './PushSettings'
 import { PersonalPreferences } from './NavigationSettings'
 
 function EditProfile({ close }: { close: () => void }) {
@@ -143,6 +145,7 @@ export function ProfilePage() {
   const [edit, setEdit] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const t = useText(teamText)
+  const external = useText(integrationText)
   useTitle(t('profile'))
   return <section className="page profile-page">
     <header className="page-head"><h1>{t('profile')}</h1></header>
@@ -163,6 +166,10 @@ export function ProfilePage() {
       </dl>
     </div>
     <PersonalPreferences />
+    <PushSettings />
+    <div className="page-toolbar">
+      <Link to={tenantUrl(tenant.slug,'/profile/tokens')} className="button"><KeyRound size={16} aria-hidden />{external('tokens')}</Link>
+    </div>
     <section className="profile-organizations">
       <h2>{t('organization')}</h2>
       {tenants.map((org) => <Link className="org-row" to={tenantUrl(org.slug)} key={org.id}>

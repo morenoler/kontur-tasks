@@ -1,10 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
-import {ListChecks} from 'lucide-react'
+import {Cable,ListChecks} from 'lucide-react'
 import {
   BookOpen, Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
 } from 'lucide-react'
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
 import { sections, safeOrder } from '../../../packages/contracts/src/navigation'
+import { integrationText } from './integration-text'
 import { commandKey, commandsText } from './command-model'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { LanguageSwitch, Loading, Logo } from './frame'
@@ -34,6 +35,8 @@ const IssueCard = lazy(() => import('./IssueCard'))
 const Catalogs = lazy(() => import('./Catalogs'))
 const Jobs = lazy(() => import('./Jobs'))
 const Groups = lazy(() => import('./AccessSettings').then(({ Groups }) => ({ default: Groups })))
+const Integrations = lazy(() => import('./Integrations'))
+const Tokens = lazy(() => import('./Tokens'))
 const Audit = lazy(() => import('./Audit'))
 const Commands = lazy(() => import('./Commands'))
 
@@ -135,6 +138,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const { path, tenant, session: { user } } = useSite()
   const p = useText(projectText)
   const search = useText(searchText)
+  const external = useText(integrationText)
   const location = useLocation()
   const home = location.pathname === path('/home')
   const favorites = home && new URLSearchParams(location.search).get('tab') === 'favorites'
@@ -175,6 +179,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         {canManageTeam(tenant.role) && <NavLink className="nav-link" title={t('catalogs')}
           to={path('/admin/catalogs')} onClick={onNavigate}>
           <BookOpen size={18} aria-hidden /><span>{t('catalogs')}</span>
+        </NavLink>}
+        {canManageTeam(tenant.role) && <NavLink className="nav-link" title={external('integrations')}
+          to={path('/admin/integrations')} onClick={onNavigate}>
+          <Cable size={18} aria-hidden /><span>{external('integrations')}</span>
         </NavLink>}
         {canManageTeam(tenant.role) && <NavLink className="nav-link" title={t('audit')}
           to={path('/admin/audit')} onClick={onNavigate}>
@@ -226,6 +234,8 @@ function Shell() {
           <Route path="admin/groups" element={<Groups />} />
           <Route path="admin/catalogs" element={<Catalogs />} />
           <Route path="admin/jobs" element={<Jobs />} />
+          <Route path="admin/integrations" element={<Integrations />} />
+          <Route path="profile/tokens" element={<Tokens />} />
           <Route path="admin/audit" element={<Audit />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="admin/members" element={<Members />} />

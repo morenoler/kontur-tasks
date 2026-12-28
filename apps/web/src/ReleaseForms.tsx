@@ -293,13 +293,14 @@ function Publish({ project, release, close, saved }: Existing) {
                 {empty && <p role="alert">{t('emptyMove')}</p>}
               </>
             )}
+            {data.development?.incomplete && <p className="note warning">{t('incomplete')}</p>}
             {!!data.warnings.length && (
               <fieldset className="release-checks">
                 <legend>{t('warnings')}</legend>
-                {data.warnings.map((w) => {
-                  const issue = (w.kind === 'SUBTASK' ? data.subtasks : data.open).find(
-                    (i) => i.id === w.issue_id,
-                  )!
+                {data.warnings.map((w, index) => {
+                  const issue =
+                    (w.kind === 'SUBTASK' ? data.subtasks : data.open).find((i) => i.id === w.issue_id) ??
+                    data.development?.issues.find((i) => i.id === w.issue_id)
                   return (
                     <label key={w.id}>
                       <input
@@ -312,7 +313,14 @@ function Publish({ project, release, close, saved }: Existing) {
                         }
                       />
                       <span>
-                        {t(w.kind)} · <strong>{issue.key}</strong> {issue.summary}
+                        {t(w.kind)} ·{' '}
+                        {issue ? (
+                          <>
+                            <strong>{issue.key}</strong> {issue.summary}
+                          </>
+                        ) : (
+                          '#' + (index + 1)
+                        )}
                       </span>
                     </label>
                   )

@@ -186,6 +186,32 @@ function Sheet({
               )}
             </div>
           )}
+          {review && (
+            <>
+              {review.development && (
+                <p className={review.development.incomplete ? 'note warning' : 'small muted'}>
+                  {review.development.incomplete && <strong>{t('incomplete')} · </strong>}
+                  {t('lastSync')} ·{' '}
+                  {review.development.last_sync_at ? when(review.development.last_sync_at) : '—'}
+                </p>
+              )}
+              {review.warnings
+                .filter((w) => w.kind !== 'OPEN' && w.kind !== 'SUBTASK')
+                .map((w) => {
+                  const issue = review.development?.issues.find((i) => i.id === w.issue_id)
+                  return (
+                    <p key={w.id} className="small">
+                      {t(w.kind)}{' '}
+                      {issue && (
+                        <IssueLink issueKey={issue.key}>
+                          {issue.key} · {issue.summary}
+                        </IssueLink>
+                      )}
+                    </p>
+                  )
+                })}
+            </>
+          )}
           {review && planned && (!!review.open.length || !!review.subtasks.length) && (
             <details className="release-risk">
               <summary>

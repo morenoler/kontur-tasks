@@ -40,6 +40,7 @@ function Entry({ entry, close }: { entry: NotificationItem; close: () => void })
       <span className="notification-body">
         <span>{entry.actor ? <><strong>{entry.actor.name}</strong> {t(message)}</>
           : t(system)}</span>
+        {entry.message && <span>{entry.message}</span>}
         <span>{entry.issue.key} · {entry.issue.summary}</span>
         <time dateTime={entry.created_at}>{formatDate(entry.created_at, locale, session.user.timezone, true)}</time>
       </span>
