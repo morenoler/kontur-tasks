@@ -41,7 +41,7 @@ function compare(actual: unknown, expected: unknown, field = 'response') {
 test('Q3-06 AC-Q2-01: published HTTP examples reproduce headers, replay, conflict and access checks', async (t) => {
   const doc = readFileSync('docs/api/examples.md', 'utf8').replaceAll('\r\n', '\n')
   const blocks = [...doc.matchAll(/^~~~http\n([\s\S]*?)\n~~~$/gm)].map((match) => match[1]!)
-  assert.equal(blocks.length, 16)
+  assert.equal(blocks.length, 18)
   const f = await apiFixture(t)
   await seedIssues(f.db, f.config)
   const elena = await f.login('elena@north.test')
@@ -88,7 +88,7 @@ test('Q3-06 AC-Q2-01: published HTTP examples reproduce headers, replay, conflic
       variables.session = session(Array.isArray(cookie) ? cookie[0] : cookie)
       assert.ok(typeof actual.csrf_token === 'string' && actual.csrf_token)
       variables.csrf = actual.csrf_token
-    } else if (i === 2) {
+    } else if (method === 'POST' && result.statusCode === 201) {
       assert.ok(typeof actual.id === 'string' && actual.id)
       variables.issue = actual.id
       const repeated = await send()
@@ -103,7 +103,7 @@ test('Q3-06 AC-Q2-01: published HTTP examples reproduce headers, replay, conflic
     compare(actual, JSON.parse(response.body), 'Example ' + (i / 2 + 1))
     if (result.statusCode === 404) assert.ok(!result.body.includes('Чек приходит дважды'))
   }
-  assert.deepEqual(codes, [200, 201, 409, 200, 412, 200, 403, 404])
+  assert.deepEqual(codes, [200, 200, 201, 409, 200, 412, 200, 403, 404])
   pavel.tenant = smoke.south
   const own = await pavel.send('/issues/by-key/SHOP-42')
   assert.equal(own.statusCode, 200)

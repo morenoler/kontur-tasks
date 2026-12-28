@@ -4,21 +4,21 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { commandMatch, commandsText, sectionAllowed, type Section } from './command-model'
+import { commandMatch, commandsText, projectTerm, sectionAllowed, type Section } from './command-model'
 import { useIssues } from './issue-context'
 import { useFeature } from './features'
 import type { FeatureProfile } from '../../../packages/contracts/src/features.js'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { issueText } from './issue-text'
 import { useText } from './locale'
-import { useCommandProjects } from './project-context'
+import { useCommandProjects, useProjectSearch } from './project-context'
 import { projectText } from './project-text'
 import { hasProjectPermission, projectRoute } from './projects'
 import { searchText } from './search-text'
 import { useIdentity } from './session'
 import { teamText } from './team-text'
 import { Dialog, More, Problem } from './ui'
-import { useInvalidate, useSite } from './work-context'
+import { useDebounced, useInvalidate, useSite } from './work-context'
 import './styles/commands.css'
 
 type Props = { panel: 'palette' | 'help'; setPanel: (panel: 'help' | 'palette') => void; close: () => void }
@@ -78,7 +78,15 @@ export default function Commands({ panel, setPanel, close }: Props) {
   }
   entries.push({ label: t('help'), icon: Keyboard, keys: '?', action: () => setPanel('help') })
   const views = [['summary', PanelsTopLeft], ['board', Columns3], ['backlog', ListTree], ['list', List], ['calendar', CalendarDays], ['timeline', GanttChart], ['releases', Package], ['reports', ChartNoAxesCombined], ['settings', Settings2]] as const
-  for (const project of catalog.items) {
+  const term = catalog.hasNextPage ? projectTerm(query, views.map(([view]) => projects(view))) : ''
+  const remote = !!term && term.length <= 160
+  const debounced = useDebounced(remote ? term : '')
+  const enabled = remote && term === debounced
+  const found = useProjectSearch(debounced, { enabled, limit: 25 })
+  const searching = remote && (!enabled || found.isPending)
+  const visible = new Map(catalog.items.map(item => [item.id, item]))
+  if (enabled && found.isSuccess) for (const project of found.items) visible.set(project.id, project)
+  for (const project of visible.values()) {
     for (const [view, icon] of views) {
       const permission = view === 'settings' ? 'project.configure' : 'project.view'
       if ((view === 'backlog' && !project.backlog_enabled) || (view === 'reports' && !reports)) continue
@@ -168,7 +176,7 @@ export default function Commands({ panel, setPanel, close }: Props) {
         onKeyDown={keys} value={query} onChange={event => { setQuery(event.target.value); setIndex(0); setError(undefined) }} />
     </div>
     {!!error && <Problem reason={error} />}
-    <div className="command-options" id={id} role="listbox" aria-label={t('palette')} aria-busy={pending}>
+    <div className="command-options" id={id} role="listbox" aria-label={t('palette')} aria-busy={pending || searching}>
       {choices.map(({ label, detail, icon: Icon, keys }, i) => <button type="button" role="option"
         key={label + (detail ?? '')} id={id + '-' + i} aria-selected={i === selected} tabIndex={-1} disabled={pending}
         onMouseDown={event => event.preventDefault()} onClick={() => void execute(choices[i])}>
@@ -177,9 +185,11 @@ export default function Commands({ panel, setPanel, close }: Props) {
         {keys && <kbd>{keys}</kbd>}
       </button>)}
     </div>
-    {!choices.length && <p className="muted small" role="status">{t('none')}</p>}
+    {searching && <p className="muted small" role="status">{t('finding')}</p>}
+    {enabled && found.isError && <Problem reason={found.error} retry={() => void found.refetch()} />}
+    {!searching && !choices.length && !(enabled && found.isError) && <p className="muted small" role="status">{t('none')}</p>}
     {catalog.isError && <Problem reason={catalog.error} retry={() => void catalog.refetch()} />}
-    <More list={catalog} />
+    {!remote ? <More list={catalog} /> : enabled && <More list={found} />}
     <div className="command-hints small muted">
       <span><kbd>↑ ↓</kbd> {t('choose')}</span><span><kbd>Enter</kbd> {t('run')}</span>
     </div>

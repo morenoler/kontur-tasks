@@ -222,6 +222,14 @@ export function ProjectsProvider({ children }: { children: ReactNode }) {
   </ProjectsContext.Provider>
 }
 
+export function useProjectSearch(query: string, options: { archived?: boolean; limit?: number; enabled?: boolean } = {}) {
+  const params = new URLSearchParams()
+  if (options.archived) params.set('archived', 'true')
+  params.set('limit', String(options.limit ?? 100))
+  if (query) params.set('q', query)
+  return usePages<Project>('/projects?' + params, options.enabled ?? true)
+}
+
 export function useProjects() {
   const result = useContext(ProjectsContext)
   if (!result) throw new Error('Missing projects context')

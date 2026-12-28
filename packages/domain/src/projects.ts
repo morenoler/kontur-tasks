@@ -6,6 +6,7 @@ import { readRules, type NotificationRules } from '../../contracts/src/notificat
 import {
   newProject,
   projectNavigation,
+  type projectQuery,
   projectTemplate,
   notificationRules,
 } from '../../contracts/src/projects.js'
@@ -472,10 +473,10 @@ export async function listProjects(
   tx: Tx,
   ctx: Context,
   secret: string,
-  params: { limit?: number; cursor?: string; archived?: 'true' | 'false'; permission?: 'data.export' } = {},
+  params: z.infer<typeof projectQuery> = {},
 ) {
   const page = paging(ctx, secret, 'projects', params)
-  const last = page.position<{ name: string; id: string }>()
+  const last = page.position<{ name: string; id: string; priority?: number }>()
   const archive = params.archived === 'true'
   let rows = projectRows(tx, ctx, !archive)
   if (params.permission)
@@ -483,13 +484,32 @@ export async function listProjects(
       sql<boolean>`pm.role<>'guest' and 'data.export'=any(pm.allows) and not ('data.export'=any(pm.denies)) and p.archived_at is null`,
     )
   if (archive) rows = rows.where('p.archived_at', 'is not', null)
-  if (last) rows = rows.where(sql<boolean>`(p.name,p.id)>(${last.name},${last.id}::uuid)`)
+  // Only the matching key changes the default (name, id) sequence. A signed
+  // cursor carries its rank as well, so later pages cannot repeat it.
+  const exact = params.q?.toUpperCase()
+  if (params.q) {
+    const priority = sql<number>`case when p.key=${exact} then 0 else 1 end`
+    rows = rows
+      .where(
+        sql<boolean>`strpos(lower((p.key || ' ' || p.name || ' ' || p.key) collate pg_catalog."pg_c_utf8"),
+        lower(${params.q}::text collate pg_catalog."pg_c_utf8")) > 0`,
+      )
+      .orderBy(priority)
+    if (last)
+      rows = rows.where(
+        sql<boolean>`(${priority},p.name,p.id)>(${last.priority}::int,${last.name},${last.id}::uuid)`,
+      )
+  } else if (last) rows = rows.where(sql<boolean>`(p.name,p.id)>(${last.name},${last.id}::uuid)`)
   const data = await rows
     .orderBy('p.name')
     .orderBy('p.id')
     .limit(page.size + 1)
     .execute()
-  return page.finish(await projectCards(tx, ctx, data), (row) => ({ name: row.name, id: row.id }))
+  return page.finish(await projectCards(tx, ctx, data), (row) => ({
+    name: row.name,
+    id: row.id,
+    ...(exact && { priority: row.key === exact ? 0 : 1 }),
+  }))
 }
 
 async function visibleMembers(

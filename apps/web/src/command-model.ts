@@ -6,6 +6,7 @@ export const commandsText = {
   palette: ['Палитра команд', 'Command palette'],
   help: ['Горячие клавиши', 'Keyboard shortcuts'],
   find: ['Найти команду или проект', 'Find a command or project'],
+  finding: ['Ищем проекты…', 'Finding projects…'],
   none: ['Команды не найдены', 'No commands found'],
   choose: ['Выбрать', 'Select'],
   run: ['Выполнить', 'Run'],
@@ -21,6 +22,19 @@ export function sectionAllowed(section: Section, role: TenantRole) {
 export function commandMatch(value: string, query: string) {
   const searchable = value.toLocaleLowerCase()
   return query.trim().toLocaleLowerCase().split(/\s+/u).every(word => searchable.includes(word))
+}
+
+// For "Board SHOP" and "SHOP Board", search the project catalog for the
+// identifying part only. The complete input still filters individual actions.
+export function projectTerm(query: string, labels: string[]) {
+  const full = query.trim().replace(/\s+/gu, ' ').toLocaleLowerCase()
+  for (const label of labels) {
+    const text = label.toLocaleLowerCase()
+    if (full === text) return ''
+    if (full.startsWith(text + ' ')) return full.slice(text.length + 1)
+    if (full.endsWith(' ' + text)) return full.slice(0, -text.length - 1)
+  }
+  return full
 }
 
 export function commandTarget<T extends Pick<Project, 'key' | 'permissions' | 'archived_at'>>(projects: T[], preferred?: string) {

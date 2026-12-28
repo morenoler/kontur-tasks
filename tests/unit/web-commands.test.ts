@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { commandKey, commandMatch, commandTarget, sectionAllowed } from '../../apps/web/src/command-model.js'
+import {
+  commandKey,
+  commandMatch,
+  commandTarget,
+  projectTerm,
+  sectionAllowed,
+} from '../../apps/web/src/command-model.js'
 
 test('B2-04 shortcuts preserve composition and alternative modifier combinations', () => {
   const key = {
@@ -38,4 +44,14 @@ test('B2-04 command visibility follows project actions, archival state and tenan
   assert.equal(sectionAllowed('members', 'guest'), false)
   assert.ok(commandMatch('Настройки проекта · SHOP · Интернет-магазин', 'shop  НАСТРОЙ'))
   assert.ok(!commandMatch('Проект', 'Проект SHOP'))
+})
+
+test('B2-04: search the catalog by key with the view before or after the project name', () => {
+  const labels = ['Доска', 'Шкала времени', 'Board']
+  assert.equal(projectTerm('  ДоСкА   SHOP ', labels), 'shop')
+  assert.equal(projectTerm('Витрина  заказов ШКАЛА  ВРЕМЕНИ', labels), 'витрина заказов')
+  assert.equal(projectTerm('SHOP  BOARD ', labels), 'shop')
+  assert.equal(projectTerm('Канбан-доска', labels), 'канбан-доска')
+  assert.equal(projectTerm('Доска', labels), '')
+  assert.equal(projectTerm('QA 50%_1', labels), 'qa 50%_1')
 })

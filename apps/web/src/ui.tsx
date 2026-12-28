@@ -179,13 +179,13 @@ export function Blank({ title, icon: Icon = Inbox, hint, children }: {
   </div>
 }
 
-export function SearchBox({ value, onChange, label, clear, autoFocus }: {
-  value: string; onChange: (q: string) => void; label: string; clear: string; autoFocus?: boolean
+export function SearchBox({ value, onChange, label, clear, autoFocus, maxLength }: {
+  value: string; onChange: (q: string) => void; label: string; clear: string; autoFocus?: boolean; maxLength?: number
 }) {
   const input = useRef<HTMLInputElement>(null)
   return <div className="searchbox">
     <Search size={16} aria-hidden />
-    <input ref={input} className="control" type="search" autoFocus={autoFocus} value={value}
+    <input ref={input} className="control" type="search" autoFocus={autoFocus} maxLength={maxLength} value={value}
       onChange={(event) => onChange(event.target.value)} placeholder={label} aria-label={label} />
     {value && <button aria-label={clear} type="button" className="icon-button" onClick={() => {
       onChange('')

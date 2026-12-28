@@ -7,7 +7,7 @@ import { editableTarget, IssueLink } from './issue-context'
 import { issueRoute, validKey } from './issue-model'
 import { TypeIcon } from './IssueParts'
 import { useText } from './locale'
-import { ProjectMark, useProjects } from './project-context'
+import { ProjectMark, useProjectSearch } from './project-context'
 import { projectRoute } from './projects'
 import { quickFilter } from './search-model'
 import { useSearch } from './search-query'
@@ -19,7 +19,6 @@ import './styles/search.css'
 function SearchField({ mobile, close }: { mobile?: boolean; close?: () => void }) {
   const t = useText(searchText)
   const { path } = useSite()
-  const catalog = useProjects()
   const navigate = useNavigate()
   const root = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -28,9 +27,10 @@ function SearchField({ mobile, close }: { mobile?: boolean; close?: () => void }
   const value = query.trim()
   const debounced = useDebounced(value, 360)
   const open = focused && !!value
-  const matching = catalog.items.filter((item) => (item.name + ' ' + item.key).toLocaleLowerCase()
-    .includes(value.toLocaleLowerCase())).slice(0, 3)
-  const issues = useSearch(quickFilter(debounced), open && !!debounced && value === debounced, true)
+  const ready = open && value === debounced
+  const findProjects = ready && value.length <= 160
+  const projects = useProjectSearch(debounced, { limit: 3, enabled: findProjects })
+  const issues = useSearch(quickFilter(debounced), ready, true)
   const results = path('/search?jql=' + encodeURIComponent(quickFilter(value)))
 
   useEffect(() => {
@@ -88,12 +88,16 @@ function SearchField({ mobile, close }: { mobile?: boolean; close?: () => void }
       // Keep input focus until the result's click. WebKit can dismiss the list on blur.
       if (event.button === 0 && event.target instanceof Element && event.target.closest('a')) event.preventDefault()
     }}>
-      {matching.length > 0 && <>
+      {findProjects && projects.isError &&
+        <Problem reason={projects.error} retry={() => void projects.refetch()} />}
+      {findProjects && projects.isSuccess && projects.items.length > 0 && <>
         <div className="menu-caption">{t('projects')}</div>
-        {matching.map((project) => <Link className="menu-item" key={project.id} to={path(projectRoute(project))} onClick={finish}>
+        {projects.items.map((project) => <Link className="menu-item" key={project.id} to={path(projectRoute(project))} onClick={finish}>
           <ProjectMark project={project} size="small" />
           <span className="truncate">{project.name}</span><span className="issue-key">{project.key}</span>
         </Link>)}
+        {projects.hasNextPage && <Link to={path('/projects?q=' + encodeURIComponent(value))}
+          className="menu-item all-results" onClick={finish}>{t('projectMatches')}<ArrowRight size={15} aria-hidden /></Link>}
       </>}
       <div className="menu-caption">{t('issues')}</div>
       {value !== debounced || issues.isPending ? <Loading /> : issues.isError ?

@@ -4,6 +4,7 @@ export const searchText = {
   searchPlaceholder: ['Найти задачу или проект', 'Find an issue or project'],
   openSearch: ['Открыть поиск', 'Open search'],
   run: ['Найти', 'Search'],
+  projectMatches: ['Все найденные проекты', 'All matching projects'],
   allMatches: ['Показать все результаты', 'View all results'],
   allIssues: ['Все задачи', 'All issues'],
   projects: ['Проекты', 'Projects'],

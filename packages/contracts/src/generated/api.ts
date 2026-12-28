@@ -4344,7 +4344,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Доступные проекты */
+        /** Доступные проекты по ключу или названию */
         get: operations["project.list"];
         put?: never;
         /** Создать проект с рабочим процессом и доской */
@@ -58047,6 +58047,7 @@ export interface operations {
                 cursor?: string;
                 limit?: number;
                 permission?: "data.export";
+                q?: string;
             };
             header?: never;
             path: {

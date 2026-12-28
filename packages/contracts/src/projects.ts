@@ -156,6 +156,13 @@ const archived = {
   permissions: ['project.view'],
 }
 export const projectQuery = pageQuery.extend({
+  q: z
+    .string()
+    .trim()
+    .min(1)
+    .max(160)
+    .refine((value) => !value.includes('\0'))
+    .optional(),
   archived: z.enum(['true', 'false']).optional(),
   permission: z.literal('data.export').optional(),
 })
@@ -237,11 +244,11 @@ export const projectOperations: Operation[] = [
     method: 'GET',
     path,
     scope: 'organization',
-    summary: 'Доступные проекты',
+    summary: 'Доступные проекты по ключу или названию',
     query: projectQuery,
     response: pageOf(project),
     examples: [
-      { result: { data: [sample], has_more: false, next_cursor: null } },
+      { query: { q: 'shop' }, result: { data: [sample], has_more: false, next_cursor: null } },
       { result: { data: [], has_more: false, next_cursor: null } },
     ],
   },

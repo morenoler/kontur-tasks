@@ -192566,13 +192566,16 @@
     "/api/v1/tenants/{tenant_id}/projects": {
       "get": {
         "operationId": "project.list",
-        "summary": "Доступные проекты",
+        "summary": "Доступные проекты по ключу или названию",
         "tags": [
           "project"
         ],
         "x-scope": "organization",
         "x-cases": [
           {
+            "query": {
+              "q": "shop"
+            },
             "result": {
               "data": [
                 {
@@ -192640,6 +192643,16 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 4096
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
             }
           },
           {

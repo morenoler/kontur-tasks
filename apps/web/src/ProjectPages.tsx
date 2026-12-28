@@ -12,7 +12,7 @@ import { canReadTeam } from './organization'
 import { FeatureGate, useFeature } from './features'
 import { dashboardText } from './dashboard-text'
 import { ReportButton } from './ReportButton'
-import { Favorite, ProjectMark, templateHints, useCatalogLabel, useProjectByKey, useProjects } from './project-context'
+import { Favorite, ProjectMark, templateHints, useCatalogLabel, useProjectByKey, useProjects, useProjectSearch } from './project-context'
 import { ruleText } from './rule-text'
 import { projectText } from './project-text'
 import { boardRoute, hasProjectPermission, projectRoute } from './projects'
@@ -20,7 +20,7 @@ import { ProjectSections } from './ProjectSections'
 import { ProjectSettings, ProjectTeam } from './ProjectSettings'
 import { Avatar, Blank, More, Problem, SearchBox } from './ui'
 import { ArchiveAction, ArchivedList } from './ProjectArchive'
-import { usePages, useSite } from './work-context'
+import { useDebounced, useSite } from './work-context'
 import { scheduleDay } from './view-dates'
 
 const Assets = lazy(() => import('./Assets'))
@@ -74,31 +74,36 @@ export function NoProjects() {
 
 export function Projects() {
   const t = useText(projectText)
-  const [params] = useSearchParams()
-  const active = useProjects()
+  const [params, setParams] = useSearchParams()
+  const query = params.get('q') ?? ''
+  const term = query.trim()
+  const debounced = useDebounced(term)
   const archived = params.get('archived') === 'true'
-  const archive = usePages<Project>('/projects?archived=true&limit=100', archived)
-  const catalog = archived ? archive : active
-  const [query, setQuery] = useState('')
-  const term = query.trim().toLocaleLowerCase()
-  const items = term ? catalog.items.filter((project) =>
-    (project.key + ' ' + project.name).toLocaleLowerCase().includes(term)) : catalog.items
+  const waiting = !!term && term !== debounced
+  const catalog = useProjectSearch(waiting ? '' : term, { archived, enabled: !waiting })
+  const items = catalog.items
+  function setQuery(value: string) {
+    const next = new URLSearchParams(params)
+    if (value) next.set('q', value)
+    else next.delete('q')
+    setParams(next, { replace: true })
+  }
   const title = t(archived ? 'archivedProjects' : 'allProjects')
   useTitle(title)
   return <section className="page projects-page">
     <header className="page-head"><h1>{title}</h1><CreateProjectButton /></header>
     <nav className="view-tabs" aria-label={t('projects')}>
       <Link className={'view-tab' + (!archived ? ' active' : '')} aria-current={!archived ? 'page' : undefined}
-        onClick={() => setQuery('')} to="?"><FolderOpen size={16} aria-hidden />{t('activeProjects')}</Link>
+        to="?"><FolderOpen size={16} aria-hidden />{t('activeProjects')}</Link>
       <Link className={'view-tab' + (archived ? ' active' : '')} aria-current={archived ? 'page' : undefined}
-        onClick={() => setQuery('')} to="?archived=true"><Archive size={16} aria-hidden />{t('archivedProjects')}</Link>
+        to="?archived=true"><Archive size={16} aria-hidden />{t('archivedProjects')}</Link>
     </nav>
-    {catalog.items.length > 0 && <div className="page-toolbar">
-      <SearchBox value={query} onChange={setQuery} label={t('projectSearch')} clear={t('clearSearch')} />
-    </div>}
-    {catalog.isPending && <Loading />}
-    {catalog.isError && <Problem reason={catalog.error} retry={() => void catalog.refetch()} />}
-    {catalog.isSuccess && <>
+    <div className="page-toolbar">
+      <SearchBox value={query} maxLength={160} onChange={setQuery} label={t('projectSearch')} clear={t('clearSearch')} />
+    </div>
+    {(waiting || catalog.isPending) && <Loading />}
+    {!waiting && catalog.isError && <Problem reason={catalog.error} retry={() => void catalog.refetch()} />}
+    {!waiting && catalog.isSuccess && <>
       {!items.length && (term
         ? <Blank title={t('matches')} icon={Search} hint={t('matchesHint')}>
           <button type="button" className="button" onClick={() => setQuery('')}>{t('clearSearch')}</button>
