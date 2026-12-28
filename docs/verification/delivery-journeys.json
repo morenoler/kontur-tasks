@@ -1,0 +1,357 @@
+{
+  "revision": "46dd07ebf35e2f29d8d1a7318330394e205149c2",
+  "scope": "local",
+  "platform": "win32",
+  "independent": false,
+  "zip": {
+    "file": "kontur-tasks-46dd07ebf35e2f29d8d1a7318330394e205149c2.zip",
+    "sha256": "50f9e0f60a4f397bf5c546d8d212e28fddd183e45192930206d9bda2771b321a"
+  },
+  "producer": {
+    "revision": "46dd07ebf35e2f29d8d1a7318330394e205149c2",
+    "images": [
+      {
+        "id": "sha256:5ec8bdd3febfb402b73e5e8e9a0cf322385046e2f50e7a65038b9f178017332f",
+        "name": "kontur-tasks-api:46dd07ebf35e2f29d8d1a7318330394e205149c2",
+        "platform": "linux/amd64",
+        "user": "node",
+        "entry": "dist/apps/api/src/main.js"
+      },
+      {
+        "id": "sha256:ba893a4bd50d0f3b5ddab7c886d3401d6ba2fce081d127d7c36b75d2a71e0b20",
+        "name": "kontur-tasks-worker:46dd07ebf35e2f29d8d1a7318330394e205149c2",
+        "platform": "linux/amd64",
+        "user": "node",
+        "entry": "dist/apps/worker/src/main.js"
+      },
+      {
+        "id": "sha256:77ba5409bf00d595abedb2f0ef7982559c6ad308697b3eda327be045607a0992",
+        "name": "kontur-tasks-tools:46dd07ebf35e2f29d8d1a7318330394e205149c2",
+        "platform": "linux/amd64",
+        "user": "node",
+        "entry": "dist/packages/db/src/migrate.js"
+      }
+    ],
+    "started_at": "2026-12-28T16:09:54.022Z",
+    "finished_at": "2026-12-28T16:10:17.163Z",
+    "migrations": 72,
+    "checks": [
+      "migrations",
+      "replay",
+      "object_versioning",
+      "production_profile",
+      "tls",
+      "secure_cookie",
+      "origin_policy",
+      "api",
+      "assets",
+      "metrics",
+      "owner",
+      "session",
+      "project_create",
+      "issue_replay",
+      "stale_write",
+      "worker",
+      "journal_delivery",
+      "pg_verifybackup",
+      "named_restore_point",
+      "pinned_object",
+      "recovery_quarantine"
+    ],
+    "physical_recovery": {
+      "last_write_at": "2026-12-28T16:10:11.670Z",
+      "restore_point_at": "2026-12-28T16:10:12.355Z",
+      "reconciled_at": "2026-12-28T16:10:15.860Z",
+      "incident_at": "2026-12-28T16:10:14.028Z",
+      "rpo_ms": 2358,
+      "rto_ms": 1832,
+      "backup_verified": true,
+      "isolated": true,
+      "restored_version": 3,
+      "discarded_version": 4,
+      "object_bytes": 22,
+      "verified_previous_object": true,
+      "history": 3,
+      "active_members": 1,
+      "processed_events": 4,
+      "journal_position": 4,
+      "purges": 0,
+      "repeated_external_attempts": 0
+    }
+  },
+  "receiver": {
+    "revision": "46dd07ebf35e2f29d8d1a7318330394e205149c2",
+    "images": [
+      {
+        "name": "kontur-tasks-api:46dd07ebf35e2f29d8d1a7318330394e205149c2",
+        "id": "sha256:5ec8bdd3febfb402b73e5e8e9a0cf322385046e2f50e7a65038b9f178017332f",
+        "platform": "linux/amd64",
+        "user": "node",
+        "entry": "dist/apps/api/src/main.js"
+      },
+      {
+        "name": "kontur-tasks-worker:46dd07ebf35e2f29d8d1a7318330394e205149c2",
+        "id": "sha256:ba893a4bd50d0f3b5ddab7c886d3401d6ba2fce081d127d7c36b75d2a71e0b20",
+        "platform": "linux/amd64",
+        "user": "node",
+        "entry": "dist/apps/worker/src/main.js"
+      },
+      {
+        "name": "kontur-tasks-tools:46dd07ebf35e2f29d8d1a7318330394e205149c2",
+        "id": "sha256:77ba5409bf00d595abedb2f0ef7982559c6ad308697b3eda327be045607a0992",
+        "platform": "linux/amd64",
+        "user": "node",
+        "entry": "dist/packages/db/src/migrate.js"
+      }
+    ],
+    "started_at": "2026-12-28T16:11:00.209Z",
+    "finished_at": "2026-12-28T16:11:25.122Z",
+    "migrations": 72,
+    "checks": [
+      "migrations",
+      "replay",
+      "object_versioning",
+      "production_profile",
+      "tls",
+      "secure_cookie",
+      "origin_policy",
+      "api",
+      "assets",
+      "metrics",
+      "owner",
+      "session",
+      "project_create",
+      "issue_replay",
+      "stale_write",
+      "worker",
+      "journal_delivery",
+      "pg_verifybackup",
+      "named_restore_point",
+      "pinned_object",
+      "recovery_quarantine"
+    ],
+    "physical_recovery": {
+      "last_write_at": "2026-12-28T16:11:19.162Z",
+      "restore_point_at": "2026-12-28T16:11:19.865Z",
+      "reconciled_at": "2026-12-28T16:11:23.911Z",
+      "incident_at": "2026-12-28T16:11:21.715Z",
+      "rpo_ms": 2553,
+      "rto_ms": 2196,
+      "backup_verified": true,
+      "isolated": true,
+      "restored_version": 3,
+      "discarded_version": 4,
+      "object_bytes": 22,
+      "verified_previous_object": true,
+      "history": 3,
+      "active_members": 1,
+      "processed_events": 4,
+      "journal_position": 4,
+      "purges": 0,
+      "repeated_external_attempts": 0
+    }
+  },
+  "journeys": {
+    "delivery": {
+      "revision": "46dd07ebf35e2f29d8d1a7318330394e205149c2",
+      "archive_sha256": "139af1e0a41bce04e16ebb039224bb08b341347c1fa59a9b134d0d4c4b0adedf",
+      "platform": "linux/amd64",
+      "images": {
+        "api": "sha256:5ec8bdd3febfb402b73e5e8e9a0cf322385046e2f50e7a65038b9f178017332f",
+        "worker": "sha256:ba893a4bd50d0f3b5ddab7c886d3401d6ba2fce081d127d7c36b75d2a71e0b20",
+        "tools": "sha256:77ba5409bf00d595abedb2f0ef7982559c6ad308697b3eda327be045607a0992"
+      },
+      "services": [
+        "postgresql",
+        "rustfs"
+      ],
+      "test_peers": [
+        "smtp",
+        "clamd",
+        "ollama"
+      ]
+    },
+    "web_sha256": "ca94db85e5a183120d5421da5ad375c34f3e0f501d0e5b6f08510673f08d763d",
+    "runs": [
+      {
+        "browser": "chromium",
+        "command": "pnpm test:journeys --delivery 46dd07ebf35e2f29d8d1a7318330394e205149c2 --browser chromium",
+        "started_at": "2026-12-28T16:11:26.067Z",
+        "finished_at": "2026-12-28T16:18:47.215Z",
+        "exit_code": 0,
+        "passed": 18
+      },
+      {
+        "browser": "firefox",
+        "command": "pnpm test:journeys --delivery 46dd07ebf35e2f29d8d1a7318330394e205149c2 --browser firefox",
+        "started_at": "2026-12-28T16:18:48.084Z",
+        "finished_at": "2026-12-28T16:26:43.007Z",
+        "exit_code": 0,
+        "passed": 18
+      },
+      {
+        "browser": "webkit",
+        "command": "pnpm test:journeys --delivery 46dd07ebf35e2f29d8d1a7318330394e205149c2 --browser webkit",
+        "started_at": "2026-12-28T16:26:43.967Z",
+        "finished_at": "2026-12-28T16:36:47.298Z",
+        "exit_code": 0,
+        "passed": 18
+      }
+    ],
+    "tests": [
+      {
+        "story": "AC-Q2-01",
+        "file": "tests/e2e/q2-01.spec.ts",
+        "name": "AC-Q2-01 Q2-02 Q2-03 Q2-04: SHOP-42 от входа до версии 5, отказ читателю и одноимённая задача в South",
+        "duration_ms": {
+          "desktop": {
+            "chromium": 11621,
+            "firefox": 12464,
+            "webkit": 15961
+          },
+          "mobile": {
+            "chromium": 10578,
+            "firefox": 12797,
+            "webkit": 16291
+          }
+        }
+      },
+      {
+        "story": "AC-Q2-02",
+        "file": "tests/e2e/m2-approvals.spec.ts",
+        "name": "AC-Q2-02: заявка на баннер от формы до макета и двух независимых раундов согласования",
+        "duration_ms": {
+          "desktop": {
+            "chromium": 13632,
+            "firefox": 16238,
+            "webkit": 17401
+          },
+          "mobile": {
+            "chromium": 14239,
+            "firefox": 14680,
+            "webkit": 16257
+          }
+        }
+      },
+      {
+        "story": "AC-Q2-03",
+        "file": "tests/e2e/q2-03.spec.ts",
+        "name": "AC-Q2-03 P4-04 P4-05: SHOP-42 от трёх баллов и открытого PR до снимка 2.2 и заметок без фиктивного развёртывания",
+        "duration_ms": {
+          "desktop": {
+            "chromium": 8934,
+            "firefox": 10407,
+            "webkit": 12002
+          },
+          "mobile": {
+            "chromium": 8559,
+            "firefox": 10281,
+            "webkit": 11637
+          }
+        }
+      },
+      {
+        "story": "AC-Q2-04",
+        "file": "tests/e2e/m4-plans.spec.ts",
+        "name": "P3-01 P3-03 P3-04 AC-P3-01 AC-Q2-04: два источника, ёмкость, сравнение и отзыв устаревшей публикации",
+        "duration_ms": {
+          "desktop": {
+            "chromium": 8163,
+            "firefox": 9182,
+            "webkit": 11132
+          },
+          "mobile": {
+            "chromium": 7945,
+            "firefox": 9198,
+            "webkit": 10089
+          }
+        }
+      },
+      {
+        "story": "AC-Q2-05",
+        "file": "tests/e2e/m5-assets.spec.ts",
+        "name": "AC-Q2-05: клиент запрашивает ноутбук, руководитель согласует, агент выдаёт и отвечает, другой клиент не видит данные",
+        "duration_ms": {
+          "desktop": {
+            "chromium": 11737,
+            "firefox": 14299,
+            "webkit": 29976
+          },
+          "mobile": {
+            "chromium": 11579,
+            "firefox": 13707,
+            "webkit": 32501
+          }
+        }
+      },
+      {
+        "story": "AC-Q2-06",
+        "file": "tests/e2e/q2-06.spec.ts",
+        "name": "AC-Q2-06 S2-04 S2-05 S2-06: два обращения, один инцидент, проблема, Bug и фактические границы окна высокого риска",
+        "duration_ms": {
+          "desktop": {
+            "chromium": 28992,
+            "firefox": 31382,
+            "webkit": 44585
+          },
+          "mobile": {
+            "chromium": 28906,
+            "firefox": 31788,
+            "webkit": 44009
+          }
+        }
+      },
+      {
+        "story": "AC-Q2-07",
+        "file": "tests/e2e/m6-journey.spec.ts",
+        "name": "AC-Q2-07 AC-S4-02 AC-S4-03 S4-05: закрытый отзыв, цитата, сигнал, идея, эпик и прямая задача, независимый замер",
+        "duration_ms": {
+          "desktop": {
+            "chromium": 8560,
+            "firefox": 11378,
+            "webkit": 14885
+          },
+          "mobile": {
+            "chromium": 8465,
+            "firefox": 10325,
+            "webkit": 15494
+          }
+        }
+      },
+      {
+        "story": "AC-Q2-08",
+        "file": "tests/e2e/m6-ai-agent.spec.ts",
+        "name": "X4-01 X4-02 X4-03 X4-04 AC-Q2-08: доступ к одной из двух задач отозван перед применением, отключение и ручная работа",
+        "duration_ms": {
+          "desktop": {
+            "chromium": 9422,
+            "firefox": 11018,
+            "webkit": 34044
+          },
+          "mobile": {
+            "chromium": 9184,
+            "firefox": 10248,
+            "webkit": 35184
+          }
+        }
+      },
+      {
+        "story": "AC-Q2-08",
+        "file": "tests/e2e/m6-dialogues.spec.ts",
+        "name": "S1-10 AC-S1-04 AC-Q2-08: ответ из статьи, отключение модели, правка формы и два повтора подтверждения дают один ключ",
+        "duration_ms": {
+          "desktop": {
+            "chromium": 14060,
+            "firefox": 15330,
+            "webkit": 16782
+          },
+          "mobile": {
+            "chromium": 13865,
+            "firefox": 14883,
+            "webkit": 16560
+          }
+        }
+      }
+    ]
+  }
+}
