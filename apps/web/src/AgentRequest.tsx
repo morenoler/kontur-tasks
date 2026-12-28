@@ -18,6 +18,7 @@ import { SlaCycles } from './SlaCycles'
 import { useServiceFiles, FilePicker } from './ServiceFiles'
 import { AgentTools } from './AgentTools'
 import { Answers } from './ServiceAnswers'
+import { SharedDialogue } from './DialogueHistory'
 
 function AgentEditor({ item }: { item: ServiceRequest }) {
   const t = useText(serviceText)
@@ -163,6 +164,7 @@ function Details({ item, project }: { item: ServiceRequest; project: ProjectDeta
             <summary>{item.form.title}</summary>
             <Answers form={item.form} answers={item.answers} />
           </details>
+          <SharedDialogue id={item.id} />
           <FeatureGate module="FILES">
             <Attachments issue={issue.data} />
           </FeatureGate>

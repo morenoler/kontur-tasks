@@ -16,7 +16,11 @@ export const settingsText = {
     'Configure each additional channel in Channels.',
   ],
   teams: ['Команды поддержки', 'Service teams'],
-  assistant: ['Инструкции помощнику', 'Assistant instructions'],
+  assistant: ['Приоритетные темы помощника', 'Preferred assistant topics'],
+  assistantHint: [
+    'Название услуги и эти слова повышают приоритет подходящих статей. Указанные здесь слова используются только при поиске на сервере.',
+    'The service name and these words prioritize relevant articles. These words are used only for local search.',
+  ],
   routes: ['Маршрутизация', 'Routing'],
   routeHint: [
     'Название услуги определяет проект. Для остальных обращений используется исходный проект.',

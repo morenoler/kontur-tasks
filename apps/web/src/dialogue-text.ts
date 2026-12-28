@@ -1,0 +1,71 @@
+export const dialogueText = {
+  ask: ['Спросить помощника', 'Ask the assistant'],
+  title: ['Помощник службы поддержки', 'Support assistant'],
+  intro: [
+    'Задайте вопрос по услуге. Помощник найдёт подходящий отрывок из опубликованной статьи. Если ответа нет, вы сможете проверить и отправить обращение специалисту.',
+    'Ask about the service. The assistant looks for a relevant passage in a published article. If it cannot find one, you can review and submit a request to a specialist.',
+  ],
+  privacy: [
+    'Вопрос и подходящие статьи могут быть переданы подключённой модели. Не указывайте пароли, ключи и контактные данные.',
+    'Your question and relevant articles may be shared with the configured model. Leave out passwords, keys and contact details.',
+  ],
+  manual: ['Сразу заполнить обращение', 'Go straight to the request form'],
+  question: ['Ваш вопрос', 'Your question'],
+  example: ['Например, как проверить статус заказа?', 'For example, how can I check my order status?'],
+  send: ['Задать вопрос', 'Ask'],
+  again: ['Другой вопрос по услуге', 'Another question about this service'],
+  follow: [
+    'Сформулируйте вопрос полностью. Каждое сообщение обрабатывается отдельно.',
+    'Include the full question. Each message is processed separately.',
+  ],
+  waiting: ['Ищем ответ в базе знаний…', 'Looking for an answer in the knowledge base…'],
+  transfer: ['Передать специалисту', 'Contact a specialist'],
+  prepare: ['Проверьте обращение', 'Review your request'],
+  preparing: [
+    'Запрос ещё не отправлен. Проверьте или измените поля. Специалист увидит заполненную форму и только выбранные вами сообщения.',
+    'Nothing has been sent yet. Check or edit the fields. The specialist will see the completed form and only the messages you select.',
+  ],
+  turns: ['Переписка с помощником', 'Assistant conversation'],
+  user: ['Вы', 'You'],
+  customer: ['Клиент', 'Customer'],
+  source: ['Открыть статью', 'Open article'],
+  from: ['Из статьи', 'From the article'],
+  keep: ['Переписка доступна до', 'Conversation available until'],
+  review: ['Какие сообщения передать специалисту?', 'Which messages should the specialist see?'],
+  share: ['Передать сообщение', 'Share message'],
+  allPrivate: [
+    'Вы не выбрали сообщения. Специалист получит только обращение.',
+    'You selected no messages. The specialist will receive only the request.',
+  ],
+  included: ['Сообщения для специалиста', 'Messages for the specialist'],
+  shared: ['Переписка, которую передал клиент', 'Conversation shared by the customer'],
+  done: ['Обращение отправлено', 'Request submitted'],
+  open: ['Открыть обращение', 'Open request'],
+  update: ['Обновить диалог', 'Refresh conversation'],
+  expired: ['Диалог недоступен или срок хранения истёк.', 'The conversation is unavailable or has expired.'],
+  BY_CUSTOMER: ['Вы выбрали помощь специалиста.', 'You chose to contact a specialist.'],
+  NO_SOURCE: [
+    'В доступных статьях не нашлось подтверждённого ответа.',
+    'No verified answer was found in the available articles.',
+  ],
+  LIMIT: [
+    'Достигнут лимит помощника. Специалист может продолжить работу.',
+    'The assistant limit was reached. A specialist can take over.',
+  ],
+  UNAVAILABLE: [
+    'Помощник сейчас недоступен. Вы можете отправить вопрос специалисту.',
+    'The assistant is unavailable. You can send your question to a specialist.',
+  ],
+  SENSITIVE: [
+    'Вопрос может содержать личные данные. Мы не сохраняли его и не отправляли модели. Опишите проблему без секретных данных.',
+    'The question may contain private information. We did not store it or send it to the model. Describe the problem without sensitive details.',
+  ],
+  SOURCE_CHANGED: [
+    'Источник ответа изменился или больше недоступен. Проверьте вопрос перед отправкой специалисту.',
+    'The source has changed or is no longer available. Review your question before sending it to a specialist.',
+  ],
+  FORM_CHANGED: [
+    'Служба поддержки обновила форму. Проверьте новые поля перед отправкой.',
+    'Support updated the form. Check the new fields before sending.',
+  ],
+} as const

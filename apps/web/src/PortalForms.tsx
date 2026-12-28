@@ -2,16 +2,12 @@ import { Send } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { FormSchema } from '../../../packages/contracts/src/forms.js'
-import type {
-  PortalCatalog,
-  PortalCreation,
-  PortalForm,
-  PortalRequest,
-} from '../../../packages/contracts/src/service.js'
+import type { PortalCatalog, PortalCreation, PortalForm } from '../../../packages/contracts/src/service.js'
+import type { DialogueLink, PortalDialogue } from '../../../packages/contracts/src/portal-dialogues.js'
 import type { FieldValue } from '../../../packages/contracts/src/fields.js'
 import { useSite, useCommand, useInvalidate } from './work-context'
 import { FieldInputs } from './CustomFields'
-import { visibleQuestions } from './form-values'
+import { visibleQuestions, recoverAnswers, type SavedAnswers } from './form-values'
 import type { Values } from './field-model'
 import { Answers } from './ServiceAnswers'
 import { FilePicker, useServiceFiles } from './ServiceFiles'
@@ -20,14 +16,20 @@ import { failure } from './identity'
 import { common, useText } from './locale'
 import { serviceText } from './service-text'
 import { Problem, Submit } from './ui'
+import { History, KeepUntil } from './DialogueHistory'
+import { dialogueText } from './dialogue-text'
 
-function useQuestions(form: FormSchema) {
+type OnEdit = (key: string, value: FieldValue) => void
+function useQuestions(form: FormSchema, initial: Values = {}, edited?: OnEdit) {
   const { session } = useSite()
   const zone = session.user.timezone
-  const [draft, setDraft] = useState<Values>({})
+  const [draft, setDraft] = useState<Values>(initial)
   const [checked, check] = useState(false)
   const { answers, fields, errors } = visibleQuestions(form, draft, zone)
-  const update = (key: string, value: FieldValue) => setDraft((previous) => ({ ...previous, [key]: value }))
+  const update: OnEdit = (key, value) => {
+    setDraft((previous) => ({ ...previous, [key]: value }))
+    edited?.(key, value)
+  }
   return {
     answers,
     valid: !Object.keys(errors).length,
@@ -37,37 +39,63 @@ function useQuestions(form: FormSchema) {
   }
 }
 
-function Creation({
+type CreationProps = {
+  route: string
+  service: { id: string; form: FormSchema; name: string; summary_key?: string }
+  canUpload: boolean
+  refresh: () => void
+  dialogue?: PortalDialogue
+}
+export function Creation(props: CreationProps) {
+  const { form } = props.service
+  const [saved, save] = useState<SavedAnswers>()
+  const initial = { ...props.dialogue?.draft?.answers, ...recoverAnswers(form, saved) }
+  const edited: OnEdit = (key, value) =>
+    save((previous) => ({ form, values: { ...recoverAnswers(form, previous), [key]: value } }))
+  return <RequestEditor key={form.revision_id} {...props} initial={initial} edited={edited} />
+}
+function RequestEditor({
   route,
   service,
   canUpload,
   refresh,
-}: {
-  route: string
-  service: PortalCatalog['services'][number]
-  canUpload: boolean
-  refresh: () => void
-}) {
+  dialogue,
+  initial,
+  edited,
+}: CreationProps & { initial: Values; edited: OnEdit }) {
   const { path, notify } = useSite()
   const navigate = useNavigate()
   const t = useText(serviceText)
+  const chat = useText(dialogueText)
   const base = useText(common)
   const refreshLists = useInvalidate()
   const { form } = service
   const [review, setReview] = useState(false)
-  const fields = useQuestions(form)
+  const fields = useQuestions(form, initial, edited)
+  const [chosen, choose] = useState<string[]>([])
+  const selected = dialogue?.turns.filter((turn) => chosen.includes(turn.id)) ?? []
   const files = useServiceFiles({ portal: route, form_revision_id: form.revision_id })
-  const submit = useCommand<PortalRequest>(async (result) => {
+  const submit = useCommand<DialogueLink>(async (result) => {
     await refreshLists(route + '/requests')
     notify(t('submitted'))
     navigate(path(route + '/requests/' + result.id), { replace: true })
   })
-  const stale = failure(submit.error).code === 'FORM_CHANGED'
-  const subject = fields.answers[service.summary_key]
+  const stale =
+    failure(submit.error).code === 'FORM_CHANGED' || (!!dialogue && failure(submit.error).status === 412)
+  const subject = service.summary_key && fields.answers[service.summary_key]
   return (
     <section className="svc-panel svc-stack">
-      <Link to={path(route)}>← {t('catalog')}</Link>
-      <h1>{service.name}</h1>
+      {dialogue ? (
+        <>
+          <h2>{chat('prepare')}</h2>
+          <p className="muted">{chat('preparing')}</p>
+        </>
+      ) : (
+        <>
+          <Link to={path(route)}>← {t('catalog')}</Link>
+          <h1>{service.name}</h1>
+        </>
+      )}
       <form
         className="svc-stack svc-form"
         noValidate
@@ -88,7 +116,16 @@ function Creation({
             answers: fields.answers,
             attachment_ids: files.ids,
           }
-          submit.mutate({ path: route + '/requests', options: { method: 'POST', body } })
+          if (dialogue) {
+            submit.mutate({
+              path: route + '/dialogues/' + dialogue.id + '/confirm',
+              options: {
+                method: 'POST',
+                version: dialogue.version,
+                body: { ...body, shared_turn_ids: selected.map((turn) => turn.id) },
+              },
+            })
+          } else submit.mutate({ path: route + '/requests', options: { method: 'POST', body } })
         }}
       >
         {review ? (
@@ -104,8 +141,28 @@ function Creation({
               error={submit.error}
               formLegend={t('questions')}
             />
-            <Suggestions route={route} subject={typeof subject === 'string' ? subject : ''} />
+            {!dialogue && <Suggestions route={route} subject={typeof subject === 'string' ? subject : ''} />}
           </>
+        )}
+        {!!dialogue?.turns.length && (
+          <fieldset className="svc-group">
+            <legend>{chat(review ? 'included' : 'review')}</legend>
+            {review ? (
+              selected.length ? (
+                <History turns={selected} route={route} />
+              ) : (
+                <p>{chat('allPrivate')}</p>
+              )
+            ) : (
+              <History
+                turns={dialogue.turns}
+                route={route}
+                chosen={chosen}
+                select={(id, on) => choose((old) => (on ? [...old, id] : old.filter((key) => key !== id)))}
+              />
+            )}
+            <KeepUntil date={dialogue.purge_after} />
+          </fieldset>
         )}
         {canUpload && <FilePicker files={files} preview={review} disabled={submit.isPending} />}
         {stale ? (
@@ -159,7 +216,7 @@ export function RequestForm({
   if (!service || !catalog.can_create) return <Problem reason={{ status: 404 }} />
   return (
     <Creation
-      key={service.id + service.form.revision_id}
+      key={service.id}
       route={route}
       service={service}
       canUpload={catalog.can_upload}

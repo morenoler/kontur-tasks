@@ -45,8 +45,11 @@ export async function openCustomer(page: Page, email = 'customer@north.test') {
     const tenantPath = path.match(/^\/api\/v1\/tenants\/[^/]+(\/.*)$/)?.[1]
     if (tenantPath && !tenantPath.startsWith('/portal/')) accesses.push(tenantPath)
   })
-  await page.goto('/login', { waitUntil: 'domcontentloaded' })
-  await page.getByLabel('Рабочая почта', { exact: true }).fill(email)
+  const navigation = await page.goto('/login', { waitUntil: 'commit', timeout: 25000 })
+  expect(navigation?.ok()).toBe(true)
+  const address = page.getByLabel('Рабочая почта', { exact: true })
+  await expect(address).toBeEditable({ timeout: 20000 })
+  await address.fill(email)
   await page.getByLabel('Пароль', { exact: true }).fill(process.env.KONTUR_E2E_PASSWORD ?? '')
   await page.getByRole('button', { name: 'Войти', exact: true }).press('Enter')
   await expect(page.getByRole('heading', { name: 'Центр поддержки', exact: true })).toBeVisible()

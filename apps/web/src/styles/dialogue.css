@@ -1,0 +1,179 @@
+.support-chat {
+  width: min(100%, 780px);
+  margin-inline: auto;
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+/* Keep forms and quotes out of nested intrinsic grid sizing in WebKit. */
+.support-chat.svc-stack,
+.support-chat .svc-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.support-chat .svc-form > .button {
+  align-self: flex-start;
+}
+.support-chat fieldset.svc-group,
+.support-chat .custom-fields {
+  display: block;
+}
+.support-chat .custom-fields .field + .field,
+.support-chat .svc-group > .field-hint {
+  margin-top: 14px;
+}
+.support-chat :is(h1, h2, p, blockquote),
+.support-history :is(p, blockquote) {
+  margin: 0;
+}
+.support-title,
+.support-ask,
+.support-cite,
+.support-check,
+.support-status,
+.support-byline,
+.support-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.support-title {
+  gap: 14px;
+}
+.support-title h1 {
+  font-size: clamp(1.23rem, 2vw, 1.65rem);
+  margin-bottom: 4px;
+}
+.support-option {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  align-self: start;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.support-option .portal-card {
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+}
+.support-option .portal-card:hover {
+  background: var(--aside);
+}
+.support-option a:focus-visible {
+  outline-offset: -3px;
+}
+.support-ask {
+  padding: 12px 20px;
+  font-size: 0.92rem;
+  font-weight: 550;
+  border-top: 1px solid var(--line);
+  color: color-mix(in srgb, var(--portal-color) 66%, #172138);
+}
+.support-cite {
+  width: fit-content;
+  font-size: 0.93rem;
+  overflow-wrap: anywhere;
+}
+.support-note,
+.support-byline {
+  justify-content: space-between;
+  align-items: baseline;
+}
+.support-note {
+  margin-top: -6px;
+}
+.support-note span {
+  white-space: nowrap;
+}
+.support-history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  gap: 18px;
+  font-size: 0.96rem;
+  line-height: 1.51;
+  overflow-wrap: anywhere;
+}
+.support-history li + li {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.support-history li > * + * {
+  margin-top: 9px;
+}
+.support-byline {
+  flex-wrap: wrap;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+}
+.support-byline time {
+  font-size: 0.82rem;
+}
+.support-answer,
+.support-status {
+  background: var(--aside);
+  border-radius: var(--radius);
+  padding: 15px 17px;
+}
+.support-answer > * + * {
+  margin-top: 10px;
+}
+.support-question,
+.support-answer blockquote {
+  white-space: pre-wrap;
+}
+.support-answer blockquote {
+  border: 0;
+  border-left: 3px solid var(--portal-color, var(--blue));
+  padding: 2px 0 2px 13px;
+  color: var(--text);
+}
+.support-status {
+  color: var(--text-secondary);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.support-check {
+  font-weight: 550;
+  cursor: pointer;
+  width: fit-content;
+  min-height: 34px;
+}
+.support-check input {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.support-chat svg,
+.support-cite svg {
+  flex-shrink: 0;
+}
+.support-chat .button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+.support-shared summary svg {
+  vertical-align: text-bottom;
+}
+.support-shared .support-history {
+  margin: 16px 0 10px;
+}
+@media (max-width: 520px) {
+  .portal-shell .support-chat .svc-panel {
+    padding: 15px;
+  }
+  .support-note {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .support-history {
+    gap: 12px;
+  }
+  .support-answer {
+    padding: 12px;
+  }
+}

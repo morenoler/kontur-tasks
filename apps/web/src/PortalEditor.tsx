@@ -245,10 +245,14 @@ export function PortalEditor({ project, portal, close, select }: Props) {
             className="control"
             rows={2}
             maxLength={2000}
+            aria-describedby="portal-assistant-hint"
             value={draft.assistant}
             onChange={(event) => change({ assistant: event.target.value })}
           />
         </label>
+        <p className="field-hint" id="portal-assistant-hint">
+          {t('assistantHint')}
+        </p>
         {save.isError && <Problem reason={save.error} />}
         <footer className="dialog-actions">
           <Cancel onClick={close} disabled={save.isPending} />

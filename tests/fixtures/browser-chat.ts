@@ -6,6 +6,10 @@ export function browserChat() {
   return localChat((packet, res) => {
     const input = JSON.parse(packet.messages[1].content)
     switch (input.mode) {
+      case 'PORTAL': {
+        const article = input.articles[0]
+        return chatAnswer({ ref: article.ref, quote: article.text })
+      }
       case 'NOTES': {
         const type = input.types.find((item: { level: number }) => item.level === 0)
         return chatAnswer({

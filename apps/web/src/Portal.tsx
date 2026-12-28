@@ -9,6 +9,7 @@ import {
   LogOut,
   MailCheck,
   MessageSquareText,
+  MessagesSquare,
 } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Link, NavLink, Routes, Route, useParams } from 'react-router-dom'
@@ -26,6 +27,8 @@ import { RequestForm } from './PortalForms'
 import { ArticlePage } from './PortalKnowledge'
 import { Approvals, ApprovalPage, PortalMessages } from './PortalInbox'
 import { RequestPage, Requests } from './PortalRequests'
+import { AskPage, DialoguePage } from './PortalDialogue'
+import { dialogueText } from './dialogue-text'
 import './styles/service.css'
 import './styles/portal.css'
 
@@ -69,6 +72,7 @@ function PortalIndex() {
 }
 
 function Catalog({ route, catalog }: { route: string; catalog: PortalCatalog }) {
+  const chat = useText(dialogueText)
   const { path } = useSite()
   const t = useText(serviceText)
   return (
@@ -81,13 +85,25 @@ function Catalog({ route, catalog }: { route: string; catalog: PortalCatalog }) 
         (catalog.services.length ? (
           <div className="svc-grid">
             {catalog.services.map((item) => (
-              <Link key={item.id} className="portal-card" to={path(route + '/new/' + item.id)}>
-                <span className="portal-mark">
-                  <MessageSquareText size={20} aria-hidden />
-                </span>
-                <h2>{item.name}</h2>
-                <ChevronRight aria-hidden size={17} />
-              </Link>
+              <div key={item.id} className={item.can_ask ? 'support-option' : undefined}>
+                <Link className="portal-card" to={path(route + '/new/' + item.id)}>
+                  <span className="portal-mark">
+                    <MessageSquareText size={20} aria-hidden />
+                  </span>
+                  <h2>{item.name}</h2>
+                  <ChevronRight aria-hidden size={17} />
+                </Link>
+                {item.can_ask && (
+                  <Link
+                    className="support-ask"
+                    aria-label={chat('ask') + ' · ' + item.name}
+                    to={path(route + '/ask/' + item.id)}
+                  >
+                    <MessagesSquare size={17} aria-hidden />
+                    {chat('ask')}
+                  </Link>
+                )}
+              </div>
             ))}
           </div>
         ) : (
@@ -131,6 +147,11 @@ function PortalSite() {
       </nav>
       <Routes>
         <Route index element={<Catalog route={route} catalog={query.data} />} />
+        <Route
+          path="ask/:typeId"
+          element={<AskPage route={route} catalog={query.data} refresh={() => void query.refetch()} />}
+        />
+        <Route path="dialogues/:dialogueId" element={<DialoguePage route={route} catalog={query.data} />} />
         <Route
           path="new/:typeId"
           element={<RequestForm route={route} catalog={query.data} refresh={() => void query.refetch()} />}
