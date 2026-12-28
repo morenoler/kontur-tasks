@@ -27,10 +27,10 @@ async function main() {
       grep: { type: 'string' },
     },
   })
-  if (!['M0', 'M1', 'M2', 'M3', 'M4', 'M5'].includes(values.milestone ?? '')) {
-    throw new CheckError('Укажите этап M0, M1, M2, M3, M4 или M5 после --milestone.')
+  if (!['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6'].includes(values.milestone ?? '')) {
+    throw new CheckError('Укажите этап M0, M1, M2, M3, M4, M5 или M6 после --milestone.')
   }
-  if (['M2', 'M3', 'M4', 'M5'].includes(values.milestone!)) {
+  if (['M2', 'M3', 'M4', 'M5', 'M6'].includes(values.milestone!)) {
     if (!values.partial && !values.grep)
       throw new CheckError(
         'Приёмка ' + values.milestone + ' ещё не готова. Для проверки готовых сценариев добавьте --partial.',
@@ -69,10 +69,10 @@ async function main() {
     const { startM0 } = await import('../tests/e2e/setup.js')
     const run = await startM0(
       site,
-      ['M2', 'M3', 'M4', 'M5'].includes(values.milestone!),
-      ['M3', 'M4', 'M5'].includes(values.milestone!),
+      ['M2', 'M3', 'M4', 'M5', 'M6'].includes(values.milestone!),
+      ['M3', 'M4', 'M5', 'M6'].includes(values.milestone!),
       values.milestone === 'M4',
-      values.milestone === 'M5',
+      values.milestone === 'M5' || values.milestone === 'M6',
     )
     try {
       // Error-context accessibility dumps can include the value of a masked password field.

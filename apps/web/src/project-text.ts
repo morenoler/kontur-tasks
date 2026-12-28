@@ -51,6 +51,7 @@ export const projectText = {
   kind: ['Вид проекта', 'Project type'],
   SERVICE: ['Служба поддержки', 'Service desk'],
   DISCOVERY: ['Продуктовый проект', 'Product discovery'],
+  ideas: ['Идеи продукта', 'Product ideas'],
   discoveryHint: ['Идеи, отзывы клиентов и приоритеты', 'Ideas, customer feedback and priorities'],
   discoveryTemplateHint: ['Оценивайте гипотезы, планируйте реализацию и сравнивайте результат с целью.', 'Evaluate hypotheses, plan delivery and measure outcomes against targets.'],
   serviceHint: ['Портал для клиентов и очереди обращений', 'Customer portal and request queues'],

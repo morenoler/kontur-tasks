@@ -1,4 +1,4 @@
-import { Boxes, Activity, LayoutDashboard, LifeBuoy, ListFilter, Zap, Archive, CalendarDays, GanttChart, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
+import { Lightbulb, Boxes, Activity, LayoutDashboard, LifeBuoy, ListFilter, Zap, Archive, CalendarDays, GanttChart, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
 import { lazy, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom'
 import type { Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
@@ -51,6 +51,9 @@ export function ProjectCard({ project }: { project: Project }) {
       {!project.archived_at && <Favorite item={project} kind="project" />}
     </div>
     <div className="project-card-links">
+      {project.kind === 'DISCOVERY' && !project.archived_at && <FeatureGate module="DISCOVERY">
+        <Link to={path('/discovery/' + project.key + '/list')}><Lightbulb size={15} aria-hidden />{t('ideas')}</Link>
+      </FeatureGate>}
       <Link to={path(projectRoute(project, 'board'))}><Columns3 size={15} aria-hidden />{t('board')}</Link>
       <Link to={path(projectRoute(project, 'list'))}>
         <List size={15} aria-hidden />{t('list')}
@@ -196,6 +199,11 @@ export function ProjectPage() {
       {project.can_restore && <ArchiveAction project={project} />}
     </div>}
     <nav ref={tabs} className="view-tabs" aria-label={t('sections')}>
+      {project.kind === 'DISCOVERY' && registry && <FeatureGate module="DISCOVERY">
+        <NavLink className="view-tab" to={path('/discovery/' + project.key + '/list')} title={t('ideas')}>
+          <Lightbulb size={16} aria-hidden /><span>{t('ideas')}</span>
+        </NavLink>
+      </FeatureGate>}
       {sections.map(({ view: name, icon: Icon }) => (
         <NavLink key={name} className={'view-tab project-tab-' + name} to={path(projectRoute(project, name) +
           (focus && (name === 'calendar' || name === 'timeline') ? '?date=' + focus : ''))}

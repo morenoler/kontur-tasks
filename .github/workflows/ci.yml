@@ -19,7 +19,7 @@ jobs:
       matrix:
         target: [server, chromium, firefox, webkit]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 65
     env:
       CI: 'true'
       POSTGRES_PORT: '5432'
@@ -105,6 +105,8 @@ jobs:
         run: pnpm test:e2e --milestone M4 --partial --browser ${{ matrix.target }} --reuse-build
       - if: matrix.target != 'server'
         run: pnpm test:e2e --milestone M5 --partial --browser ${{ matrix.target }} --reuse-build
+      - if: matrix.target != 'server'
+        run: pnpm test:e2e --milestone M6 --partial --browser ${{ matrix.target }} --reuse-build
       - if: matrix.target == 'server'
         run: pnpm coverage:spec --check
       - if: matrix.target == 'server'

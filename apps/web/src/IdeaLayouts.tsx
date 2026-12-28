@@ -1,0 +1,217 @@
+import { ArrowUp, CalendarDays, ThumbsUp } from 'lucide-react'
+import type { Idea } from '../../../packages/contracts/src/ideas.js'
+import {
+  impacts,
+  ideaStages,
+  type DiscoveryLayout,
+} from '../../../packages/contracts/src/discovery-options.js'
+import { useLocale, useText } from './locale'
+import { discoveryText } from './discovery-text'
+import { decimalText, effortBand, timelineExtent } from './discovery-model'
+import { StagePill } from './DiscoveryControls'
+
+type ViewProps = { items: Idea[]; open: (item: Idea) => void }
+export function RiceDetails({ item }: { item: Idea }) {
+  const t = useText(discoveryText)
+  const { locale } = useLocale()
+  const values = [
+    [t('reach'), item.reach],
+    [t('effect'), item.impact],
+    [t('confidence'), item.confidence_pct],
+    [t('effort'), item.effort],
+  ] as const
+  return (
+    <dl className="idea-factors">
+      {values.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value === null ? '—' : value.toLocaleString(locale, { maximumFractionDigits: 6 })}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function Score({ item }: { item: Idea }) {
+  const t = useText(discoveryText)
+  const { locale } = useLocale()
+  return (
+    <span className={'idea-rice' + (item.rice === null ? ' pending' : '')} title={t('formula')}>
+      <span>RICE</span> <strong>{decimalText(item.rice_display, locale)}</strong>
+    </span>
+  )
+}
+function Votes({ item }: { item: Idea }) {
+  const t = useText(discoveryText)
+  return (
+    <span className={'idea-votes' + (item.voted ? ' active' : '')}>
+      <ThumbsUp size={14} aria-hidden />
+      <span className="sr-only">{t('votes')}</span>
+      {item.votes}
+    </span>
+  )
+}
+
+function Tile({ item, open }: { item: Idea; open: ViewProps['open'] }) {
+  return (
+    <button type="button" className="idea-tile" onClick={() => open(item)}>
+      <span className="muted small">{item.type_name}</span>
+      <strong>{item.title}</strong>
+      <span className="svc-between">
+        <Score item={item} />
+        <Votes item={item} />
+      </span>
+    </button>
+  )
+}
+
+function Matrix({ items, open }: ViewProps) {
+  const t = useText(discoveryText)
+  const { locale } = useLocale()
+  const bands = ['light', 'medium', 'heavy'] as const
+  const missing = items.filter((i) => i.effort === null || i.impact === null)
+  return (
+    <div className="svc-stack">
+      <p className="muted small">{t('matrixHint')}</p>
+      <div className="idea-scroll" tabIndex={0} role="region" aria-label={t('MATRIX')}>
+        <table className="idea-matrix">
+          <thead>
+            <tr>
+              <th scope="col">
+                <ArrowUp aria-hidden size={14} />
+                {t('effect')}
+              </th>
+              {bands.map((b) => (
+                <th key={b} scope="col">
+                  {t(b)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[...impacts].reverse().map((impact) => (
+              <tr key={impact}>
+                <th scope="row">{impact.toLocaleString(locale)}</th>
+                {bands.map((b) => (
+                  <td key={b}>
+                    {items
+                      .filter((i) => i.impact === impact && effortBand(i.effort) === b)
+                      .map((item) => (
+                        <Tile key={item.id} item={item} open={open} />
+                      ))}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!!missing.length && (
+        <section className="svc-stack">
+          <h2>{t('unplaced')}</h2>
+          <div className="idea-cards">
+            {missing.map((item) => (
+              <Tile key={item.id} item={item} open={open} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function Timeline({ items, open }: ViewProps) {
+  const t = useText(discoveryText)
+  const { locale } = useLocale()
+  const span = timelineExtent(items)
+  const format = new Intl.DateTimeFormat(locale, {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+  const label = (value: string | null) => (value ? format.format(new Date(value + 'T00:00:00Z')) : '…')
+  return (
+    <div className="idea-timeline bordered">
+      {span && (
+        <div className="idea-range">
+          <span>{t('TIMELINE')}</span>
+          <div className="svc-between">
+            <time dateTime={span.start}>{label(span.start)}</time>
+            <time dateTime={span.end}>{label(span.end)}</time>
+          </div>
+        </div>
+      )}
+      {items.map((item) => {
+        const position = span?.position(item)
+        return (
+          <button type="button" className="idea-period" key={item.id} onClick={() => open(item)}>
+            <span>
+              <span className="small muted">{item.project_key}</span> <strong>{item.title}</strong>
+            </span>
+            <span className="idea-dates">
+              <span className="small">
+                <CalendarDays size={14} aria-hidden />
+                {position ? label(item.start_date) + ' – ' + label(item.end_date) : t('noDates')}
+              </span>
+              {position && (
+                <span className="idea-track" aria-hidden>
+                  <span style={position} className={'is-' + item.stage} />
+                </span>
+              )}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export default function IdeaLayouts({ items, open, layout }: ViewProps & { layout: DiscoveryLayout }) {
+  const t = useText(discoveryText)
+  if (layout === 'MATRIX') return <Matrix items={items} open={open} />
+  if (layout === 'TIMELINE') return <Timeline items={items} open={open} />
+  if (layout === 'STAGES')
+    return (
+      <div className="idea-scroll idea-stages" tabIndex={0} role="region" aria-label={t(layout)}>
+        {ideaStages.map((stage) => {
+          const group = items.filter((i) => i.stage === stage)
+          return (
+            <section key={stage}>
+              <h2>
+                <StagePill stage={stage} /> <span className="small">{group.length}</span>
+              </h2>
+              {group.length ? (
+                group.map((item) => <Tile key={item.id} item={item} open={open} />)
+              ) : (
+                <p className="small muted">{t('stageEmpty')}</p>
+              )}
+            </section>
+          )
+        })}
+      </div>
+    )
+  return (
+    <ul className="idea-list">
+      {items.map((item) => (
+        <li key={item.id}>
+          <button className="idea-main" type="button" onClick={() => open(item)}>
+            <span className="small muted">
+              {item.type_name} · {item.owner?.name ?? t('unavailable')}
+            </span>
+            <strong>{item.title}</strong>
+          </button>
+          <div className="idea-meta">
+            <StagePill stage={item.stage} />
+            <span>
+              {t('rank')} {item.rank_value}
+            </span>
+            <Votes item={item} />
+          </div>
+          <RiceDetails item={item} />
+          <Score item={item} />
+        </li>
+      ))}
+    </ul>
+  )
+}

@@ -29,7 +29,7 @@ const engine =
       ? 'webkit'
       : 'chromium'
 const step = process.env.KONTUR_MILESTONE ?? 'M0'
-const milestone = /^M[0-5]$/.test(step) ? step.toLowerCase() : 'm0'
+const milestone = /^M[0-6]$/.test(step) ? step.toLowerCase() : 'm0'
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: milestone + '*.spec.ts',

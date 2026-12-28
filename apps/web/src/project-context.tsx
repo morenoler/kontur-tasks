@@ -101,7 +101,7 @@ function CreateProject({ close }: { close: () => void }) {
     await refreshAccess()
     close()
     notify(t('created'))
-    navigate(path(projectRoute(project)))
+    navigate(path(project.kind === 'DISCOVERY' ? '/discovery/' + project.key + '/list' : projectRoute(project)))
   })
   const taken = failure(save.error).code === 'PROJECT_KEY_TAKEN'
   const validKey = validProjectKey(key)
