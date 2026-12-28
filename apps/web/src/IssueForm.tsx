@@ -1,3 +1,4 @@
+import {ordinaryType} from '../../../packages/contracts/src/ops-options.js'
 import { FieldInputs, FieldText, useConfiguration, useCustomDraft } from './CustomFields'
 import type { Values } from './field-model'
 import { CircleAlert, LoaderCircle } from 'lucide-react'
@@ -122,7 +123,7 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
     { ...prepareFields(project, session.user.id, initial), ...kept })
   const tags = useTags(project.id, editing, markDirty)
   const [autoAssign, setAutoAssign] = useState(!editing && !kept.assignee_id)
-  const [typeId, setTypeId] = useState(() => editing?.type_id ?? defaultIssueType(project.types, initial)?.id ?? '')
+  const [typeId, setTypeId] = useState(() => editing?.type_id ?? defaultIssueType(project.types.filter(ordinaryType), initial)?.id ?? '')
   const type = project.types.find((value) => value.id === typeId)
   // A subtask derives its audience from its parent. Omit even an explicit null override.
   if (isSubtask(type)) baseline.security_level_id = null
@@ -263,7 +264,7 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
             if (isEpic(next) || isSubtask(type) !== isSubtask(next)) setParent('')
             setTypeId(event.target.value)
           }}>
-          {project.types.filter((item) => !initial?.parent || acceptsParent(item, initial.parent.type))
+          {project.types.filter((item) => (editing || ordinaryType(item)) && (!initial?.parent || acceptsParent(item, initial.parent.type)))
             .map((item) => <option key={item.id} value={item.id}>{label(item)}</option>)}
         </select>
         {validation('type_id')}

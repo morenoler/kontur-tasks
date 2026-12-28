@@ -281,7 +281,12 @@ export class Routes {
             omitFromReplay:
               op.id === 'token.create' || op.id === 'directory.create'
                 ? ['token']
-                : ['connection.create', 'service.channelCreate', 'service.channelRotate'].includes(op.id)
+                : [
+                      'connection.create',
+                      'service.channelCreate',
+                      'service.channelRotate',
+                      'ops.issueSource',
+                    ].includes(op.id)
                   ? ['signing_secret']
                   : undefined,
           },

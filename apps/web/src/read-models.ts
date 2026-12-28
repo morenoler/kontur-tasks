@@ -44,10 +44,12 @@ export interface SearchRow extends IssueRef {
 
 export interface NotificationItem {
   message?: string
+  incident?: { project_key: string; service_id: string; incident_id: string }
+  change?: { project_key: string; service_id: string; change_id: string }
   id: string
   issue: IssueRef
   actor: Person
-  kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL' | 'PARTICIPATING' | 'WATCHING'
+  kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL' | 'PARTICIPATING' | 'WATCHING' | 'INCIDENT'
   read: boolean
   created_at: string
   version: number

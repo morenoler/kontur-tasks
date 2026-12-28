@@ -142,6 +142,7 @@ async function projectStates(tx: Tx, project_id: string) {
     .innerJoin('statuses as s', 's.id', 'ps.status_id')
     .select(['s.id', 's.name', 's.name_en'])
     .where('ps.project_id', '=', project_id)
+    .where(sql<boolean>`s.code !~ '^(INCIDENT|PROBLEM|CHANGE)_'`)
     .where('s.active', '=', true)
     .execute()
 }

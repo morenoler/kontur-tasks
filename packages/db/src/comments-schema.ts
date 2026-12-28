@@ -34,7 +34,7 @@ declare module './index.js' {
       channel: Generated<'IN_APP' | 'EMAIL' | 'PUSH'>
       device_id: Generated<string | null>
       message: Generated<string | null>
-      kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL' | 'PARTICIPATING' | 'WATCHING'
+      kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL' | 'PARTICIPATING' | 'WATCHING' | 'INCIDENT'
       read: Generated<boolean>
     }
   }

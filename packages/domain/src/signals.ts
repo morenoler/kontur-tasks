@@ -1,4 +1,6 @@
+import { changeNoticeVisible } from './ops-change-notice.js'
 import { ruleMessageVisible } from './rule-message.js'
+import { incidentNoticeVisible } from './ops-notice.js'
 import type { Tx } from '../../db/src/index.js'
 import { sql } from 'kysely'
 import type { Context } from './context.js'
@@ -109,6 +111,8 @@ export async function readSignals(
         .on('j.aggregate_type', '=', 'notification')
         .on('n.user_id', '=', ctx.user_id)
         .on(ruleMessageVisible(ctx))
+        .on(incidentNoticeVisible())
+        .on(changeNoticeVisible())
         .on(
           sql<boolean>`(n.comment_id is null or exists(select 1 from public.comments nc
             where nc.id=n.comment_id and nc.issue_id=n.issue_id and nc.tenant_id=n.tenant_id

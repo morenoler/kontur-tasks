@@ -1,3 +1,6 @@
+import { opsIncidentOperations } from './ops-incident-operations.js'
+import { opsChangeOperations } from './ops-changes.js'
+import { opsServiceOperations } from './ops-services.js'
 import { serviceUploadOperations } from './service-uploads.js'
 import { serviceOperations } from './service-operations.js'
 import { channelOperations as serviceChannelOperations } from './service-channels.js'
@@ -41,6 +44,9 @@ import { common, type Operation } from './base.js'
 import { identityOperations } from './identity.js'
 export * from './base.js'
 export const operations: Operation[] = [
+  ...opsIncidentOperations,
+  ...opsChangeOperations,
+  ...opsServiceOperations,
   ...serviceUploadOperations,
   ...serviceOperations,
   ...queueOperations,

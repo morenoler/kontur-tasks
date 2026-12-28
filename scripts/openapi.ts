@@ -126,10 +126,11 @@ function operationDoc(op: Operation) {
   const media = scim ? scimContent : json
   const personal = acceptsPersonalToken(op)
   const hook = op.id === 'hook.receive'
-  const channel = op.id === 'service.channelReceive'
+  const channel = op.id === 'service.channelReceive' || op.id === 'ops.alerts'
   if (scim) {
     if (['PATCH', 'PUT', 'DELETE'].includes(op.method)) header('If-Match', false)
   } else if (channel) {
+    if (op.id === 'ops.alerts') header('X-Connection-Id')
     header('X-Timestamp')
   } else if (hook) {
     for (const name of [

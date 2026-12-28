@@ -1,3 +1,4 @@
+import { managedOpsType } from './ops-scheme.js'
 import { validateCustom, saveCustom } from './issue-fields.js'
 import type { ApiFieldError } from '../../contracts/src/client.js'
 import { createComment } from './comments.js'
@@ -55,7 +56,7 @@ const resolutions = (tx: Tx) =>
 export async function listTransitions(tx: Tx, ctx: Context, id: string) {
   const grant = await requireIssue(tx, ctx, id)
   const data: Transition[] = []
-  if (grant.permissions.includes('issue.transition')) {
+  if (grant.permissions.includes('issue.transition') && !(await managedOpsType(tx, grant.type_id))) {
     const issue = await tx
       .selectFrom('issues as i')
       .selectAll('i')
@@ -171,6 +172,7 @@ async function prepareTransition(
   executor?: string,
 ) {
   const id = row.id
+  if (!executor && (await managedOpsType(tx, row.type_id))) throw new Problem('FORBIDDEN')
   const tr = await targets(tx).where('tr.id', '=', command.transition_id).executeTakeFirst()
   if (!tr || tr.state !== 'PUBLISHED' || tr.workflow_version_id !== row.workflow_version_id)
     throw new Problem('WORKFLOW_CHANGED')
@@ -312,4 +314,22 @@ async function perform(
   if (command.comment) await createComment(tx, ctx, id, { body: command.comment, visibility: 'SHARED' })
   // A voter may complete the transition without gaining access to the issue.
   return Number(updated.version)
+}
+
+export async function executeOpsTransition(tx: Tx, ctx: Context, id: string, target: string) {
+  const initial = await requireIssue(tx, ctx, id, 'incident.respond')
+  const { row, grant } = await lockIssue(tx, ctx, id, 'issue.transition', Number(initial.version), true)
+  if (!(await managedOpsType(tx, row.type_id)) || !grant.permissions.includes('incident.respond'))
+    throw new Problem('FORBIDDEN')
+  const arc = await targets(tx)
+    .where('tr.workflow_version_id', '=', row.workflow_version_id)
+    .where('tr.from_status_id', '=', row.status_id)
+    .where('target.code', '=', target)
+    .executeTakeFirst()
+  if (!arc) throw new Problem('CONFLICT')
+  const fields =
+    arc.to_status.category === 'DONE'
+      ? { resolution_id: (await resolutions(tx).executeTakeFirstOrThrow()).id }
+      : {}
+  await perform(tx, ctx, row, grant, { transition_id: arc.id, fields }, 'ops:' + target)
 }

@@ -1,4 +1,6 @@
+import { activeChangeVoters, changeNoticeVisible } from './ops-change-notice.js'
 import { ruleMessageVisible } from './rule-message.js'
+import { incidentNoticeVisible } from './ops-notice.js'
 import { currentAudience } from './notification-audience.js'
 import type { Subject } from './audit.js'
 import type {} from '../../db/src/comments-schema.js'
@@ -17,7 +19,9 @@ export interface NotificationItem {
   issue: IssueRef
   actor: Person
   message?: string
-  kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL' | 'PARTICIPATING' | 'WATCHING'
+  incident?: { project_key: string; service_id: string; incident_id: string }
+  change?: { project_key: string; service_id: string; change_id: string }
+  kind: 'ASSIGNED' | 'MENTIONED' | 'WORKFLOW' | 'APPROVAL' | 'PARTICIPATING' | 'WATCHING' | 'INCIDENT'
   read: boolean
   created_at: string
   version: number
@@ -65,6 +69,7 @@ export const notificationPreference = {
   APPROVAL: 'approvals',
   WATCHING: 'watching',
   PARTICIPATING: 'participating',
+  INCIDENT: 'workflow',
 } as const
 // A concurrent or retried worker may find a lower-priority reason for the
 // same event. Keep one inbox item and preserve its read status.
@@ -114,6 +119,9 @@ async function notify(
     if (!comment) return
     internal = comment.visibility === 'INTERNAL'
     comment_id = comment.id
+  } else if (source.aggregate_type === 'change_window' && kind === 'APPROVAL') {
+    ids = await activeChangeVoters(tx, ctx, issueId, eventId, ids)
+    if (!ids.size) return
   } else if (source.aggregate_type === 'approval' && kind === 'APPROVAL') {
     const round = await tx
       .selectFrom('approvals')
@@ -212,6 +220,10 @@ export async function approvalNotice(tx: Tx, event: StoredEvent) {
   await notify(tx, actor, list[0]!.issue_id, event.id, 'APPROVAL', new Set(list.map((r) => r.user_id)))
 }
 
+export function notifyChangeReview(tx: Tx, ctx: Context, issueId: string, eventId: string, ids: string[]) {
+  return notify(tx, ctx, issueId, eventId, 'APPROVAL', new Set(ids))
+}
+
 export function notifyAssignment(
   tx: Tx,
   ctx: Context,
@@ -283,6 +295,8 @@ function inbox(tx: Tx, ctx: Context) {
     .where('n.channel', '=', 'IN_APP')
     .where(issueVisible(ctx))
     .where(ruleMessageVisible(ctx))
+    .where(incidentNoticeVisible())
+    .where(changeNoticeVisible())
     .where(
       sql<boolean>`(n.comment_id IS NULL OR EXISTS (
       SELECT 1 FROM public.comments c WHERE c.tenant_id=n.tenant_id AND c.issue_id=n.issue_id
@@ -298,6 +312,17 @@ function inbox(tx: Tx, ctx: Context) {
       'n.read',
       'n.kind',
       'n.message',
+      sql<NotificationItem['incident'] | null>`case when n.kind='INCIDENT' then (
+        select jsonb_build_object('project_key',p.key,'service_id',d.service_id,'incident_id',d.id)
+        from public.incident_details d join public.projects p on p.tenant_id=d.tenant_id and p.id=d.project_id
+        where d.tenant_id=n.tenant_id and d.issue_id=n.issue_id) end`.as('incident'),
+      sql<NotificationItem['change'] | null>`case when n.kind='APPROVAL' then (
+        select jsonb_build_object('project_key',p.key,'service_id',w.service_id,'change_id',w.id)
+        from public.outbox_events e
+        join public.change_windows w on w.tenant_id=e.tenant_id and w.id=e.aggregate_id
+        join public.projects p on p.tenant_id=w.tenant_id and p.id=w.project_id
+        where e.tenant_id=n.tenant_id and e.id=n.event_id and w.issue_id=n.issue_id
+          and e.aggregate_type='change_window' and e.event_type='change.review_requested') end`.as('change'),
       'i.key',
       'i.summary',
       'u.name',
@@ -313,6 +338,8 @@ function notification(row: InboxRow): NotificationItem {
     read: row.read,
     kind: row.kind,
     ...(row.message ? { message: row.message } : {}),
+    ...(row.incident ? { incident: row.incident } : {}),
+    ...(row.change ? { change: row.change } : {}),
     created_at: row.created_at,
     issue: { id: row.issue_id, key: row.key, summary: row.summary },
     actor: { id: row.actor_id, name: row.name },

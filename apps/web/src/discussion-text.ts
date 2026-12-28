@@ -43,6 +43,8 @@ export const discussionText = {
   participatingBySystem:['Изменилась задача в проекте', 'A project issue changed'],
   approval: ['запросил(а) согласование задачи', 'requested your approval'],
   approvalBySystem: ['Задача ждёт согласования', 'An issue needs your approval'],
+  incidentCall: ['· Требуется подтверждение инцидента', '· Incident acknowledgement required'],
+  incidentCallBySystem: ['Подтвердите приём инцидента', 'Acknowledge this incident'],
   workflow: ['изменил(а) статус задачи', 'changed the issue status'],
   workflowBySystem: ['Изменился статус задачи', 'The issue status changed'],
   assigned: ['назначил(а) вам задачу', 'assigned you an issue'],

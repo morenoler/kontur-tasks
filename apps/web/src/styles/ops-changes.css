@@ -1,0 +1,80 @@
+.ops-changes > .field {
+  width: min(100%, 290px);
+}
+.ops-change-card {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.ops-change-card p {
+  margin: 5px 0 0;
+}
+.ops-change-title {
+  border: none;
+  color: var(--blue-strong);
+  font-weight: 600;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ops-change-title:hover {
+  text-decoration: underline;
+}
+.ops-change-sheet,
+.ops-change-fields,
+.ops-change-votes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.ops-change-fields {
+  margin: 0;
+  padding: 14px;
+  background: var(--aside);
+  border-radius: var(--radius);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+}
+.ops-change-fields dt {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+.ops-change-fields dd {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+.ops-change-votes {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.ops-change-votes li {
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.ops-change-votes .svc-text {
+  margin: 5px 0 0;
+}
+.ops-change-history summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.ops-change-history details {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.ops-change-history .ops-change-votes {
+  margin-top: 12px;
+}

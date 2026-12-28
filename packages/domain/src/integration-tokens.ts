@@ -1,3 +1,4 @@
+import { requireFeature } from './features.js'
 import { authorizeExtensionToken } from './extension-access.js'
 import { randomBytes } from 'node:crypto'
 import { sql } from 'kysely'
@@ -49,6 +50,7 @@ export async function listTokens(tx: Tx, ctx: Context, secret: string, query: Qu
   return page.finish(rows.map(present), (row) => row.id)
 }
 export async function issueToken(tx: Tx, ctx: Context, input: TokenInput) {
+  if (input.scopes.includes('deploy')) await requireFeature(tx, ctx, 'SERVICE')
   if (input.extension_id) await authorizeExtensionToken(tx, ctx, input.extension_id, input.scopes)
   const expires_at = new Date(input.expires_at)
   if (!Number.isFinite(expires_at.getTime()) || expires_at.getTime() <= Date.now())

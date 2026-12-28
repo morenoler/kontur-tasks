@@ -1,3 +1,4 @@
+import { ordinaryType } from '../../contracts/src/ops-options.js'
 import { filterVisible } from './filter-access.js'
 import { boardFilterVisible } from './board-source.js'
 import { screenFields } from './issue-fields.js'
@@ -221,7 +222,20 @@ export async function getIssue(
     .orderBy('child.created_at')
     .orderBy(childSequence('child'))
     .execute()
-  const permissions = permissionsFor({ role, allows, denies }, !!(archived_at || project_archived))
+  const actions = permissionsFor({ role, allows, denies }, !!(archived_at || project_archived))
+  const permissions = ordinaryType(data.type)
+    ? actions
+    : actions.filter(
+        (a) =>
+          ![
+            'issue.move',
+            'issue.delete',
+            'issue.archive',
+            'issue.transition',
+            'issue.close',
+            'issue.resolve',
+          ].includes(a),
+      )
   return {
     ...data,
     releases: await issueReleaseRefs(tx, row.id),

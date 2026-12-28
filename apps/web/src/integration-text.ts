@@ -70,6 +70,7 @@ export const integrationText = {
   permissions: ['Разрешения', 'Permissions'],
   read: ['Чтение', 'Read'],
   write: ['Изменение данных', 'Write'],
+  deploy: ['Запуск согласованных изменений и запись результата', 'Start approved changes and record results'],
   send: ['Отправка запросов', 'Send requests'],
   endpoint: ['Адрес получателя HTTPS', 'HTTPS destination'],
   inbound: ['Адрес для входящих событий', 'Incoming event URL'],

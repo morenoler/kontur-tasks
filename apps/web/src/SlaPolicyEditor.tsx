@@ -1,3 +1,4 @@
+import { ordinaryStatus } from '../../../packages/contracts/src/ops-options.js'
 import { useState } from 'react'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import type { ServicePortal } from '../../../packages/contracts/src/service.js'
@@ -26,7 +27,7 @@ function Events({
   const selected = events.map(eventKey)
   const options = [
     ...slaEvents.map((value) => ({ value, label: t(value) })),
-    ...project.statuses.map((status) => ({
+    ...project.statuses.filter(ordinaryStatus).map((status) => ({
       value: 'status.' + status.id,
       label: t('enter') + ' · ' + label(status),
     })),
@@ -189,7 +190,7 @@ export function SlaPolicyEditor({ project, portals, calendars, policies, index, 
         <fieldset className="svc-group">
           <legend>{t('pauseStatuses')}</legend>
           <div className="svc-checks">
-            {project.statuses.map((row) => (
+            {project.statuses.filter(ordinaryStatus).map((row) => (
               <CheckField
                 key={row.id}
                 label={label(row)}

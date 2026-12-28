@@ -76,6 +76,7 @@ export async function createServer(opts: ServerOptions = {}) {
           operation &&
           (operation === 'hook.receive' ||
             operation === 'service.channelReceive' ||
+            operation === 'ops.alerts' ||
             (req.headers.authorization &&
               (operation.startsWith('scim.') || acceptsPersonalToken(getOperation(operation)))))
         if (!direct) throw new Problem('FORBIDDEN')

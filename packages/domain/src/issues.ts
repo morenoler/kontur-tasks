@@ -1,3 +1,4 @@
+import { operationalTypes } from './ops-scheme.js'
 import { prepareTags, saveTags, assignment } from './issue-tags.js'
 import { startApprovals } from './approval-rounds.js'
 import type {} from '../../db/src/form-schema.js'
@@ -81,7 +82,7 @@ export async function lockAccessibleIssue(
   return { row, grant }
 }
 
-export async function resolveType(tx: Tx, projectId: string, typeId: string) {
+export async function resolveType(tx: Tx, projectId: string, typeId: string, source?: 'OPS' | 'EXISTING') {
   const type = await tx
     .selectFrom('issue_types as it')
     .innerJoin('scheme_bindings as b', 'b.type_id', 'it.id')
@@ -99,6 +100,7 @@ export async function resolveType(tx: Tx, projectId: string, typeId: string) {
     .where('b.project_id', '=', projectId)
     .where('b.active', '=', true)
     .where('it.id', '=', typeId)
+    .$if(!source, (q) => q.where('it.code', 'not in', operationalTypes))
     .where('it.active', '=', true)
     .where('w.state', '=', 'PUBLISHED')
     .executeTakeFirst()
@@ -316,12 +318,13 @@ export async function prepareCreation(
   permissions: string[] | null,
   fixture?: Fixture,
   plannedParent?: { level: number; security_level_id: string | null },
+  source?: 'OPS',
 ) {
   const service = permissions === null
   const parsed = newIssue.safeParse(request)
   if (!parsed.success) invalid('issue')
   const { custom_fields, labels, component_ids, ...input } = parsed.data
-  const type = await resolveType(tx, project.id, input.type_id)
+  const type = await resolveType(tx, project.id, input.type_id, source)
   if (
     plannedParent &&
     (plannedParent.level <= type.level || !type.parent_levels.includes(plannedParent.level))
@@ -483,7 +486,7 @@ export async function editDiff(
   const changesVisibility = input.parent_id !== undefined || input.security_level_id !== undefined
   let inherited: string | null | undefined
   if (changesVisibility || (input.assignee_id && row.parent_id)) {
-    const type = await resolveType(tx, row.project_id, row.type_id)
+    const type = await resolveType(tx, row.project_id, row.type_id, 'EXISTING')
     if (input.parent_id !== undefined || type.level === -1) {
       const parentLevel = await validateParent(
         tx,

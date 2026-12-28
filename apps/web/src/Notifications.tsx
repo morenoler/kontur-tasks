@@ -1,5 +1,7 @@
 import { Bell, BellDot, CheckCheck, Inbox } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { opsHref } from './ops-model'
 import { discussionText } from './discussion-text'
 import { Loading } from './frame'
 import { IssueLink } from './issue-context'
@@ -14,7 +16,7 @@ import './styles/discussion.css'
 function Entry({ entry, close }: { entry: NotificationItem; close: () => void }) {
   const t = useText(discussionText)
   const { locale } = useLocale()
-  const { session } = useSite()
+  const { session, path } = useSite()
   const invalidate = useInvalidate()
   const mark = useCommand<NotificationItem>(async () => { await invalidate('/notifications') })
   function markRead() {
@@ -33,9 +35,13 @@ function Entry({ entry, close }: { entry: NotificationItem; close: () => void })
     WATCHING:['watching','watchingBySystem'],
     PARTICIPATING:['participating','participatingBySystem'],
     APPROVAL: ['approval', 'approvalBySystem'],
+    INCIDENT: ['incidentCall', 'incidentCallBySystem'],
   } as const)[entry.kind]
-  return <article className={'notification-entry' + (entry.read ? '' : ' unread')}>
-    <IssueLink className="notification-link" issueKey={entry.issue.key} onClick={() => { markRead(); close() }}>
+  const { incident, change } = entry
+  const target = incident ? opsHref(incident.project_key, incident.service_id, 'incidents', incident.incident_id)
+    : change ? opsHref(change.project_key, change.service_id, 'changes', change.change_id) : null
+  const onClick = () => { markRead(); close() }
+  const content = <>
       {entry.actor ? <Avatar size="small" name={entry.actor.name} id={entry.actor.id} /> : <Bell size={17} aria-hidden />}
       <span className="notification-body">
         <span>{entry.actor ? <><strong>{entry.actor.name}</strong> {t(message)}</>
@@ -44,7 +50,10 @@ function Entry({ entry, close }: { entry: NotificationItem; close: () => void })
         <span>{entry.issue.key} · {entry.issue.summary}</span>
         <time dateTime={entry.created_at}>{formatDate(entry.created_at, locale, session.user.timezone, true)}</time>
       </span>
-    </IssueLink>
+  </>
+  return <article className={'notification-entry' + (entry.read ? '' : ' unread')}>
+    {target ? <Link className="notification-link" to={path(target)} onClick={onClick}>{content}</Link>
+      : <IssueLink className="notification-link" issueKey={entry.issue.key} onClick={onClick}>{content}</IssueLink>}
     {!entry.read && <button className="icon-button" disabled={mark.isPending} type="button" aria-label={t('read')}
       title={t('read')} onClick={markRead}><CheckCheck size={17} aria-hidden /></button>}
     {mark.isError && <Problem reason={mark.error} />}

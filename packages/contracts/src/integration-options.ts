@@ -1,8 +1,8 @@
 import type { Manifest } from './integrations.js'
 
 export const providers = ['WEBHOOK', 'GITHUB', 'GITLAB', 'SLACK', 'TEAMS', 'CONFLUENCE', 'SHEETS'] as const
-export const tokenScopes = ['read', 'write'] as const
-export const connectionScopes = [...tokenScopes, 'send'] as const
+export const tokenScopes = ['read', 'write', 'deploy'] as const
+export const connectionScopes = ['read', 'write', 'send'] as const
 export const hookEvents = [
   'issue.created',
   'issue.updated',

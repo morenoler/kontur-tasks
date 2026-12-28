@@ -1,3 +1,6 @@
+import { registerOpsIncidents } from './ops-incidents.js'
+import { registerOpsChanges } from './ops-changes.js'
+import { registerOpsServices } from './ops-services.js'
 import { registerServiceUploads } from './service-uploads.js'
 import { registerService } from './service.js'
 import { registerChannels as registerServiceChannels } from './service-channels.js'
@@ -47,6 +50,9 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   registerScim(routes)
   registerAccess(routes)
   registerProjects(routes)
+  registerOpsIncidents(routes)
+  registerOpsChanges(routes)
+  registerOpsServices(routes)
   registerServiceUploads(routes)
   registerService(routes)
   registerQueues(routes)

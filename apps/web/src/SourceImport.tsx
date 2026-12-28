@@ -1,3 +1,4 @@
+import {ordinaryType} from '../../../packages/contracts/src/ops-options.js'
 import { useState, useRef, useEffect } from 'react'
 import { FolderInput, SearchCheck } from 'lucide-react'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
@@ -43,7 +44,7 @@ function ImportForm({ project, close }: { project: ProjectDetail; close: () => v
     if (report) focus.current?.focus()
   }, [report])
   const options = {
-    type: project.types.filter((r) => r.level === 0 || r.level === -1),
+    type: project.types.filter((r) => ordinaryType(r) && (r.level === 0 || r.level === -1)),
     status: project.statuses,
     assignee: project.members,
   }

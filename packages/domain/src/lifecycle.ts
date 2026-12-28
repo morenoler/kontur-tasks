@@ -1,3 +1,4 @@
+import { managedOpsType } from './ops-scheme.js'
 import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import type { LifecycleAction, LifecycleQuery, LifecycleResult } from '../../contracts/src/lifecycle.js'
@@ -135,11 +136,12 @@ export async function lifecycleGroup(
     .selectFrom('issues as i')
     .where('i.id', '=', id)
     .where(issueVisible(ctx, 'i', restore ? 'trash' : false))
-    .select('i.project_id')
+    .select(['i.project_id', 'i.type_id'])
     .executeTakeFirst()
   if (!initial) throw new Problem('NOT_FOUND')
   await lockProject(tx, ctx, initial.project_id, true)
   await requireProject(tx, ctx, initial.project_id, permission)
+  if (await managedOpsType(tx, initial.type_id)) throw new Problem('CONFLICT')
   const query = groupQuery(tx, ctx, restore).where('i.project_id', '=', initial.project_id)
   const root = await query.where('i.id', '=', id).forUpdate('i').executeTakeFirst()
   if (!root?.visible) throw new Problem('NOT_FOUND')

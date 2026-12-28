@@ -115,7 +115,15 @@ async function remapBoard(tx: Tx, tenant_id: string, project_id: string, graph: 
     const assigned = new Map(previous.map((m) => [m.status_id, m.column_id]))
     // Defaults follow the graph. On a customized board preserve deliberate
     // omissions, and put all terminal states in the last column.
-    const mappings = graph.states.flatMap((s) => {
+    const dedicated = await tx
+      .selectFrom('project_statuses as ps')
+      .innerJoin('statuses as s', 's.id', 'ps.status_id')
+      .select(['s.id as status_id', 's.category as column'])
+      .where('ps.project_id', '=', project_id)
+      .where(sql<boolean>`s.code ~ '^(INCIDENT|PROBLEM|CHANGE)_'`)
+      .execute()
+    const ids = new Set(graph.states.map((s) => s.status_id))
+    const mappings = [...graph.states, ...dedicated.filter((s) => !ids.has(s.status_id))].flatMap((s) => {
       const column_id = follows_workflow
         ? targets[s.column]
         : s.column === 'DONE'
@@ -161,7 +169,7 @@ async function migrate(
     on prepared.job_id=${jobId ?? null}::uuid and prepared.issue_id=i.id and prepared.tenant_id=i.tenant_id and prepared.from_status_id=i.status_id
    left join mapping m on prepared.id is null and m.from_status_id=i.status_id
    join public.statuses s on s.tenant_id=i.tenant_id and s.id=coalesce(prepared.to_status_id,m.to_status_id,i.status_id)
-   where i.tenant_id=${ctx.tenant_id}::uuid and i.project_id=any(${scope.targets}::uuid[]) and i.purged_at is null
+   where i.tenant_id=${ctx.tenant_id}::uuid and i.project_id=any(${scope.targets}::uuid[]) and i.purged_at is null and i.workflow_version_id=${scope.workflow_version_id}::uuid
  ), changed as (
    update public.issues i set
      workflow_version_id=${workflow}::uuid,status_id=o.target,version=i.version+1,updated_at=statement_timestamp(),
@@ -197,6 +205,7 @@ export async function publish(tx: Tx, ctx: Context, scope: Scope, draft: Workflo
     .updateTable('scheme_bindings')
     .set({ active: false })
     .where('project_id', 'in', scope.targets)
+    .where('scheme_version_id', '=', scope.base_id)
     .where('active', '=', true)
     .execute()
   for (const project of scope.projects) {

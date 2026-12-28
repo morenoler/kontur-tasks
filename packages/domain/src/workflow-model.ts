@@ -143,6 +143,7 @@ export async function availableStatuses(tx: Tx) {
   return tx
     .selectFrom('statuses')
     .where('active', '=', true)
+    .where(sql<boolean>`code !~ '^(INCIDENT|PROBLEM|CHANGE)_'`)
     .select(['id', 'code', 'name', 'name_en', 'category'])
     .orderBy('position')
     .orderBy('id')

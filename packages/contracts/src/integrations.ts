@@ -34,7 +34,7 @@ const endpoint = z.url({ protocol: /^https$/ }).max(2048)
 export const tokenInput = z.strictObject({
   extension_id: id.optional(),
   name,
-  scopes: z.array(z.enum(tokenScopes)).min(1).max(2).refine(unique),
+  scopes: z.array(z.enum(tokenScopes)).min(1).max(tokenScopes.length).refine(unique),
   expires_at: dateTime,
 })
 export const tokenView = tokenInput.extend({ ...fixed, revoked_at: dateTime.nullable() })

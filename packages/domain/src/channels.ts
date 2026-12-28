@@ -146,7 +146,13 @@ async function resolve(
     .where('n.channel', '=', channel)
     .executeTakeFirst()
   if (!target) return null
-  const url = prefix + '/i/' + encodeURIComponent(item.key)
+  const url = item.change
+    ? prefix +
+      '/p/' +
+      encodeURIComponent(item.change.project_key) +
+      '/ops?' +
+      new URLSearchParams({ service: item.change.service_id, tab: 'changes', change: item.change.change_id })
+    : prefix + '/i/' + encodeURIComponent(item.key)
   if (channel === 'EMAIL') {
     if (until) return { kind: 'DEFER', until }
     const title = (en ? 'Issue update' : 'Изменения задачи') + ' · ' + item.key

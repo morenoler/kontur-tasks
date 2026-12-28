@@ -1,3 +1,4 @@
+import {ordinaryType} from '../../../packages/contracts/src/ops-options.js'
 import { ArrowRight, Repeat2 } from 'lucide-react'
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -212,7 +213,7 @@ function Form({ issue, project, type, select, close }: Choice) {
                 onChange={(e) => select(project.types.find((item) => item.id === e.target.value)!)}
               >
                 {project.types
-                  .filter((item) => item.id !== issue.type.id)
+                  .filter((item) => ordinaryType(item) && item.id !== issue.type.id)
                   .map((item) => (
                     <option key={item.id} value={item.id}>
                       {label(item)}
@@ -335,10 +336,12 @@ function Form({ issue, project, type, select, close }: Choice) {
 export function ConvertIssue({ issue, project }: Props) {
   const t = useText(convertText)
   const [type, select] = useState<IssueType>()
+  if (!ordinaryType(issue.type)) return null
+  const options = project.types.filter(ordinaryType)
   const first =
-    project.types.find((item) => item.level === issue.type.level && item.id !== issue.type.id) ??
-    project.types.find((item) => item.level === 0 && item.id !== issue.type.id) ??
-    project.types.find((item) => item.id !== issue.type.id)
+    options.find((item) => item.level === issue.type.level && item.id !== issue.type.id) ??
+    options.find((item) => item.level === 0 && item.id !== issue.type.id) ??
+    options.find((item) => item.id !== issue.type.id)
   if (!first) return null
   return (
     <>

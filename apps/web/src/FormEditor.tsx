@@ -1,3 +1,4 @@
+import {ordinaryType} from '../../../packages/contracts/src/ops-options.js'
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import type { FormDraft, FormInfo, FormQuestion } from '../../../packages/contracts/src/forms.js'
@@ -143,7 +144,7 @@ export default function FormEditor({
 }) {
   const t = useText(formText)
   const { locale } = useLocale()
-  const types = project.types.filter((type) => type.level >= 0)
+  const types = project.types.filter((type) => ordinaryType(type) && type.level >= 0)
   const [title, setTitle] = useState(initial?.title ?? '')
   const [mode, setMode] = useState<FormDraft['mode']>(initial?.mode ?? 'CREATORS')
   const [type, setType] = useState(

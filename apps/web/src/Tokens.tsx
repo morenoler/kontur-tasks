@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { tokenScopes } from '../../../packages/contracts/src/integration-options.js'
 import type { Token, TokenInput } from '../../../packages/contracts/src/integrations.js'
+import { useFeature } from './features'
 import { Loading } from './frame'
 import { expiry, tokenStatus } from './integration-model'
 import { integrationText } from './integration-text'
@@ -26,6 +27,7 @@ export function CreateToken({
     session: { user },
   } = useSite()
   const invalidate = useInvalidate()
+  const deploy = useFeature('SERVICE')
   const today = localDay(user.timezone)
   const [name, rename] = useState(extension ? t('commandReport') : '')
   const [day, changeDay] = useState(() => addDays(today, 29))
@@ -80,7 +82,12 @@ export function CreateToken({
         {extension ? (
           <p className="small muted">{t('reportAccess')}</p>
         ) : (
-          <Checks title="permissions" items={tokenScopes} value={scopes} set={choose} />
+          <Checks
+            title="permissions"
+            items={tokenScopes.filter((item) => item !== 'deploy' || deploy)}
+            value={scopes}
+            set={choose}
+          />
         )}
         {create.isError && <Problem reason={create.error} />}
         <footer className="dialog-actions">

@@ -1,3 +1,4 @@
+import {ordinaryType} from '../../../packages/contracts/src/ops-options.js'
 import { useQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { MoveOptions } from '../../../packages/contracts/src/batches.js'
@@ -179,7 +180,7 @@ function Mapping({ source, options, target }: { target: ProjectDetail } & Props)
         mapping(
           'type',
           { id: r.id, name: label(r) },
-          target.types.filter((v) => v.level === r.level).map((v) => ({ id: v.id, name: label(v) })),
+          target.types.filter((v) => ordinaryType(v) && v.level === r.level).map((v) => ({ id: v.id, name: label(v) })),
           destinations[r.id],
         ),
       )}

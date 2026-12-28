@@ -1,3 +1,4 @@
+import {ordinaryType} from '../../../packages/contracts/src/ops-options.js'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, ExternalLink, MessagesSquare, Plus } from 'lucide-react'
@@ -27,7 +28,7 @@ function ConfirmMessage({
   const { notify, path } = useSite()
   const invalidate = useInvalidate()
   const navigate = useNavigate()
-  const types = project.types.filter((type) => type.level >= 0)
+  const types = project.types.filter((type) => ordinaryType(type) && type.level >= 0)
   const [type_id, select] = useState(types.find((item) => !item.level)?.id ?? types[0]?.id ?? '')
   const [summary, rename] = useState([...proposal.message_text.split(/\r?\n/, 1)[0]!].slice(0, 255).join(''))
   const [description, describe] = useState(proposal.message_text)

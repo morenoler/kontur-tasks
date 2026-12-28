@@ -1,3 +1,4 @@
+import { ordinaryStatus } from '../../../packages/contracts/src/ops-options.js'
 import { Copy, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -42,7 +43,7 @@ function TypeEditor({
     (form) => form.published_mode === 'MEMBERS' && form.current_revision_id,
   )
   const selected = published.find((form) => form.current_revision_id === revision)
-  const states = project.data?.statuses ?? []
+  const states = project.data?.statuses.filter(ordinaryStatus) ?? []
   const statusMap = Object.fromEntries(
     states.map((status) => [
       status.id,

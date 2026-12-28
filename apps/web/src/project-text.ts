@@ -53,6 +53,7 @@ export const projectText = {
   serviceHint: ['Портал для клиентов и очереди обращений', 'Customer portal and request queues'],
   serviceTemplateHint: ['Настройте услуги, маршрутизацию и сроки ответа специалиста.', 'Set up services, routing and response targets.'],
   service: ['Настройки службы', 'Service settings'],
+  ops: ['Сервисы и инциденты', 'Services and incidents'],
   queues: ['Очереди', 'Queues'],
   portal: ['Клиентский портал', 'Customer portal'],
   SOFTWARE: ['Разработка ПО', 'Software'],

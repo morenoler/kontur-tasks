@@ -1,3 +1,4 @@
+import {ordinaryType} from '../../../packages/contracts/src/ops-options.js'
 import { Download, FileUp, SearchCheck } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import {
@@ -257,7 +258,7 @@ function ImportForm({ project, close }: { project: ProjectDetail; close: () => v
                 defaultValue={project.types.find((row) => row.level === 0)?.id ?? ''}
               >
                 <option value="">{t('choose')}</option>
-                {project.types.map((r) => (
+                {project.types.filter(ordinaryType).map((r) => (
                   <option key={r.id} value={r.id}>
                     {label(r)}
                   </option>

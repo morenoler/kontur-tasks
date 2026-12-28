@@ -1,3 +1,4 @@
+import { operationalTypes } from './ops-scheme.js'
 import type { Tx } from '../../db/src/index.js'
 import type {} from '../../db/src/plans-schema.js'
 import type {} from '../../db/src/service-schema.js'
@@ -16,6 +17,7 @@ export async function checkIssueRelocation(
   target: { project_id: string; type_id: string; level: number },
 ) {
   if (issue.project_id !== target.project_id || issue.type.id !== target.type_id) {
+    if (operationalTypes.includes(issue.type.code)) invalid('type_id', 'MANAGED_ISSUE')
     const portal = await tx
       .selectFrom('service_requests')
       .select('id')

@@ -106,6 +106,7 @@ export async function validateGraph(
   const used = await tx
     .selectFrom('issues as i')
     .where('i.project_id', 'in', scope.targets)
+    .where('i.workflow_version_id', '=', scope.workflow_version_id)
     .where(issueVisible(ctx))
     .select(['i.status_id', sql<number>`count(*)::int`.as('count')])
     .groupBy('i.status_id')

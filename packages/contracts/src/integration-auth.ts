@@ -30,6 +30,9 @@ const individual = new Set([
   'dev.objects',
   'dev.metrics',
   'extension.command',
+  'opsChange.gate',
+  'opsChange.start',
+  'opsChange.result',
 ])
 export function acceptsPersonalToken(op: Operation) {
   return (
@@ -39,5 +42,6 @@ export function acceptsPersonalToken(op: Operation) {
   )
 }
 export function personalScope(op: Operation) {
+  if (op.id === 'opsChange.start' || op.id === 'opsChange.result') return 'deploy'
   return op.method === 'GET' || op.read ? 'read' : 'write'
 }
