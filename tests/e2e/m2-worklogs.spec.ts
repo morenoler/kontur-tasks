@@ -18,7 +18,10 @@ async function setup(page: Page, code: string) {
     original_seconds: 28800,
   })
   await page.goto('/t/north/i/' + issue.key, { waitUntil: 'domcontentloaded' })
-  await button(page, 'Время').click({ timeout: 4000 })
+  // Related issues and files can expand above this tab as they arrive.
+  const tab = button(page, 'Время')
+  await tab.press('Enter')
+  await expect(tab).toHaveAttribute('aria-pressed', 'true')
   return {
     ...session,
     issue,
