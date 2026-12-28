@@ -6,6 +6,7 @@ import type { RuleCondition, RuleNode, RuleStep, RuleTarget } from '../../contra
 import { issuePatch } from '../../contracts/src/issues.js'
 import { activeContext, type Context } from './context.js'
 import { notifyFromRule } from './channels.js'
+import { requireFeature } from './features.js'
 import { createComment } from './comments.js'
 import { invalid, Problem } from './errors.js'
 import { emitEvent } from './events.js'
@@ -142,6 +143,7 @@ async function external(
   message: string,
 ) {
   const { tx, actor, preview } = input
+  await requireFeature(tx, actor, 'INTEGRATIONS')
   const connection_id = node.connection_id,
     issue_id = issue?.id
   if (preview) {

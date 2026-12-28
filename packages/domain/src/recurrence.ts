@@ -229,6 +229,7 @@ function due(tx: Tx, now: Date) {
   return tx
     .selectFrom('issue_recurrences as ar')
     .where('ar.active', '=', true)
+    .where(sql<boolean>`public.module_enabled(ar.tenant_id,'AUTOMATION')`)
     .where('ar.error_code', 'is', null).where(sql<boolean>`ar.configuration->>'paused'='false' and
         (ar.next_at<=${now} or (ar.completion_id is not null and ar.next_at is null))`)
 }

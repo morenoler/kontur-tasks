@@ -167,9 +167,19 @@ export async function seedSmoke(
 
     // The smoke fixture may coexist with unrelated local records. Unique constraints reject collisions.
     await tx.insertInto('tenants').values(tenants).execute()
+    // В ранних схемах для проверки обновлений служебной колонки ещё нет.
+    const serviceActors = await sql<{ ready: boolean }>`select exists(select from pg_catalog.pg_attribute
+      where attrelid='public.users'::regclass and attname='rule_service' and not attisdropped) as ready`.execute(
+      tx,
+    )
     const credentials: { email: string; password: string }[] = []
     for (const account of accounts) {
       const service = account.id === smoke.automation
+      if (service && serviceActors.rows[0]!.ready) {
+        await sql`insert into public.users(id,name,email,password_hash,rule_service)
+          values(${account.id}::uuid,${account.name},${account.email},'!',true)`.execute(tx)
+        continue
+      }
       const secret = (!service && password) || randomBytes(24).toString('base64url')
       await tx
         .insertInto('users')

@@ -74,6 +74,7 @@ async function processOne(tx: Tx, tenant_id: string, limit: number, maintain: bo
   const candidate = await tx
     .selectFrom('jobs')
     .select(['id', 'phase', 'version', 'kind'])
+    .where(sql<boolean>`(kind<>'REPORT' OR public.module_enabled(tenant_id,'REPORTS'))`)
     .where('state', 'in', pending)
     .orderBy('updated_at')
     .orderBy('id')

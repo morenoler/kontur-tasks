@@ -87,6 +87,7 @@ export async function scheduleOne(tx: Tx, now: Date) {
     .select(['v.actor_id', 'v.definition'])
     .where('r.next_at', '<=', now)
     .where('r.state', '=', 'ENABLED')
+    .where(sql<boolean>`public.module_enabled(r.tenant_id,'AUTOMATION')`)
     .where('v.trigger_event', '=', 'schedule')
     .orderBy('r.next_at')
     .orderBy('r.id')

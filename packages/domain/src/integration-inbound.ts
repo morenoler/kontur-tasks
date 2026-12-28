@@ -5,6 +5,7 @@ import { withTenant, type Db, type Tx } from '../../db/src/index.js'
 import { inboundHook, maxHookBytes, type InboundHook } from '../../contracts/src/integrations.js'
 import { activeContext, requireManager, type Context } from './context.js'
 import { Problem } from './errors.js'
+import { requireFeature } from './features.js'
 import { emitEvent } from './events.js'
 import {
   checkScope,
@@ -128,6 +129,7 @@ export async function receiveHook(
       .executeTakeFirst()
     if (!connection) throw new Problem('NOT_FOUND')
     verify(connection, await integrationCredentials(tx, vault, connection))
+    await requireFeature(tx, { tenant_id }, 'INTEGRATIONS')
     if (!connection.scopes.includes('write')) throw new Problem('FORBIDDEN')
     const mapping = await tx
       .selectFrom('external_mappings')

@@ -84,6 +84,11 @@ async function claim(
     FROM public.deliveries d
     JOIN public.outbox_events e ON e.tenant_id = d.tenant_id AND e.id = d.event_id
     WHERE d.tenant_id = ${tenantId}::uuid AND d.consumer = ANY(${[...handlers.keys()]}::text[])
+      AND CASE
+        WHEN d.consumer IN ('notice-email','notice-push','digest-email') THEN public.module_enabled(d.tenant_id,'CHANNELS')
+        WHEN d.consumer IN ('webhook-expand','webhook-send','sheet-write','provider-action','extension-webhook')
+          THEN public.module_enabled(d.tenant_id,'INTEGRATIONS')
+        ELSE true END
       AND EXISTS (SELECT FROM public.tenants t WHERE t.id = d.tenant_id AND t.state = 'ACTIVE')
       AND ((d.state = 'PENDING' AND d.next_at <= now())
         OR (d.state = 'PROCESSING' AND d.lease_until <= now()))

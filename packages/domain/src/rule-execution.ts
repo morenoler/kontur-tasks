@@ -201,6 +201,7 @@ export async function executeOne(tx: Tx, now: Date) {
     .selectAll('r')
     .select('v.definition')
     .where('r.state', 'in', ['QUEUED', 'RUNNING'])
+    .where(sql<boolean>`public.module_enabled(r.tenant_id,'AUTOMATION')`)
     .where('r.next_at', '<=', now)
     .orderBy('r.next_at')
     .orderBy('r.id')

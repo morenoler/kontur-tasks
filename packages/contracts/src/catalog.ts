@@ -1,6 +1,7 @@
 import { dashboardOperations } from './dashboards.js'
 import { sheetOperations } from './sheets.js'
 import { ruleOperations } from './rules.js'
+import { featureOperations } from './features.js'
 import { integrationOperations } from './integrations.js'
 import { channelOperations } from './channels.js'
 import { viewOperations } from './views.js'
@@ -30,9 +31,10 @@ import { common, type Operation } from './base.js'
 import { identityOperations } from './identity.js'
 export * from './base.js'
 export const operations: Operation[] = [
-  ...sheetOperations,
   ...dashboardOperations,
+  ...sheetOperations,
   ...ruleOperations,
+  ...featureOperations,
   ...integrationOperations,
   ...channelOperations,
   ...accessOperations,

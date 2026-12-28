@@ -14,6 +14,7 @@ async function deliverOne(tx: Tx, tenant_id: string, now: Date) {
     .innerJoin('filters as saved', 'saved.id', 's.filter_id')
     .innerJoin('tenants as t', 't.id', 's.tenant_id')
     .where('t.state', '=', 'ACTIVE')
+    .where(sql<boolean>`public.module_enabled(s.tenant_id,'CHANNELS')`)
     .selectAll('s')
     .where('s.next_at', '<=', now)
     .orderBy('s.next_at')

@@ -1,5 +1,8 @@
 import { holdPersonalToken, personalIdentity } from '../../../packages/domain/src/integration-tokens.js'
 import { formGrants } from './form-gate.js'
+import { operationFeature } from '../../../packages/contracts/src/features.js'
+import { hasFeature, requireFeature } from '../../../packages/domain/src/features.js'
+import { audit } from '../../../packages/domain/src/audit.js'
 import { consumeLimit } from '../../../packages/domain/src/rate-limits.js'
 import { auditFailure } from './audit-failure.js'
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
@@ -16,7 +19,7 @@ import { Problem } from '../../../packages/domain/src/errors.js'
 import { authenticate, sessionCookie, equal, type SignedIn } from '../../../packages/domain/src/session.js'
 import { asMember, requireManager, type Context } from '../../../packages/domain/src/context.js'
 import { runCommand, type Result } from '../../../packages/domain/src/commands.js'
-import type { Tx } from '../../../packages/db/src/index.js'
+import { withTenant, type Tx } from '../../../packages/db/src/index.js'
 import type { Services } from './services.js'
 
 export interface HttpContext {
@@ -56,6 +59,26 @@ function header(req: FastifyRequest, name: string) {
   if (typeof value !== 'string' || !value.trim()) throw new Problem('PRECONDITION_REQUIRED')
   return value
 }
+async function checkModule(tx: Tx, actor: Context, op: Operation, req: FastifyRequest) {
+  if (req.headers.authorization) await requireFeature(tx, actor, 'INTEGRATIONS')
+  const feature = operationFeature(op.id)
+  if (!feature) return
+  const exportRequest = req.headers['x-administrative-export'] === '1'
+  if (
+    exportRequest &&
+    op.method === 'GET' &&
+    !op.accepted &&
+    !['form.link', 'connection.health', 'extension.panels'].includes(op.id)
+  ) {
+    requireManager(actor)
+    await audit(tx, actor, {
+      target_type: 'tenant',
+      target_id: actor.tenant_id,
+      action: 'feature.export',
+      changes: { module: feature, operation: op.id },
+    })
+  } else await requireFeature(tx, actor, feature)
+}
 async function prepare(
   services: Services,
   op: Operation,
@@ -88,6 +111,18 @@ async function prepare(
   if (logged && params.tenant_id && op.scope !== 'form') {
     const kind = op.id === 'search.issues' ? 'search' : op.method === 'GET' || op.read ? 'read' : 'write'
     await consumeLimit(db, { tenant_id: params.tenant_id, user_id: logged.user_id, trace_id: req.id }, kind)
+    if (['attachment.upload', 'attachment.content', 'releaseNotes.create'].includes(op.id)) {
+      await asMember(
+        db,
+        { tenant_id: params.tenant_id, user_id: logged.user_id, trace_id: req.id },
+        (tx, ctx) => checkModule(tx, ctx, op, req),
+      )
+    }
+  }
+  if (op.scope === 'form' && params.tenant_id) {
+    const tenant_id = params.tenant_id
+    const enabled = await withTenant(db, tenant_id, (tx) => hasFeature(tx, { tenant_id }, 'FORMS'))
+    if (!enabled) throw new Problem('NOT_FOUND')
   }
   const keyedRead = op.read && op.accepted && req.headers['idempotency-key'] !== undefined
   const key = hasCommandKey(op) || keyedRead ? header(req, 'idempotency-key') : undefined
@@ -176,6 +211,7 @@ export class Routes {
         if (op.scope === 'administrator') requireManager(actor)
         if (actor.role === 'customer' && op.scope !== 'portal' && op.id !== 'organization.leave')
           throw new Problem('FORBIDDEN')
+        await checkModule(tx, actor, op, ctx.req)
         await authorize?.(input)
         const path = ctx.req.url.split('?')[0]!
         const execute = async () => {
