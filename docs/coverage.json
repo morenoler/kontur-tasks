@@ -11161,12 +11161,47 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/ops-boundaries.test.ts",
+          "name": "S2-01 S2-02 S2-05: cursor pages are independent and an operator cannot bypass owner checks or create an inconsistent review"
+        },
+        {
+          "file": "tests/integration/ops-roster-api.test.ts",
+          "name": "S2-01 · HTTP реестра, открытого графа и кандидатов поддерживает курсоры, идемпотентность и проверку версии"
+        },
+        {
+          "file": "tests/integration/ops-services.test.ts",
+          "name": "S2-01 · право отвечать не следует из роли администратора, дежурные выбираются по явному гранту"
+        },
+        {
+          "file": "tests/integration/ops-services.test.ts",
+          "name": "S2-01 · проверка ссылок, прав, дубликата имени и устаревшей версии предшествует замене данных"
+        },
+        {
+          "file": "tests/integration/ops-services.test.ts",
+          "name": "S2-01 · циклический граф возвращает каждую вершину один раз и скрывает недоступный промежуточный сервис"
+        },
+        {
+          "file": "tests/unit/web-ops.test.ts",
+          "name": "S2-01 ссылка на инцидент оставляет идентификатор в границах параметра"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/062_ops_services.sql",
+        "packages/domain/src/ops-services.ts",
+        "apps/web/src/OpsOverview.tsx"
+      ],
+      "revision": "8c21dc63a2b20f1c5f4c11bf75f19cec22c181c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5s2a3.json \"tests/integration/ops-*.test.ts\" tests/integration/service-portal.test.ts tests/unit/ops-change-policy.test.ts tests/unit/web-ops.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:39:27.751Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S2-01",
       "kind": "requirement",
@@ -11174,12 +11209,48 @@
       "package": "T18"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/ops-alerts.test.ts",
+          "name": "S2-02 S2-03 AC-S2-01: simultaneous duplicate and subsequent signal share a group; an acknowledgement after six minutes stops escalation to the owner"
+        },
+        {
+          "file": "tests/integration/ops-alerts.test.ts",
+          "name": "S2-02: HMAC verification, disabled sources, cross-service spoofing and management permissions"
+        },
+        {
+          "file": "tests/integration/ops-alerts.test.ts",
+          "name": "S2-02: low severity signals require a responder command and a replay keeps the original response"
+        },
+        {
+          "file": "tests/integration/ops-boundaries.test.ts",
+          "name": "S2-01 S2-02 S2-05: cursor pages are independent and an operator cannot bypass owner checks or create an inconsistent review"
+        },
+        {
+          "file": "tests/integration/ops-boundaries.test.ts",
+          "name": "S2-02 S2-04: every read filters the incident, its signals and cause after a visibility change and after responder permissions are revoked"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/ops-alerts.ts",
+        "packages/domain/src/ops-sources.ts",
+        "packages/domain/src/ops-incidents.ts",
+        "packages/domain/src/ops-escalations.ts",
+        "apps/api/src/ops-incidents.ts",
+        "apps/web/src/OpsSources.tsx"
+      ],
+      "revision": "8c21dc63a2b20f1c5f4c11bf75f19cec22c181c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5s2a3.json \"tests/integration/ops-*.test.ts\" tests/integration/service-portal.test.ts tests/unit/ops-change-policy.test.ts tests/unit/web-ops.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:39:27.751Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S2-02",
       "kind": "requirement",
@@ -11187,12 +11258,82 @@
       "package": "T18"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S2-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/ops-alerts.test.ts",
+          "name": "S2-02 S2-03 AC-S2-01: simultaneous duplicate and subsequent signal share a group; an acknowledgement after six minutes stops escalation to the owner"
+        },
+        {
+          "file": "tests/integration/ops-escalations.test.ts",
+          "name": "S2-03 · отдельный процесс worker восстанавливает обе просроченные ступени и не повторяет их после остановки"
+        },
+        {
+          "file": "tests/integration/ops-escalations.test.ts",
+          "name": "S2-03 · отзыв прав перед доставкой блокирует резервного, отключение сервиса приостанавливает обход"
+        },
+        {
+          "file": "tests/integration/ops-escalations.test.ts",
+          "name": "S2-03 · отзыв incident.respond убирает вызов из входящих, отметок прочтения и повторной выдачи SSE"
+        },
+        {
+          "file": "tests/integration/ops-escalations.test.ts",
+          "name": "S2-03 · подтверждение через шесть минут останавливает эскалацию после резервного, конкурирующие повторы не дублируют вызовы"
+        },
+        {
+          "file": "tests/integration/ops-escalations.test.ts",
+          "name": "S2-03 · при отсутствии смены первым вызывается руководитель, действовавшая политика сохраняется после правок сервиса"
+        },
+        {
+          "file": "tests/integration/ops-escalations.test.ts",
+          "name": "S2-03 · проверка подтверждения в worker прерывает оставшиеся вызовы и при пропущенной явной отмене"
+        },
+        {
+          "file": "tests/integration/ops-roster-api.test.ts",
+          "name": "S2-03 · HTTP смен отклоняет конфликт, сохраняет часовую зону и не позволяет повторно изменить удалённую смену"
+        },
+        {
+          "file": "tests/integration/ops-shifts.test.ts",
+          "name": "S2-03 · выключение целей сохраняет дежурства существующей команды и скрывает постороннюю команду"
+        },
+        {
+          "file": "tests/integration/ops-shifts.test.ts",
+          "name": "S2-03 · две конкурирующие замены на разных сервисах одной команды дают один успех и один конфликт"
+        },
+        {
+          "file": "tests/integration/ops-shifts.test.ts",
+          "name": "S2-03 · некорректные зоны, периоды, недоступные сотрудники и неавторизованные изменения отклоняются"
+        },
+        {
+          "file": "tests/integration/ops-shifts.test.ts",
+          "name": "S2-03 · полуинтервалы, приоритет замены, курсор расписания и возврат к владельцу"
+        },
+        {
+          "file": "tests/unit/web-ops.test.ts",
+          "name": "S2-03 смена сохраняет секунды, зоны с неполным часом и обе границы осеннего повторения часа"
+        },
+        {
+          "file": "tests/unit/web-ops.test.ts",
+          "name": "S2-03 соприкасающиеся смены допустимы, пересечение замен исключено, длительность и эскалация положительны"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/064_ops_escalations.sql",
+        "packages/domain/src/ops-shifts.ts",
+        "packages/domain/src/ops-escalations.ts",
+        "apps/web/src/OpsDuty.tsx"
+      ],
+      "revision": "8c21dc63a2b20f1c5f4c11bf75f19cec22c181c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5s2a3.json \"tests/integration/ops-*.test.ts\" tests/integration/service-portal.test.ts tests/unit/ops-change-policy.test.ts tests/unit/web-ops.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:39:27.751Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S2-03",
       "kind": "requirement",
@@ -11200,12 +11341,43 @@
       "package": "T18"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-06"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/ops-boundaries.test.ts",
+          "name": "S2-02 S2-04: every read filters the incident, its signals and cause after a visibility change and after responder permissions are revoked"
+        },
+        {
+          "file": "tests/integration/ops-boundaries.test.ts",
+          "name": "S2-04 B3-04: incident operations cannot be bypassed through generic issue, form or workflow publication commands"
+        },
+        {
+          "file": "tests/integration/ops-incidents.test.ts",
+          "name": "S2-04 S2-05 AC-Q2-06: two private requests, one acknowledged incident, independent problem, one Bug and the high-risk release gate"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/063_ops_incidents.sql",
+        "packages/domain/src/ops-issues.ts",
+        "packages/domain/src/ops-scheme.ts",
+        "packages/domain/src/ops-incidents.ts",
+        "packages/domain/src/ops-problems.ts",
+        "packages/domain/src/ops-incident-read.ts",
+        "packages/domain/src/ops-timeline.ts",
+        "apps/web/src/IncidentDetail.tsx",
+        "apps/web/src/OpsProblems.tsx"
+      ],
+      "revision": "8c21dc63a2b20f1c5f4c11bf75f19cec22c181c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5s2a3.json \"tests/integration/ops-*.test.ts\" tests/integration/service-portal.test.ts tests/unit/ops-change-policy.test.ts tests/unit/web-ops.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:39:27.751Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S2-04",
       "kind": "requirement",
@@ -11213,12 +11385,43 @@
       "package": "T18"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-06"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/ops-boundaries.test.ts",
+          "name": "S2-01 S2-02 S2-05: cursor pages are independent and an operator cannot bypass owner checks or create an inconsistent review"
+        },
+        {
+          "file": "tests/integration/ops-incidents.test.ts",
+          "name": "S2-04 S2-05 AC-Q2-06: two private requests, one acknowledged incident, independent problem, one Bug and the high-risk release gate"
+        },
+        {
+          "file": "tests/integration/ops-incidents.test.ts",
+          "name": "S2-05: recurring incidents share a cause without closing a problem; rationale and solution are mandatory"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/063_ops_incidents.sql",
+        "packages/domain/src/ops-issues.ts",
+        "packages/domain/src/ops-scheme.ts",
+        "packages/domain/src/ops-incidents.ts",
+        "packages/domain/src/ops-problems.ts",
+        "packages/domain/src/ops-incident-read.ts",
+        "packages/domain/src/ops-timeline.ts",
+        "apps/web/src/IncidentDetail.tsx",
+        "apps/web/src/OpsProblems.tsx"
+      ],
+      "revision": "8c21dc63a2b20f1c5f4c11bf75f19cec22c181c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5s2a3.json \"tests/integration/ops-*.test.ts\" tests/integration/service-portal.test.ts tests/unit/ops-change-policy.test.ts tests/unit/web-ops.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:39:27.751Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S2-05",
       "kind": "requirement",
@@ -11226,12 +11429,52 @@
       "package": "T18"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-06"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/ops-changes.test.ts",
+          "name": "S2-06 AC-Q2-06: two independent votes reserve a high-risk change. Only the exact approved artifact can start, and one result closes the task"
+        },
+        {
+          "file": "tests/integration/ops-changes.test.ts",
+          "name": "S2-06 X2-01: read, write and deploy scopes are independent. Rollback closes only the original run"
+        },
+        {
+          "file": "tests/integration/ops-changes.test.ts",
+          "name": "S2-06: invalidated vote blocks final reservation, and an unavailable transition rolls back the full start transaction"
+        },
+        {
+          "file": "tests/integration/ops-changes.test.ts",
+          "name": "S2-06: revocation of a voter and a new review both invalidate queued notifications; rejection cannot be used to start a deployment"
+        },
+        {
+          "file": "tests/unit/ops-change-policy.test.ts",
+          "name": "S2-06: changed version, wrong environment, outdated workflow and withdrawn approvals block execution"
+        },
+        {
+          "file": "tests/unit/ops-change-policy.test.ts",
+          "name": "S2-06: exactly one or two distinct non-author approvers and a strictly positive UTC interval"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/065_ops_changes.sql",
+        "packages/domain/src/ops-changes.ts",
+        "packages/domain/src/ops-change-gate.ts",
+        "packages/domain/src/ops-change-policy.ts",
+        "apps/api/src/ops-changes.ts",
+        "apps/web/src/OpsChanges.tsx"
+      ],
+      "revision": "8c21dc63a2b20f1c5f4c11bf75f19cec22c181c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5s2a3.json \"tests/integration/ops-*.test.ts\" tests/integration/service-portal.test.ts tests/unit/ops-change-policy.test.ts tests/unit/web-ops.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:39:27.751Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S2-06",
       "kind": "requirement",
@@ -11239,12 +11482,30 @@
       "package": "T18"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/ops-alerts.test.ts",
+          "name": "S2-02 S2-03 AC-S2-01: simultaneous duplicate and subsequent signal share a group; an acknowledgement after six minutes stops escalation to the owner"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/ops-alerts.ts",
+        "packages/domain/src/ops-sources.ts",
+        "packages/domain/src/ops-incidents.ts",
+        "packages/domain/src/ops-escalations.ts",
+        "apps/api/src/ops-incidents.ts",
+        "apps/web/src/OpsSources.tsx"
+      ],
+      "revision": "8c21dc63a2b20f1c5f4c11bf75f19cec22c181c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5s2a3.json \"tests/integration/ops-*.test.ts\" tests/integration/service-portal.test.ts tests/unit/ops-change-policy.test.ts tests/unit/web-ops.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:39:27.751Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S2-01",
       "kind": "check",
@@ -11252,12 +11513,34 @@
       "package": "T18"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/ops-changes.test.ts",
+          "name": "AC-S2-02: concurrent overlapping reservations return one 200 and one 409, adjacent times and other environments stay independent"
+        },
+        {
+          "file": "tests/unit/ops-change-policy.test.ts",
+          "name": "AC-S2-02: gate includes the first instant and excludes the precise end of the approved window"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/065_ops_changes.sql",
+        "packages/domain/src/ops-changes.ts",
+        "packages/domain/src/ops-change-gate.ts",
+        "packages/domain/src/ops-change-policy.ts",
+        "apps/api/src/ops-changes.ts",
+        "apps/web/src/OpsChanges.tsx"
+      ],
+      "revision": "8c21dc63a2b20f1c5f4c11bf75f19cec22c181c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5s2a3.json \"tests/integration/ops-*.test.ts\" tests/integration/service-portal.test.ts tests/unit/ops-change-policy.test.ts tests/unit/web-ops.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:39:27.751Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S2-02",
       "kind": "check",
@@ -11265,12 +11548,32 @@
       "package": "T18"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/ops-changes.test.ts",
+          "name": "S2-06 AC-Q2-06: two independent votes reserve a high-risk change. Only the exact approved artifact can start, and one result closes the task"
+        },
+        {
+          "file": "tests/integration/ops-incidents.test.ts",
+          "name": "S2-04 S2-05 AC-Q2-06: two private requests, one acknowledged incident, independent problem, one Bug and the high-risk release gate"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/ops-incidents.ts",
+        "packages/domain/src/ops-problems.ts",
+        "packages/domain/src/ops-change-gate.ts",
+        "packages/domain/src/ops-escalations.ts"
+      ],
+      "revision": "8c21dc63a2b20f1c5f4c11bf75f19cec22c181c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5s2a3.json \"tests/integration/ops-*.test.ts\" tests/integration/service-portal.test.ts tests/unit/ops-change-policy.test.ts tests/unit/web-ops.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:39:27.751Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-Q2-06",
       "kind": "check",
