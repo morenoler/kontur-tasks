@@ -9,7 +9,7 @@ import { drainOnce } from '../../apps/worker/src/delivery.js'
 import { channelHandlers } from '../../apps/worker/src/channels.js'
 import { deliverDigests } from '../../apps/worker/src/digests.js'
 import type { Message } from '../../packages/adapters/src/mail.js'
-import type { PushMessage } from '../../packages/adapters/src/web-push.js'
+import { browserPush, storeDevice, type PushMessage } from '../../packages/adapters/src/web-push.js'
 
 const device = '/push-subscription'
 const post = (body: unknown) => ({ body, method: 'POST' as const, key: randomUUID() })
@@ -207,4 +207,95 @@ test('W4-06 X1-07: digest mail links to the original filter and rechecks access 
   assert.equal((await grant(2, false)).statusCode, 200)
   await run()
   assert.equal(mail.length, 1)
+})
+
+test('X1-07 X2-04: SMTP retries only a known rejection, fails bad recipients and leaves ambiguous delivery for review', async (t) => {
+  const { db, config, settings, assign, logs } = await scenario(t)
+  await settings({ email: true })
+  const failures = [
+    Object.assign(new Error('smtp-internal-marker'), { code: 'ECONNECTION' }),
+    Object.assign(new Error('smtp-internal-marker'), { responseCode: 451 }),
+    Object.assign(new Error('smtp-internal-marker'), { responseCode: 550 }),
+    new Error('smtp-internal-marker'),
+  ]
+  for (let i = 0; i < failures.length; i++) await assign()
+  const handlers = channelHandlers(
+    db,
+    config.WEB_ORIGIN,
+    async () => {
+      throw failures.shift()
+    },
+    async () => 201,
+  )
+  await drainOnce(db, { tenantId: smoke.north, maxPerTenant: 100, handlers })
+  const rows = await withTenant(db, smoke.north, (tx) =>
+    tx
+      .selectFrom('deliveries')
+      .select(['state', 'error_code', 'attempt'])
+      .where('consumer', '=', 'notice-email')
+      .execute(),
+  )
+  assert.equal(failures.length, 0)
+  assert.deepEqual(rows.map((row) => [row.state, row.error_code, row.attempt].join('/')).sort(), [
+    'FAILED/VALIDATION_ERROR/1',
+    'PENDING/NOT_SENT/1',
+    'PENDING/NOT_SENT/1',
+    'UNKNOWN/UNCERTAIN/1',
+  ])
+  assert.equal(JSON.stringify([logs, rows]).includes('smtp-internal-marker'), false)
+})
+
+test('X1-07 X2-04: VAPID dispatch binds encrypted subscriptions to the device and keeps status and transport errors distinct', async (t) => {
+  const { config, browser } = await scenario(t)
+  const tenant = smoke.north,
+    id = randomUUID()
+  const secret = storeDevice(config, tenant, id, browser)
+  const message = {
+    tenant,
+    id,
+    secret,
+    title: 'Контур задач',
+    body: 'Уведомление',
+    url: '/t/north/i/SHOP-1',
+    tag: randomUUID(),
+  }
+  const dispatch = browserPush(config)
+  assert.throws(
+    () => storeDevice({ ...config, VAPID_PRIVATE_KEY: undefined }, tenant, id, browser),
+    /DEPENDENCY_UNAVAILABLE/,
+  )
+  assert.throws(
+    () =>
+      storeDevice(config, tenant, id, {
+        ...browser,
+        keys: { ...browser.keys, p256dh: 'B' + 'A'.repeat(86) },
+      }),
+    /VALIDATION_ERROR/,
+  )
+  let status = 201
+  let calls = 0
+  const send: typeof push.sendNotification = async (target, payload, options) => {
+    calls++
+    assert.equal(target.endpoint, browser.endpoint)
+    assert.deepEqual(target.keys, browser.keys)
+    assert.deepEqual(JSON.parse(String(payload)), {
+      title: message.title,
+      body: message.body,
+      url: message.url,
+      tag: message.tag,
+    })
+    assert.equal(options?.TTL, 3600)
+    assert.equal(options?.timeout, 10000)
+    assert.ok(options?.vapidDetails?.publicKey === config.VAPID_PUBLIC_KEY)
+    if (status === 0) throw new Error('closed')
+    if (status !== 201) throw new push.WebPushError('provider', status, {}, '', target.endpoint)
+    return { statusCode: status, headers: {}, body: '' }
+  }
+  t.mock.method(push, 'sendNotification', send)
+  await assert.rejects(dispatch({ ...message, id: randomUUID() }), /DEPENDENCY_UNAVAILABLE/)
+  assert.equal(calls, 0)
+  for (status of [201, 404, 410, 429, 503]) assert.equal(await dispatch(message), status)
+  status = 0
+  await assert.rejects(dispatch(message), /closed/)
+  assert.equal(calls, 6)
 })
