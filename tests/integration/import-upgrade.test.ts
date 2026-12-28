@@ -1,27 +1,16 @@
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
-import { mkdtemp, readdir, rmdir, unlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { test } from 'node:test'
 import { sql } from 'kysely'
-import { readCatalog } from '../../packages/db/src/catalog.js'
-import { migrate } from '../../packages/db/src/migrate.js'
 import { withTenant } from '../../packages/db/src/index.js'
 import { seedSmoke, smoke } from '../../packages/db/src/seed.js'
 import { temporaryDatabase } from '../fixtures/database.js'
+import { installThrough } from '../fixtures/upgrade.js'
 
 test('Q1-07 W5-03: upgrade existing CSV rows, keep previous workers compatible and roll back counters with data', async (t) => {
   const env = await temporaryDatabase(false)
   t.after(env.close)
-  const dir = await mkdtemp(join(tmpdir(), 'kontur-csv-upgrade-'))
-  t.after(async () => {
-    for (const file of await readdir(dir)) await unlink(join(dir, file))
-    await rmdir(dir)
-  })
-  const previous = (await readCatalog()).filter((m) => m.name < '042_')
-  for (const m of previous) await writeFile(join(dir, m.name), m.sql)
-  await migrate(env.adminUrl, env.config.DATABASE_URL, dir)
+  await installThrough(env, '041_project_views.sql')
   await seedSmoke(env.db, env.config, randomBytes(24).toString('base64url'))
   const plan = randomUUID(),
     interactive = randomUUID(),
