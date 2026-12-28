@@ -173,7 +173,7 @@ declare module './index.js' {
       run_id: string
       series_id: string
       issue_id: string
-      segment: import('../../contracts/src/reports.js').ReportSegment
+      segment: string
     }
     sprints: Entity & {
       board_id: string

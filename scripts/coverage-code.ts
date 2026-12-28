@@ -91,7 +91,19 @@ const critical = {
     'apps/api/src/sprints.ts',
   ],
   P5: [
-    ...domain(['report-runs', 'report-series', 'report-source', 'report-timelines']),
+    ...domain([
+      'report-runs',
+      'report-series',
+      'report-source',
+      'report-timelines',
+      'report-analysis',
+      'report-custom',
+      'report-flow',
+      'report-forecast',
+      'dashboard-read',
+      'dashboard-write',
+    ]),
+    'apps/api/src/dashboards.ts',
     'apps/api/src/reports.ts',
   ],
 }

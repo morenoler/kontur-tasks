@@ -58,6 +58,11 @@ async function quickFilters(
 export async function scopeReport(tx: Tx, ctx: Context, query: ReportQuery, instant: string) {
   const { source_type: kind, source_id: id, report, filters } = query
   const { name, board, jql } = await sourceAccess(tx, ctx, query)
+  if (['CONTROL', 'FLOW'].includes(report) && kind !== 'BOARD') invalid('source_type', 'BOARD_REQUIRED')
+  if (['EPIC', 'RELEASE', 'DELIVERY'].includes(report) && kind !== 'PROJECT')
+    invalid('source_type', 'PROJECT_REQUIRED')
+  if (['QUEUE', 'CUSTOM'].includes(report) && kind === 'SPRINT') invalid('source_type')
+  if (report === 'DELIVERY' && filters) invalid('filters')
   const historical = kind === 'SPRINT' || report === 'VELOCITY'
   if ((report === 'SPRINT' && kind !== 'SPRINT') || (report === 'VELOCITY' && !board))
     invalid('source_type', 'SPRINT_OR_BOARD_REQUIRED')
@@ -68,11 +73,12 @@ export async function scopeReport(tx: Tx, ctx: Context, query: ReportQuery, inst
     if (jql) clauses.push(await matchQuery(tx, ctx, jql, instant))
     if (board) {
       const source = await boardSource(tx, ctx, board, instant)
-      clauses.push(
-        source.contains,
-        sql<boolean>`exists(select from public.board_column_statuses m
+      clauses.push(source.contains)
+      if (!['CONTROL', 'FLOW'].includes(report))
+        clauses.push(
+          sql<boolean>`exists(select from public.board_column_statuses m
        where m.tenant_id=i.tenant_id and m.status_id=i.status_id and m.board_id=${board.id}::uuid)`,
-      )
+        )
       if (board.kind === 'KANBAN')
         clauses.push(sql<boolean>`not exists(select from public.board_ranks r
        where r.tenant_id=i.tenant_id and r.board_id=${board.id}::uuid and r.issue_id=i.id and r.in_backlog)`)

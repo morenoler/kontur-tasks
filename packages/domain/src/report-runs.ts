@@ -1,3 +1,4 @@
+import { analyse, forecastTarget } from './report-analysis.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import {
@@ -34,6 +35,7 @@ export async function queryReport(
   const period = reportPeriod(input, asOf)
   const scope = await scopeReport(tx, ctx, input, asOf.toISOString())
   const { source_type, source_id, report, from, to, timezone } = input
+  const target = report === 'EPIC' || report === 'RELEASE' ? await forecastTarget(tx, ctx, input) : undefined
   const run = await tx
     .insertInto('report_runs')
     .values({
@@ -44,7 +46,7 @@ export async function queryReport(
       snapshot_at: asOf,
       expires_at: new Date(asOf.getTime() + lifetime),
       permission_revision: ctx.access_revision,
-      parameters: { report, from, to, timezone, unit: input.unit },
+      parameters: { report, from, to, timezone, unit: input.unit, target_id: target?.id },
       event_ids: source_type === 'SPRINT' ? null : historyIds(tx, ctx, input, scope, period),
     })
     .returning(['id', 'expires_at'])
@@ -90,24 +92,31 @@ async function calculate(
 ): Promise<ReportResponse> {
   const as_of = asOf.toISOString()
   const { expires_at } = run
-  const streams = scope.historical
-    ? await sprintTimelines(tx, ctx, input, scope, period)
-    : [await selectionTimeline(tx, ctx, input, scope, period)]
-  if (expected !== undefined && streams.reduce((n, stream) => n + stream.changes.length, 0) !== expected)
+  const advanced = await analyse(tx, ctx, input, scope, period)
+  const streams = advanced
+    ? []
+    : scope.historical
+      ? await sprintTimelines(tx, ctx, input, scope, period)
+      : [await selectionTimeline(tx, ctx, input, scope, period)]
+  if (
+    expected !== undefined &&
+    (advanced?.events ?? streams.reduce((n, stream) => n + stream.changes.length, 0)) !== expected
+  )
     throw new Problem('LINK_EXPIRED')
-  const calculated = streams.map((s) => replay(s, period))
-  const series = calculated.map((s) => s.series)
+  const calculated = advanced ? [advanced] : streams.map((s) => replay(s, period))
+  const series = calculated.flatMap((s) => (s.series ? [s.series] : []))
   const { source_type, source_id, report, from, to, timezone, filters, settings } = input
   for (const item of calculated) {
     if (!item.items.length) continue
     await sql`insert into public.report_run_items(tenant_id, run_id, series_id, issue_id, segment)
-      select ${ctx.tenant_id}::uuid,${run.id}::uuid,${item.series.id}::uuid,record.issue_id,record.segment
+      select ${ctx.tenant_id}::uuid,${run.id}::uuid,${item.series?.id ?? source_id}::uuid,record.issue_id,record.segment
       from jsonb_to_recordset(${JSON.stringify(item.items)}::jsonb) as record(issue_id uuid,segment text)`.execute(
       tx,
     )
   }
   const warnings: string[] = []
-  if (!series.length) warnings.push('EMPTY_PERIOD')
+  if (!series.length && !advanced) warnings.push('EMPTY_PERIOD')
+  if (advanced?.analysis.custom?.multivalued) warnings.push('MULTIVALUED')
   if (series.some((s) => s.totals.unestimated)) warnings.push('UNESTIMATED')
   if (new Set(series.map((s) => s.unit)).size > 1) warnings.push('MIXED_UNITS')
   return {
@@ -125,6 +134,7 @@ async function calculate(
     filters,
     settings,
     series,
+    ...(advanced && { analysis: advanced.analysis }),
     totals: series.length === 1 ? series[0]!.totals : null,
     warnings,
   }
@@ -162,11 +172,21 @@ export async function prepareReport(tx: Tx, ctx: Context, job: StoredJob) {
     reportPeriod(input, run.snapshot_at),
     run.events,
   )
-  const count = result.series.reduce((n, s) => n + s.counts.DONE + s.counts.REMAINING + s.counts.REMOVED, 0)
+  const stored = await tx
+    .selectFrom('report_run_items')
+    .select(tx.fn.countAll().as('n'))
+    .where('run_id', '=', run.id)
+    .executeTakeFirstOrThrow()
+  const count = Number(stored.n)
   await tx
     .updateTable('report_runs')
     .set({
-      parameters: { result, count },
+      parameters: {
+        result,
+        count,
+        report: input.report,
+        target_id: input.settings?.epic_id ?? input.settings?.release_id,
+      },
       expires_at,
       event_ids: null,
       version: sql<string>`version+1`,
@@ -211,6 +231,15 @@ async function authorizedRun(tx: Tx, ctx: Context, id: string) {
     .where(sql<boolean>`not (${visible})`)
     .executeTakeFirst()
   if (lost) throw new Problem('LINK_EXPIRED')
+  const report = run.parameters.report
+  if (report === 'EPIC' || report === 'RELEASE') {
+    const id = String(run.parameters.target_id)
+    await forecastTarget(tx, ctx, {
+      report,
+      source_id: run.source_id,
+      settings: report === 'EPIC' ? { epic_id: id } : { release_id: id },
+    })
+  }
   if (typeof run.parameters.count === 'number') {
     const check = await tx
       .selectFrom('report_run_items')

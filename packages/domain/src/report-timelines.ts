@@ -1,3 +1,4 @@
+import { customSnapshot } from './report-custom.js'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
 import type { ReportQuery } from '../../contracts/src/reports.js'
@@ -14,8 +15,23 @@ function eligibleSprints(tx: Tx, query: ReportQuery, period: Period) {
     .where((eb) => eb.or([eb('closed_at', 'is', null), eb('closed_at', '>=', new Date(period.from))]))
 }
 
-function selectionChanges(tx: Tx, ctx: Context, scope: ReportScope, period: Period) {
+export function selectionChanges(
+  tx: Tx,
+  ctx: Context,
+  scope: ReportScope,
+  period: Period,
+  report?: ReportQuery['report'],
+) {
   const field = scope.unit === 'SECONDS' ? 'original_seconds' : 'points'
+  const track =
+    report === 'EPIC'
+      ? ['parent_id']
+      : report === 'RELEASE'
+        ? ['fix_ids']
+        : report === 'QUEUE'
+          ? ['assignee_id', 'remaining_seconds']
+          : []
+  const fields = ['status_id', 'resolution_id', field, ...track]
   return tx
     .selectFrom('issues as i')
     .innerJoin('issue_types as it', 'it.id', 'i.type_id')
@@ -26,9 +42,7 @@ function selectionChanges(tx: Tx, ctx: Context, scope: ReportScope, period: Peri
     .where(issueVisible(ctx))
     .where(scope.contains)
     .where('c.occurred_at', '<', new Date(period.endExclusive))
-    .where(
-      sql<boolean>`(c.kind='issue.created' or c.after_data ?| array['status_id',${field}::text,'resolution_id'])`,
-    )
+    .where(sql<boolean>`(c.kind='issue.created' or c.after_data ?| ${fields}::text[])`)
 }
 
 // Capture immutable event references under the caller's filters and ACL.
@@ -46,7 +60,9 @@ export function historyIds(tx: Tx, ctx: Context, query: ReportQuery, scope: Repo
       .select('e.id')
     return sql<string[]>`array(select id from ${ids.as('matches')})`
   }
-  const ids = selectionChanges(tx, ctx, scope, period).select('c.id')
+  if (query.report === 'CUSTOM') return customSnapshot(tx, ctx, scope, period, query)
+  if (query.report === 'DELIVERY') return sql<string[]>`'{}'::uuid[]`
+  const ids = selectionChanges(tx, ctx, scope, period, query.report).select('c.id')
   return sql<string[]>`array(select id from ${ids.as('matches')})`
 }
 

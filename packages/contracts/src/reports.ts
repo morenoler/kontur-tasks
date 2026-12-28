@@ -1,3 +1,4 @@
+import { analysis, reportSettings } from './analytics.js'
 import { z } from 'zod'
 import {
   id,
@@ -17,12 +18,21 @@ const filters = z.strictObject({
   quick_filter_ids: z.array(id).max(24).optional(),
   jql: z.string().trim().min(1).max(8192).optional(),
 })
-const settings = z.strictObject({
-  show_markers: z.boolean().optional(),
-  show_unestimated: z.boolean().optional(),
-})
+const settings = reportSettings
 export const reportQuery = z.strictObject({
-  report: z.enum(['SPRINT', 'VELOCITY', 'BURNUP', 'BURNDOWN']),
+  report: z.enum([
+    'SPRINT',
+    'VELOCITY',
+    'BURNUP',
+    'BURNDOWN',
+    'CONTROL',
+    'FLOW',
+    'EPIC',
+    'RELEASE',
+    'QUEUE',
+    'DELIVERY',
+    'CUSTOM',
+  ]),
   source_type: z.enum(['SPRINT', 'PROJECT', 'FILTER', 'BOARD']),
   source_id: id,
   from: z.iso.date(),
@@ -67,9 +77,13 @@ const response = reportQuery.omit({ unit: true }).extend({
   series: z.array(series),
   totals: totals.nullable(),
   warnings: z.array(z.string()),
+  analysis: analysis.optional(),
 })
 const segment = z.enum(['DONE', 'REMAINING', 'REMOVED'])
-const items = pageQuery.extend({ segment, series_id: id.optional() })
+const items = pageQuery.extend({
+  segment: z.union([segment, z.string().regex(/^(?:ALL|OPEN|RESOLVED|CONTROL|G[0-9]{1,6})$/)]),
+  series_id: id.optional(),
+})
 export type ReportQuery = z.infer<typeof reportQuery>
 export type ReportResponse = z.infer<typeof response>
 export type ReportPoint = z.infer<typeof point>

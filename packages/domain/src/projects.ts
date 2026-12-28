@@ -314,6 +314,9 @@ export async function provisionProject(
     .insertInto('project_members')
     .values({ ...scope, user_id: ctx.user_id, role: 'project_admin' })
     .execute()
+  await sql`select public.install_project_dashboard(${tenant_id}::uuid,${project.id}::uuid,${ctx.user_id}::uuid)`.execute(
+    tx,
+  )
   if (initialTeam.length) {
     if (initialTeam.some((person) => person.user_id === ctx.user_id)) invalid('members', 'DUPLICATE')
     await validateMembers(tx, project.id, initialTeam)
