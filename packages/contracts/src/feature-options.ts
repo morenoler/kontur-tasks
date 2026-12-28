@@ -13,6 +13,8 @@ export const moduleCodes = [
   'IDENTITY',
   'SERVICE',
   'ASSETS',
+  'DISCOVERY',
+  'PORTFOLIO',
   'AI',
 ] as const
 export const resources = ['ACTIVE_USERS', 'STORAGE_BYTES', 'JOBS', 'AI_REQUESTS'] as const
@@ -62,6 +64,10 @@ const modulesByGroup = new Map<string, Feature>([
   ['ops', 'SERVICE'],
   ['opsService', 'SERVICE'],
   ['opsChange', 'SERVICE'],
+  ['idea', 'DISCOVERY'],
+  ['discovery', 'DISCOVERY'],
+  ['feedback', 'DISCOVERY'],
+  ['portfolio', 'PORTFOLIO'],
   ['ai', 'AI'],
 ])
 for (const section of [

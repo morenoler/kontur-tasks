@@ -1,6 +1,6 @@
 import type { Member, Project, ProjectRole, ProjectUser } from '../../../packages/contracts/src/types.js'
 
-export const projectKinds = ['SOFTWARE', 'BUSINESS', 'SERVICE'] as const
+export { projectKinds } from '../../../packages/contracts/src/templates.js'
 export const internalRoles = ['project_admin', 'member', 'viewer'] as const
 
 export function memberRoles(member: Pick<Member, 'role'> | Pick<ProjectUser, 'role'>, service = false): readonly ProjectRole[] {

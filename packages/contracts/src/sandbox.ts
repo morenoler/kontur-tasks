@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { projectKinds } from './templates.js'
 import { dateTime, errorCase, exampleId as uid, id, tenant, version, type Operation } from './base.js'
 import { projectRole, dictionary, status, projectNavigation } from './projects.js'
 import { projectActions } from './project-actions.js'
@@ -56,7 +57,7 @@ export const sandboxPackage = z.strictObject({
   format: z.literal(1),
   source_channel: channel,
   source_sandbox: z.boolean(),
-  project_kind: z.enum(['SOFTWARE', 'BUSINESS', 'SERVICE']),
+  project_kind: z.enum(projectKinds),
   navigation: projectNavigation,
   workflow: z.strictObject({
     states: z.array(state).min(1).max(100),

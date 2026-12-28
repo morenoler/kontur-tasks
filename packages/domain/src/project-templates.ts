@@ -134,6 +134,12 @@ const procurement: Preset = {
 // and column mappings always read the stored rows, never the seed data.
 export const presets: Record<ProjectTemplate, Template> = {
   STANDARD: { board: 'BASIC' },
+  DISCOVERY: {
+    board: 'KANBAN',
+    start: 'summary',
+    process: simple,
+    types: ['EPIC', 'STORY', 'TASK', 'SUBTASK'],
+  },
   SERVICE: { board: 'KANBAN', start: 'board', process: service, types: ['TASK', 'BUG', 'SUBTASK'] },
   CLASSIC: { board: 'BASIC', process: classic },
   BLANK: { board: 'BASIC', start: 'summary', process: simple, types: ['TASK'] },

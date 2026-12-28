@@ -15,6 +15,8 @@ import { projectOrder, safeView, type ProjectNavigation } from '../../contracts/
 import type { MembershipRole, Tx } from '../../db/src/index.js'
 import type { Project, ProjectDetail, ProjectRole, ProjectUser } from '../../contracts/src/types.js'
 import { audit } from './audit.js'
+import { installDiscovery } from './discovery-access.js'
+import { compatibleTemplate } from '../../contracts/src/templates.js'
 import { requireFeature } from './features.js'
 import type { Context } from './context.js'
 import { requireOrganizationAction } from './organization-policy.js'
@@ -278,8 +280,8 @@ export async function provisionProject(
   const checked = creation.safeParse(input)
   if (!checked.success) throw new Problem('VALIDATION_ERROR')
   const { key, kind, name: title, template } = checked.data
-  if (kind === 'SERVICE') await requireFeature(tx, ctx, 'SERVICE')
-  if ((kind === 'SERVICE') !== (template === 'SERVICE')) invalid('template', 'INCOMPATIBLE')
+  if (kind === 'SERVICE' || kind === 'DISCOVERY') await requireFeature(tx, ctx, kind)
+  if (!compatibleTemplate(kind, template)) invalid('template', 'INCOMPATIBLE')
   const tenant_id = ctx.tenant_id
   await lockTenant(tx, tenant_id)
   const actor = await tx
@@ -336,6 +338,7 @@ export async function provisionProject(
       })),
     )
     .execute()
+  if (kind === 'DISCOVERY') await installDiscovery(tx, ctx, project.id)
   await installForm(tx, ctx, project.id, template, catalog.types)
   const board = await tx
     .insertInto('boards')

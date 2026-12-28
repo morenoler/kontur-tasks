@@ -11,6 +11,2967 @@
     }
   ],
   "paths": {
+    "/api/v1/tenants/{tenant_id}/discovery/projects": {
+      "get": {
+        "operationId": "discovery.projects",
+        "summary": "Доступные продуктовые проекты",
+        "tags": [
+          "discovery"
+        ],
+        "x-scope": "project",
+        "x-cases": [
+          {
+            "result": {
+              "data": [],
+              "has_more": false,
+              "next_cursor": null
+            }
+          },
+          {
+            "status": 403,
+            "result": {
+              "code": "FORBIDDEN",
+              "message": "FORBIDDEN",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "next_cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "next_cursor",
+                    "has_more"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "data": [],
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "FORBIDDEN",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/projects/{id}/discovery/members": {
+      "get": {
+        "operationId": "discovery.members",
+        "summary": "Действующие участники продуктового проекта",
+        "tags": [
+          "discovery"
+        ],
+        "x-scope": "project",
+        "x-cases": [
+          {
+            "result": {
+              "data": [],
+              "has_more": false,
+              "next_cursor": null
+            }
+          },
+          {
+            "status": 404,
+            "result": {
+              "code": "NOT_FOUND",
+              "message": "NOT_FOUND",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "next_cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "next_cursor",
+                    "has_more"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "data": [],
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "NOT_FOUND",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/projects/{id}/discovery": {
+      "get": {
+        "operationId": "discovery.settings",
+        "summary": "Типы идей, поля и мои возможности. Назначения видны администратору",
+        "tags": [
+          "discovery"
+        ],
+        "x-scope": "project",
+        "x-cases": [
+          {
+            "result": {
+              "types": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "name": "Гипотеза",
+                  "active": true
+                }
+              ],
+              "fields": [
+                {
+                  "key": "region",
+                  "name": "Регион",
+                  "kind": "TEXT",
+                  "required": false,
+                  "options": []
+                }
+              ],
+              "grants": [
+                {
+                  "user_id": "00000000-0000-4000-8000-000000000001",
+                  "role": "CREATOR",
+                  "allow_create": false
+                }
+              ],
+              "project_id": "00000000-0000-4000-8000-000000000001",
+              "version": 1,
+              "can_manage": true,
+              "can_edit": true,
+              "can_create": true,
+              "can_contribute": true
+            }
+          },
+          {
+            "status": 404,
+            "result": {
+              "code": "NOT_FOUND",
+              "message": "NOT_FOUND",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "types": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "active"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "fields": {
+                      "maxItems": 50,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "TEXT",
+                              "NUMBER",
+                              "DATE",
+                              "BOOLEAN",
+                              "CHOICE"
+                            ]
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "options": {
+                            "maxItems": 100,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name",
+                          "kind",
+                          "required",
+                          "options"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "grants": {
+                      "maxItems": 2000,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "user_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "CREATOR",
+                              "CONTRIBUTOR"
+                            ]
+                          },
+                          "allow_create": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "user_id",
+                          "role",
+                          "allow_create"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "project_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "can_manage": {
+                      "type": "boolean"
+                    },
+                    "can_create": {
+                      "type": "boolean"
+                    },
+                    "can_edit": {
+                      "type": "boolean"
+                    },
+                    "can_contribute": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "types",
+                    "fields",
+                    "grants",
+                    "project_id",
+                    "version",
+                    "can_manage",
+                    "can_create",
+                    "can_edit",
+                    "can_contribute"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "types": [
+                        {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "name": "Гипотеза",
+                          "active": true
+                        }
+                      ],
+                      "fields": [
+                        {
+                          "key": "region",
+                          "name": "Регион",
+                          "kind": "TEXT",
+                          "required": false,
+                          "options": []
+                        }
+                      ],
+                      "grants": [
+                        {
+                          "user_id": "00000000-0000-4000-8000-000000000001",
+                          "role": "CREATOR",
+                          "allow_create": false
+                        }
+                      ],
+                      "project_id": "00000000-0000-4000-8000-000000000001",
+                      "version": 1,
+                      "can_manage": true,
+                      "can_edit": true,
+                      "can_create": true,
+                      "can_contribute": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "NOT_FOUND",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "discovery.configure",
+        "summary": "Настроить типы идей, поля и роли участников",
+        "tags": [
+          "discovery"
+        ],
+        "x-scope": "project",
+        "x-cases": [
+          {
+            "body": {
+              "types": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "name": "Гипотеза",
+                  "active": true
+                }
+              ],
+              "fields": [
+                {
+                  "key": "region",
+                  "name": "Регион",
+                  "kind": "TEXT",
+                  "required": false,
+                  "options": []
+                }
+              ],
+              "grants": [
+                {
+                  "user_id": "00000000-0000-4000-8000-000000000001",
+                  "role": "CREATOR",
+                  "allow_create": false
+                }
+              ]
+            },
+            "result": {
+              "types": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "name": "Гипотеза",
+                  "active": true
+                }
+              ],
+              "fields": [
+                {
+                  "key": "region",
+                  "name": "Регион",
+                  "kind": "TEXT",
+                  "required": false,
+                  "options": []
+                }
+              ],
+              "grants": [
+                {
+                  "user_id": "00000000-0000-4000-8000-000000000001",
+                  "role": "CREATOR",
+                  "allow_create": false
+                }
+              ],
+              "project_id": "00000000-0000-4000-8000-000000000001",
+              "version": 2,
+              "can_manage": true,
+              "can_edit": true,
+              "can_create": true,
+              "can_contribute": true
+            }
+          },
+          {
+            "status": 412,
+            "result": {
+              "code": "STALE_VERSION",
+              "message": "STALE_VERSION",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "types": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "active": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "active"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "fields": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "TEXT",
+                            "NUMBER",
+                            "DATE",
+                            "BOOLEAN",
+                            "CHOICE"
+                          ]
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "options": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          }
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name",
+                        "kind",
+                        "required",
+                        "options"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "grants": {
+                    "maxItems": 2000,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "user_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "CREATOR",
+                            "CONTRIBUTOR"
+                          ]
+                        },
+                        "allow_create": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "user_id",
+                        "role",
+                        "allow_create"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "types",
+                  "fields",
+                  "grants"
+                ],
+                "additionalProperties": false
+              },
+              "examples": {
+                "case1": {
+                  "value": {
+                    "types": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "name": "Гипотеза",
+                        "active": true
+                      }
+                    ],
+                    "fields": [
+                      {
+                        "key": "region",
+                        "name": "Регион",
+                        "kind": "TEXT",
+                        "required": false,
+                        "options": []
+                      }
+                    ],
+                    "grants": [
+                      {
+                        "user_id": "00000000-0000-4000-8000-000000000001",
+                        "role": "CREATOR",
+                        "allow_create": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "types": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "active"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "fields": {
+                      "maxItems": 50,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "TEXT",
+                              "NUMBER",
+                              "DATE",
+                              "BOOLEAN",
+                              "CHOICE"
+                            ]
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "options": {
+                            "maxItems": 100,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name",
+                          "kind",
+                          "required",
+                          "options"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "grants": {
+                      "maxItems": 2000,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "user_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "CREATOR",
+                              "CONTRIBUTOR"
+                            ]
+                          },
+                          "allow_create": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "user_id",
+                          "role",
+                          "allow_create"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "project_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "can_manage": {
+                      "type": "boolean"
+                    },
+                    "can_create": {
+                      "type": "boolean"
+                    },
+                    "can_edit": {
+                      "type": "boolean"
+                    },
+                    "can_contribute": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "types",
+                    "fields",
+                    "grants",
+                    "project_id",
+                    "version",
+                    "can_manage",
+                    "can_create",
+                    "can_edit",
+                    "can_contribute"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "types": [
+                        {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "name": "Гипотеза",
+                          "active": true
+                        }
+                      ],
+                      "fields": [
+                        {
+                          "key": "region",
+                          "name": "Регион",
+                          "kind": "TEXT",
+                          "required": false,
+                          "options": []
+                        }
+                      ],
+                      "grants": [
+                        {
+                          "user_id": "00000000-0000-4000-8000-000000000001",
+                          "role": "CREATOR",
+                          "allow_create": false
+                        }
+                      ],
+                      "project_id": "00000000-0000-4000-8000-000000000001",
+                      "version": 2,
+                      "can_manage": true,
+                      "can_edit": true,
+                      "can_create": true,
+                      "can_contribute": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "412": {
+            "description": "Stale version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "STALE_VERSION",
+                      "message": "STALE_VERSION",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/projects/{id}/discovery/views": {
+      "get": {
+        "operationId": "discovery.views",
+        "summary": "Общие представления идей",
+        "tags": [
+          "discovery"
+        ],
+        "x-scope": "project",
+        "x-cases": [
+          {
+            "result": {
+              "data": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "version": 1,
+                  "project_id": "00000000-0000-4000-8000-000000000001",
+                  "name": "На оценке",
+                  "layout": "MATRIX",
+                  "ordering": "RICE",
+                  "stage": "EVALUATING"
+                }
+              ],
+              "has_more": false,
+              "next_cursor": null
+            }
+          },
+          {
+            "status": 404,
+            "result": {
+              "code": "NOT_FOUND",
+              "message": "NOT_FOUND",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "layout": {
+                            "type": "string",
+                            "enum": [
+                              "LIST",
+                              "MATRIX",
+                              "STAGES",
+                              "TIMELINE"
+                            ]
+                          },
+                          "ordering": {
+                            "type": "string",
+                            "enum": [
+                              "RICE",
+                              "MANUAL",
+                              "DATE"
+                            ]
+                          },
+                          "stage": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "NEW",
+                                  "EVALUATING",
+                                  "SELECTED",
+                                  "DELIVERING",
+                                  "MEASURED",
+                                  "REJECTED"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "project_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "layout",
+                          "ordering",
+                          "stage",
+                          "id",
+                          "version",
+                          "project_id"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "next_cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "next_cursor",
+                    "has_more"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "data": [
+                        {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "version": 1,
+                          "project_id": "00000000-0000-4000-8000-000000000001",
+                          "name": "На оценке",
+                          "layout": "MATRIX",
+                          "ordering": "RICE",
+                          "stage": "EVALUATING"
+                        }
+                      ],
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "message": "NOT_FOUND",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "discovery.createView",
+        "summary": "Сохранить общее представление идей",
+        "tags": [
+          "discovery"
+        ],
+        "x-scope": "project",
+        "x-cases": [
+          {
+            "body": {
+              "name": "На оценке",
+              "layout": "MATRIX",
+              "ordering": "RICE",
+              "stage": "EVALUATING"
+            },
+            "result": {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": 1,
+              "project_id": "00000000-0000-4000-8000-000000000001",
+              "name": "На оценке",
+              "layout": "MATRIX",
+              "ordering": "RICE",
+              "stage": "EVALUATING"
+            }
+          },
+          {
+            "status": 403,
+            "result": {
+              "code": "FORBIDDEN",
+              "message": "FORBIDDEN",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "layout": {
+                    "type": "string",
+                    "enum": [
+                      "LIST",
+                      "MATRIX",
+                      "STAGES",
+                      "TIMELINE"
+                    ]
+                  },
+                  "ordering": {
+                    "type": "string",
+                    "enum": [
+                      "RICE",
+                      "MANUAL",
+                      "DATE"
+                    ]
+                  },
+                  "stage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "NEW",
+                          "EVALUATING",
+                          "SELECTED",
+                          "DELIVERING",
+                          "MEASURED",
+                          "REJECTED"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "layout",
+                  "ordering",
+                  "stage"
+                ],
+                "additionalProperties": false
+              },
+              "examples": {
+                "case1": {
+                  "value": {
+                    "name": "На оценке",
+                    "layout": "MATRIX",
+                    "ordering": "RICE",
+                    "stage": "EVALUATING"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "layout": {
+                      "type": "string",
+                      "enum": [
+                        "LIST",
+                        "MATRIX",
+                        "STAGES",
+                        "TIMELINE"
+                      ]
+                    },
+                    "ordering": {
+                      "type": "string",
+                      "enum": [
+                        "RICE",
+                        "MANUAL",
+                        "DATE"
+                      ]
+                    },
+                    "stage": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "NEW",
+                            "EVALUATING",
+                            "SELECTED",
+                            "DELIVERING",
+                            "MEASURED",
+                            "REJECTED"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "project_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "layout",
+                    "ordering",
+                    "stage",
+                    "id",
+                    "version",
+                    "project_id"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "version": 1,
+                      "project_id": "00000000-0000-4000-8000-000000000001",
+                      "name": "На оценке",
+                      "layout": "MATRIX",
+                      "ordering": "RICE",
+                      "stage": "EVALUATING"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "FORBIDDEN",
+                      "message": "FORBIDDEN",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/discovery/views/{id}": {
+      "put": {
+        "operationId": "discovery.updateView",
+        "summary": "Изменить общее представление идей",
+        "tags": [
+          "discovery"
+        ],
+        "x-scope": "project",
+        "x-cases": [
+          {
+            "body": {
+              "name": "На оценке",
+              "layout": "MATRIX",
+              "ordering": "RICE",
+              "stage": "EVALUATING"
+            },
+            "result": {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": 2,
+              "project_id": "00000000-0000-4000-8000-000000000001",
+              "name": "На оценке",
+              "layout": "MATRIX",
+              "ordering": "RICE",
+              "stage": "EVALUATING"
+            }
+          },
+          {
+            "status": 412,
+            "result": {
+              "code": "STALE_VERSION",
+              "message": "STALE_VERSION",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "layout": {
+                    "type": "string",
+                    "enum": [
+                      "LIST",
+                      "MATRIX",
+                      "STAGES",
+                      "TIMELINE"
+                    ]
+                  },
+                  "ordering": {
+                    "type": "string",
+                    "enum": [
+                      "RICE",
+                      "MANUAL",
+                      "DATE"
+                    ]
+                  },
+                  "stage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "NEW",
+                          "EVALUATING",
+                          "SELECTED",
+                          "DELIVERING",
+                          "MEASURED",
+                          "REJECTED"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "layout",
+                  "ordering",
+                  "stage"
+                ],
+                "additionalProperties": false
+              },
+              "examples": {
+                "case1": {
+                  "value": {
+                    "name": "На оценке",
+                    "layout": "MATRIX",
+                    "ordering": "RICE",
+                    "stage": "EVALUATING"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "layout": {
+                      "type": "string",
+                      "enum": [
+                        "LIST",
+                        "MATRIX",
+                        "STAGES",
+                        "TIMELINE"
+                      ]
+                    },
+                    "ordering": {
+                      "type": "string",
+                      "enum": [
+                        "RICE",
+                        "MANUAL",
+                        "DATE"
+                      ]
+                    },
+                    "stage": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "NEW",
+                            "EVALUATING",
+                            "SELECTED",
+                            "DELIVERING",
+                            "MEASURED",
+                            "REJECTED"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "project_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "layout",
+                    "ordering",
+                    "stage",
+                    "id",
+                    "version",
+                    "project_id"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "case1": {
+                    "value": {
+                      "id": "00000000-0000-4000-8000-000000000001",
+                      "version": 2,
+                      "project_id": "00000000-0000-4000-8000-000000000001",
+                      "name": "На оценке",
+                      "layout": "MATRIX",
+                      "ordering": "RICE",
+                      "stage": "EVALUATING"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "412": {
+            "description": "Stale version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "STALE_VERSION",
+                      "message": "STALE_VERSION",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "discovery.deleteView",
+        "summary": "Удалить общее представление идей",
+        "tags": [
+          "discovery"
+        ],
+        "x-scope": "project",
+        "x-cases": [
+          {
+            "status": 204
+          },
+          {
+            "status": 412,
+            "result": {
+              "code": "STALE_VERSION",
+              "message": "STALE_VERSION",
+              "trace_id": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "412": {
+            "description": "Stale version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "case2": {
+                    "value": {
+                      "code": "STALE_VERSION",
+                      "message": "STALE_VERSION",
+                      "trace_id": "00000000-0000-4000-8000-000000000001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tenants/{tenant_id}/service/brands/{id}/organization-options": {
       "get": {
         "operationId": "service.organizationOptions",
@@ -89056,6 +92017,8 @@
                 "IDENTITY",
                 "SERVICE",
                 "ASSETS",
+                "DISCOVERY",
+                "PORTFOLIO",
                 "AI"
               ]
             }
@@ -89117,7 +92080,7 @@
                       ]
                     },
                     "modules": {
-                      "maxItems": 13,
+                      "maxItems": 15,
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -89134,6 +92097,8 @@
                           "IDENTITY",
                           "SERVICE",
                           "ASSETS",
+                          "DISCOVERY",
+                          "PORTFOLIO",
                           "AI"
                         ]
                       }
@@ -89173,6 +92138,8 @@
                         "IDENTITY",
                         "SERVICE",
                         "ASSETS",
+                        "DISCOVERY",
+                        "PORTFOLIO",
                         "AI"
                       ]
                     }
@@ -89376,7 +92343,7 @@
                       ]
                     },
                     "modules": {
-                      "maxItems": 13,
+                      "maxItems": 15,
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -89393,6 +92360,8 @@
                           "IDENTITY",
                           "SERVICE",
                           "ASSETS",
+                          "DISCOVERY",
+                          "PORTFOLIO",
                           "AI"
                         ]
                       }
@@ -89711,7 +92680,7 @@
                     ]
                   },
                   "modules": {
-                    "maxItems": 13,
+                    "maxItems": 15,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -89728,6 +92697,8 @@
                         "IDENTITY",
                         "SERVICE",
                         "ASSETS",
+                        "DISCOVERY",
+                        "PORTFOLIO",
                         "AI"
                       ]
                     }
@@ -89814,7 +92785,7 @@
                       ]
                     },
                     "modules": {
-                      "maxItems": 13,
+                      "maxItems": 15,
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -89831,6 +92802,8 @@
                           "IDENTITY",
                           "SERVICE",
                           "ASSETS",
+                          "DISCOVERY",
+                          "PORTFOLIO",
                           "AI"
                         ]
                       }
@@ -107444,7 +110417,8 @@
                       "enum": [
                         "SOFTWARE",
                         "BUSINESS",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "navigation": {
@@ -107606,7 +110580,10 @@
                                             "audit.read",
                                             "plan.manage",
                                             "asset.write",
-                                            "incident.respond"
+                                            "incident.respond",
+                                            "idea.edit",
+                                            "idea.create",
+                                            "idea.contribute"
                                           ]
                                         }
                                       },
@@ -107827,7 +110804,10 @@
                               "audit.read",
                               "plan.manage",
                               "asset.write",
-                              "incident.respond"
+                              "incident.respond",
+                              "idea.edit",
+                              "idea.create",
+                              "idea.contribute"
                             ]
                           },
                           "effect": {
@@ -108357,7 +111337,8 @@
                         "enum": [
                           "SOFTWARE",
                           "BUSINESS",
-                          "SERVICE"
+                          "SERVICE",
+                          "DISCOVERY"
                         ]
                       },
                       "navigation": {
@@ -108519,7 +111500,10 @@
                                               "audit.read",
                                               "plan.manage",
                                               "asset.write",
-                                              "incident.respond"
+                                              "incident.respond",
+                                              "idea.edit",
+                                              "idea.create",
+                                              "idea.contribute"
                                             ]
                                           }
                                         },
@@ -108740,7 +111724,10 @@
                                 "audit.read",
                                 "plan.manage",
                                 "asset.write",
-                                "incident.respond"
+                                "incident.respond",
+                                "idea.edit",
+                                "idea.create",
+                                "idea.contribute"
                               ]
                             },
                             "effect": {
@@ -126954,7 +129941,10 @@
                               "audit.read",
                               "plan.manage",
                               "asset.write",
-                              "incident.respond"
+                              "incident.respond",
+                              "idea.edit",
+                              "idea.create",
+                              "idea.contribute"
                             ]
                           },
                           "effect": {
@@ -127413,7 +130403,10 @@
                             "audit.read",
                             "plan.manage",
                             "asset.write",
-                            "incident.respond"
+                            "incident.respond",
+                            "idea.edit",
+                            "idea.create",
+                            "idea.contribute"
                           ]
                         },
                         "effect": {
@@ -127633,7 +130626,10 @@
                               "audit.read",
                               "plan.manage",
                               "asset.write",
-                              "incident.respond"
+                              "incident.respond",
+                              "idea.edit",
+                              "idea.create",
+                              "idea.contribute"
                             ]
                           },
                           "effect": {
@@ -161357,7 +164353,8 @@
                               "MARKETING",
                               "RECRUITING",
                               "PROCUREMENT",
-                              "SERVICE"
+                              "SERVICE",
+                              "DISCOVERY"
                             ]
                           },
                           "kind": {
@@ -161365,7 +164362,8 @@
                             "enum": [
                               "SOFTWARE",
                               "BUSINESS",
-                              "SERVICE"
+                              "SERVICE",
+                              "DISCOVERY"
                             ]
                           }
                         },
@@ -161697,7 +164695,8 @@
                       "enum": [
                         "SOFTWARE",
                         "BUSINESS",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "management_mode": {
@@ -161754,7 +164753,8 @@
                         "MARKETING",
                         "RECRUITING",
                         "PROCUREMENT",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "template_revision": {
@@ -162611,7 +165611,8 @@
                       "enum": [
                         "SOFTWARE",
                         "BUSINESS",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "management_mode": {
@@ -162668,7 +165669,8 @@
                         "MARKETING",
                         "RECRUITING",
                         "PROCUREMENT",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "template_revision": {
@@ -163366,7 +166368,8 @@
                       "enum": [
                         "SOFTWARE",
                         "BUSINESS",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "management_mode": {
@@ -163423,7 +166426,8 @@
                         "MARKETING",
                         "RECRUITING",
                         "PROCUREMENT",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "template_revision": {
@@ -164084,7 +167088,8 @@
                             "enum": [
                               "SOFTWARE",
                               "BUSINESS",
-                              "SERVICE"
+                              "SERVICE",
+                              "DISCOVERY"
                             ]
                           },
                           "management_mode": {
@@ -164460,7 +167465,8 @@
                     "enum": [
                       "SOFTWARE",
                       "BUSINESS",
-                      "SERVICE"
+                      "SERVICE",
+                      "DISCOVERY"
                     ]
                   },
                   "template": {
@@ -164474,7 +167480,8 @@
                       "MARKETING",
                       "RECRUITING",
                       "PROCUREMENT",
-                      "SERVICE"
+                      "SERVICE",
+                      "DISCOVERY"
                     ]
                   },
                   "management_mode": {
@@ -164562,7 +167569,8 @@
                       "enum": [
                         "SOFTWARE",
                         "BUSINESS",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "management_mode": {
@@ -164619,7 +167627,8 @@
                         "MARKETING",
                         "RECRUITING",
                         "PROCUREMENT",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "template_revision": {
@@ -165278,7 +168287,8 @@
                       "enum": [
                         "SOFTWARE",
                         "BUSINESS",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "management_mode": {
@@ -165335,7 +168345,8 @@
                         "MARKETING",
                         "RECRUITING",
                         "PROCUREMENT",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "template_revision": {
@@ -166080,7 +169091,8 @@
                       "enum": [
                         "SOFTWARE",
                         "BUSINESS",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "management_mode": {
@@ -166137,7 +169149,8 @@
                         "MARKETING",
                         "RECRUITING",
                         "PROCUREMENT",
-                        "SERVICE"
+                        "SERVICE",
+                        "DISCOVERY"
                       ]
                     },
                     "template_revision": {
@@ -166918,7 +169931,8 @@
                           "enum": [
                             "SOFTWARE",
                             "BUSINESS",
-                            "SERVICE"
+                            "SERVICE",
+                            "DISCOVERY"
                           ]
                         },
                         "management_mode": {
@@ -166975,7 +169989,8 @@
                             "MARKETING",
                             "RECRUITING",
                             "PROCUREMENT",
-                            "SERVICE"
+                            "SERVICE",
+                            "DISCOVERY"
                           ]
                         },
                         "template_revision": {
@@ -168575,7 +171590,10 @@
                                                 "audit.read",
                                                 "plan.manage",
                                                 "asset.write",
-                                                "incident.respond"
+                                                "incident.respond",
+                                                "idea.edit",
+                                                "idea.create",
+                                                "idea.contribute"
                                               ]
                                             }
                                           },
@@ -169440,7 +172458,8 @@
                       "MARKETING",
                       "RECRUITING",
                       "PROCUREMENT",
-                      "SERVICE"
+                      "SERVICE",
+                      "DISCOVERY"
                     ]
                   },
                   "project_id": {
@@ -169717,7 +172736,10 @@
                                                 "audit.read",
                                                 "plan.manage",
                                                 "asset.write",
-                                                "incident.respond"
+                                                "incident.respond",
+                                                "idea.edit",
+                                                "idea.create",
+                                                "idea.contribute"
                                               ]
                                             }
                                           },
@@ -170552,7 +173574,10 @@
                                                 "audit.read",
                                                 "plan.manage",
                                                 "asset.write",
-                                                "incident.respond"
+                                                "incident.respond",
+                                                "idea.edit",
+                                                "idea.create",
+                                                "idea.contribute"
                                               ]
                                             }
                                           },
@@ -171339,7 +174364,10 @@
                                               "audit.read",
                                               "plan.manage",
                                               "asset.write",
-                                              "incident.respond"
+                                              "incident.respond",
+                                              "idea.edit",
+                                              "idea.create",
+                                              "idea.contribute"
                                             ]
                                           }
                                         },
@@ -171939,7 +174967,10 @@
                                                 "audit.read",
                                                 "plan.manage",
                                                 "asset.write",
-                                                "incident.respond"
+                                                "incident.respond",
+                                                "idea.edit",
+                                                "idea.create",
+                                                "idea.contribute"
                                               ]
                                             }
                                           },
@@ -173257,7 +176288,10 @@
                                                 "audit.read",
                                                 "plan.manage",
                                                 "asset.write",
-                                                "incident.respond"
+                                                "incident.respond",
+                                                "idea.edit",
+                                                "idea.create",
+                                                "idea.contribute"
                                               ]
                                             }
                                           },
@@ -174167,7 +177201,10 @@
                                                 "audit.read",
                                                 "plan.manage",
                                                 "asset.write",
-                                                "incident.respond"
+                                                "incident.respond",
+                                                "idea.edit",
+                                                "idea.create",
+                                                "idea.contribute"
                                               ]
                                             }
                                           },
@@ -190425,7 +193462,8 @@
                             "enum": [
                               "SOFTWARE",
                               "BUSINESS",
-                              "SERVICE"
+                              "SERVICE",
+                              "DISCOVERY"
                             ]
                           },
                           "management_mode": {
@@ -190604,7 +193642,8 @@
                                 "enum": [
                                   "SOFTWARE",
                                   "BUSINESS",
-                                  "SERVICE"
+                                  "SERVICE",
+                                  "DISCOVERY"
                                 ]
                               },
                               "management_mode": {

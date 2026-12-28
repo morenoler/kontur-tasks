@@ -35,5 +35,8 @@ export const projectActions = [
   'plan.manage',
   'asset.write',
   'incident.respond',
+  'idea.edit',
+  'idea.create',
+  'idea.contribute',
 ] as const
 export const delegatedRoles = ['project_admin', 'member', 'viewer'] as const

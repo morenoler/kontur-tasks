@@ -59,7 +59,7 @@
 }
 .kind-option > span:first-of-type { display: flex; align-items: center; gap: 8px; font-size: .918rem; font-weight: 570 }
 .kind-option > span:first-of-type svg:not(:first-child) { margin-left: auto }
-.kind-option:nth-child(3) { grid-column: 1 / -1 }
+.kind-option:nth-child(3):last-child { grid-column: 1 / -1 }
 .kind-option:hover { border-color: #9eacbf }
 .kind-option:has(:checked) { background: #f2f5ff; border-color: var(--blue) }
 .kind-option:has(:checked) > span:first-of-type { color: var(--blue-strong) }

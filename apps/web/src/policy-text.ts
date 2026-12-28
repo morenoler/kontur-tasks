@@ -35,6 +35,9 @@ export const actionLabels = {
   'plan.manage': ['Управлять планом', 'Manage plan'],
   'asset.write': ['Изменять активы', 'Edit assets'],
   'incident.respond': ['Обрабатывать инциденты', 'Respond to incidents'],
+  'idea.edit': ['Редактировать идеи и связи', 'Edit ideas and links'],
+  'idea.create': ['Создавать идеи', 'Create ideas'],
+  'idea.contribute': ['Голосовать и добавлять наблюдения', 'Vote and add observations'],
 } as const satisfies Record<ProjectAction, readonly [string, string]>
 
 export const policyText = {

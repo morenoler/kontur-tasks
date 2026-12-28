@@ -76,7 +76,7 @@ declare module './index.js' {
     projects: Entity & {
       key: string
       name: string
-      kind: 'SOFTWARE' | 'BUSINESS' | 'SERVICE'
+      kind: import('../../contracts/src/templates.js').ProjectKind
       management_mode: Generated<Mode>
       template: Generated<string>
       template_revision: Generated<number>

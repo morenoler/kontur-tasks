@@ -45,6 +45,8 @@ export const featureText = {
   SANDBOX: ['Перенос конфигурации', 'Configuration transfer'],
   IDENTITY: ['Корпоративный доступ', 'Enterprise identity'],
   ASSETS: ['Реестр активов', 'Asset registry'],
+  DISCOVERY: ['Идеи и отзывы', 'Ideas and feedback'],
+  PORTFOLIO: ['Стратегический портфель', 'Strategic portfolio'],
   SERVICE: ['Сервисная поддержка', 'Service management'],
   AI: ['Помощник ИИ', 'AI assistant'],
   ACTIVE_USERS: ['Активные пользователи', 'Active users'],

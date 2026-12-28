@@ -1,4 +1,4 @@
-import { templates, boardKinds } from './templates.js'
+import { templates, boardKinds, projectKinds } from './templates.js'
 import { z } from 'zod'
 import { notificationEvents, recipientGroups } from './notification-rules.js'
 import { projectViews, validProjectOrder } from './navigation.js'
@@ -22,7 +22,7 @@ export const projectRole = z.enum(['project_admin', 'member', 'viewer', 'guest',
 export const projectUser = person.extend({ role: projectRole, assignable: z.boolean() })
 const projectName = z.string().trim().min(1).max(120)
 const projectKey = z.string().regex(/^[A-Z][A-Z0-9]{1,9}$/)
-const kind = z.enum(['SOFTWARE', 'BUSINESS', 'SERVICE'])
+const kind = z.enum(projectKinds)
 export const projectTemplate = z.enum(templates)
 export const schemeQuery = pageQuery.extend({ management_mode: z.enum(['TEAM', 'COMPANY']).optional() })
 const schemeItem = z.strictObject({

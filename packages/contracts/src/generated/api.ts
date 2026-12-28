@@ -1088,6 +1088,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants/{tenant_id}/discovery/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Доступные продуктовые проекты */
+        get: operations["discovery.projects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/discovery/views/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Изменить общее представление идей */
+        put: operations["discovery.updateView"];
+        post?: never;
+        /** Удалить общее представление идей */
+        delete: operations["discovery.deleteView"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/{tenant_id}/drafts/{id}": {
         parameters: {
             query?: never;
@@ -3829,6 +3864,59 @@ export interface paths {
         get: operations["dev.metrics"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/projects/{id}/discovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Типы идей, поля и мои возможности. Назначения видны администратору */
+        get: operations["discovery.settings"];
+        /** Настроить типы идей, поля и роли участников */
+        put: operations["discovery.configure"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/projects/{id}/discovery/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Действующие участники продуктового проекта */
+        get: operations["discovery.members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/projects/{id}/discovery/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Общие представления идей */
+        get: operations["discovery.views"];
+        put?: never;
+        /** Сохранить общее представление идей */
+        post: operations["discovery.createView"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18556,6 +18644,425 @@ export interface operations {
             };
         };
     };
+    "discovery.projects": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                q?: string;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            key: string;
+                            name: string;
+                        }[];
+                        has_more: boolean;
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "discovery.updateView": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    layout: "LIST" | "MATRIX" | "STAGES" | "TIMELINE";
+                    name: string;
+                    /** @enum {string} */
+                    ordering: "RICE" | "MANUAL" | "DATE";
+                    stage: ("NEW" | "EVALUATING" | "SELECTED" | "DELIVERING" | "MEASURED" | "REJECTED") | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        layout: "LIST" | "MATRIX" | "STAGES" | "TIMELINE";
+                        name: string;
+                        /** @enum {string} */
+                        ordering: "RICE" | "MANUAL" | "DATE";
+                        /** Format: uuid */
+                        project_id: string;
+                        stage: ("NEW" | "EVALUATING" | "SELECTED" | "DELIVERING" | "MEASURED" | "REJECTED") | null;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "discovery.deleteView": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "workflowDraft.get": {
         parameters: {
             query?: never;
@@ -18633,7 +19140,7 @@ export interface operations {
                                 conditions: {
                                     all: ({
                                         /** @enum {string} */
-                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                         /** @constant */
                                         op: "permission";
                                     } | {
@@ -18832,7 +19339,7 @@ export interface operations {
                             conditions: {
                                 all: ({
                                     /** @enum {string} */
-                                    action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                                    action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                     /** @constant */
                                     op: "permission";
                                 } | {
@@ -18949,7 +19456,7 @@ export interface operations {
                                 conditions: {
                                     all: ({
                                         /** @enum {string} */
-                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                         /** @constant */
                                         op: "permission";
                                     } | {
@@ -19206,7 +19713,7 @@ export interface operations {
                                 conditions: {
                                     all: ({
                                         /** @enum {string} */
-                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                         /** @constant */
                                         op: "permission";
                                     } | {
@@ -19487,7 +19994,7 @@ export interface operations {
                                 conditions: {
                                     all: ({
                                         /** @enum {string} */
-                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                         /** @constant */
                                         op: "permission";
                                     } | {
@@ -21048,7 +21555,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        modules: ("FILES" | "FORMS" | "AUTOMATION" | "INTEGRATIONS" | "CHANNELS" | "REPORTS" | "GOALS" | "PLANS" | "SANDBOX" | "IDENTITY" | "SERVICE" | "ASSETS" | "AI")[];
+                        modules: ("FILES" | "FORMS" | "AUTOMATION" | "INTEGRATIONS" | "CHANNELS" | "REPORTS" | "GOALS" | "PLANS" | "SANDBOX" | "IDENTITY" | "SERVICE" | "ASSETS" | "DISCOVERY" | "PORTFOLIO" | "AI")[];
                         /** @enum {string} */
                         profile: "CORE" | "TEAM" | "SCALE" | "CUSTOM";
                         /** @constant */
@@ -26792,7 +27299,7 @@ export interface operations {
                                 id: string;
                                 key: string;
                                 /** @enum {string} */
-                                kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                                kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                                 /** @enum {string} */
                                 management_mode: "TEAM" | "COMPANY";
                                 name: string;
@@ -26869,7 +27376,7 @@ export interface operations {
                             id: string;
                             key: string;
                             /** @enum {string} */
-                            kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                            kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                             /** @enum {string} */
                             management_mode: "TEAM" | "COMPANY";
                             name: string;
@@ -43705,7 +44212,7 @@ export interface operations {
                         limits: {
                             [key: string]: number | null;
                         };
-                        modules: ("FILES" | "FORMS" | "AUTOMATION" | "INTEGRATIONS" | "CHANNELS" | "REPORTS" | "GOALS" | "PLANS" | "SANDBOX" | "IDENTITY" | "SERVICE" | "ASSETS" | "AI")[];
+                        modules: ("FILES" | "FORMS" | "AUTOMATION" | "INTEGRATIONS" | "CHANNELS" | "REPORTS" | "GOALS" | "PLANS" | "SANDBOX" | "IDENTITY" | "SERVICE" | "ASSETS" | "DISCOVERY" | "PORTFOLIO" | "AI")[];
                         /** @enum {string} */
                         profile: "CORE" | "TEAM" | "SCALE" | "CUSTOM";
                         /** @constant */
@@ -43804,7 +44311,7 @@ export interface operations {
                     limits?: {
                         [key: string]: number | null;
                     };
-                    modules?: ("FILES" | "FORMS" | "AUTOMATION" | "INTEGRATIONS" | "CHANNELS" | "REPORTS" | "GOALS" | "PLANS" | "SANDBOX" | "IDENTITY" | "SERVICE" | "ASSETS" | "AI")[];
+                    modules?: ("FILES" | "FORMS" | "AUTOMATION" | "INTEGRATIONS" | "CHANNELS" | "REPORTS" | "GOALS" | "PLANS" | "SANDBOX" | "IDENTITY" | "SERVICE" | "ASSETS" | "DISCOVERY" | "PORTFOLIO" | "AI")[];
                     /** @enum {string} */
                     profile: "CORE" | "TEAM" | "SCALE" | "CUSTOM";
                 };
@@ -43823,7 +44330,7 @@ export interface operations {
                         limits: {
                             [key: string]: number | null;
                         };
-                        modules: ("FILES" | "FORMS" | "AUTOMATION" | "INTEGRATIONS" | "CHANNELS" | "REPORTS" | "GOALS" | "PLANS" | "SANDBOX" | "IDENTITY" | "SERVICE" | "ASSETS" | "AI")[];
+                        modules: ("FILES" | "FORMS" | "AUTOMATION" | "INTEGRATIONS" | "CHANNELS" | "REPORTS" | "GOALS" | "PLANS" | "SANDBOX" | "IDENTITY" | "SERVICE" | "ASSETS" | "DISCOVERY" | "PORTFOLIO" | "AI")[];
                         /** @enum {string} */
                         profile: "CORE" | "TEAM" | "SCALE" | "CUSTOM";
                         /** @constant */
@@ -49203,7 +49710,7 @@ export interface operations {
                             id: string;
                             key: string;
                             /** @enum {string} */
-                            kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                            kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                             /** @enum {string} */
                             management_mode: "TEAM" | "COMPANY";
                             name: string;
@@ -49320,14 +49827,14 @@ export interface operations {
                 "application/json": {
                     key: string;
                     /** @enum {string} */
-                    kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                    kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                     /** @enum {string} */
                     management_mode?: "TEAM" | "COMPANY";
                     name: string;
                     /** Format: uuid */
                     scheme_id?: string;
                     /** @enum {string} */
-                    template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE";
+                    template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE" | "DISCOVERY";
                 };
             };
         };
@@ -49363,7 +49870,7 @@ export interface operations {
                         id: string;
                         key: string;
                         /** @enum {string} */
-                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                         /** @enum {string} */
                         management_mode: "TEAM" | "COMPANY";
                         members: {
@@ -49408,7 +49915,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE" | "DISCOVERY";
                         template_revision: number;
                         types: {
                             code: string;
@@ -49567,7 +50074,7 @@ export interface operations {
                         id: string;
                         key: string;
                         /** @enum {string} */
-                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                         /** @enum {string} */
                         management_mode: "TEAM" | "COMPANY";
                         members: {
@@ -49612,7 +50119,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE" | "DISCOVERY";
                         template_revision: number;
                         types: {
                             code: string;
@@ -49755,7 +50262,7 @@ export interface operations {
                         id: string;
                         key: string;
                         /** @enum {string} */
-                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                         /** @enum {string} */
                         management_mode: "TEAM" | "COMPANY";
                         members: {
@@ -49800,7 +50307,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE" | "DISCOVERY";
                         template_revision: number;
                         types: {
                             code: string;
@@ -50091,7 +50598,7 @@ export interface operations {
                         id: string;
                         key: string;
                         /** @enum {string} */
-                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                         /** @enum {string} */
                         management_mode: "TEAM" | "COMPANY";
                         members: {
@@ -50136,7 +50643,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE" | "DISCOVERY";
                         template_revision: number;
                         types: {
                             code: string;
@@ -51385,6 +51892,719 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "discovery.settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        can_contribute: boolean;
+                        can_create: boolean;
+                        can_edit: boolean;
+                        can_manage: boolean;
+                        fields: {
+                            key: string;
+                            /** @enum {string} */
+                            kind: "TEXT" | "NUMBER" | "DATE" | "BOOLEAN" | "CHOICE";
+                            name: string;
+                            options: string[];
+                            required: boolean;
+                        }[];
+                        grants: {
+                            allow_create: boolean;
+                            /** @enum {string} */
+                            role: "CREATOR" | "CONTRIBUTOR";
+                            /** Format: uuid */
+                            user_id: string;
+                        }[];
+                        /** Format: uuid */
+                        project_id: string;
+                        types: {
+                            active: boolean;
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "discovery.configure": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fields: {
+                        key: string;
+                        /** @enum {string} */
+                        kind: "TEXT" | "NUMBER" | "DATE" | "BOOLEAN" | "CHOICE";
+                        name: string;
+                        options: string[];
+                        required: boolean;
+                    }[];
+                    grants: {
+                        allow_create: boolean;
+                        /** @enum {string} */
+                        role: "CREATOR" | "CONTRIBUTOR";
+                        /** Format: uuid */
+                        user_id: string;
+                    }[];
+                    types: {
+                        active: boolean;
+                        /** Format: uuid */
+                        id?: string;
+                        name: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        can_contribute: boolean;
+                        can_create: boolean;
+                        can_edit: boolean;
+                        can_manage: boolean;
+                        fields: {
+                            key: string;
+                            /** @enum {string} */
+                            kind: "TEXT" | "NUMBER" | "DATE" | "BOOLEAN" | "CHOICE";
+                            name: string;
+                            options: string[];
+                            required: boolean;
+                        }[];
+                        grants: {
+                            allow_create: boolean;
+                            /** @enum {string} */
+                            role: "CREATOR" | "CONTRIBUTOR";
+                            /** Format: uuid */
+                            user_id: string;
+                        }[];
+                        /** Format: uuid */
+                        project_id: string;
+                        types: {
+                            active: boolean;
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "discovery.members": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                q?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        has_more: boolean;
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "discovery.views": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            layout: "LIST" | "MATRIX" | "STAGES" | "TIMELINE";
+                            name: string;
+                            /** @enum {string} */
+                            ordering: "RICE" | "MANUAL" | "DATE";
+                            /** Format: uuid */
+                            project_id: string;
+                            stage: ("NEW" | "EVALUATING" | "SELECTED" | "DELIVERING" | "MEASURED" | "REJECTED") | null;
+                            version: number;
+                        }[];
+                        has_more: boolean;
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "discovery.createView": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    layout: "LIST" | "MATRIX" | "STAGES" | "TIMELINE";
+                    name: string;
+                    /** @enum {string} */
+                    ordering: "RICE" | "MANUAL" | "DATE";
+                    stage: ("NEW" | "EVALUATING" | "SELECTED" | "DELIVERING" | "MEASURED" | "REJECTED") | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    ETag?: string;
+                    Location?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        layout: "LIST" | "MATRIX" | "STAGES" | "TIMELINE";
+                        name: string;
+                        /** @enum {string} */
+                        ordering: "RICE" | "MANUAL" | "DATE";
+                        /** Format: uuid */
+                        project_id: string;
+                        stage: ("NEW" | "EVALUATING" | "SELECTED" | "DELIVERING" | "MEASURED" | "REJECTED") | null;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -52895,7 +54115,7 @@ export interface operations {
                         id: string;
                         key: string;
                         /** @enum {string} */
-                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                         /** @enum {string} */
                         management_mode: "TEAM" | "COMPANY";
                         members: {
@@ -52940,7 +54160,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE" | "DISCOVERY";
                         template_revision: number;
                         types: {
                             code: string;
@@ -53112,7 +54332,7 @@ export interface operations {
                         }[];
                         grants: {
                             /** @enum {string} */
-                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                             /** @enum {string} */
                             effect: "ALLOW" | "DENY";
                             subject: {
@@ -53248,7 +54468,7 @@ export interface operations {
                     }[];
                     grants: {
                         /** @enum {string} */
-                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                         /** @enum {string} */
                         effect: "ALLOW" | "DENY";
                         subject: {
@@ -53288,7 +54508,7 @@ export interface operations {
                         }[];
                         grants: {
                             /** @enum {string} */
-                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                             /** @enum {string} */
                             effect: "ALLOW" | "DENY";
                             subject: {
@@ -54023,7 +55243,7 @@ export interface operations {
                         id: string;
                         key: string;
                         /** @enum {string} */
-                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                         /** @enum {string} */
                         management_mode: "TEAM" | "COMPANY";
                         members: {
@@ -54068,7 +55288,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE" | "DISCOVERY";
                         template_revision: number;
                         types: {
                             code: string;
@@ -54990,7 +56210,7 @@ export interface operations {
                         id: string;
                         key: string;
                         /** @enum {string} */
-                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                        kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                         /** @enum {string} */
                         management_mode: "TEAM" | "COMPANY";
                         members: {
@@ -55035,7 +56255,7 @@ export interface operations {
                             name_en: string;
                         }[];
                         /** @enum {string} */
-                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE";
+                        template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE" | "DISCOVERY";
                         template_revision: number;
                         types: {
                             code: string;
@@ -61638,7 +62858,7 @@ export interface operations {
                         format: 1;
                         grants: {
                             /** @enum {string} */
-                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                             /** @enum {string} */
                             effect: "ALLOW" | "DENY";
                             /** @enum {string} */
@@ -61650,7 +62870,7 @@ export interface operations {
                             tabs: ("summary" | "board" | "list" | "releases" | "calendar" | "timeline")[];
                         };
                         /** @enum {string} */
-                        project_kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                        project_kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                         roles: ("project_admin" | "member" | "viewer" | "guest" | "agent")[];
                         /** @enum {string} */
                         source_channel: "stable" | "preview";
@@ -61686,7 +62906,7 @@ export interface operations {
                                     role: "project_admin" | "member" | "viewer" | "guest" | "agent";
                                 } | {
                                     /** @enum {string} */
-                                    action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                                    action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                     /** @constant */
                                     op: "permission";
                                 } | {
@@ -61966,7 +63186,7 @@ export interface operations {
                         format: 1;
                         grants: {
                             /** @enum {string} */
-                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                            action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                             /** @enum {string} */
                             effect: "ALLOW" | "DENY";
                             /** @enum {string} */
@@ -61978,7 +63198,7 @@ export interface operations {
                             tabs: ("summary" | "board" | "list" | "releases" | "calendar" | "timeline")[];
                         };
                         /** @enum {string} */
-                        project_kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                        project_kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                         roles: ("project_admin" | "member" | "viewer" | "guest" | "agent")[];
                         /** @enum {string} */
                         source_channel: "stable" | "preview";
@@ -62014,7 +63234,7 @@ export interface operations {
                                     role: "project_admin" | "member" | "viewer" | "guest" | "agent";
                                 } | {
                                     /** @enum {string} */
-                                    action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                                    action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                     /** @constant */
                                     op: "permission";
                                 } | {
@@ -63785,13 +65005,13 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            kind: "SOFTWARE" | "BUSINESS" | "SERVICE";
+                            kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
                             /** @enum {string} */
                             management_mode: "TEAM" | "COMPANY";
                             name: string;
                             revision: number;
                             /** @enum {string} */
-                            template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE";
+                            template: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE" | "DISCOVERY";
                         }[];
                         has_more: boolean;
                         next_cursor: string | null;
@@ -63984,7 +65204,7 @@ export interface operations {
                                 conditions: {
                                     all: ({
                                         /** @enum {string} */
-                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                         /** @constant */
                                         op: "permission";
                                     } | {
@@ -64166,7 +65386,7 @@ export interface operations {
                     project_id?: string;
                     revision?: number;
                     /** @enum {string} */
-                    template?: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE";
+                    template?: "STANDARD" | "CLASSIC" | "BLANK" | "SCRUM" | "KANBAN" | "MARKETING" | "RECRUITING" | "PROCUREMENT" | "SERVICE" | "DISCOVERY";
                 };
             };
         };
@@ -64237,7 +65457,7 @@ export interface operations {
                                 conditions: {
                                     all: ({
                                         /** @enum {string} */
-                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond";
+                                        action: "project.view" | "project.configure" | "issue.create" | "issue.edit" | "issue.assign" | "issue.assignable" | "issue.report_as" | "issue.transition" | "issue.resolve" | "issue.close" | "issue.link" | "issue.watch" | "issue.vote" | "issue.move" | "issue.archive" | "issue.delete" | "issue.set_security" | "comment.shared" | "comment.internal" | "comment.moderate" | "file.add" | "file.moderate" | "worklog.own" | "worklog.any" | "board.manage" | "board.rank" | "sprint.manage" | "release.manage" | "data.export" | "automation.manage" | "audit.read" | "plan.manage" | "asset.write" | "incident.respond" | "idea.edit" | "idea.create" | "idea.contribute";
                                         /** @constant */
                                         op: "permission";
                                     } | {
