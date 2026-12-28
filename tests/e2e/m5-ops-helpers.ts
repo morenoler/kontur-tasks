@@ -4,6 +4,7 @@ import { signWebhook } from '../../packages/adapters/src/integration-security.js
 import type { Page } from '@playwright/test'
 import type { Member } from '../../packages/contracts/src/types.js'
 import type { OpsServiceInput, OpsService } from '../../packages/contracts/src/ops-services.js'
+import { postWithEnter } from './action.js'
 import { btn, desk } from './m5-service-helpers.js'
 export { btn, capture } from './m5-service-helpers.js'
 export async function roster(page: Page, prefix: string) {
@@ -90,15 +91,7 @@ export function alerts(
 
 export async function acknowledgeIncident(page: Page, id: string) {
   const accept = btn(page, 'Принять инцидент')
-  await expect(accept).toBeEnabled({ timeout: 15000 })
-  const [acknowledged] = await Promise.all([
-    page.waitForResponse(
-      (r) => r.request().method() === 'POST' && r.url().endsWith('/ops/incidents/' + id + '/ack'),
-      { timeout: 30000 },
-    ),
-    accept.press('Enter'),
-  ])
-  expect(acknowledged.status()).toBe(200)
+  const acknowledged = await postWithEnter(page, accept, '/ops/incidents/' + id + '/ack')
   expect(await acknowledged.json()).toMatchObject({ id, state: 'ACKNOWLEDGED' })
   await expect(btn(page, 'Отметить восстановление')).toBeEnabled({ timeout: 15000 })
 }

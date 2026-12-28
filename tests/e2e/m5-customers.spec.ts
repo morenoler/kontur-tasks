@@ -6,7 +6,7 @@ import type { ChannelAck, ChannelIssued } from '../../packages/contracts/src/ser
 import type { Member, Transition } from '../../packages/contracts/src/types.js'
 import { signWebhook } from '../../packages/adapters/src/integration-security.js'
 import { origin } from './m1-api.js'
-import { action } from './action.js'
+import { action, postWithEnter } from './action.js'
 import { desk, btn, capture, openCustomer } from './m5-service-helpers.js'
 
 async function clients(f: Awaited<ReturnType<typeof desk>>) {
@@ -154,19 +154,7 @@ test('S1-09: предложение статьи до отправки, ссыл
     await comment.fill('Спасибо', { timeout: 20000 })
     await expect(comment).toHaveValue('Спасибо')
     const submit = btn(reader, 'Отправить оценку')
-    await expect(submit).toBeEnabled()
-    await submit.focus({ timeout: 20000 })
-    await expect(submit).toBeFocused()
-    // Submission removes the form. Send the key to the focused control, and
-    // supervise the key and the matching request together through unmount.
-    const [rating] = await Promise.all([
-      reader.waitForResponse(
-        (r) => r.url().endsWith('/requests/' + id + '/rating') && r.request().method() === 'POST',
-        { timeout: 30000 },
-      ),
-      reader.keyboard.press('Enter'),
-    ])
-    expect(rating.status()).toBe(200)
+    const rating = await postWithEnter(reader, submit, '/requests/' + id + '/rating')
     expect(await rating.json()).toMatchObject({ score: 5, comment: 'Спасибо' })
     await expect(reader.getByText('Ваша оценка · 5/5')).toBeVisible()
     await expect(reader.getByText('Спасибо', { exact: true })).toBeVisible()
@@ -321,13 +309,19 @@ test('S1-01: агент прикладывает форму отдельно к�
     const dialog = page.getByRole('dialog')
     await dialog.locator('summary').filter({ hasText: 'Приложить форму' }).press('Enter')
     const add = dialog.locator('details').filter({ hasText: 'Приложить форму' })
+    const attach = async (visibility: 'INTERNAL' | 'SHARED') => {
+      const target = btn(add, 'Приложить форму')
+      const result = await postWithEnter(page, target, '/service/requests/' + id + '/forms')
+      expect(result.request().postDataJSON()).toMatchObject({ form_revision_id: revision, visibility })
+      await expect(target).toHaveAttribute('aria-busy', 'false')
+    }
     await add.getByLabel('Дополнительная форма').selectOption(revision)
     await expect(add.getByRole('radio', { name: 'Для команды' })).toBeChecked()
-    await btn(add, 'Приложить форму').press('Enter')
+    await attach('INTERNAL')
     await expect(dialog.locator('summary').filter({ hasText: 'Для команды' })).toBeVisible()
     await add.getByLabel('Дополнительная форма').selectOption(revision)
     await add.getByRole('radio', { name: 'Для клиента' }).check()
-    await btn(add, 'Приложить форму').press('Enter')
+    await attach('SHARED')
     await expect(dialog.locator('summary').filter({ hasText: 'Для клиента' })).toBeVisible()
     await reader.bringToFront()
     await reader.reload()
