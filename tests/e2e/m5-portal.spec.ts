@@ -110,7 +110,7 @@ test('S1-01 S1-03 S1-04: клиент через отдельный портал
         (r) => r.request().method() === 'POST' && r.url().endsWith('/requests/' + item.id + '/replies'),
         { timeout: 30000 },
       ),
-      submit.click({ timeout: 20000 }),
+      submit.press('Enter', { timeout: 20000 }),
     ])
     expect(response.ok()).toBe(true)
     const savedReply = (await response.json()) as PortalRequest

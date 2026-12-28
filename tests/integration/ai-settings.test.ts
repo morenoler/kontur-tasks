@@ -24,7 +24,7 @@ test('X4-01: disabled without runtime and unable to redirect credentials or pick
   })
 })
 
-test('X4-01 Q2-08: administrator selects projects and fields, deployment change suspends transfer, disable is instant', async (t) => {
+test('X4-01 AC-Q2-08: administrator selects projects and fields, deployment change suspends transfer, disable is instant', async (t) => {
   const f = await aiFixture(t)
   const disabled = await call<AiSettings>(f.anna, aiPath)
   assert.equal(disabled.enabled, false)
