@@ -1,10 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
-import {Cable,ListChecks} from 'lucide-react'
+import {Cable,LayoutDashboard,ListChecks} from 'lucide-react'
 import {
   BookOpen, Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
 } from 'lucide-react'
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
 import { sections, safeOrder } from '../../../packages/contracts/src/navigation'
+import { dashboardText } from './dashboard-text'
 import { integrationText } from './integration-text'
 import { commandKey, commandsText } from './command-model'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
@@ -30,6 +31,7 @@ import { Avatar, Dialog, Dropdown, Problem } from './ui'
 import { WorkProvider, useSite } from './work-context'
 import './styles/workspace.css'
 
+const Dashboards = lazy(() => import('./Dashboards'))
 const SearchPage = lazy(() => import('./SearchPage'))
 const IssueCard = lazy(() => import('./IssueCard'))
 const Catalogs = lazy(() => import('./Catalogs'))
@@ -139,6 +141,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const p = useText(projectText)
   const search = useText(searchText)
   const external = useText(integrationText)
+  const panels = useText(dashboardText)
   const location = useLocation()
   const home = location.pathname === path('/home')
   const favorites = home && new URLSearchParams(location.search).get('tab') === 'favorites'
@@ -164,6 +167,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         {order.map(section => <Fragment key={section}>{navigation[section]}</Fragment>)}
       </div>
       <div className="nav-block nav-footer">
+        {tenant.role !== 'customer' && <NavLink className="nav-link" title={panels('dashboards')}
+          to={path('/dashboards')} onClick={onNavigate}>
+          <LayoutDashboard size={18} aria-hidden /><span>{panels('dashboards')}</span>
+        </NavLink>}
         {canReadTeam(tenant.role) && <NavLink className="nav-link" title={t('jobs')}
           to={path('/admin/jobs')} onClick={onNavigate}>
           <ListChecks size={18} aria-hidden /><span>{t('jobs')}</span>
@@ -228,6 +235,8 @@ function Shell() {
         <Routes location={background ?? location}>
           <Route path="i/:issueKey" element={<IssueCard />} />
           <Route path="home" element={<Home />} />
+          <Route path="dashboards" element={<Dashboards />} />
+          <Route path="dashboards/:id" element={<Dashboards />} />
           <Route path="search" element={<SearchPage />} />
           <Route path="projects" element={<Projects />} />
           <Route path="p/:key/:view" element={<ProjectPage />} />

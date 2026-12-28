@@ -65,6 +65,8 @@ export function defaultsFor(kind: ReportKind): ReportSettings | undefined {
 }
 export function readyToQuery(kind: ReportKind, settings?: ReportSettings) {
   switch (kind) {
+    case 'DELIVERY':
+      return !!settings?.service?.trim() && !!settings.environment?.trim()
     case 'CONTROL':
       return !!settings?.column_ids?.length
     case 'EPIC':

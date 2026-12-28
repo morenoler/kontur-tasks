@@ -204,7 +204,8 @@ export function ReportFields({
               className="control"
               maxLength={255}
               value={current[k] ?? ''}
-              placeholder={t('any')}
+              placeholder={k === 'service' ? 'checkout' : 'production'}
+              required
               onChange={(e) => set({ ...current, [k]: e.target.value })}
             />
           </label>

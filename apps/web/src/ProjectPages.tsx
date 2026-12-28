@@ -1,4 +1,4 @@
-import { Zap, Archive, CalendarDays, GanttChart, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
+import { LayoutDashboard, Zap, Archive, CalendarDays, GanttChart, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
 import { lazy, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom'
 import type { Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
@@ -7,6 +7,7 @@ import { Loading } from './frame'
 import { useText, useTitle } from './locale'
 import { ProjectList } from './IssueTable'
 import { ReportButton } from './ReportButton'
+import { dashboardText } from './dashboard-text'
 import { Favorite, ProjectMark, templateHints, useCatalogLabel, useProjectByKey, useProjects } from './project-context'
 import { ruleText } from './rule-text'
 import { projectText } from './project-text'
@@ -98,6 +99,8 @@ export function Projects() {
 function Summary({ project }: { project: ProjectDetail }) {
   const t = useText(projectText)
   const label = useCatalogLabel()
+  const panel = useText(dashboardText)
+  const { path, tenant } = useSite()
   return <div className="settings-view">
     <section className="project-section">
       <header><h2>{t('workflow')}</h2><span className="badge">{t(project.template)}</span></header>
@@ -117,7 +120,12 @@ function Summary({ project }: { project: ProjectDetail }) {
         <dt>{t('types')}</dt><dd>{project.types.map(label).join(' · ')}</dd>
         <dt>{t('priorities')}</dt><dd>{project.priorities.map(label).join(' · ')}</dd>
       </dl>
-      <ReportButton kind="PROJECT" id={project.id} name={project.name}/>
+      <div className="actions">
+        <ReportButton kind="PROJECT" id={project.id} name={project.name}/>
+        {tenant.role !== 'customer' && <Link className="button" to={path('/dashboards?project_id=' + project.id)}>
+          <LayoutDashboard size={16} aria-hidden />{panel('dashboard')}
+        </Link>}
+      </div>
     </section>
     <ProjectTeam project={project} />
   </div>
