@@ -15,9 +15,11 @@ test('S1-01 S1-03 S1-04: клиент через отдельный портал
   await form.getByLabel('Адрес портала').fill(slug)
   await capture(page, 'portal-new')
   const saved = page.waitForResponse(
-    (r) => r.request().method() === 'POST' && r.url().endsWith('/service/brands'),
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/service/portals'),
+    { timeout: 30000 },
   )
-  await btn(form, 'Создать').press('Enter')
+  await expect(btn(form, 'Создать')).toBeEnabled()
+  await btn(form, 'Создать').click()
   const portal = (await (await saved).json()) as ServicePortal
   expect(portal.services).toHaveLength(1)
   await expect(form).toHaveCount(0)
