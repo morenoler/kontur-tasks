@@ -29,7 +29,13 @@ const engine =
       ? 'webkit'
       : 'chromium'
 const milestone =
-  process.env.KONTUR_MILESTONE === 'M2' ? 'm2' : process.env.KONTUR_MILESTONE === 'M1' ? 'm1' : 'm0'
+  process.env.KONTUR_MILESTONE === 'M3'
+    ? 'm3'
+    : process.env.KONTUR_MILESTONE === 'M2'
+      ? 'm2'
+      : process.env.KONTUR_MILESTONE === 'M1'
+        ? 'm1'
+        : 'm0'
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: milestone + '*.spec.ts',

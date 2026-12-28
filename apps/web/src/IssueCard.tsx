@@ -4,6 +4,8 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { CustomDetails, FieldText } from './CustomFields'
 import type { FieldValue } from '../../../packages/contracts/src/fields.js'
 import { LifecycleActions } from './IssueLifecycle'
+import { RepeatAction } from './Recurrence'
+import { ManualRules } from './RuleRuns'
 import { CloneButton } from './IssueDerivatives'
 import { ConvertIssue } from './ConvertIssue'
 import { IssueReleases } from './IssueReleases'
@@ -195,6 +197,10 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
       <CloneButton key={'clone-'+issue.id} issue={issue} />
       <IssueParticipation key={issue.id} issue={issue} />
       {project.data && <LifecycleActions issue={issue} project={project.data} key={'lifecycle-'+issue.id} />}
+      {project.data && !issue.archived_at && !project.data.archived_at && <>
+        <RepeatAction key={'repeat-'+issue.id} issue={issue} canChange={editable && project.data.permissions.includes('issue.create')} />
+        {project.data.permissions.includes('automation.manage') && <ManualRules key={'rules-'+issue.id} projectId={project.data.id} issue={issue} />}
+      </>}
       {issue.flagged && <FlagMark text />}
     </div>
     <div className="issue-layout">

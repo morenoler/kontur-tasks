@@ -1,4 +1,4 @@
-import { Archive, CalendarDays, GanttChart, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
+import { Zap, Archive, CalendarDays, GanttChart, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
 import { lazy, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom'
 import type { Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
@@ -8,6 +8,7 @@ import { useText, useTitle } from './locale'
 import { ProjectList } from './IssueTable'
 import { ReportButton } from './ReportButton'
 import { Favorite, ProjectMark, templateHints, useCatalogLabel, useProjectByKey, useProjects } from './project-context'
+import { ruleText } from './rule-text'
 import { projectText } from './project-text'
 import { hasProjectPermission, projectRoute } from './projects'
 import { ProjectSettings, ProjectTeam } from './ProjectSettings'
@@ -17,6 +18,7 @@ import { usePages, useSite } from './work-context'
 import { scheduleDay } from './view-dates'
 
 const ProjectViews = lazy(() => import('./ProjectViews'))
+const Rules = lazy(() => import('./Rules'))
 const Releases = lazy(() => import('./Releases'))
 const Board = lazy(() => import('./Board'))
 
@@ -123,6 +125,7 @@ function Summary({ project }: { project: ProjectDetail }) {
 
 export function ProjectPage() {
   const t = useText(projectText)
+  const flow = useText(ruleText)
   const { key = '', view = 'summary' } = useParams()
   const [params] = useSearchParams()
   const focus = view === 'calendar' || view === 'timeline' ? scheduleDay(params.get('date')) : null
@@ -142,9 +145,11 @@ export function ProjectPage() {
   if (!project) return <div className="page"><Loading /></div>
   const viewKey = project.id + view + (params.get('view_id') ?? '')
   const configure = hasProjectPermission(project, 'project.configure')
+  const automation = hasProjectPermission(project,'automation.manage')
   const icons = { summary: PanelsTopLeft, board: Columns3, list: List, releases: Package, calendar: CalendarDays, timeline: GanttChart }
   const sections = [
     ...projectOrder(project.settings.tabs).filter(v=>!project.archived_at || (v!=='timeline'&&v!=='calendar')).map(view => ({ view, icon: icons[view] })),
+    ...(automation ? [{ view: 'automation', icon: Zap } as const] : []),
     ...(configure ? [{ view: 'settings', icon: Settings2 } as const] : []),
   ] as const
   return <div className={'page project-page view-' + view}>
@@ -167,8 +172,8 @@ export function ProjectPage() {
       {sections.map(({ view: name, icon: Icon }) => (
         <NavLink key={name} className={'view-tab project-tab-' + name} to={path(projectRoute(project, name) +
           (focus && (name === 'calendar' || name === 'timeline') ? '?date=' + focus : ''))}
-          title={t(name)} aria-label={t(name)}>
-          <Icon size={16} aria-hidden /><span>{t(name)}</span>
+          title={name==='automation'?flow(name):t(name)} aria-label={name==='automation'?flow(name):t(name)}>
+          <Icon size={16} aria-hidden /><span>{name==='automation'?flow(name):t(name)}</span>
         </NavLink>
       ))}
     </nav>
@@ -179,6 +184,7 @@ export function ProjectPage() {
       : view === 'list' && project.archived_at ? <ArchivedList project={project} />
       : view === 'list' ? <ProjectViews key={viewKey} project={project} kind="LIST"><ProjectList project={project} /></ProjectViews>
       : (view === 'calendar'||view === 'timeline') && !project.archived_at ? <ProjectViews key={viewKey} project={project} kind={view === 'calendar'?'CALENDAR':'TIMELINE'} />
+      : view === 'automation' ? automation ? <Rules key={project.id} project={project} /> : <Problem reason={{ status: 403 }} />
       : view === 'settings' && configure ? <ProjectSettings project={project} />
       : <Problem reason={{ status: view === 'settings' ? 403 : 404 }} />}
   </div>
