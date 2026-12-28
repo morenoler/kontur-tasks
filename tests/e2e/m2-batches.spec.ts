@@ -1,0 +1,80 @@
+import { test, expect, type Page, type Locator } from '@playwright/test'
+import type { OrganizationPolicy } from '../../packages/contracts/src/policy.js'
+import type { ProjectDetail, IssueDetail } from '../../packages/contracts/src/types.js'
+import { signIn } from './m1-api.js'
+
+const button = (el: Page | Locator, name: string) => el.getByRole('button', { name, exact: true })
+async function openFixture(page: Page, prefix: string) {
+  const { call, me } = await signIn(page)
+  const path = '/organization/grants'
+  const old = await call<OrganizationPolicy>(path)
+  const rules = {
+    grants: [
+      ...old.grants.filter(
+        (g) => !(g.action === 'bulk.use' && 'user_id' in g.subject && g.subject.user_id === me.user.id),
+      ),
+      { action: 'bulk.use', effect: 'ALLOW', subject: { user_id: me.user.id } },
+    ],
+  }
+  const granted = await call<OrganizationPolicy>(path, 'PUT', rules, old.version)
+  const key = prefix + (test.info().project.name === 'mobile' ? 'M' : 'D')
+  const p = await call<ProjectDetail>('/projects', 'POST', {
+    key,
+    name: 'Операции ' + key,
+    kind: 'SOFTWARE',
+    template: 'STANDARD',
+  })
+  const add = (summary: string) =>
+    call<IssueDetail>('/projects/' + p.id + '/issues', 'POST', {
+      type_id: p.types.find((type) => type.level === 0)!.id,
+      summary,
+    })
+  const view = '/t/north/p/' + key + '/list'
+  const restore = () => call(path, 'PUT', { grants: old.grants }, granted.version)
+  return { call, p, key, view, add, restore }
+}
+test('W5-01 W5-02 AC-W5-01: выбор строк, подтверждение плана и конфликт независимой задачи', async ({
+  page,
+}) => {
+  const { call, view, add, restore } = await openFixture(page, 'BLK')
+  try {
+    const first = await add('Смета'),
+      changed = await add('Согласование'),
+      last = await add('Подписание')
+    await page.goto(view, { waitUntil: 'domcontentloaded' })
+    await page.getByRole('checkbox', { name: 'Выбрать загруженные задачи' }).check()
+    await expect(page.getByText('Выбрано · 3')).toBeVisible()
+    await page.getByRole('checkbox', { name: 'Выбрать ' + last.key, exact: true }).uncheck()
+    await expect(page.getByText('Выбрано · 2')).toBeVisible()
+    await page.getByRole('checkbox', { name: 'Выбрать ' + last.key, exact: true }).check()
+    await button(page, 'Изменить выбранные').click()
+    const modal = page.getByRole('dialog')
+    await expect(modal).toBeVisible()
+    await expect(modal.getByText(/В выборке/)).toBeVisible()
+    await modal.getByRole('combobox', { name: 'Поле', exact: true }).selectOption('labels')
+    await modal.getByPlaceholder(/Через запятую/).fill('Релиз, Смета')
+    await button(modal, 'Проверить изменения').click()
+    await expect(modal.getByText('Релиз, Смета')).toHaveCount(3)
+    await expect(modal.getByText(/План действует до/)).toBeVisible()
+    await button(modal, 'Назад').click()
+    await expect(modal.getByPlaceholder(/Через запятую/)).toHaveValue('Релиз, Смета')
+    await button(modal, 'Проверить изменения').click()
+    await expect(modal.getByText('Релиз, Смета')).toHaveCount(3)
+    expect(await modal.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+    await page.screenshot({ path: test.info().outputPath('batch-review.png'), animations: 'disabled' })
+    await call('/issues/' + changed.id, 'PATCH', { summary: 'Важная правка' }, 1)
+    await button(modal, 'Подтвердить изменения').click()
+    const job = page.locator('.job-row[aria-current=true]')
+    await expect(job).toContainText('Выполнено частично', { timeout: 15000 })
+    await button(job, 'Результаты по строкам').click()
+    await expect(modal.getByText(/STALE_VERSION/)).toBeVisible()
+    await expect(modal.getByText('Выполнено', { exact: true })).toHaveCount(2)
+    for (const issue of [first, changed, last]) {
+      const current = await call<IssueDetail>('/issues/' + issue.id)
+      expect(current.version).toBe(2)
+      expect(current.labels).toEqual(issue.id === changed.id ? [] : ['Релиз', 'Смета'])
+    }
+  } finally {
+    await restore()
+  }
+})

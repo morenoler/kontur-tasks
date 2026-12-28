@@ -7,6 +7,8 @@ import { clearStaging, jobEvent, jobChange, pending } from '../../../packages/do
 import { readDraft, schemeScope } from '../../../packages/domain/src/workflow-model.js'
 import { checkDraft } from '../../../packages/domain/src/workflow-drafts.js'
 import { publish } from '../../../packages/domain/src/workflow-publish.js'
+import { advanceBatch } from '../../../packages/domain/src/batch-worker.js'
+import { expireBatches } from '../../../packages/domain/src/batch-store.js'
 import { expireReports } from '../../../packages/domain/src/report-runs.js'
 import { prepareExport, expireExports } from '../../../packages/domain/src/exports.js'
 
@@ -66,9 +68,10 @@ async function advanceWorkflow(tx: Tx, ctx: Context, job: StoredJob, limit: numb
 async function processOne(tx: Tx, tenant_id: string, limit: number) {
   await expireExports(tx)
   await expireReports(tx)
+  await expireBatches(tx)
   const candidate = await tx
     .selectFrom('jobs')
-    .select(['id', 'phase', 'version'])
+    .select(['id', 'phase', 'version', 'kind'])
     .where('state', 'in', pending)
     .orderBy('updated_at')
     .orderBy('id')
@@ -83,7 +86,7 @@ async function processOne(tx: Tx, tenant_id: string, limit: number) {
     .where('id', '=', tenant_id)
     .where('state', '=', 'ACTIVE')
   const tenant = await (
-    candidate.phase === 'SWITCH' ? parent.forNoKeyUpdate() : parent.forShare()
+    candidate.phase === 'SWITCH' || candidate.kind === 'BATCH' ? parent.forNoKeyUpdate() : parent.forShare()
   ).executeTakeFirst()
   if (!tenant) return 0
   const job = await tx
@@ -101,9 +104,12 @@ async function processOne(tx: Tx, tenant_id: string, limit: number) {
   await sql`SAVEPOINT job_batch`.execute(tx)
   try {
     const ctx = await activeContext(tx, subject)
-    if (ctx.access_revision !== job.access_revision) throw new Problem('FORBIDDEN')
-    change =
-      job.kind === 'EXPORT' ? await prepareExport(tx, ctx, job) : await advanceWorkflow(tx, ctx, job, limit)
+    if (job.kind === 'BATCH') change = await advanceBatch(tx, ctx, job)
+    else {
+      if (ctx.access_revision !== job.access_revision) throw new Problem('FORBIDDEN')
+      change =
+        job.kind === 'EXPORT' ? await prepareExport(tx, ctx, job) : await advanceWorkflow(tx, ctx, job, limit)
+    }
   } catch (error) {
     // Never commit a partial atomic migration. Report only a stable error code,
     // not SQL, issue data or the contents of the draft.

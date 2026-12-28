@@ -1,0 +1,270 @@
+import { useState } from 'react'
+import { ArrowRight, ClipboardCheck, RefreshCw } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import type { BatchPage, BatchItem } from '../../../packages/contracts/src/batches.js'
+import type { Accepted } from '../../../packages/contracts/src/jobs.js'
+import { Loading } from './frame'
+import { useLocale, useText } from './locale'
+import { issueText } from './issue-text'
+import { formatDate } from './projects'
+import { Dialog, More, Problem, Submit, requireConfirmation } from './ui'
+import { usePages, useSite, useCommand, useInvalidate } from './work-context'
+import './styles/batches.css'
+
+const words = {
+  preview: ['Предпросмотр', 'Preview'],
+  confirm: ['Подтвердить изменения', 'Confirm changes'],
+  report: ['Результаты по строкам', 'Row results'],
+  back: ['Назад', 'Back'],
+  expires: ['План действует до', 'Plan expires'],
+  total: ['Всего', 'Total'],
+  pending: ['Ожидают', 'Pending'],
+  success: ['Выполнено', 'Completed'],
+  failed: ['Ошибки', 'Failed'],
+  skipped: ['Пропущено', 'Skipped'],
+  refresh: ['Обновить', 'Refresh'],
+  noChange: ['Без изменений', 'No changes'],
+  old: ['Было', 'Before'],
+  next: ['Станет', 'After'],
+  lost: ['Будут потеряны поля', 'Fields to remove'],
+  access: ['Изменение доступа', 'Access change'],
+  HIDDEN: ['Задача будет скрыта', 'Issue will be hidden'],
+  CHANGED: ['Изменится круг читателей', 'Readers will change'],
+  RESTRICTED: ['Доступ сузится', 'Fewer readers'],
+  state: ['Состояние', 'State'],
+  yes: ['Да', 'Yes'],
+  no: ['Нет', 'No'],
+  READY: ['Готово', 'Ready'],
+  ACTIVE: ['Активна', 'Active'],
+  ARCHIVED: ['В архиве', 'Archived'],
+  TRASH: ['В корзине', 'In trash'],
+  EDIT: ['Правка полей', 'Edit fields'],
+  SECURITY: ['Видимость', 'Visibility'],
+  ARCHIVE: ['Архивирование', 'Archive'],
+  DELETE: ['В корзину', 'Trash'],
+  TRANSITION: ['Переход', 'Transition'],
+  MOVE: ['Перенос', 'Move'],
+  IMPORT: ['Импорт', 'Import'],
+  PENDING: ['Ожидает', 'Pending'],
+  SUCCEEDED: ['Выполнено', 'Completed'],
+  FAILED: ['Ошибка', 'Failed'],
+  SKIPPED: ['Пропущено', 'Skipped'],
+  unavailable: ['Нет доступа', 'Unavailable'],
+  expired: ['План устарел. Подготовьте новый предпросмотр.', 'This plan expired. Prepare a new preview.'],
+  partial: [
+    'Строки с ошибками будут пропущены. Для исправлений создайте новый план.',
+    'Rows with errors will be skipped. Preview corrections in a new plan.',
+  ],
+  conflict: ['Запись уже изменена', 'Record changed'],
+  denied: ['Недостаточно прав', 'Permission denied'],
+  parent: ['Не выполнена родительская строка', 'Parent row failed'],
+  missing: ['Задача недоступна', 'Issue unavailable'],
+  sprint: ['Сначала снимите задачу со спринта', 'Remove the issue from the sprint first'],
+} as const
+
+function Row({ row, names }: { row: BatchItem; names: Record<string, string> }) {
+  const t = useText(words)
+  const issue = useText(issueText)
+  function render(v: unknown): string {
+    if (v == null || v === '') return '—'
+    if (Array.isArray(v)) return v.map(render).join(', ') || '—'
+    if (typeof v === 'boolean') return t(v ? 'yes' : 'no')
+    if (typeof v === 'object') return JSON.stringify(v)
+    if (v === 'ACTIVE' || v === 'TRASH' || v === 'ARCHIVED') return t(v)
+    return Object.hasOwn(names, String(v)) ? names[String(v)]! : String(v)
+  }
+  const entry = row.preview
+  const fields = entry ? [...new Set([...Object.keys(entry.before), ...Object.keys(entry.after)])] : []
+  const code = row.error_code
+  const errors: Record<string, keyof typeof words> = {
+    STALE_VERSION: 'conflict',
+    FORBIDDEN: 'denied',
+    PARENT_FAILED: 'parent',
+    NOT_FOUND: 'missing',
+    REMOVE_FROM_ACTIVE_SPRINT: 'sprint',
+  }
+  return (
+    <article className="batch-row">
+      <div className="batch-index">
+        <strong>
+          {row.row_number} · {row.key ?? (entry ? '＋' : t('unavailable'))}
+        </strong>
+        <span className={'small ' + (code ? 'field-error' : 'muted')}>
+          {entry && !code ? t('READY') : t(row.state)}
+        </span>
+      </div>
+      <div className="batch-values">
+        {code && (
+          <span className="field-error">
+            {errors[code] ? t(errors[code]!) + ' · ' : ''}
+            {code}
+          </span>
+        )}
+        {entry &&
+          fields.map((field) => (
+            <div key={field}>
+              <span className="small muted">
+                {field === 'state'
+                  ? t('state')
+                  : Object.hasOwn(issueText, field)
+                    ? issue(field as keyof typeof issueText)
+                    : (names[field] ?? field)}
+              </span>
+              <div className="batch-change">
+                <span aria-label={t('old')}>{render(entry.before[field])}</span>
+                <ArrowRight size={15} aria-hidden />
+                <strong aria-label={t('next')}>{render(entry.after[field])}</strong>
+              </div>
+            </div>
+          ))}
+        {entry && !fields.length && !entry.lost_fields.length && (
+          <span className="muted">{t('noChange')}</span>
+        )}
+        {!!entry?.lost_fields.length && (
+          <p className="field-error">
+            {t('lost')} · {entry.lost_fields.join(', ')}
+          </p>
+        )}
+        {entry && entry.access_change !== 'UNCHANGED' && (
+          <span className="small">
+            {t('access')} · {t(entry.access_change)}
+          </span>
+        )}
+      </div>
+    </article>
+  )
+}
+
+function Counts({ page }: { page: BatchPage }) {
+  const t = useText(words)
+  return (
+    <div className="batch-counts">
+      <strong>{t(page.operation)}</strong>
+      {(['total', 'pending', 'succeeded', 'failed', 'skipped'] as const).map((k) => (
+        <span key={k}>
+          {t(k === 'succeeded' ? 'success' : k)} <b>{page[k]}</b>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function Details({ plan, names = {} }: { plan: BatchPage; names?: Record<string, string> }) {
+  const t = useText(words)
+  const rows = usePages<BatchItem>('/batches/' + plan.id, true, (items) =>
+    plan.job_id && items.some((r) => r.state === 'PENDING') ? 1500 : false,
+  )
+  const page = (rows.data?.pages[0] as BatchPage | undefined) ?? plan
+  const entries = rows.items.length ? rows.items : plan.data
+  return (
+    <>
+      <Counts page={page} />
+      {rows.isError && <Problem reason={rows.error} retry={() => void rows.refetch()} />}
+      {page.state === 'EXPIRED' && <p role="alert">{t('expired')}</p>}
+      {page.state === 'PREVIEW' && !!page.failed && <div className="note warning">{t('partial')}</div>}
+      <div className="batch-rows" tabIndex={0}>
+        {entries.map((row) => (
+          <Row key={row.row_number} names={names} row={row} />
+        ))}
+        <More list={rows} />
+      </div>
+    </>
+  )
+}
+
+export function BatchReview({
+  plan,
+  back,
+  close,
+  names,
+}: {
+  plan: BatchPage
+  back: () => void
+  close: () => void
+  names?: Record<string, string>
+}) {
+  const t = useText(words)
+  const { locale } = useLocale()
+  const { path, session } = useSite()
+  const navigate = useNavigate()
+  const invalidate = useInvalidate()
+  const accept = useCommand<Accepted>(async (job) => {
+    await invalidate('/jobs', '/batches/')
+    close()
+    navigate(path('/admin/jobs?job=' + job.job_id))
+  })
+  return (
+    <Dialog title={t('preview')} onClose={close} size="wide" busy={accept.isPending}>
+      <form
+        className="dialog-form"
+        onKeyDown={requireConfirmation}
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!accept.isPending && plan.pending)
+            accept.mutate({
+              path: '/batches/' + plan.id + '/execute',
+              options: { method: 'POST', version: plan.version, body: { confirm: true } },
+            })
+        }}
+      >
+        <Details plan={plan} names={names} />
+        <span className="muted small">
+          {t('expires')} {formatDate(plan.expires_at, locale, session.user.timezone, true)}
+        </span>
+        {accept.isError && <Problem reason={accept.error} />}
+        <div className="dialog-actions">
+          <button className="button" type="button" onClick={back} disabled={accept.isPending}>
+            {t('back')}
+          </button>
+          <Submit
+            busy={accept.isPending}
+            disabled={!plan.pending}
+            danger={plan.operation === 'DELETE'}
+            icon={ClipboardCheck}
+          >
+            {t('confirm')}
+          </Submit>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+function Results({ url, close }: { url: string; close: () => void }) {
+  const t = useText(words)
+  const list = usePages<BatchItem>(url)
+  const plan = list.data?.pages[0] as BatchPage | undefined
+  return (
+    <Dialog title={t('report')} onClose={close} size="wide">
+      <div className="dialog-form">
+        {list.isError ? (
+          <Problem reason={list.error} retry={() => void list.refetch()} />
+        ) : !plan ? (
+          <Loading />
+        ) : (
+          <Details plan={plan} />
+        )}
+        <div className="dialog-actions">
+          <button type="button" className="button compact" onClick={() => void list.refetch()}>
+            <RefreshCw size={15} aria-hidden />
+            {t('refresh')}
+          </button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+
+export function BatchResults({ url }: { url: string }) {
+  const [open, setOpen] = useState(false)
+  const t = useText(words)
+  return (
+    <>
+      <button type="button" className="button compact" onClick={() => setOpen(true)}>
+        <ClipboardCheck size={15} aria-hidden />
+        {t('report')}
+      </button>
+      {open && <Results close={() => setOpen(false)} url={'/batches/' + url.split('/').at(-1)} />}
+    </>
+  )
+}

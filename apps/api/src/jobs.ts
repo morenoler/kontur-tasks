@@ -1,3 +1,6 @@
+import type { BatchInput } from '../../../packages/contracts/src/batches.js'
+import { authorizeBatch, getBatch, executeBatch } from '../../../packages/domain/src/batch-store.js'
+import { previewBatch, batchOptions } from '../../../packages/domain/src/batch-preview.js'
 import type { Routes, TenantContext } from './http.js'
 import type { CsvExport } from '../../../packages/contracts/src/jobs.js'
 import { createExport, authorizeExport, downloadExport } from '../../../packages/domain/src/exports.js'
@@ -5,6 +8,27 @@ import type { PageQuery } from '../../../packages/contracts/src/access.js'
 import { getJob, controlJob, listJobs } from '../../../packages/domain/src/job-store.js'
 
 export function registerJobs(routes: Routes) {
+  const bulk = ({ tx, actor }: TenantContext) => authorizeBatch(tx, actor)
+  routes.tenant(
+    'batch.options',
+    ({ tx, actor, body }) => batchOptions(tx, actor, body as BatchInput['selection']),
+    bulk,
+  )
+  routes.tenant(
+    'batch.preview',
+    ({ tx, actor, secret, body }) => previewBatch(tx, actor, secret, body as BatchInput),
+    bulk,
+  )
+  routes.tenant(
+    'batch.get',
+    ({ tx, actor, secret, params, query }) => getBatch(tx, actor, secret, params.id!, query as PageQuery),
+    bulk,
+  )
+  routes.tenant(
+    'batch.execute',
+    ({ tx, actor, params, version }) => executeBatch(tx, actor, params.id!, version),
+    bulk,
+  )
   routes.tenant(
     'export.create',
     ({ tx, actor, body }) => createExport(tx, actor, body as CsvExport),

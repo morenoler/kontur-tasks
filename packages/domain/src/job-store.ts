@@ -8,6 +8,7 @@ import { checkVersion, Problem } from './errors.js'
 import { paging } from './members.js'
 import { audit, type Subject } from './audit.js'
 import { emitEvent } from './events.js'
+import { requireOrganizationAction } from './organization-policy.js'
 import { lockAccess } from './access.js'
 
 export const pending = ['QUEUED', 'RUNNING'] as const
@@ -89,6 +90,10 @@ export async function draftAvailable(tx: Tx, id: string) {
 }
 function dto(ctx: Context, row: StoredJob): Job {
   const { id, kind, state, phase, progress, error_count, error_code, created_at, updated_at } = row
+  const batch =
+    kind === 'BATCH' && typeof row.parameters.plan_id === 'string'
+      ? '/api/v1/tenants/' + row.tenant_id + '/batches/' + row.parameters.plan_id
+      : null
   const ready =
     state === 'SUCCEEDED' &&
     row.result_expires_at &&
@@ -105,7 +110,7 @@ function dto(ctx: Context, row: StoredJob): Job {
     error_code,
     created_at: created_at.toISOString(),
     updated_at: updated_at.toISOString(),
-    result_url: ready ? address(row.tenant_id, id) + '/result' : null,
+    result_url: batch ?? (ready ? address(row.tenant_id, id) + '/result' : null),
     result_expires_at: ready ? row.result_expires_at!.toISOString() : null,
   }
 }
@@ -142,8 +147,13 @@ export async function controlJob(tx: Tx, ctx: Context, id: string, version: numb
   await lockAccess(tx, ctx)
   const row = await ownJob(tx, ctx, id, true)
   checkVersion(row.version, version)
+  if (row.kind === 'BATCH' && row.phase === 'FINISHED') throw new Problem('CONFLICT')
   if (retry) {
-    if (row.state !== 'FAILED' || row.access_revision !== ctx.access_revision) throw new Problem('CONFLICT')
+    if (row.state !== 'FAILED') throw new Problem('CONFLICT')
+    // Earlier committed groups may themselves have changed the access revision.
+    // The worker rechecks the current policy for each remaining group.
+    if (row.kind === 'BATCH') await requireOrganizationAction(tx, ctx, 'bulk.use')
+    else if (row.access_revision !== ctx.access_revision) throw new Problem('CONFLICT')
     if (row.draft_id) {
       await draftAvailable(tx, row.draft_id)
       const projects = await tx
@@ -167,6 +177,20 @@ export async function controlJob(tx: Tx, ctx: Context, id: string, version: numb
   } else {
     if (row.state !== 'QUEUED' && row.state !== 'RUNNING' && row.state !== 'FAILED')
       throw new Problem('CONFLICT')
+    if (row.kind === 'BATCH') {
+      const plan = await tx
+        .updateTable('batch_plans')
+        .set({ ...jobChange, state: 'CANCELLED' })
+        .where('job_id', '=', row.id)
+        .returning('id')
+        .executeTakeFirstOrThrow()
+      await tx
+        .updateTable('batch_rows')
+        .set({ ...jobChange, state: 'SKIPPED', error_code: 'CANCELLED', command: null, preview: null })
+        .where('plan_id', '=', plan.id)
+        .where('state', '=', 'PENDING')
+        .execute()
+    }
     await clearStaging(tx, row.id)
   }
   const changed = await tx

@@ -23,7 +23,7 @@ export type CsvExport = z.infer<typeof csvExport>
 const job = z.strictObject({
   id,
   version,
-  kind: z.enum(['WORKFLOW', 'EXPORT']),
+  kind: z.enum(['WORKFLOW', 'EXPORT', 'BATCH']),
   state: z.enum(['QUEUED', 'RUNNING', 'SUCCEEDED', 'PARTIAL', 'FAILED', 'CANCELLED']),
   phase: z.enum(['PREPARE', 'SWITCH', 'FINISHED']),
   progress: z.int().min(0).max(100),

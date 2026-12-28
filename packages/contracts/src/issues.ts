@@ -32,7 +32,7 @@ const points = z
   .refine((n) => Number(n.toFixed(2)) === n)
   .nullable()
 const seconds = z.int().nonnegative().nullable()
-const contents = z.strictObject({
+export const contents = z.strictObject({
   ...issueTags,
   custom_fields: fieldValues,
   summary,

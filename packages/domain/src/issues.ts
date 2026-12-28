@@ -403,13 +403,28 @@ function compareValue(row: Row, key: CoreKey) {
     : value
 }
 
-export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditIssue, version?: number) {
+export async function prepareEdit(tx: Tx, ctx: Context, id: string, request: EditIssue, version?: number) {
   const parsed = issuePatch.safeParse(request)
   if (!parsed.success) invalid('issue')
-  const { custom_fields, labels, component_ids, ...input } = parsed.data
-  const changesVisibility = input.parent_id !== undefined || input.security_level_id !== undefined
+  const changesVisibility = parsed.data.parent_id !== undefined || parsed.data.security_level_id !== undefined
   if (changesVisibility) await lockAccess(tx, ctx)
   const { row, grant } = await lockIssue(tx, ctx, id, 'issue.edit', version, changesVisibility)
+  return editDiff(tx, ctx, row, grant.permissions, parsed.data)
+}
+
+// Compute changes only. Writers always acquire the individual issue lock
+// above, while a materialized preview may supply one authorized snapshot.
+export async function editDiff(
+  tx: Tx,
+  ctx: Context,
+  row: Row,
+  permissions: string[],
+  request: EditIssue,
+  emptyScreen = false,
+) {
+  const { id } = row
+  const { custom_fields, labels, component_ids, ...input } = request
+  const changesVisibility = input.parent_id !== undefined || input.security_level_id !== undefined
   let inherited: string | null | undefined
   if (changesVisibility || (input.assignee_id && row.parent_id)) {
     const type = await resolveType(tx, row.project_id, row.type_id)
@@ -425,13 +440,15 @@ export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditI
       if (type.level === -1) inherited = parentLevel
     }
   }
-  await validateFields(tx, ctx, row.project_id, grant.permissions, input, inherited, row)
+  await validateFields(tx, ctx, row.project_id, permissions, input, inherited, row)
   const custom = await validateCustom(
     tx,
     ctx,
     { project_id: row.project_id, type_id: row.type_id, issue_id: id },
     'EDIT',
     custom_fields,
+    [],
+    emptyScreen ? [] : undefined,
   )
   const tags = await prepareTags(tx, ctx, row.project_id, { labels, component_ids }, id)
   const before: Diff = { ...custom.before, ...tags.before },
@@ -443,6 +460,17 @@ export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditI
       after[key] = input[key]
     }
   }
+  return { row, input, before, after, tags, custom, inherited }
+}
+
+export async function editIssue(tx: Tx, ctx: Context, id: string, request: EditIssue, version?: number) {
+  const { row, input, before, after, tags, custom, inherited } = await prepareEdit(
+    tx,
+    ctx,
+    id,
+    request,
+    version,
+  )
   if (Object.keys(after).length) {
     const updated = await tx
       .updateTable('issues')

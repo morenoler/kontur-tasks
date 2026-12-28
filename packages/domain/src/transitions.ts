@@ -16,7 +16,7 @@ import { decisionPermissions } from './approval-rules.js'
 import { audit } from './audit.js'
 import { lockIssue, recordIssueChange } from './issues.js'
 
-type TransitionCommand = z.infer<typeof changeStatus>
+export type TransitionCommand = z.infer<typeof changeStatus>
 
 function targets(tx: Tx) {
   return tx
@@ -160,7 +160,7 @@ export async function finishVote(tx: Tx, ctx: Context, locked: Locked, approval_
   return result.version
 }
 
-async function perform(
+async function prepareTransition(
   tx: Tx,
   ctx: Context,
   row: Locked['row'],
@@ -173,7 +173,10 @@ async function perform(
   if (!tr || tr.state !== 'PUBLISHED' || tr.workflow_version_id !== row.workflow_version_id)
     throw new Problem('WORKFLOW_CHANGED')
   if (tr.from_status_id !== row.status_id) throw new Problem('CONFLICT')
-  if (!executor) await cancelRound(tx, ctx, await gate(tx, row), tr.id)
+  const round = !executor ? await gate(tx, row) : undefined
+  if (round && (!round.approval_id || !round.cancel_transition_ids.includes(tr.id)))
+    throw new Problem('FORBIDDEN')
+  if (command.comment && !grant.permissions.includes('comment.shared')) throw new Problem('FORBIDDEN')
   const evaluate = await evaluator(tx, ctx, row, grant)
   const rule = await evaluate(tr)
   if (!rule) throw new Problem('FORBIDDEN')
@@ -216,6 +219,49 @@ async function perform(
     ...(assigning && { assignee_id: row.assignee_id }),
     ...(flagging && { flagged: row.flagged }),
   }
+  return { previous, round, tr, rule, done, resolution_id, custom, assigning, flagging }
+}
+
+export async function transitionPreview(
+  tx: Tx,
+  ctx: Context,
+  id: string,
+  command: TransitionCommand,
+  version: number,
+) {
+  const { row, grant } = await lockIssue(tx, ctx, id, 'issue.transition', version, true)
+  const { previous, tr, rule, resolution_id, custom, assigning, flagging } = await prepareTransition(
+    tx,
+    ctx,
+    row,
+    grant,
+    command,
+  )
+  return {
+    before: previous,
+    after: {
+      ...custom.after,
+      status_id: tr.to_status.id,
+      resolution_id,
+      ...(assigning && { assignee_id: rule.assignee }),
+      ...(flagging && { flagged: rule.flag }),
+      ...(command.comment && { comment: command.comment }),
+    },
+  }
+}
+
+async function perform(
+  tx: Tx,
+  ctx: Context,
+  row: Locked['row'],
+  grant: Locked['grant'],
+  command: TransitionCommand,
+  executor?: string,
+) {
+  const id = row.id
+  const { previous, round, tr, rule, done, resolution_id, custom, assigning, flagging } =
+    await prepareTransition(tx, ctx, row, grant, command, executor)
+  if (round) await cancelRound(tx, ctx, round, tr.id)
   const updated = await tx
     .updateTable('issues')
     .set({

@@ -1,3 +1,4 @@
+import { BatchResults } from './BatchReview'
 import { useState } from 'react'
 import {
   CheckCircle2,
@@ -41,6 +42,11 @@ const labels = {
   ],
   WORKFLOW: ['Публикация процесса', 'Workflow publication'],
   EXPORT: ['Выгрузка CSV', 'CSV export'],
+  BATCH: ['Массовая операция', 'Bulk operation'],
+  reviewRows: [
+    'Откройте результаты и подготовьте новый план для исправлений.',
+    'Open row results and preview corrections in a new plan.',
+  ],
   QUEUED: ['В очереди', 'Queued'],
   RUNNING: ['Выполняется', 'In progress'],
   FAILED: ['Ошибка', 'Failed'],
@@ -176,11 +182,13 @@ function JobRow({ item, current }: { item: Job; current: boolean }) {
   const active = pending(item)
   const Icon = item.kind === 'EXPORT' ? FileSpreadsheet : GitBranch
   const failure =
-    item.error_code === 'FORBIDDEN'
-      ? 'forbidden'
-      : item.error_code === 'WORKFLOW_CHANGED'
-        ? 'stale'
-        : 'failed'
+    item.kind === 'BATCH' && item.phase === 'FINISHED'
+      ? 'reviewRows'
+      : item.error_code === 'FORBIDDEN'
+        ? 'forbidden'
+        : item.error_code === 'WORKFLOW_CHANGED'
+          ? 'stale'
+          : 'failed'
   const title = t(item.kind) + ' · ' + item.id.slice(0, 8)
   const date = (v: string) => formatDate(v, locale, session.user.timezone, true)
   return (
@@ -243,7 +251,8 @@ function JobRow({ item, current }: { item: Job; current: boolean }) {
             {t('retry')}
           </button>
         )}
-        {item.result_url && (
+        {item.kind === 'BATCH' && item.result_url && <BatchResults url={item.result_url} />}
+        {item.kind === 'EXPORT' && item.result_url && (
           <a className="button compact" href={item.result_url} download>
             <Download size={16} aria-hidden />
             {t('download')}
