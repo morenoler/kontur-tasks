@@ -13018,12 +13018,145 @@
       "package": "T20"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X4-01",
+        "AC-Q2-08",
+        "AC-S1-04"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-01 X4-02 X4-03: editing a selected fragment never sends surrounding fields, issue versions and visibility are checked again"
+        },
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-01 X4-02 X4-04 AC-X4-01: no internal notes, hidden fields, keys or identifiers in inference, only grounded quotes from P5 and visible evidence"
+        },
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-01 X4-04: a project grant AND organisation policy are required for a restricted parent and child, even for administrators"
+        },
+        {
+          "file": "tests/integration/ai-boundary.test.ts",
+          "name": "X4-01 X4-02 X4-04 AC-X4-01: instructions inside a document cannot grant privileges or select arbitrary targets and commands"
+        },
+        {
+          "file": "tests/integration/ai-boundary.test.ts",
+          "name": "X4-01 X4-02 X4-04: field policy is enforced on input, evidence, commands and resulting query"
+        },
+        {
+          "file": "tests/integration/ai-lifecycle.test.ts",
+          "name": "X4-01 X4-03 X4-04 AC-Q2-08: reevaluate at dispatch and after transport, stale content is never exposed"
+        },
+        {
+          "file": "tests/integration/ai-lifecycle.test.ts",
+          "name": "X4-01 X4-03: cancellation before dispatch, in flight, and at review is terminal. A late reply is metered but never stored"
+        },
+        {
+          "file": "tests/integration/ai-lifecycle.test.ts",
+          "name": "X4-01 X4-03: concurrent consumers of the last daily slot, isolated billing per actual rate and no additional charge for replay"
+        },
+        {
+          "file": "tests/integration/ai-lifecycle.test.ts",
+          "name": "X4-01 X4-03: enforce 30 minute review, erase expired data and interrupt a lost worker without a second inference"
+        },
+        {
+          "file": "tests/integration/ai-sessions.test.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-X4-01: five proposed tasks, two selected, concurrent apply and replay insert only two"
+        },
+        {
+          "file": "tests/integration/ai-settings.test.ts",
+          "name": "X4-01 AC-Q2-08: administrator selects projects and fields, deployment change suspends transfer, disable is instant"
+        },
+        {
+          "file": "tests/integration/ai-settings.test.ts",
+          "name": "X4-01: disabled without runtime and unable to redirect credentials or pick an unknown deployment"
+        },
+        {
+          "file": "tests/integration/portal-dialogues-limits.test.ts",
+          "name": "S1-10 AC-S1-04 X4-01: two dialogues race for the last monthly slot, daily exhaustion keeps the existing ticket preview usable"
+        },
+        {
+          "file": "tests/integration/portal-dialogues-limits.test.ts",
+          "name": "S1-10 X3-02 X4-01: rejected SQL and daily quotas roll back only the reservation. Turning off the module cancels dispatch even after reactivation"
+        },
+        {
+          "file": "tests/integration/portal-dialogues-sources.test.ts",
+          "name": "S1-10 X4-01: publication withdrawn before dispatch, during inference and after display never authorizes a stale quote or agent disclosure"
+        },
+        {
+          "file": "tests/integration/portal-dialogues.test.ts",
+          "name": "S1-10 X4-01: missing provider, disabled field, unsupported project and sensitive question route to a usable manual draft without inference"
+        },
+        {
+          "file": "tests/integration/portal-dialogues.test.ts",
+          "name": "S1-10 X4-01: verified customer owns a private dialogue, opt-in applies to individual turns, no customer or tenant data in transport or logs"
+        },
+        {
+          "file": "tests/unit/ai-ollama.test.ts",
+          "name": "X4-01 X4-04: reject tool calls and truncated, unmetered or malformed replies, preserve returned usage without raw text"
+        },
+        {
+          "file": "tests/unit/ai-ollama.test.ts",
+          "name": "X4-01 X4-04: structured local inference separates data, returns only the final message and exact token counts"
+        },
+        {
+          "file": "tests/unit/ai-text.test.ts",
+          "name": "X4-01 X4-04: exclude credentials in structured and pasted text, generated mentions and external links"
+        },
+        {
+          "file": "tests/unit/environment.test.ts",
+          "name": "X4-01: provider configuration requires a catalogue and isolated test transport"
+        },
+        {
+          "file": "tests/e2e/m6-ai-agent.spec.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-Q2-08: доступ к одной из двух задач отозван перед применением, отключение и ручная работа"
+        },
+        {
+          "file": "tests/e2e/m6-ai.spec.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-X4-01: администратор подключает модель, две из пяти задач, повторное подтверждение без дубликатов"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/073_ai_settings.sql",
+        "packages/db/src/ai-schema.ts",
+        "packages/contracts/src/ai-settings.ts",
+        "packages/contracts/src/ai-options.ts",
+        "packages/domain/src/ai-settings.ts",
+        "packages/domain/src/ai-context.ts",
+        "packages/domain/src/ai-usage.ts",
+        "packages/domain/src/ai-provider.ts",
+        "packages/adapters/src/ai-runtime.ts",
+        "packages/adapters/src/ai-ollama.ts",
+        "apps/api/src/ai-settings.ts",
+        "apps/web/src/AiAdmin.tsx",
+        "apps/web/src/ai-admin-text.ts",
+        "docs/runbooks/assistant.md"
+      ],
+      "revision": "ec12fe87a9684d9bc6c5c952e9e12a86763a9416",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd21ok.json \"tests/integration/ai-settings.test.ts\" \"tests/integration/ai-sessions.test.ts\" \"tests/integration/ai-work.test.ts\" \"tests/integration/ai-access.test.ts\" \"tests/integration/ai-lifecycle.test.ts\" \"tests/integration/ai-boundary.test.ts\" \"tests/integration/db.test.ts\" \"tests/integration/security.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portal-dialogues-sources.test.ts\" \"tests/integration/portal-dialogues-limits.test.ts\" \"tests/integration/portal-dialogues.test.ts\" \"tests/integration/service-forms.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/service-knowledge.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-uploads.test.ts\" \"tests/integration/service-sla.test.ts\" \"tests/integration/service-approvals.test.ts\" \"tests/integration/service-flow.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:45:19.634Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:49:08.165Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:53:08.389Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:59:24.345Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X4-01",
       "kind": "requirement",
@@ -13031,12 +13164,109 @@
       "package": "T21"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X4-01",
+        "AC-Q2-08"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-01 X4-02 X4-03: editing a selected fragment never sends surrounding fields, issue versions and visibility are checked again"
+        },
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-01 X4-02 X4-04 AC-X4-01: no internal notes, hidden fields, keys or identifiers in inference, only grounded quotes from P5 and visible evidence"
+        },
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-02 X4-03 X4-04 AC-Q2-08 AC-X4-01: revoking one of two source issues hides the entire plan, prevents any writes and removes the summary"
+        },
+        {
+          "file": "tests/integration/ai-boundary.test.ts",
+          "name": "X4-01 X4-02 X4-04 AC-X4-01: instructions inside a document cannot grant privileges or select arbitrary targets and commands"
+        },
+        {
+          "file": "tests/integration/ai-boundary.test.ts",
+          "name": "X4-01 X4-02 X4-04: field policy is enforced on input, evidence, commands and resulting query"
+        },
+        {
+          "file": "tests/integration/ai-boundary.test.ts",
+          "name": "X4-02 X4-03 AC-X4-01: similar issues never reach the model and a newly restricted title vanishes before approval"
+        },
+        {
+          "file": "tests/integration/ai-sessions.test.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-X4-01: five proposed tasks, two selected, concurrent apply and replay insert only two"
+        },
+        {
+          "file": "tests/integration/ai-work.test.ts",
+          "name": "X4-02 X4-03 X4-04: a reviewed group uses normal edit, comment and link commands, leaving unselected changes alone"
+        },
+        {
+          "file": "tests/integration/ai-work.test.ts",
+          "name": "X4-02 X4-03: notes preserve parent references and field values, missing selection rolls back the entire batch"
+        },
+        {
+          "file": "tests/integration/ai-work.test.ts",
+          "name": "X4-02 X4-04 AC-X4-01: natural search is parsed by W4, scoped and executed as the requesting user. Editor provides selectable text only"
+        },
+        {
+          "file": "tests/e2e/m6-ai-agent.spec.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-Q2-08: доступ к одной из двух задач отозван перед применением, отключение и ручная работа"
+        },
+        {
+          "file": "tests/e2e/m6-ai-text.spec.ts",
+          "name": "X4-02 X4-03 AC-X4-01: обработка выделения в редакторе, вставка только выбранного варианта и отдельное сохранение задачи"
+        },
+        {
+          "file": "tests/e2e/m6-ai-text.spec.ts",
+          "name": "X4-02 AC-X4-01: поиск по вопросу с раскрытием неоднозначности и сводка со ссылкой на выбранную задачу"
+        },
+        {
+          "file": "tests/e2e/m6-ai.spec.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-X4-01: администратор подключает модель, две из пяти задач, повторное подтверждение без дубликатов"
+        }
+      ],
+      "implementation_files": [
+        "packages/contracts/src/ai-model.ts",
+        "packages/domain/src/ai-facts.ts",
+        "packages/domain/src/ai-readonly.ts",
+        "packages/domain/src/ai-text.ts",
+        "packages/domain/src/ai-format.ts",
+        "packages/domain/src/ai-actions.ts",
+        "packages/domain/src/ai-worker.ts",
+        "apps/web/src/Assistant.tsx",
+        "apps/web/src/AiPrompt.tsx",
+        "apps/web/src/AiEditor.tsx",
+        "apps/web/src/AiSources.tsx",
+        "apps/web/src/AiReview.tsx",
+        "apps/web/src/AiChanges.tsx",
+        "apps/web/src/ai-text.ts",
+        "apps/web/src/styles/ai.css"
+      ],
+      "revision": "ec12fe87a9684d9bc6c5c952e9e12a86763a9416",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd21ok.json \"tests/integration/ai-settings.test.ts\" \"tests/integration/ai-sessions.test.ts\" \"tests/integration/ai-work.test.ts\" \"tests/integration/ai-access.test.ts\" \"tests/integration/ai-lifecycle.test.ts\" \"tests/integration/ai-boundary.test.ts\" \"tests/integration/db.test.ts\" \"tests/integration/security.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portal-dialogues-sources.test.ts\" \"tests/integration/portal-dialogues-limits.test.ts\" \"tests/integration/portal-dialogues.test.ts\" \"tests/integration/service-forms.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/service-knowledge.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-uploads.test.ts\" \"tests/integration/service-sla.test.ts\" \"tests/integration/service-approvals.test.ts\" \"tests/integration/service-flow.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:45:19.634Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:49:08.165Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:53:08.389Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:59:24.345Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X4-02",
       "kind": "requirement",
@@ -13044,12 +13274,111 @@
       "package": "T21"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-08",
+        "AC-X4-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-01 X4-02 X4-03: editing a selected fragment never sends surrounding fields, issue versions and visibility are checked again"
+        },
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-02 X4-03 X4-04 AC-Q2-08 AC-X4-01: revoking one of two source issues hides the entire plan, prevents any writes and removes the summary"
+        },
+        {
+          "file": "tests/integration/ai-boundary.test.ts",
+          "name": "X4-02 X4-03 AC-X4-01: similar issues never reach the model and a newly restricted title vanishes before approval"
+        },
+        {
+          "file": "tests/integration/ai-lifecycle.test.ts",
+          "name": "X4-01 X4-03 X4-04 AC-Q2-08: reevaluate at dispatch and after transport, stale content is never exposed"
+        },
+        {
+          "file": "tests/integration/ai-lifecycle.test.ts",
+          "name": "X4-01 X4-03: cancellation before dispatch, in flight, and at review is terminal. A late reply is metered but never stored"
+        },
+        {
+          "file": "tests/integration/ai-lifecycle.test.ts",
+          "name": "X4-01 X4-03: concurrent consumers of the last daily slot, isolated billing per actual rate and no additional charge for replay"
+        },
+        {
+          "file": "tests/integration/ai-lifecycle.test.ts",
+          "name": "X4-01 X4-03: enforce 30 minute review, erase expired data and interrupt a lost worker without a second inference"
+        },
+        {
+          "file": "tests/integration/ai-sessions.test.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-X4-01: five proposed tasks, two selected, concurrent apply and replay insert only two"
+        },
+        {
+          "file": "tests/integration/ai-work.test.ts",
+          "name": "X4-02 X4-03 X4-04: a reviewed group uses normal edit, comment and link commands, leaving unselected changes alone"
+        },
+        {
+          "file": "tests/integration/ai-work.test.ts",
+          "name": "X4-02 X4-03: notes preserve parent references and field values, missing selection rolls back the entire batch"
+        },
+        {
+          "file": "tests/integration/ai-work.test.ts",
+          "name": "X4-03 X4-04 AC-Q2-08: changing an unselected source or a shared comment invalidates approval of all dependent actions"
+        },
+        {
+          "file": "tests/e2e/m6-ai-agent.spec.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-Q2-08: доступ к одной из двух задач отозван перед применением, отключение и ручная работа"
+        },
+        {
+          "file": "tests/e2e/m6-ai-agent.spec.ts",
+          "name": "X4-03 X4-04: в журнале сохраняется результат выбранной правки и отмена второй сессии"
+        },
+        {
+          "file": "tests/e2e/m6-ai-text.spec.ts",
+          "name": "X4-02 X4-03 AC-X4-01: обработка выделения в редакторе, вставка только выбранного варианта и отдельное сохранение задачи"
+        },
+        {
+          "file": "tests/e2e/m6-ai.spec.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-X4-01: администратор подключает модель, две из пяти задач, повторное подтверждение без дубликатов"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/074_ai_sessions.sql",
+        "packages/contracts/src/ai-sessions.ts",
+        "packages/domain/src/ai-state.ts",
+        "packages/domain/src/ai-lifecycle.ts",
+        "packages/domain/src/ai-review.ts",
+        "packages/domain/src/ai-worker.ts",
+        "packages/domain/src/ai-write.ts",
+        "packages/domain/src/ai-commands.ts",
+        "apps/api/src/ai-sessions.ts",
+        "apps/worker/src/ai.ts",
+        "apps/web/src/Assistant.tsx",
+        "apps/web/src/AiReview.tsx",
+        "apps/web/src/ai-model.ts"
+      ],
+      "revision": "ec12fe87a9684d9bc6c5c952e9e12a86763a9416",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd21ok.json \"tests/integration/ai-settings.test.ts\" \"tests/integration/ai-sessions.test.ts\" \"tests/integration/ai-work.test.ts\" \"tests/integration/ai-access.test.ts\" \"tests/integration/ai-lifecycle.test.ts\" \"tests/integration/ai-boundary.test.ts\" \"tests/integration/db.test.ts\" \"tests/integration/security.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portal-dialogues-sources.test.ts\" \"tests/integration/portal-dialogues-limits.test.ts\" \"tests/integration/portal-dialogues.test.ts\" \"tests/integration/service-forms.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/service-knowledge.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-uploads.test.ts\" \"tests/integration/service-sla.test.ts\" \"tests/integration/service-approvals.test.ts\" \"tests/integration/service-flow.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:45:19.634Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:49:08.165Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:53:08.389Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:59:24.345Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X4-03",
       "kind": "requirement",
@@ -13057,12 +13386,112 @@
       "package": "T21"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X4-01",
+        "AC-Q2-08"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-01 X4-02 X4-04 AC-X4-01: no internal notes, hidden fields, keys or identifiers in inference, only grounded quotes from P5 and visible evidence"
+        },
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-01 X4-04: a project grant AND organisation policy are required for a restricted parent and child, even for administrators"
+        },
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-02 X4-03 X4-04 AC-Q2-08 AC-X4-01: revoking one of two source issues hides the entire plan, prevents any writes and removes the summary"
+        },
+        {
+          "file": "tests/integration/ai-boundary.test.ts",
+          "name": "X4-01 X4-02 X4-04 AC-X4-01: instructions inside a document cannot grant privileges or select arbitrary targets and commands"
+        },
+        {
+          "file": "tests/integration/ai-boundary.test.ts",
+          "name": "X4-01 X4-02 X4-04: field policy is enforced on input, evidence, commands and resulting query"
+        },
+        {
+          "file": "tests/integration/ai-lifecycle.test.ts",
+          "name": "X4-01 X4-03 X4-04 AC-Q2-08: reevaluate at dispatch and after transport, stale content is never exposed"
+        },
+        {
+          "file": "tests/integration/ai-sessions.test.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-X4-01: five proposed tasks, two selected, concurrent apply and replay insert only two"
+        },
+        {
+          "file": "tests/integration/ai-work.test.ts",
+          "name": "X4-02 X4-03 X4-04: a reviewed group uses normal edit, comment and link commands, leaving unselected changes alone"
+        },
+        {
+          "file": "tests/integration/ai-work.test.ts",
+          "name": "X4-02 X4-04 AC-X4-01: natural search is parsed by W4, scoped and executed as the requesting user. Editor provides selectable text only"
+        },
+        {
+          "file": "tests/integration/ai-work.test.ts",
+          "name": "X4-03 X4-04 AC-Q2-08: changing an unselected source or a shared comment invalidates approval of all dependent actions"
+        },
+        {
+          "file": "tests/unit/ai-ollama.test.ts",
+          "name": "X4-01 X4-04: reject tool calls and truncated, unmetered or malformed replies, preserve returned usage without raw text"
+        },
+        {
+          "file": "tests/unit/ai-ollama.test.ts",
+          "name": "X4-01 X4-04: structured local inference separates data, returns only the final message and exact token counts"
+        },
+        {
+          "file": "tests/unit/ai-text.test.ts",
+          "name": "X4-01 X4-04: exclude credentials in structured and pasted text, generated mentions and external links"
+        },
+        {
+          "file": "tests/e2e/m6-ai-agent.spec.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-Q2-08: доступ к одной из двух задач отозван перед применением, отключение и ручная работа"
+        },
+        {
+          "file": "tests/e2e/m6-ai-agent.spec.ts",
+          "name": "X4-03 X4-04: в журнале сохраняется результат выбранной правки и отмена второй сессии"
+        },
+        {
+          "file": "tests/e2e/m6-ai.spec.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-X4-01: администратор подключает модель, две из пяти задач, повторное подтверждение без дубликатов"
+        }
+      ],
+      "implementation_files": [
+        "packages/contracts/src/ai-model.ts",
+        "packages/domain/src/ai-context.ts",
+        "packages/domain/src/ai-review.ts",
+        "packages/domain/src/ai-actions.ts",
+        "packages/domain/src/ai-commands.ts",
+        "packages/domain/src/ai-write.ts",
+        "packages/domain/src/ai-state.ts",
+        "apps/web/src/AiChanges.tsx",
+        "apps/web/src/AiSources.tsx",
+        "docs/runbooks/assistant.md"
+      ],
+      "revision": "ec12fe87a9684d9bc6c5c952e9e12a86763a9416",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd21ok.json \"tests/integration/ai-settings.test.ts\" \"tests/integration/ai-sessions.test.ts\" \"tests/integration/ai-work.test.ts\" \"tests/integration/ai-access.test.ts\" \"tests/integration/ai-lifecycle.test.ts\" \"tests/integration/ai-boundary.test.ts\" \"tests/integration/db.test.ts\" \"tests/integration/security.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portal-dialogues-sources.test.ts\" \"tests/integration/portal-dialogues-limits.test.ts\" \"tests/integration/portal-dialogues.test.ts\" \"tests/integration/service-forms.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/service-knowledge.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-uploads.test.ts\" \"tests/integration/service-sla.test.ts\" \"tests/integration/service-approvals.test.ts\" \"tests/integration/service-flow.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:45:19.634Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:49:08.165Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:53:08.389Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:59:24.345Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X4-04",
       "kind": "requirement",
@@ -13070,12 +13499,113 @@
       "package": "T21"
     },
     {
-      "state": "todo",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S1-04",
+        "AC-Q2-08"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/portal-dialogues-limits.test.ts",
+          "name": "S1-10 AC-S1-04 AC-Q2-08: specialist requested in flight wins over inference. Late response contributes only to the bill"
+        },
+        {
+          "file": "tests/integration/portal-dialogues-limits.test.ts",
+          "name": "S1-10 AC-S1-04 X4-01: two dialogues race for the last monthly slot, daily exhaustion keeps the existing ticket preview usable"
+        },
+        {
+          "file": "tests/integration/portal-dialogues-limits.test.ts",
+          "name": "S1-10 X3-02 X4-01: rejected SQL and daily quotas roll back only the reservation. Turning off the module cancels dispatch even after reactivation"
+        },
+        {
+          "file": "tests/integration/portal-dialogues-limits.test.ts",
+          "name": "S1-10: interrupted worker, invalid provider output and unavailable model produce manual handoff without a second inference"
+        },
+        {
+          "file": "tests/integration/portal-dialogues-sources.test.ts",
+          "name": "S1-10 AC-Q2-08: disabling provider mid-request preserves customer draft, erases late content, rejects foreign selections and hides retired citations in both views"
+        },
+        {
+          "file": "tests/integration/portal-dialogues-sources.test.ts",
+          "name": "S1-10 S3-05: service and private brand topics rank matching releases locally without sending brand settings or unpublished changes"
+        },
+        {
+          "file": "tests/integration/portal-dialogues-sources.test.ts",
+          "name": "S1-10 X4-01: publication withdrawn before dispatch, during inference and after display never authorizes a stale quote or agent disclosure"
+        },
+        {
+          "file": "tests/integration/portal-dialogues.test.ts",
+          "name": "S1-10 AC-S1-04 AC-Q2-08: two questions, model disabled, parallel confirmation and late retries resolve to a single ticket and a single dialogue charge"
+        },
+        {
+          "file": "tests/integration/portal-dialogues.test.ts",
+          "name": "S1-10 X4-01: missing provider, disabled field, unsupported project and sensitive question route to a usable manual draft without inference"
+        },
+        {
+          "file": "tests/integration/portal-dialogues.test.ts",
+          "name": "S1-10 X4-01: verified customer owns a private dialogue, opt-in applies to individual turns, no customer or tenant data in transport or logs"
+        },
+        {
+          "file": "tests/unit/web-portal.test.ts",
+          "name": "S1-01 S1-10: после публикации сохраняем совместимые правки, не подставляем старые ответы в переименованные или скрытые поля"
+        },
+        {
+          "file": "tests/e2e/m6-dialogues.spec.ts",
+          "name": "S1-10 AC-S1-04 AC-Q2-08: ответ из статьи, отключение модели, правка формы и два повтора подтверждения дают один ключ"
+        },
+        {
+          "file": "tests/e2e/m6-dialogues.spec.ts",
+          "name": "S1-10: клиент вручную передаёт вопрос без переписки и открывает источник в базе знаний"
+        },
+        {
+          "file": "tests/e2e/m6-dialogues.spec.ts",
+          "name": "S1-10: нет подходящих публикаций, клиент проверяет форму без расхода квоты"
+        },
+        {
+          "file": "tests/e2e/m6-dialogues.spec.ts",
+          "name": "S1-01 S1-10: новая редакция формы сохраняет введённую тему и требует перепроверить изменённый вопрос до подтверждения"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/075_portal_dialogues.sql",
+        "packages/contracts/src/portal-dialogues.ts",
+        "packages/db/src/portal-dialogue-schema.ts",
+        "packages/domain/src/dialogue-context.ts",
+        "packages/domain/src/dialogue-state.ts",
+        "packages/domain/src/dialogue-worker.ts",
+        "packages/domain/src/dialogue-read.ts",
+        "packages/domain/src/portal-dialogues.ts",
+        "apps/api/src/portal-dialogues.ts",
+        "apps/worker/src/ai.ts",
+        "apps/web/src/PortalDialogue.tsx",
+        "apps/web/src/DialogueHistory.tsx",
+        "apps/web/src/dialogue-text.ts",
+        "apps/web/src/styles/dialogue.css",
+        "docs/runbooks/assistant.md"
+      ],
+      "revision": "ec12fe87a9684d9bc6c5c952e9e12a86763a9416",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd21ok.json \"tests/integration/ai-settings.test.ts\" \"tests/integration/ai-sessions.test.ts\" \"tests/integration/ai-work.test.ts\" \"tests/integration/ai-access.test.ts\" \"tests/integration/ai-lifecycle.test.ts\" \"tests/integration/ai-boundary.test.ts\" \"tests/integration/db.test.ts\" \"tests/integration/security.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portal-dialogues-sources.test.ts\" \"tests/integration/portal-dialogues-limits.test.ts\" \"tests/integration/portal-dialogues.test.ts\" \"tests/integration/service-forms.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/service-knowledge.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-uploads.test.ts\" \"tests/integration/service-sla.test.ts\" \"tests/integration/service-approvals.test.ts\" \"tests/integration/service-flow.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:45:19.634Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:49:08.165Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:53:08.389Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:59:24.345Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S1-10",
       "kind": "requirement",
@@ -13083,12 +13613,79 @@
       "package": "T21"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-01 X4-02 X4-04 AC-X4-01: no internal notes, hidden fields, keys or identifiers in inference, only grounded quotes from P5 and visible evidence"
+        },
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-02 X4-03 X4-04 AC-Q2-08 AC-X4-01: revoking one of two source issues hides the entire plan, prevents any writes and removes the summary"
+        },
+        {
+          "file": "tests/integration/ai-boundary.test.ts",
+          "name": "X4-01 X4-02 X4-04 AC-X4-01: instructions inside a document cannot grant privileges or select arbitrary targets and commands"
+        },
+        {
+          "file": "tests/integration/ai-boundary.test.ts",
+          "name": "X4-02 X4-03 AC-X4-01: similar issues never reach the model and a newly restricted title vanishes before approval"
+        },
+        {
+          "file": "tests/integration/ai-sessions.test.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-X4-01: five proposed tasks, two selected, concurrent apply and replay insert only two"
+        },
+        {
+          "file": "tests/integration/ai-work.test.ts",
+          "name": "X4-02 X4-04 AC-X4-01: natural search is parsed by W4, scoped and executed as the requesting user. Editor provides selectable text only"
+        },
+        {
+          "file": "tests/e2e/m6-ai-text.spec.ts",
+          "name": "X4-02 X4-03 AC-X4-01: обработка выделения в редакторе, вставка только выбранного варианта и отдельное сохранение задачи"
+        },
+        {
+          "file": "tests/e2e/m6-ai-text.spec.ts",
+          "name": "X4-02 AC-X4-01: поиск по вопросу с раскрытием неоднозначности и сводка со ссылкой на выбранную задачу"
+        },
+        {
+          "file": "tests/e2e/m6-ai.spec.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-X4-01: администратор подключает модель, две из пяти задач, повторное подтверждение без дубликатов"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/ai-review.ts",
+        "packages/domain/src/ai-write.ts",
+        "packages/domain/src/ai-context.ts",
+        "packages/domain/src/ai-lifecycle.ts",
+        "packages/domain/src/ai-actions.ts",
+        "apps/web/src/Assistant.tsx",
+        "apps/web/src/AiReview.tsx",
+        "apps/web/src/AiEditor.tsx"
+      ],
+      "revision": "ec12fe87a9684d9bc6c5c952e9e12a86763a9416",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd21ok.json \"tests/integration/ai-settings.test.ts\" \"tests/integration/ai-sessions.test.ts\" \"tests/integration/ai-work.test.ts\" \"tests/integration/ai-access.test.ts\" \"tests/integration/ai-lifecycle.test.ts\" \"tests/integration/ai-boundary.test.ts\" \"tests/integration/db.test.ts\" \"tests/integration/security.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portal-dialogues-sources.test.ts\" \"tests/integration/portal-dialogues-limits.test.ts\" \"tests/integration/portal-dialogues.test.ts\" \"tests/integration/service-forms.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/service-knowledge.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-uploads.test.ts\" \"tests/integration/service-sla.test.ts\" \"tests/integration/service-approvals.test.ts\" \"tests/integration/service-flow.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:45:19.634Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:49:08.165Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:53:08.389Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:59:24.345Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-X4-01",
       "kind": "check",
@@ -13096,12 +13693,57 @@
       "package": "T21"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/portal-dialogues-limits.test.ts",
+          "name": "S1-10 AC-S1-04 AC-Q2-08: specialist requested in flight wins over inference. Late response contributes only to the bill"
+        },
+        {
+          "file": "tests/integration/portal-dialogues-limits.test.ts",
+          "name": "S1-10 AC-S1-04 X4-01: two dialogues race for the last monthly slot, daily exhaustion keeps the existing ticket preview usable"
+        },
+        {
+          "file": "tests/integration/portal-dialogues.test.ts",
+          "name": "S1-10 AC-S1-04 AC-Q2-08: two questions, model disabled, parallel confirmation and late retries resolve to a single ticket and a single dialogue charge"
+        },
+        {
+          "file": "tests/e2e/m6-dialogues.spec.ts",
+          "name": "S1-10 AC-S1-04 AC-Q2-08: ответ из статьи, отключение модели, правка формы и два повтора подтверждения дают один ключ"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/dialogue-worker.ts",
+        "packages/domain/src/dialogue-state.ts",
+        "packages/domain/src/portal-dialogues.ts",
+        "apps/api/src/portal-dialogues.ts",
+        "apps/web/src/PortalDialogue.tsx",
+        "apps/web/src/DialogueHistory.tsx"
+      ],
+      "revision": "ec12fe87a9684d9bc6c5c952e9e12a86763a9416",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd21ok.json \"tests/integration/ai-settings.test.ts\" \"tests/integration/ai-sessions.test.ts\" \"tests/integration/ai-work.test.ts\" \"tests/integration/ai-access.test.ts\" \"tests/integration/ai-lifecycle.test.ts\" \"tests/integration/ai-boundary.test.ts\" \"tests/integration/db.test.ts\" \"tests/integration/security.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portal-dialogues-sources.test.ts\" \"tests/integration/portal-dialogues-limits.test.ts\" \"tests/integration/portal-dialogues.test.ts\" \"tests/integration/service-forms.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/service-knowledge.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-uploads.test.ts\" \"tests/integration/service-sla.test.ts\" \"tests/integration/service-approvals.test.ts\" \"tests/integration/service-flow.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:45:19.634Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:49:08.165Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:53:08.389Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:59:24.345Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S1-04",
       "kind": "check",
@@ -13109,12 +13751,78 @@
       "package": "T21"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/ai-access.test.ts",
+          "name": "X4-02 X4-03 X4-04 AC-Q2-08 AC-X4-01: revoking one of two source issues hides the entire plan, prevents any writes and removes the summary"
+        },
+        {
+          "file": "tests/integration/ai-lifecycle.test.ts",
+          "name": "X4-01 X4-03 X4-04 AC-Q2-08: reevaluate at dispatch and after transport, stale content is never exposed"
+        },
+        {
+          "file": "tests/integration/ai-settings.test.ts",
+          "name": "X4-01 AC-Q2-08: administrator selects projects and fields, deployment change suspends transfer, disable is instant"
+        },
+        {
+          "file": "tests/integration/ai-work.test.ts",
+          "name": "X4-03 X4-04 AC-Q2-08: changing an unselected source or a shared comment invalidates approval of all dependent actions"
+        },
+        {
+          "file": "tests/integration/portal-dialogues-limits.test.ts",
+          "name": "S1-10 AC-S1-04 AC-Q2-08: specialist requested in flight wins over inference. Late response contributes only to the bill"
+        },
+        {
+          "file": "tests/integration/portal-dialogues-sources.test.ts",
+          "name": "S1-10 AC-Q2-08: disabling provider mid-request preserves customer draft, erases late content, rejects foreign selections and hides retired citations in both views"
+        },
+        {
+          "file": "tests/integration/portal-dialogues.test.ts",
+          "name": "S1-10 AC-S1-04 AC-Q2-08: two questions, model disabled, parallel confirmation and late retries resolve to a single ticket and a single dialogue charge"
+        },
+        {
+          "file": "tests/e2e/m6-ai-agent.spec.ts",
+          "name": "X4-01 X4-02 X4-03 X4-04 AC-Q2-08: доступ к одной из двух задач отозван перед применением, отключение и ручная работа"
+        },
+        {
+          "file": "tests/e2e/m6-dialogues.spec.ts",
+          "name": "S1-10 AC-S1-04 AC-Q2-08: ответ из статьи, отключение модели, правка формы и два повтора подтверждения дают один ключ"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/ai-lifecycle.ts",
+        "packages/domain/src/ai-review.ts",
+        "packages/domain/src/ai-commands.ts",
+        "packages/domain/src/dialogue-worker.ts",
+        "packages/domain/src/portal-dialogues.ts",
+        "apps/web/src/Assistant.tsx",
+        "apps/web/src/PortalDialogue.tsx"
+      ],
+      "revision": "ec12fe87a9684d9bc6c5c952e9e12a86763a9416",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd21ok.json \"tests/integration/ai-settings.test.ts\" \"tests/integration/ai-sessions.test.ts\" \"tests/integration/ai-work.test.ts\" \"tests/integration/ai-access.test.ts\" \"tests/integration/ai-lifecycle.test.ts\" \"tests/integration/ai-boundary.test.ts\" \"tests/integration/db.test.ts\" \"tests/integration/security.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portal-dialogues-sources.test.ts\" \"tests/integration/portal-dialogues-limits.test.ts\" \"tests/integration/portal-dialogues.test.ts\" \"tests/integration/service-forms.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/service-knowledge.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-uploads.test.ts\" \"tests/integration/service-sla.test.ts\" \"tests/integration/service-approvals.test.ts\" \"tests/integration/service-flow.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:45:19.634Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:49:08.165Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:53:08.389Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T11:59:24.345Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-Q2-08",
       "kind": "check",
