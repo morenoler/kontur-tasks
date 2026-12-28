@@ -61,8 +61,17 @@ test('X1-01 X1-03 X1-04 X1-05: правило с условием, симуля�
   await btn(choice, 'Добавить комментарий').press('Enter')
   await editor.getByRole('textbox', { name: 'Текст', exact: true }).fill('Проверено правило {{issue.key}}')
   await capture(page, 'rule-builder')
-  await btn(editor, 'Сохранить черновик').press('Enter')
-  await expect(editor).toHaveCount(0)
+  const saveDraft = btn(editor, 'Сохранить черновик')
+  await expect(saveDraft).toBeEnabled()
+  const posted = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/rules'), {
+    timeout: 30000,
+  })
+  await saveDraft.click()
+  const draftResponse = await posted
+  expect(draftResponse.status()).toBe(201)
+  expect(await draftResponse.json()).toMatchObject({ name: 'Проверить свободные задачи', state: 'DRAFT' })
+  // Provisioning the service account advances the site's access revision.
+  await expect(editor).toHaveCount(0, { timeout: 20000 })
   const record = page.getByRole('article').filter({ hasText: 'Проверить свободные задачи' })
   await expect(record).toContainText('Черновик')
   await btn(record, 'Проверить').press('Enter')
