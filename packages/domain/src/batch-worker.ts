@@ -1,3 +1,4 @@
+import { applyAssetRow } from './asset-import-worker.js'
 import { sql, type Updateable } from 'kysely'
 import type { BatchRow, Plan } from '../../db/src/batch-schema.js'
 import type { StoredJob } from '../../db/src/jobs-schema.js'
@@ -16,6 +17,7 @@ import { transitionIssue, type TransitionCommand } from './transitions.js'
 
 async function applyGroup(tx: Tx, ctx: Context, plan: Plan, root: BatchRow, group: BatchRow[]) {
   await authorizeBatch(tx, ctx)
+  if (plan.parameters.entity === 'ASSET') return applyAssetRow(tx, ctx, plan, root)
   if (plan.operation === 'IMPORT') return importRecord(tx, ctx, root)
   const ids = group.map((row) => row.issue_id!)
   const sources = await batchSources(tx, ctx, ids, plan.operation === 'DELETE')
@@ -129,26 +131,32 @@ export async function advanceBatch(tx: Tx, ctx: Context, job: StoredJob): Promis
       changes: { operation: plan.operation, row_number: root.row_number, count: group.length, error_code },
     })
   }
-  const { total, left, failures, success } =
-    plan.operation === 'IMPORT'
-      ? await tx
-          .selectFrom('batch_plans')
-          .select([
-            'import_total as total',
-            'import_pending as left',
-            'import_failed as failures',
-            'import_success as success',
-          ])
-          .where('id', '=', plan.id)
-          .executeTakeFirstOrThrow()
-      : await rows
-          .select([
-            sql<number>`count(*)::int`.as('total'),
-            sql<number>`count(*) filter(where state='PENDING')::int`.as('left'),
-            sql<number>`count(*) filter(where state in ('FAILED','SKIPPED'))::int`.as('failures'),
-            sql<number>`count(*) filter(where state='SUCCEEDED')::int`.as('success'),
-          ])
-          .executeTakeFirstOrThrow()
+  const {
+    total,
+    left,
+    failures: excluded,
+    success,
+  } = plan.operation === 'IMPORT'
+    ? await tx
+        .selectFrom('batch_plans')
+        .select([
+          'import_total as total',
+          'import_pending as left',
+          'import_failed as failures',
+          'import_success as success',
+        ])
+        .where('id', '=', plan.id)
+        .executeTakeFirstOrThrow()
+    : await rows
+        .select([
+          sql<number>`count(*)::int`.as('total'),
+          sql<number>`count(*) filter(where state='PENDING')::int`.as('left'),
+          sql<number>`count(*) filter(where state in ('FAILED','SKIPPED'))::int`.as('failures'),
+          sql<number>`count(*) filter(where state='SUCCEEDED')::int`.as('success'),
+        ])
+        .executeTakeFirstOrThrow()
+  // Matching a snapshot that is already current requires no write and is not an error.
+  const failures = excluded - (plan.parameters.entity === 'ASSET' ? Number(plan.parameters.unchanged) : 0)
   if (!left)
     await tx
       .updateTable('batch_plans')

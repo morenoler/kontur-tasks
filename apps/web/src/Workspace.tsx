@@ -12,7 +12,7 @@ import { sections, safeOrder } from '../../../packages/contracts/src/navigation'
 import { dashboardText } from './dashboard-text'
 import { integrationText } from './integration-text'
 import { commandKey, commandsText } from './command-model'
-import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { LanguageSwitch, Loading, Logo } from './frame'
 import { tenantUrl, type Session, type Tenant } from './identity'
 import { useText } from './locale'
@@ -229,6 +229,21 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   </>
 }
 
+function ServiceArea() {
+  const { key = '', view = '' } = useParams()
+  const { search } = useLocation()
+  const { path } = useSite()
+  if (['queues', 'ops', 'service', 'assets'].includes(view)) return <ProjectPage />
+  const root = '/service/' + encodeURIComponent(key)
+  if (view === 'settings') return <Navigate replace to={path(root + '/service' + search)} />
+  if (['incidents', 'problems', 'changes', 'duty', 'connections'].includes(view)) {
+    const params = new URLSearchParams(search)
+    params.set('tab', view)
+    return <Navigate replace to={path(root + '/ops?' + params)} />
+  }
+  return <Problem reason={{ status: 404 }} />
+}
+
 function Shell() {
   const t = useText(teamText)
   const { path } = useSite()
@@ -273,6 +288,7 @@ function Shell() {
           <Route path="search" element={<SearchPage />} />
           <Route path="projects" element={<Projects />} />
           <Route path="p/:key/:view" element={<ProjectPage />} />
+          <Route path="service/:key/:view" element={<ServiceArea />} />
           <Route path="admin/groups" element={<Groups />} />
           <Route path="admin/catalogs" element={<Catalogs />} />
           <Route path="admin/directory" element={<FeatureGate module="IDENTITY" route><Directory /></FeatureGate>} />

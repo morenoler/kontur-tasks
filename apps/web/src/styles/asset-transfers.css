@@ -1,0 +1,148 @@
+.asset-transfers {
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.transfer-panel .svc-between {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.transfer-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.transfer-heading,
+.transfer-normalized {
+  font-size: 0.875rem;
+}
+.transfer-file {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.88rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.transfer-panel input[type='file'] {
+  padding: 6px;
+  max-width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+.transfer-panel input::file-selector-button {
+  font: inherit;
+  margin-right: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  background: var(--aside);
+  color: inherit;
+  cursor: pointer;
+}
+.transfer-link {
+  color: var(--blue-strong);
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.transfer-link:hover {
+  text-decoration: underline;
+}
+.transfer-normalized,
+.transfer-more code,
+.transfer-metrics > div {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  background: var(--aside);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.transfer-more summary {
+  cursor: pointer;
+  color: var(--blue-strong);
+}
+.transfer-more p {
+  margin: 8px 0;
+}
+.transfer-source {
+  align-self: end;
+}
+.transfer-create,
+.transfer-map,
+.transfer-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.transfer-map {
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+}
+.transfer-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(108px, 100%), 1fr));
+  align-items: stretch;
+}
+.transfer-metrics span {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.transfer-metrics strong {
+  font-size: 1.24rem;
+  font-variant-numeric: tabular-nums;
+}
+.transfer-diff {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.87rem;
+}
+.transfer-diff :is(th, td) {
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-weight: 400;
+  line-height: 1.45;
+  padding: 7px 5px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.transfer-diff th {
+  font-weight: 600;
+}
+.transfer-diff thead th {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+.transfer-diff tbody td:last-child {
+  background: var(--blue-subtle);
+}
+@media (max-width: 600px) {
+  .transfer-create {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .transfer-card {
+    padding: 10px;
+  }
+  .transfer-diff :is(th, td) {
+    padding: 6px 3px;
+    font-size: 0.8rem;
+  }
+  .transfer-map {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+  .transfer-panel .dialog-actions .button {
+    width: auto;
+  }
+}

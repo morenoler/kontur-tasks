@@ -2,7 +2,7 @@ import { strToU8, zipSync } from 'fflate'
 import { Problem } from './errors.js'
 
 export type ExportCell = string | number | null
-export type Grid = { columns: string[]; rows: ExportCell[][]; timezone: string }
+export type Grid = { entity?: 'asset'; columns: string[]; rows: ExportCell[][]; timezone: string }
 export type Format = 'XLSX' | 'DOCX' | 'JSON' | 'XML'
 export const mime = {
   XLSX: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -129,7 +129,9 @@ function workbook(grid: Grid) {
           spreadsheet +
           '" xmlns:r="' +
           rel +
-          '"><sheets><sheet name="Issues" sheetId="1" r:id="rId1"/></sheets></workbook>',
+          '"><sheets><sheet name="' +
+          (grid.entity === 'asset' ? 'Assets' : 'Issues') +
+          '" sheetId="1" r:id="rId1"/></sheets></workbook>',
       ],
       'xl/styles.xml': ['spreadsheetml.styles', styles],
       'xl/worksheets/sheet1.xml': [
@@ -209,6 +211,7 @@ function document(grid: Grid) {
 }
 export function serializeDocument(grid: Grid, format: Format): Buffer {
   const { columns, rows } = grid
+  const tag = grid.entity === 'asset' ? 'asset' : 'issue'
   if (format === 'XLSX') return workbook(grid)
   if (format === 'DOCX') return document(grid)
   if (format === 'JSON')
@@ -217,13 +220,17 @@ export function serializeDocument(grid: Grid, format: Format): Buffer {
     )
   return Buffer.from(
     header +
-      '<issues timezone="' +
+      '<' +
+      tag +
+      's timezone="' +
       xml(grid.timezone) +
       '">' +
       rows
         .map(
           (r) =>
-            '<issue>' +
+            '<' +
+            tag +
+            '>' +
             r
               .map(
                 (v, i) =>
@@ -236,9 +243,13 @@ export function serializeDocument(grid: Grid, format: Format): Buffer {
                   '</field>',
               )
               .join('') +
-            '</issue>',
+            '</' +
+            tag +
+            '>',
         )
         .join('') +
-      '</issues>',
+      '</' +
+      tag +
+      's>',
   )
 }

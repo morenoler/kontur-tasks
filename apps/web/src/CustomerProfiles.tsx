@@ -1,13 +1,10 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import type {
-  CustomerOrg,
-  CustomerProfile,
-  CustomerProfileEdit,
-  ServicePortal,
-} from '../../../packages/contracts/src/service.js'
+import type { CustomerProfile, ServicePortal } from '../../../packages/contracts/src/service.js'
 import type { Member } from '../../../packages/contracts/src/types.js'
 import { common, useText } from './locale'
+import { profileChanges, type ProfileField } from './brand-model'
+import { brandText } from './brand-text'
 import { customerText } from './customers-text'
 import { serviceText } from './service-text'
 import { teamText } from './team-text'
@@ -111,26 +108,30 @@ function ProfileEditor({
   const [notes, setNotes] = useState(profile.notes ?? '')
   const [selected, setSelected] = useState(profile.organizations?.map((o) => o.id) ?? [])
   const writable = (key: CustomerProfile['writable'][number]) => profile.writable.includes(key)
-  const orgs = useServiceQuery<{ data: CustomerOrg[] }>(
-    '/service/portals/' + portal.id + '/organizations',
-    writable('organizations'),
+  const [replace, setReplace] = useState<ProfileField[]>([])
+  const brand = useText(brandText)
+  const hidden = (key: Exclude<ProfileField, 'requests'>) => writable(key) && profile[key] === undefined
+  const confirm = (key: Exclude<ProfileField, 'requests'>) =>
+    hidden(key) && (
+      <div className="svc-stack">
+        <CheckField
+          label={brand('replace') + ' · ' + t(key)}
+          checked={replace.includes(key)}
+          onChange={() => setReplace(toggled(replace, key))}
+        />
+        {replace.includes(key) && <p className="field-hint">{brand('hiddenHint')}</p>}
+      </div>
+    )
+  const orgs = useServiceQuery<{ data: { id: string; name: string }[] }>(
+    '/service/brands/' + portal.brand_id + '/organization-options',
+    writable('organizations') && (!hidden('organizations') || replace.includes('organizations')),
   )
-  const data: CustomerProfileEdit = {}
-  if (manage && active !== profile.active) data.active = active
-  if (profile.products !== undefined && writable('products') && products !== profile.products.join('\n'))
-    data.products = products
-      .split('\n')
-      .map((item) => item.trim())
-      .filter(Boolean)
-  if (profile.terms !== undefined && writable('terms') && terms !== profile.terms) data.terms = terms
-  if (profile.notes !== undefined && writable('notes') && notes !== profile.notes) data.notes = notes
-  if (
-    writable('organizations') &&
-    profile.organizations &&
-    (selected.length !== profile.organizations.length ||
-      profile.organizations.some((org) => !selected.includes(org.id)))
+  const data = profileChanges(
+    profile,
+    { active, products, terms, notes, organizations: selected },
+    replace,
+    manage,
   )
-    data.org_ids = selected
   const changed = Object.keys(data).length > 0
   const save = useCommand(async () => {
     await refresh('/service/portals/', '/service/profiles/', '/service/requests')
@@ -159,34 +160,34 @@ function ProfileEditor({
         ) : (
           <p>{t(active ? 'enabled' : 'disabled')}</p>
         )}
-        {profile.organizations && (
+        {confirm('organizations')}
+        {(profile.organizations || replace.includes('organizations')) && (
           <fieldset className="svc-group">
             <legend>{t('organizations')}</legend>
             {!writable('organizations') ? (
-              <p>{profile.organizations.map((o) => o.name).join(', ') || '—'}</p>
+              <p>{profile.organizations?.map((o) => o.name).join(', ') || '—'}</p>
             ) : orgs.isError ? (
               <Problem reason={orgs.error} retry={() => void orgs.refetch()} />
             ) : orgs.isPending ? (
               <Loading />
-            ) : orgs.data.data.some((org) => org.active) ? (
+            ) : orgs.data.data.length ? (
               <div className="svc-checks">
-                {orgs.data.data
-                  .filter((org) => org.active)
-                  .map((org) => (
-                    <CheckField
-                      key={org.id}
-                      label={org.name}
-                      checked={selected.includes(org.id)}
-                      onChange={() => setSelected(toggled(selected, org.id))}
-                    />
-                  ))}
+                {orgs.data.data.map((org) => (
+                  <CheckField
+                    key={org.id}
+                    label={org.name}
+                    checked={selected.includes(org.id)}
+                    onChange={() => setSelected(toggled(selected, org.id))}
+                  />
+                ))}
               </div>
             ) : (
               <p className="muted">{t('noOrgs')}</p>
             )}
           </fieldset>
         )}
-        {profile.products !== undefined && (
+        {confirm('products')}
+        {(profile.products !== undefined || replace.includes('products')) && (
           <label className="field">
             {t('products')}
             <textarea
@@ -199,7 +200,8 @@ function ProfileEditor({
             <span className="field-hint">{t('productsHint')}</span>
           </label>
         )}
-        {profile.terms !== undefined && (
+        {confirm('terms')}
+        {(profile.terms !== undefined || replace.includes('terms')) && (
           <label className="field">
             {t('terms')}
             <textarea
@@ -212,7 +214,8 @@ function ProfileEditor({
             />
           </label>
         )}
-        {profile.notes !== undefined && (
+        {confirm('notes')}
+        {(profile.notes !== undefined || replace.includes('notes')) && (
           <label className="field">
             {t('notes')}
             <textarea

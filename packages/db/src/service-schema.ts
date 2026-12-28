@@ -17,6 +17,7 @@ declare module './index.js' {
   interface DB {
     service_brands: Entity & {
       project_id: string
+      profile_role_version: Generated<string>
       slug: string
       name: string
       locale: 'ru' | 'en'
@@ -34,7 +35,8 @@ declare module './index.js' {
       notes: Generated<string>
     }
     profile_field_grants: Branded & {
-      user_id: string
+      user_id: string | null
+      role: Generated<'agent' | 'project_admin' | null>
       field: ProfileField
       can_read: boolean
       can_write: boolean

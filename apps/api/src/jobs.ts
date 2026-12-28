@@ -44,7 +44,7 @@ export function registerJobs(routes: Routes) {
   )
   for (const name of ['job.result', 'export.file'])
     routes.tenant(name, async ({ tx, actor, params, reply }) => {
-      const { data, type, extension } = await adapters.FILES.pull_page(
+      const { data, type, extension, prefix } = await adapters.FILES.pull_page(
         tx,
         actor,
         params.id!,
@@ -53,7 +53,10 @@ export function registerJobs(routes: Routes) {
       reply
         .type(type)
         .header('Cache-Control', 'private, no-store')
-        .header('Content-Disposition', 'attachment; filename="issues-' + params.id + '.' + extension + '"')
+        .header(
+          'Content-Disposition',
+          'attachment; filename="' + prefix + '-' + params.id + '.' + extension + '"',
+        )
       return data
     })
   const read = ({ tx, actor, params }: TenantContext) => getJob(tx, actor, params.id!)

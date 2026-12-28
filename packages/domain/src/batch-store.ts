@@ -1,3 +1,4 @@
+import { checkAssetPlan } from './asset-sources.js'
 import { sourceReport } from '../../contracts/src/source-import.js'
 import { sql } from 'kysely'
 import type { Plan, PlannedRow } from '../../db/src/batch-schema.js'
@@ -40,7 +41,8 @@ export async function getBatch(
   const plan = await own(tx, ctx, id)
   const { actor_id, job_id, operation, expires_at } = plan
   const state = plan.state === 'PREVIEW' && plan.expired ? 'EXPIRED' : plan.state
-  const show = state === 'PREVIEW' && plan.access_revision === ctx.access_revision
+  const show =
+    plan.parameters.entity !== 'ASSET' && state === 'PREVIEW' && plan.access_revision === ctx.access_revision
   const base = tx.selectFrom('batch_rows as r').where('r.plan_id', '=', id)
   const counts = await base
     .select([
@@ -75,7 +77,8 @@ export async function getBatch(
     .execute()
   const items = records.map(
     ({ stored_id, preview, expected_version, workflow_version_id, scheme_version_id, ...row }): BatchItem => {
-      const visible = !!row.issue_id || (!stored_id && operation === 'IMPORT')
+      const visible =
+        plan.parameters.entity === 'ASSET' || !!row.issue_id || (!stored_id && operation === 'IMPORT')
       return {
         ...row,
         preview: show && visible ? preview : null,
@@ -152,6 +155,8 @@ export async function executeBatch(tx: Tx, ctx: Context, id: string, version?: n
   if (plan.expired) throw new Problem('LINK_EXPIRED')
   checkVersion(plan.version, version)
   if (plan.state !== 'PREVIEW') throw new Problem('CONFLICT')
+  const assets = plan.parameters.entity === 'ASSET'
+  if (assets) await checkAssetPlan(tx, ctx, plan)
   const pending = await tx
     .selectFrom('batch_rows')
     .select('project_id')
@@ -163,7 +168,9 @@ export async function executeBatch(tx: Tx, ctx: Context, id: string, version?: n
   const projects = new Set(pending.flatMap((r) => (r.project_id ? [r.project_id] : [])))
   if (typeof plan.parameters.destination === 'string') projects.add(plan.parameters.destination)
   for (const project of [...projects].sort()) await lockProject(tx, ctx, project)
-  const result = await enqueue(tx, ctx, 'BATCH', { plan_id: id }, [...projects])
+  const result = await enqueue(tx, ctx, 'BATCH', { plan_id: id, ...(assets ? { entity: 'ASSET' } : {}) }, [
+    ...projects,
+  ])
   const updated = await tx
     .updateTable('batch_plans')
     .set({ ...jobChange, state: 'EXECUTING', job_id: result.job_id })

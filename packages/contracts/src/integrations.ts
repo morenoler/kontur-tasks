@@ -32,6 +32,7 @@ const projectIds = z.array(id).min(1).max(100).refine(unique)
 const account = z.string().trim().min(1).max(255)
 const endpoint = z.url({ protocol: /^https$/ }).max(2048)
 export const tokenInput = z.strictObject({
+  asset_source_id: id.optional(),
   extension_id: id.optional(),
   name,
   scopes: z.array(z.enum(tokenScopes)).min(1).max(tokenScopes.length).refine(unique),

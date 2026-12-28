@@ -70,6 +70,16 @@ export const integrationText = {
   permissions: ['Разрешения', 'Permissions'],
   read: ['Чтение', 'Read'],
   write: ['Изменение данных', 'Write'],
+  assets: ['Передача снимков инвентаризации', 'Submit inventory snapshots'],
+  assetKeysHint: [
+    'Токен для передачи снимков выпускается в реестре активов у выбранного источника.',
+    'Issue an inventory token from its source in the asset registry.',
+  ],
+  assetToken: ['Токен источника', 'Source token'],
+  assetAccess: [
+    'Только передача снимков выбранного источника. Оператор подтверждает каждую загрузку отдельно.',
+    'Only snapshots for this source can be submitted. An operator must confirm each import.',
+  ],
   deploy: ['Запуск согласованных изменений и запись результата', 'Start approved changes and record results'],
   send: ['Отправка запросов', 'Send requests'],
   endpoint: ['Адрес получателя HTTPS', 'HTTPS destination'],

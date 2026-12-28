@@ -1,3 +1,4 @@
+import { authorizeAssetToken } from './asset-sources.js'
 import { requireFeature } from './features.js'
 import { authorizeExtensionToken } from './extension-access.js'
 import { randomBytes } from 'node:crypto'
@@ -19,6 +20,7 @@ function present(row: {
   id: string
   name: string
   extension_id: string | null
+  asset_source_id: string | null
   scopes: Token['scopes']
   created_at: Date
   expires_at: Date
@@ -28,6 +30,7 @@ function present(row: {
   return {
     id: row.id,
     ...(row.extension_id ? { extension_id: row.extension_id } : {}),
+    ...(row.asset_source_id ? { asset_source_id: row.asset_source_id } : {}),
     name: row.name,
     scopes: row.scopes,
     expires_at: row.expires_at.toISOString(),
@@ -41,7 +44,17 @@ export async function listTokens(tx: Tx, ctx: Context, secret: string, query: Qu
     after = page.position<string>()
   const rows = await tx
     .selectFrom('personal_tokens')
-    .select(['id', 'extension_id', 'name', 'scopes', 'expires_at', 'revoked_at', 'created_at', 'version'])
+    .select([
+      'id',
+      'extension_id',
+      'asset_source_id',
+      'name',
+      'scopes',
+      'expires_at',
+      'revoked_at',
+      'created_at',
+      'version',
+    ])
     .where('user_id', '=', ctx.user_id)
     .$if(!!after, (q) => q.where('id', '>', after!))
     .orderBy('id')
@@ -50,6 +63,16 @@ export async function listTokens(tx: Tx, ctx: Context, secret: string, query: Qu
   return page.finish(rows.map(present), (row) => row.id)
 }
 export async function issueToken(tx: Tx, ctx: Context, input: TokenInput) {
+  if (input.asset_source_id || input.scopes.includes('assets')) {
+    if (
+      !input.asset_source_id ||
+      input.extension_id ||
+      input.scopes.length !== 1 ||
+      input.scopes[0] !== 'assets'
+    )
+      invalid('scopes', 'INVALID_SCOPE')
+    await authorizeAssetToken(tx, ctx, input.asset_source_id)
+  }
   if (input.scopes.includes('deploy')) await requireFeature(tx, ctx, 'SERVICE')
   if (input.extension_id) await authorizeExtensionToken(tx, ctx, input.extension_id, input.scopes)
   const expires_at = new Date(input.expires_at)
@@ -66,6 +89,7 @@ export async function issueToken(tx: Tx, ctx: Context, input: TokenInput) {
       expires_at,
       digest: digest(token),
       extension_id: input.extension_id ?? null,
+      asset_source_id: input.asset_source_id ?? null,
     })
     .returningAll()
     .executeTakeFirstOrThrow()

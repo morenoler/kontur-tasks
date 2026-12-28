@@ -71,7 +71,7 @@ async function processOne(tx: Tx, tenant_id: string, limit: number, maintain: bo
     await expireReports(tx)
     await expireBatches(tx)
   }
-  const enabled = sql<boolean>`(jobs.kind<>'REPORT' OR (
+  const enabled = sql<boolean>`(jobs.parameters->>'entity' IS DISTINCT FROM 'ASSET' OR public.module_enabled(jobs.tenant_id,'ASSETS')) AND (jobs.kind<>'REPORT' OR (
     public.module_enabled(jobs.tenant_id,'REPORTS') AND
     (public.module_enabled(jobs.tenant_id,'INTEGRATIONS') OR NOT EXISTS (
       SELECT FROM public.report_runs rr WHERE rr.tenant_id=jobs.tenant_id AND rr.id::text=jobs.parameters->>'run_id'

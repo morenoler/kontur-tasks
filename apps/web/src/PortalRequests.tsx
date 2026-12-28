@@ -1,3 +1,4 @@
+import { PortalLoans } from './PortalLoans'
 import { ChevronRight, LockKeyhole, Send } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -313,6 +314,7 @@ export function RequestPage({ route: portal, canUpload }: { route: string; canUp
         </div>
         <div className="svc-stack">
           <Access item={item} route={route} key={item.version} />
+          <PortalLoans route={route} />
           <Rating item={item} route={route} />
         </div>
       </div>

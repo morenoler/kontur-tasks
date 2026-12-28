@@ -1,3 +1,7 @@
+import { registerServiceBrands } from './service-brands.js'
+import { registerAssetAql } from './asset-aql.js'
+import { registerAssetImports } from './asset-imports.js'
+import { registerAssets } from './assets.js'
 import { registerOpsIncidents } from './ops-incidents.js'
 import { registerOpsChanges } from './ops-changes.js'
 import { registerOpsServices } from './ops-services.js'
@@ -50,6 +54,10 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   registerScim(routes)
   registerAccess(routes)
   registerProjects(routes)
+  registerServiceBrands(routes)
+  registerAssetAql(routes)
+  registerAssetImports(routes)
+  registerAssets(routes)
   registerOpsIncidents(routes)
   registerOpsChanges(routes)
   registerOpsServices(routes)

@@ -17,10 +17,12 @@ export function CreateToken({
   issued,
   close,
   extension,
+  source,
 }: {
   issued: (value: Issued) => void
   close: () => void
   extension?: string
+  source?: { id: string; name: string }
 }) {
   const t = useText(integrationText)
   const {
@@ -29,9 +31,9 @@ export function CreateToken({
   const invalidate = useInvalidate()
   const deploy = useFeature('SERVICE')
   const today = localDay(user.timezone)
-  const [name, rename] = useState(extension ? t('commandReport') : '')
+  const [name, rename] = useState(source?.name ?? (extension ? t('commandReport') : ''))
   const [day, changeDay] = useState(() => addDays(today, 29))
-  const [scopes, choose] = useState<TokenInput['scopes']>(['read'])
+  const [scopes, choose] = useState<TokenInput['scopes']>([source ? 'assets' : 'read'])
   const expires_at = expiry(day, user.timezone)
   const valid = expires_at && day >= today
   const enabled = valid && name.trim() && scopes.length > 0
@@ -40,13 +42,23 @@ export function CreateToken({
     void invalidate('/tokens')
   })
   return (
-    <Dialog title={t(extension ? 'reportToken' : 'newToken')} onClose={close} busy={create.isPending}>
+    <Dialog
+      title={t(source ? 'assetToken' : extension ? 'reportToken' : 'newToken')}
+      onClose={close}
+      busy={create.isPending}
+    >
       <form
         className="dialog-form"
         onSubmit={(e) => {
           e.preventDefault()
           if (!enabled || !expires_at || create.isPending) return
-          const body: TokenInput = { name: name.trim(), scopes, expires_at, extension_id: extension }
+          const body: TokenInput = {
+            name: name.trim(),
+            scopes,
+            expires_at,
+            extension_id: extension,
+            asset_source_id: source?.id,
+          }
           create.mutate({ path: '/tokens', options: { method: 'POST', body } })
         }}
       >
@@ -79,12 +91,17 @@ export function CreateToken({
             </span>
           )}
         </label>
-        {extension ? (
+        {source ? (
+          <>
+            <strong>{source.name}</strong>
+            <p className="small muted">{t('assetAccess')}</p>
+          </>
+        ) : extension ? (
           <p className="small muted">{t('reportAccess')}</p>
         ) : (
           <Checks
             title="permissions"
-            items={tokenScopes.filter((item) => item !== 'deploy' || deploy)}
+            items={tokenScopes.filter((item) => item !== 'assets' && (item !== 'deploy' || deploy))}
             value={scopes}
             set={choose}
           />
@@ -104,6 +121,7 @@ export default function Tokens() {
   const t = useText(integrationText),
     team = useText(teamText),
     fmt = useTime()
+  const assets = useFeature('ASSETS')
   const { path } = useSite()
   const [dialog, open] = useState<'create' | Issued>()
   const rows = usePages<Token>('/tokens?limit=50')
@@ -122,7 +140,9 @@ export default function Tokens() {
           {t('newToken')}
         </button>
       </header>
-      <p className="muted">{t('tokensHint')}</p>
+      <p className="muted">
+        {t('tokensHint')} {assets && t('assetKeysHint')}
+      </p>
       <div className="integration-list">
         {rows.isPending ? (
           <Loading />
@@ -140,6 +160,11 @@ export default function Tokens() {
                   <span className={'badge dot ' + (state === 'active' ? 'positive' : '')}>{t(state)}</span>
                 </div>
                 <div className="integration-badges">
+                  {row.asset_source_id && (
+                    <span className="badge blue">
+                      {t('assetToken')} · {row.asset_source_id.slice(0, 8)}
+                    </span>
+                  )}
                   {row.extension_id && <span className="badge blue">{t('reportKey')}</span>}
                   {row.scopes.map((item) => (
                     <span className="badge" key={item}>

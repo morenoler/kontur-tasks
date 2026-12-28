@@ -1,5 +1,6 @@
 import { LifeBuoy, Pencil, Plus } from 'lucide-react'
 import { lazy, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import type { ServicePortal, ServicePortals } from '../../../packages/contracts/src/service.js'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { useServiceQuery, SelectField } from './service-common'
@@ -10,7 +11,8 @@ import { queueText } from './queue-text'
 import { serviceText } from './service-text'
 import { settingsText } from './portal-settings-text'
 import { PortalEditor } from './PortalEditor'
-import { CustomerOrganizations, CustomerGrants } from './CustomerAccess'
+import { BrandPermissions, BrandPreview } from './BrandSettings'
+import { CustomerOrganizations } from './CustomerAccess'
 import { CustomerProfiles } from './CustomerProfiles'
 import { customerText } from './customers-text'
 import { ServiceCatalog } from './ServiceCatalog'
@@ -26,8 +28,9 @@ export default function ServiceSettings({ project }: { project: ProjectDetail })
   const labels = useText(settingsText)
   const queue = useText(queueText)
   const customer = useText(customerText)
-  const [tab, setTab] = useState<Tab>('portal')
-  const [selected, setSelected] = useState('')
+  const [params, navigate] = useSearchParams()
+  const selected = params.get('portal')
+  const setSelected = (portal: string) => navigate({ portal, tab })
   const [edit, setEdit] = useState<ServicePortal | 'new'>()
   const portals = useServiceQuery<ServicePortals>('/service/projects/' + project.id + '/portals')
   if (portals.isError) return <Problem reason={portals.error} retry={() => void portals.refetch()} />
@@ -39,6 +42,8 @@ export default function ServiceSettings({ project }: { project: ProjectDetail })
   if (manage && current) tabs.push('channels', 'organizations', 'access')
   if (manage) tabs.push('sla')
   tabs.push('reports')
+  const tab: Tab = tabs.find((item) => item === params.get('tab')) ?? 'portal'
+  const setTab = (next: Tab) => navigate({ tab: next, ...(current && { portal: current.id }) })
   return (
     <div className="svc-base svc-stack">
       <nav className="svc-tabs" aria-label={t('manage')}>
@@ -98,9 +103,12 @@ export default function ServiceSettings({ project }: { project: ProjectDetail })
               ) : tab === 'organizations' && manage ? (
                 <CustomerOrganizations portal={current} />
               ) : tab === 'access' && manage ? (
-                <CustomerGrants portal={current} project={project} />
+                <BrandPermissions portal={current} project={project} />
               ) : (
-                <ServiceCatalog portal={current} manage={manage} />
+                <>
+                  {manage && <BrandPreview key={current.version} portal={current} />}
+                  <ServiceCatalog portal={current} manage={manage} />
+                </>
               )}
             </div>
           ) : (

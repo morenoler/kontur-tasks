@@ -1,3 +1,7 @@
+import { serviceBrandOperations } from './service-brands.js'
+import { assetAqlOperations } from './asset-aql.js'
+import { assetImportOperations } from './asset-imports.js'
+import { assetOperations } from './assets.js'
 import { opsIncidentOperations } from './ops-incident-operations.js'
 import { opsChangeOperations } from './ops-changes.js'
 import { opsServiceOperations } from './ops-services.js'
@@ -44,6 +48,10 @@ import { common, type Operation } from './base.js'
 import { identityOperations } from './identity.js'
 export * from './base.js'
 export const operations: Operation[] = [
+  ...serviceBrandOperations,
+  ...assetAqlOperations,
+  ...assetImportOperations,
+  ...assetOperations,
   ...opsIncidentOperations,
   ...opsChangeOperations,
   ...opsServiceOperations,

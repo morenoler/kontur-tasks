@@ -12,6 +12,7 @@ export const moduleCodes = [
   'SANDBOX',
   'IDENTITY',
   'SERVICE',
+  'ASSETS',
   'AI',
 ] as const
 export const resources = ['ACTIVE_USERS', 'STORAGE_BYTES', 'JOBS', 'AI_REQUESTS'] as const
@@ -56,6 +57,8 @@ const modulesByGroup = new Map<string, Feature>([
   ['scim', 'IDENTITY'],
   ['service', 'SERVICE'],
   ['portal', 'SERVICE'],
+  ['asset', 'ASSETS'],
+  ['assetImport', 'ASSETS'],
   ['ops', 'SERVICE'],
   ['opsService', 'SERVICE'],
   ['opsChange', 'SERVICE'],

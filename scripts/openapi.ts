@@ -145,6 +145,8 @@ function operationDoc(op: Operation) {
       'X-Slack-Request-Timestamp',
     ])
       header(name, false)
+  } else if (op.id === 'asset.snapshot') {
+    header('Idempotency-Key')
   } else if (op.method !== 'GET') {
     header('Origin', !personal)
     if (op.scope !== 'public')
@@ -254,7 +256,9 @@ function operationDoc(op: Operation) {
               { teamsSignature: [] },
             ]
           : personal
-            ? [{ session: [] }, { personalToken: [] }]
+            ? op.id === 'asset.snapshot'
+              ? [{ personalToken: [] }]
+              : [{ session: [] }, { personalToken: [] }]
             : op.scope === 'public'
               ? []
               : op.scope === 'metrics'

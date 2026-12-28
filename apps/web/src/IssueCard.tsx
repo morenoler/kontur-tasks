@@ -171,12 +171,14 @@ function Activity({ issue, project }: { issue: IssueDetail; project?: ProjectDet
   </section>
 }
 
+import { canReadTeam } from './organization'
+const IssueAssets = lazy(() => import('./IssueAssets'))
 const IssueProviders = lazy(() => import('./IssueProviders'))
 
 function IssueBody({ issue }: { issue: IssueDetail }) {
   const t = useText(issueText)
   const { edit } = useIssues()
-  const { path } = useSite()
+  const { path, tenant } = useSite()
   const label = useCatalogLabel()
   const project = useProject(issue.project_id)
   const editable = issue.permissions.includes('issue.edit')
@@ -220,6 +222,9 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
         <ApprovalPanel issue={issue} key={'approvals-' + issue.id} />
         <RelatedIssues issue={issue} />
         <LinkedIssues issue={issue} key={'links-' + issue.id} />
+        {project.data && !project.data.archived_at && canReadTeam(tenant.role) && <FeatureGate module="ASSETS">
+          <Suspense fallback={null}><IssueAssets issue={issue} key={'assets-'+issue.id}/></Suspense>
+        </FeatureGate>}
         <FeatureGate module="INTEGRATIONS">
           <Suspense fallback={null}><IssueProviders issue={issue} key={'providers-'+issue.id}/></Suspense>
           <ExtensionPanels key={'extensions-'+issue.id} issueId={issue.id} />

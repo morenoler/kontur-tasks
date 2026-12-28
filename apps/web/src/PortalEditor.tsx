@@ -96,7 +96,7 @@ export function PortalEditor({ project, portal, close, select }: Props) {
           if (!ready || save.isPending) return
           const body: PortalEdit | NewPortal = portal ? draft : { ...draft, slug, project_id: project.id }
           save.mutate({
-            path: '/service/portals' + (portal ? '/' + portal.id : ''),
+            path: portal ? '/service/portals/' + portal.id : '/service/brands',
             options: { method: portal ? 'PUT' : 'POST', version: portal?.version, body },
           })
         }}

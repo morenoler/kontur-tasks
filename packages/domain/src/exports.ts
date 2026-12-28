@@ -1,3 +1,4 @@
+import { prepareAssetExport, assetExportGrid } from './asset-export.js'
 import { Temporal } from '@js-temporal/polyfill'
 import { serializeDocument, mime, type Grid, type ExportCell } from './documents.js'
 import { csvCell } from '../../contracts/src/csv.js'
@@ -32,6 +33,7 @@ export async function createExport(tx: Tx, ctx: Context, input: CsvExport) {
 
 export async function prepareExport(tx: Tx, ctx: Context, job: StoredJob) {
   await authorizeExport(tx, ctx)
+  if (job.parameters.entity === 'ASSET') return prepareAssetExport(tx, ctx, job)
   const input = csvExport.parse(job.parameters)
   const selected = await selectedIssues(tx, ctx, input.jql, job.created_at.toISOString())
   await sql`insert into public.export_items(tenant_id,job_id,issue_id,expected_version,position)
@@ -67,6 +69,7 @@ export async function exportGrid(tx: Tx, ctx: Context, id: string) {
   if (!job.result_expires_at || job.result_expires_at.getTime() <= Date.now())
     throw new Problem('LINK_EXPIRED')
   await authorizeExport(tx, ctx)
+  if (job.parameters.entity === 'ASSET') return assetExportGrid(tx, ctx, job, job.result_expires_at)
   const { format, columns, delimiter = ',' } = csvExport.parse(job.parameters)
   const { projection, sources } = projectedFields(ctx, columns)
   // Download only the original selection in the original order. A hidden,
@@ -130,7 +133,12 @@ export async function downloadExport(tx: Tx, ctx: Context, id: string, binary = 
     action: 'job.downloaded',
     changes: { count: grid.rows.length, columns: grid.columns, format },
   })
-  return { data, type, extension: format.toLowerCase() }
+  return {
+    data,
+    type,
+    extension: format.toLowerCase(),
+    prefix: grid.entity === 'asset' ? 'assets' : 'issues',
+  }
 }
 
 export async function expireExports(tx: Tx) {

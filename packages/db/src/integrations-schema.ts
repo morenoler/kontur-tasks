@@ -17,6 +17,7 @@ declare module './index.js' {
     personal_tokens: Entity &
       Pick<Token, 'scopes' | 'name'> & {
         extension_id: Generated<string | null>
+        asset_source_id: Generated<string | null>
         user_id: string
         digest: string
         expires_at: Date

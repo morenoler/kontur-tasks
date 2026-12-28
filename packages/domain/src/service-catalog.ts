@@ -9,6 +9,7 @@ import { ensureCompatible } from './form-questions.js'
 import { requirePortal } from './service-access.js'
 import { hasFeature, requireFeature } from './features.js'
 import { sql } from 'kysely'
+import { firstBrandRoute } from './service-brand-match.js'
 
 export function exposedForm(schema: FrozenForm, revision_id: string): FormSchema {
   return { title: schema.title, revision_id, questions: schema.fields }
@@ -37,11 +38,8 @@ function offerings(tx: Tx, portal_id: string) {
     .where('p.kind', '=', 'SERVICE')
     .where('rt.portal_id', '=', portal_id)
     .where('rt.enabled', '=', true)
-    .where('m.state', '=', 'DISABLED').where(sql<boolean>`rt.project_id=(
- SELECT br.project_id FROM public.brand_routes br
- WHERE br.tenant_id=rt.tenant_id AND br.brand_id=rt.brand_id
- AND (br.service_name IS NULL OR lower(br.service_name COLLATE pg_catalog."pg_c_utf8")=lower(rt.name COLLATE pg_catalog."pg_c_utf8"))
- ORDER BY br.position LIMIT 1)`)
+    .where('m.state', '=', 'DISABLED').where(sql<boolean>`rt.project_id=(select selected.project_id from (
+      ${firstBrandRoute(sql`rt.tenant_id`, sql`rt.brand_id`, sql`rt.name`)}) selected)`)
 }
 type Offering = Awaited<ReturnType<ReturnType<typeof offerings>['executeTakeFirstOrThrow']>>
 async function useForm(tx: Tx, ctx: Context, row: Offering) {

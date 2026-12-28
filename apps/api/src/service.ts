@@ -40,6 +40,7 @@ import {
   listProfiles,
   getProfile,
   changeProfile,
+  authorizeProfileEdit,
   profilePermissions,
 } from '../../../packages/domain/src/service-profiles.js'
 
@@ -130,7 +131,8 @@ export function registerService(routes: Routes) {
     'service.editProfile',
     ({ tx, actor, params, body, version }) =>
       changeProfile(tx, actor, params.id!, version!, body as S.CustomerProfileEdit),
-    ({ tx, actor, params }) => getProfile(tx, actor, params.id!),
+    ({ tx, actor, params, body }) =>
+      authorizeProfileEdit(tx, actor, params.id!, body as S.CustomerProfileEdit),
   )
   routes.tenant('service.profileGrants', ({ tx, actor, params }) => profilePermissions(tx, actor, params.id!))
   routes.tenant(

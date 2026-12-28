@@ -16,9 +16,9 @@ import type {
 } from '../../contracts/src/service.js'
 import type { ProfileField } from '../../db/src/service-schema.js'
 import { requireServiceAgent } from './service-access.js'
+import { profileFields } from './service-brands.js'
 
 const next = { updated_at: sql<Date>`clock_timestamp()`, version: sql<string>`version+1` }
-const fields: ProfileField[] = ['organizations', 'products', 'terms', 'requests', 'notes']
 
 async function rights(tx: Tx, ctx: Context, brand_id: string) {
   const brand = await tx
@@ -30,19 +30,30 @@ async function rights(tx: Tx, ctx: Context, brand_id: string) {
   await requireServiceAgent(tx, ctx, brand.project_id)
   const role = await requireProject(tx, ctx, brand.project_id)
   const admin = role.role === 'project_admin' && role.permissions.includes('project.configure')
-  const grants = admin
-    ? fields.map((field) => ({ field, can_read: true, can_write: field !== 'requests' }))
-    : await tx
-        .selectFrom('profile_field_grants')
-        .select(['field', 'can_read', 'can_write'])
-        .where('brand_id', '=', brand_id)
-        .where('user_id', '=', ctx.user_id)
-        .execute()
+  // Отзыв project.configure не переводит администратора в агенты и не возвращает
+  // персональные исключения, выданные в прежней роли.
+  const grants =
+    role.role === 'project_admin' && !admin
+      ? []
+      : await profileFields(tx, ctx, brand_id, admin ? 'project_admin' : 'agent')
   return {
     admin,
     writable: grants.filter((g) => g.can_write && g.field !== 'requests').map((g) => g.field),
     readable: new Set(grants.filter((g) => g.can_read).map((g) => g.field)),
   }
+}
+export async function organizationOptions(tx: Tx, ctx: Context, brandId: string) {
+  const access = await rights(tx, ctx, brandId)
+  if (!access.writable.includes('organizations')) throw new Problem('FORBIDDEN')
+  const data = await tx
+    .selectFrom('customer_orgs')
+    .select(['id', 'name'])
+    .where('brand_id', '=', brandId)
+    .where('active', '=', true)
+    .orderBy('name')
+    .orderBy('id')
+    .execute()
+  return { data }
 }
 async function verifyUsers(tx: Tx, brand: string, users: string[]) {
   if (!users.length) return
@@ -104,6 +115,9 @@ export async function saveOrg(
 ) {
   await lockAccess(tx, ctx)
   const { brand_id } = await portalOwner(tx, ctx, portal_id, true)
+  const access = await rights(tx, ctx, brand_id)
+  if (!access.writable.includes('organizations') || !access.readable.has('organizations'))
+    throw new Problem('FORBIDDEN')
   await verifyUsers(tx, brand_id, body.user_ids)
   if (before) {
     const org = await orgPortal(tx, ctx, before.id)
@@ -250,6 +264,21 @@ export async function addProfile(tx: Tx, ctx: Context, portalId: string, user_id
   await audit(tx, ctx, { target_type: 'customer_profile', target_id: row.id, action: 'customer.created' })
   return getProfile(tx, ctx, row.id)
 }
+export async function authorizeProfileEdit(tx: Tx, ctx: Context, id: string, body: CustomerProfileEdit) {
+  const row = await tx
+    .selectFrom('customer_profiles')
+    .select(['version', 'brand_id', 'user_id'])
+    .where('id', '=', id)
+    .executeTakeFirst()
+  if (!row) throw new Problem('NOT_FOUND')
+  const access = await rights(tx, ctx, row.brand_id)
+  for (const key of Object.keys(body)) {
+    const field = key === 'org_ids' ? 'organizations' : key
+    if (field === 'active' ? !access.admin : !access.writable.includes(field as ProfileField))
+      throw new Problem('FORBIDDEN')
+  }
+  return row
+}
 export async function changeProfile(
   tx: Tx,
   ctx: Context,
@@ -258,19 +287,8 @@ export async function changeProfile(
   body: CustomerProfileEdit,
 ) {
   await lockAccess(tx, ctx)
-  const row = await tx
-    .selectFrom('customer_profiles')
-    .select(['version', 'brand_id', 'user_id'])
-    .where('id', '=', id)
-    .executeTakeFirst()
-  if (!row) throw new Problem('NOT_FOUND')
+  const row = await authorizeProfileEdit(tx, ctx, id, body)
   const { brand_id, user_id } = row
-  const access = await rights(tx, ctx, brand_id)
-  for (const key of Object.keys(body)) {
-    const field = key === 'org_ids' ? 'organizations' : key
-    if (field === 'active' ? !access.admin : !access.writable.includes(field as ProfileField))
-      throw new Problem('FORBIDDEN')
-  }
   checkVersion(row.version, version)
   const { org_ids, ...patch } = body
   if (org_ids) {
@@ -344,12 +362,13 @@ export async function profilePermissions(tx: Tx, ctx: Context, id: string, chang
   const rows = await tx
     .selectFrom('profile_field_grants')
     .select(['user_id', 'field', 'can_read', 'can_write'])
+    .where('user_id', 'is not', null)
     .where('brand_id', '=', brand_id)
     .orderBy('user_id')
     .orderBy('field')
     .execute()
   const grouped = new Map<string, ProfileGrants['grants']>()
-  for (const { user_id, ...grant } of rows) grouped.set(user_id, [...(grouped.get(user_id) ?? []), grant])
+  for (const { user_id, ...grant } of rows) grouped.set(user_id!, [...(grouped.get(user_id!) ?? []), grant])
   return { data: [...grouped].map(([user_id, grants]) => ({ user_id, grants })) }
 }
 export { verifyUsers }
