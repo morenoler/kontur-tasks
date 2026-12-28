@@ -1,4 +1,5 @@
 import 'reflect-metadata'
+import { directoryError } from './scim.js'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -22,7 +23,13 @@ import { registerRoutes } from './routes.js'
 @Module({})
 class ApplicationModule {}
 
-export type ServerOptions = { config?: Config; db?: Db; telemetry?: Telemetry; staticRoot?: string | false }
+export type ServerOptions = {
+  oidcFetch?: (input: string, init: RequestInit) => Promise<Response>
+  config?: Config
+  db?: Db
+  telemetry?: Telemetry
+  staticRoot?: string | false
+}
 export async function createServer(opts: ServerOptions = {}) {
   const config = opts.config ?? readConfig()
   const db = opts.db ?? createDb(config.DATABASE_URL)
@@ -68,7 +75,8 @@ export async function createServer(opts: ServerOptions = {}) {
           !req.headers.cookie &&
           operation &&
           (operation === 'hook.receive' ||
-            (req.headers.authorization && acceptsPersonalToken(getOperation(operation))))
+            (req.headers.authorization &&
+              (operation.startsWith('scim.') || acceptsPersonalToken(getOperation(operation)))))
         if (!direct) throw new Problem('FORBIDDEN')
       }
     })
@@ -85,6 +93,7 @@ export async function createServer(opts: ServerOptions = {}) {
       })
     })
     router.setErrorHandler(async (raw, req, reply) => {
+      if (req.routeOptions.config.operationId?.startsWith('scim.')) return directoryError(raw, req, reply)
       const problem = safeError(raw)
       const en = /^en\b/i.test(req.headers['accept-language'] ?? '')
       if (problem.retry || [429, 503].includes(problem.status))
@@ -103,7 +112,7 @@ export async function createServer(opts: ServerOptions = {}) {
         throw new Problem('NOT_FOUND')
       return reply.type('text/plain; version=0.0.4; charset=utf-8').send(await telemetry.metrics(db))
     })
-    await registerRoutes(router, { config, db, telemetry })
+    await registerRoutes(router, { config, db, telemetry, oidcFetch: opts.oidcFetch })
     const root = opts.staticRoot ?? resolve('dist/web')
     const serve = root && existsSync(resolve(root, 'index.html'))
     if (root && serve) {

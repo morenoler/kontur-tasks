@@ -1,3 +1,4 @@
+import { scimOperations } from './scim.js'
 import { federationOperations } from './federation.js'
 import { dashboardOperations } from './dashboards.js'
 import { sheetOperations } from './sheets.js'
@@ -53,6 +54,7 @@ export const operations: Operation[] = [
   ...common,
   ...identityOperations,
   ...federationOperations,
+  ...scimOperations,
   ...projectOperations,
   ...workflowOperations,
   ...approvalOperations,
@@ -73,6 +75,7 @@ export const hasCommandKey = (op: Operation) =>
   op.method !== 'GET' &&
   !op.read &&
   op.scope !== 'public' &&
+  op.scope !== 'scim' &&
   op.scope !== 'optional_identity' &&
   op.id !== 'auth.logout'
 export const successStatus = (op: Operation) => op.status ?? 200

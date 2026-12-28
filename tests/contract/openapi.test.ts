@@ -1,3 +1,4 @@
+import { scimError } from '../../packages/contracts/src/scim.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
@@ -31,7 +32,7 @@ test('A1-02 A3-01: every endpoint has scope, operationId, two verified examples 
         if (op.request) assert.ok(op.request.safeParse(example.body).success, 'Request: ' + op.id)
         if (op.response) assert.ok(op.response.safeParse(example.result).success, 'Response: ' + op.id)
       } else {
-        assert.ok(errorSchema.safeParse(example.result).success, op.id)
+        assert.ok((op.scope === 'scim' ? scimError : errorSchema).safeParse(example.result).success, op.id)
       }
     }
   }

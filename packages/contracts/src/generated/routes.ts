@@ -640,6 +640,58 @@ export const routes = {
     "DELETE",
     "/api/v1/tenants/{tenant_id}/directory/tokens/{id}"
   ],
+  "scim.config": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/scim/v2/ServiceProviderConfig"
+  ],
+  "scim.users.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/scim/v2/Users"
+  ],
+  "scim.users.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/scim/v2/Users/{id}"
+  ],
+  "scim.users.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/scim/v2/Users"
+  ],
+  "scim.users.replace": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/scim/v2/Users/{id}"
+  ],
+  "scim.users.patch": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/scim/v2/Users/{id}"
+  ],
+  "scim.users.delete": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/scim/v2/Users/{id}"
+  ],
+  "scim.groups.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/scim/v2/Groups"
+  ],
+  "scim.groups.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/scim/v2/Groups/{id}"
+  ],
+  "scim.groups.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/scim/v2/Groups"
+  ],
+  "scim.groups.replace": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/scim/v2/Groups/{id}"
+  ],
+  "scim.groups.patch": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/scim/v2/Groups/{id}"
+  ],
+  "scim.groups.delete": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/scim/v2/Groups/{id}"
+  ],
   "scheme.list": [
     "GET",
     "/api/v1/tenants/{tenant_id}/schemes"

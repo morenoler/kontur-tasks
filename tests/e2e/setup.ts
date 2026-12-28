@@ -20,7 +20,7 @@ import { seedSmoke, smoke } from '../../packages/db/src/seed.js'
 import { temporaryDatabase } from '../fixtures/database.js'
 
 /** One real HTTP service, a private database and a mail sink per test run. */
-export async function startM0(staticRoot?: string, files = false, automation = false) {
+export async function startM0(staticRoot?: string, files = false, automation = false, identity = false) {
   const cluster = await temporaryDatabase()
   const config = { ...cluster.config, API_HOST: '127.0.0.1', demo: false, MAIL_MODE: 'file' as const }
   // M3 only creates and revokes an outbound subscription. No transport is started here.
@@ -103,7 +103,17 @@ export async function startM0(staticRoot?: string, files = false, automation = f
       (tx, ctx) => setLimits(tx, ctx, { read: 1500, write: 300, search: 100 }, 1),
     )
     mailbox = await mkdtemp(join(tmpdir(), 'kontur-e2e-mail-'))
-    server = await createServer({ config, db: cluster.db, staticRoot, telemetry: new Telemetry(() => {}) })
+    const provider = identity
+      ? await (await import('../fixtures/local-provider.js')).testProvider()
+      : undefined
+    config.IDENTITY_REALMS = provider?.settings
+    server = await createServer({
+      config,
+      db: cluster.db,
+      staticRoot,
+      telemetry: new Telemetry(() => {}),
+      oidcFetch: provider?.send,
+    })
     // Let the OS choose and bind the port atomically before accepting any browser traffic.
     await server.app.listen(0, config.API_HOST)
     const address = server.server.server.address()

@@ -1,3 +1,4 @@
+import { scimContent, scimError } from '../packages/contracts/src/scim.js'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -59,12 +60,13 @@ export function generateSpec() {
     servers: [{ url: '/' }],
     paths,
     components: {
-      schemas: { Problem: schema(errorSchema) },
+      schemas: { Problem: schema(errorSchema), ScimError: schema(scimError) },
       securitySchemes: {
         session: { type: 'apiKey', in: 'cookie', name: 'kontur_session' },
         formToken: { type: 'apiKey', in: 'header', name: 'X-Form-Token' },
         formSession: { type: 'apiKey', in: 'cookie', name: 'kontur_form' },
         metrics: { type: 'http', scheme: 'bearer' },
+        directoryToken: { type: 'http', scheme: 'bearer', description: 'SCIM 2.0' },
         personalToken: {
           type: 'http',
           scheme: 'bearer',
@@ -120,9 +122,13 @@ function operationDoc(op: Operation) {
   }
   if (op.scope === 'form') header('X-Form-Token', false)
   if (op.format === 'text/event-stream') header('Last-Event-ID', false)
+  const scim = op.scope === 'scim'
+  const media = scim ? scimContent : json
   const personal = acceptsPersonalToken(op)
   const hook = op.id === 'hook.receive'
-  if (hook) {
+  if (scim) {
+    if (['PATCH', 'PUT', 'DELETE'].includes(op.method)) header('If-Match', false)
+  } else if (hook) {
     for (const name of [
       'X-Timestamp',
       'X-Delivery-Id',
@@ -154,12 +160,13 @@ function operationDoc(op: Operation) {
     )
   const headers: Record<string, unknown> = { 'X-Request-Id': { schema: { type: 'string', format: 'uuid' } } }
   if (ok === 201) headers.Location = { schema: { type: 'string' } }
-  if (op.response && schema(op.response).properties?.version) headers.ETag = { schema: { type: 'string' } }
+  if (op.response && (schema(op.response).properties?.version || (scim && op.path.includes('{id}'))))
+    headers.ETag = { schema: { type: 'string' } }
   responses[ok] = {
     description: descriptions[ok],
     headers,
     ...(op.response
-      ? { content: { [op.format ?? json]: { schema: schema(op.response), examples: examples(ok) } } }
+      ? { content: { [op.format ?? media]: { schema: schema(op.response), examples: examples(ok) } } }
       : {}),
   }
   if (hook)
@@ -209,11 +216,17 @@ function operationDoc(op: Operation) {
     ...(op.errors ?? []),
     ...op.examples.map((e) => e.status ?? ok).filter((status) => status >= 400),
   ])
+  if (scim) errors.delete(422)
   for (const status of [...errors].sort()) {
     responses[status] = {
       description: descriptions[status],
       ...([429, 503].includes(status) ? { headers: { 'Retry-After': { schema: { type: 'integer' } } } } : {}),
-      content: { [json]: { schema: { $ref: '#/components/schemas/Problem' }, examples: examples(status) } },
+      content: {
+        [media]: {
+          schema: { $ref: scim ? '#/components/schemas/ScimError' : '#/components/schemas/Problem' },
+          examples: examples(status),
+        },
+      },
     }
   }
   return {
@@ -223,33 +236,35 @@ function operationDoc(op: Operation) {
     'x-scope': op.scope,
     'x-cases': op.examples,
     ...(personal ? { 'x-personal-scope': personalScope(op) } : {}),
-    security: hook
-      ? [
-          { hookSignature: [] },
-          { githubSignature: [] },
-          { gitlabSignature: [] },
-          { gitlabToken: [] },
-          { slackSignature: [] },
-          { teamsSignature: [] },
-        ]
-      : personal
-        ? [{ session: [] }, { personalToken: [] }]
-        : op.scope === 'public'
-          ? []
-          : op.scope === 'metrics'
-            ? [{ metrics: [] }]
-            : op.scope === 'form'
-              ? [{ session: [] }, { formToken: [], ...(op.id === 'form.submit' && { formSession: [] }) }]
-              : op.scope === 'optional_identity'
-                ? [{}, { session: [] }]
-                : [{ session: [] }],
+    security: scim
+      ? [{ directoryToken: [] }]
+      : hook
+        ? [
+            { hookSignature: [] },
+            { githubSignature: [] },
+            { gitlabSignature: [] },
+            { gitlabToken: [] },
+            { slackSignature: [] },
+            { teamsSignature: [] },
+          ]
+        : personal
+          ? [{ session: [] }, { personalToken: [] }]
+          : op.scope === 'public'
+            ? []
+            : op.scope === 'metrics'
+              ? [{ metrics: [] }]
+              : op.scope === 'form'
+                ? [{ session: [] }, { formToken: [], ...(op.id === 'form.submit' && { formSession: [] }) }]
+                : op.scope === 'optional_identity'
+                  ? [{}, { session: [] }]
+                  : [{ session: [] }],
     parameters,
     ...(op.request
       ? {
           requestBody: {
             required: true,
             content: {
-              [op.requestFormat ?? json]: {
+              [op.requestFormat ?? media]: {
                 schema: op.requestFormat ? { type: 'string', format: 'binary' } : schema(op.request, 'input'),
                 examples: Object.fromEntries(
                   op.examples.flatMap((e, i) =>

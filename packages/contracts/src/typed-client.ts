@@ -1,7 +1,11 @@
 import { routes } from './generated/routes.js'
 import type { operations } from './generated/api.js'
 import { request, type RequestOptions } from './client.js'
-type JsonContent<T> = T extends { content: { 'application/json': infer D } } ? D : void
+type JsonContent<T> = T extends { content: { 'application/json': infer D } }
+  ? D
+  : T extends { content: { 'application/scim+json': infer S } }
+    ? S
+    : void
 type Input<Op> = Op extends { requestBody: infer Body }
   ? Body extends { content: { 'application/octet-stream': unknown } }
     ? Blob

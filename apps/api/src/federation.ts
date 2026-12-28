@@ -41,7 +41,7 @@ export function registerFederation(routes: Routes) {
     const realm = lookupRealm(config, tenant_id)
     if (!realm.provider) throw new Problem('NOT_FOUND')
     const { issuer, client_id } = realm.provider
-    const client = oidcClient(realm.provider, config.WEB_ORIGIN)
+    const client = oidcClient(realm.provider, config.WEB_ORIGIN, routes.services.oidcFetch)
     return {
       db,
       tenant_id,
