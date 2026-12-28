@@ -9,6 +9,7 @@ import { registerReleases } from './releases.js'
 import { registerReports } from './reports.js'
 import { registerSprints } from './sprints.js'
 import { registerBoards } from './boards.js'
+import { registerViews } from './views.js'
 import { registerSearch } from './search.js'
 import { registerDiscussion } from './discussion.js'
 import { registerIssues } from './issues.js'
@@ -40,6 +41,7 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   registerSprints(routes)
   registerReports(routes)
   registerReleases(routes)
+  registerViews(routes)
   registerSearch(routes)
   registerDiscussion(routes)
   registerIssues(routes)

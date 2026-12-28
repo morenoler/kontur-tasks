@@ -345,11 +345,11 @@ export async function searchPlan(tx: Tx, ctx: Context, jql: string, fields: Sear
 export function projectedFields(ctx: Context, fields: SearchField[]) {
   return { projection: project(ctx, fields), sources: joins(ctx, new Set(fields)) }
 }
-export async function selectedIssues(tx: Tx, ctx: Context, jql: string, instant: string) {
+export async function selectedIssues(tx: Tx, ctx: Context, jql: string, instant: string, project?: string) {
   const { predicate, terms, needed } = await searchPlan(tx, ctx, jql, [], instant)
   return sql`SELECT i.id,i.tenant_id,i.project_id,i.version,row_number() over(order by ${sql.join(terms)},i.id) as position
     FROM public.issues i ${joins(ctx, needed)}
-    WHERE ${issueVisible(ctx)} AND (${predicate})`
+    WHERE ${issueVisible(ctx)} ${project ? sql`AND i.project_id=${project}::uuid` : sql``} AND (${predicate})`
 }
 
 export async function searchIssues(

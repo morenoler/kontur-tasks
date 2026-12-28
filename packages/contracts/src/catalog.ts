@@ -1,3 +1,4 @@
+import { viewOperations } from './views.js'
 import { formOperations } from './forms.js'
 import { catalogOperations } from './dictionaries.js'
 import { fieldOperations } from './fields.js'
@@ -47,6 +48,7 @@ export const operations: Operation[] = [
   ...discussionOperations,
   ...worklogOperations,
   ...componentOperations,
+  ...viewOperations,
   ...formOperations,
 ]
 export const hasCommandKey = (op: Operation) =>

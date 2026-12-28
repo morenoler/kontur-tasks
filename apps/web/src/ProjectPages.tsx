@@ -1,5 +1,5 @@
-import { Archive, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
-import { lazy, useState } from 'react'
+import { Archive, CalendarDays, GanttChart, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
+import { lazy, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom'
 import type { Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { projectOrder } from '../../../packages/contracts/src/navigation'
@@ -15,6 +15,7 @@ import { Avatar, Blank, More, Problem, SearchBox } from './ui'
 import { ArchiveAction, ArchivedList } from './ProjectArchive'
 import { usePages, useSite } from './work-context'
 
+const ProjectViews = lazy(() => import('./ProjectViews'))
 const Releases = lazy(() => import('./Releases'))
 const Board = lazy(() => import('./Board'))
 
@@ -124,13 +125,22 @@ export function ProjectPage() {
   const { key = '', view = 'summary' } = useParams()
   const { path } = useSite()
   const { project, reason, retry } = useProjectByKey(key)
+  const tabs = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const nav = tabs.current
+    const selected = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!nav || !selected) return
+    const item = selected.getBoundingClientRect(), box = nav.getBoundingClientRect()
+    if (item.right > box.right || item.left < box.left)
+      nav.scrollLeft += item.left - box.left - (box.width - item.width) / 2
+  }, [project?.id, view])
   useTitle(project ? project.name + ' · ' + project.key : t('project'))
   if (reason) return <div className="page"><Problem reason={reason} retry={retry} /></div>
   if (!project) return <div className="page"><Loading /></div>
   const configure = hasProjectPermission(project, 'project.configure')
-  const icons = { summary: PanelsTopLeft, board: Columns3, list: List, releases: Package }
+  const icons = { summary: PanelsTopLeft, board: Columns3, list: List, releases: Package, calendar: CalendarDays, timeline: GanttChart }
   const sections = [
-    ...projectOrder(project.settings.tabs).map(view => ({ view, icon: icons[view] })),
+    ...projectOrder(project.settings.tabs).filter(v=>!project.archived_at || (v!=='timeline'&&v!=='calendar')).map(view => ({ view, icon: icons[view] })),
     ...(configure ? [{ view: 'settings', icon: Settings2 } as const] : []),
   ] as const
   return <div className={'page project-page view-' + view}>
@@ -149,7 +159,7 @@ export function ProjectPage() {
       <span><Archive size={16} aria-hidden />{t('readOnly')}</span>
       {project.can_restore && <ArchiveAction project={project} />}
     </div>}
-    <nav className="view-tabs" aria-label={t('sections')}>
+    <nav ref={tabs} className="view-tabs" aria-label={t('sections')}>
       {sections.map(({ view: name, icon: Icon }) => (
         <NavLink key={name} className={'view-tab project-tab-' + name} to={path(projectRoute(project, name))}
           title={t(name)} aria-label={t(name)}>
@@ -157,11 +167,13 @@ export function ProjectPage() {
         </NavLink>
       ))}
     </nav>
-    {view === 'summary' || (view === 'settings' && project.archived_at) ? <Summary project={project} />
+    {project.archived_at && (view === 'summary' || view === 'settings') ? <Summary project={project} />
+      : view === 'summary' ? <ProjectViews key={project.id + view} project={project} kind="SUMMARY"><Summary project={project} /></ProjectViews>
       : view === 'releases' ? <Releases key={project.id} project={project} />
       : view === 'board' ? <Board project={project} />
       : view === 'list' && project.archived_at ? <ArchivedList project={project} />
-      : view === 'list' ? <ProjectList project={project} />
+      : view === 'list' ? <ProjectViews key={project.id + view} project={project} kind="LIST"><ProjectList project={project} /></ProjectViews>
+      : (view === 'calendar'||view === 'timeline') && !project.archived_at ? <ProjectViews key={project.id + view} project={project} kind={view === 'calendar'?'CALENDAR':'TIMELINE'} />
       : view === 'settings' && configure ? <ProjectSettings project={project} />
       : <Problem reason={{ status: view === 'settings' ? 403 : 404 }} />}
   </div>

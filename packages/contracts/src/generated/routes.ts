@@ -652,6 +652,34 @@ export const routes = {
     "PATCH",
     "/api/v1/tenants/{tenant_id}/components/{id}"
   ],
+  "view.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/views"
+  ],
+  "view.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/views"
+  ],
+  "view.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/views/{id}"
+  ],
+  "view.edit": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/views/{id}"
+  ],
+  "view.delete": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/views/{id}"
+  ],
+  "view.items": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/views/{id}/items"
+  ],
+  "view.project": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/projects/{id}/view-items"
+  ],
   "form.policy": [
     "GET",
     "/api/v1/tenants/{tenant_id}/settings/public-forms"

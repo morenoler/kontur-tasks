@@ -1,5 +1,5 @@
 export const sections = ['home', 'search', 'favorites', 'projects'] as const
-export const projectViews = ['summary', 'board', 'list', 'releases'] as const
+export const projectViews = ['summary', 'board', 'list', 'releases', 'calendar', 'timeline'] as const
 export type SectionName = (typeof sections)[number]
 export type ProjectView = (typeof projectViews)[number]
 export type ProjectNavigation = { tabs: ProjectView[]; start_view: ProjectView }

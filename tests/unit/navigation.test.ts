@@ -30,12 +30,21 @@ test('B2-04: navigation permits only complete permutations and returns a defensi
 })
 
 test('B2-04 P4-01: release tab completes legacy project preferences without losing their order', () => {
-  assert.deepEqual(projectOrder(['board', 'list', 'summary']), ['board', 'list', 'summary', 'releases'])
+  assert.deepEqual(projectOrder(['board', 'list', 'summary']), [
+    'board',
+    'list',
+    'summary',
+    'releases',
+    'calendar',
+    'timeline',
+  ])
   assert.deepEqual(projectOrder(['releases', 'board', 'summary', 'list']), [
     'releases',
     'board',
     'summary',
     'list',
+    'calendar',
+    'timeline',
   ])
   for (const stale of [
     ['list', 'board'],

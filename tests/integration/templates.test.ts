@@ -53,7 +53,14 @@ test('B2-02 B2-01: six project templates seed independent schemes, types, workfl
     const type = p.types.find((t) => t.code === code)!
     assert.ok(type)
     assert.equal(p.start_view, start)
-    assert.deepEqual((p.settings.tabs as string[]).slice().sort(), ['board', 'list', 'releases', 'summary'])
+    assert.deepEqual((p.settings.tabs as string[]).slice().sort(), [
+      'board',
+      'calendar',
+      'list',
+      'releases',
+      'summary',
+      'timeline',
+    ])
     const config = await anna.send(
       '/projects/' + p.id + '/configuration?type_id=' + type.id + '&operation=CREATE',
     )

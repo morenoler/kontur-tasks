@@ -193,7 +193,8 @@ export async function deleteFilter(tx: Tx, ctx: Context, id: string, version?: n
     await sql`SELECT 1 FROM boards WHERE tenant_id = ${ctx.tenant_id}::uuid AND filter_id = ${id}::uuid LIMIT 1`.execute(
       tx,
     )
-  if (boards.rows.length) throw new Problem('CONFLICT')
+  const view = await tx.selectFrom('saved_views').select('id').where('filter_id', '=', id).executeTakeFirst()
+  if (boards.rows.length || view) throw new Problem('CONFLICT')
   await tx
     .deleteFrom('filters')
     .where('id', '=', id)

@@ -21,9 +21,10 @@ export function readSignal(name: string, value: string): ChangeSignal {
 
 export function affectedResources(type: string): string[] {
   if (type.startsWith('digest.')) return ['/filter-digests', '/filters']
-  if (type.startsWith('filter.')) return ['/filters', '/filter-digests', '/boards/', '/sprints/', '/home']
-  if (type.startsWith('release.')) return ['/releases/', '/projects/', '/issues/', '/boards/']
-  if (type.startsWith('issue.')) return ['/issues/', '/filter-digests', '/releases/', '/search', '/boards/', '/sprints/', '/home', '/notifications']
+  if (type.startsWith('filter.')) return ['/views/', '/filters', '/filter-digests', '/boards/', '/sprints/', '/home']
+  if (type.startsWith('sprint.')) return ['/views/', '/sprints/', '/boards/']
+  if (type.startsWith('release.')) return ['/views/', '/releases/', '/projects/', '/issues/', '/boards/']
+  if (type.startsWith('issue.')) return ['/views/', '/issues/', '/filter-digests', '/releases/', '/search', '/boards/', '/sprints/', '/home', '/notifications']
   if (type.startsWith('notification.')) return ['/notifications']
   if (type.startsWith('comment.')) return ['/issues/', '/notifications', '/home']
   if (type.startsWith('board.')) return ['/boards/', '/sprints/', '/projects/', '/home']

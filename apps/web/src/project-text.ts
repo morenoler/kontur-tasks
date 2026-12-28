@@ -83,6 +83,8 @@ export const projectText = {
   summary: ['Обзор', 'Overview'],
   board: ['Доска', 'Board'],
   releases: ['Версии', 'Releases'],
+  calendar: ['Календарь', 'Calendar'],
+  timeline: ['Шкала времени', 'Timeline'],
   list: ['Список', 'List'],
   settings: ['Настройки проекта', 'Project settings'],
   sections: ['Разделы проекта', 'Project views'],

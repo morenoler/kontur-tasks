@@ -1,5 +1,5 @@
 import {
-  BookOpen, Columns3, FolderOpen, History, House, Keyboard, List, PanelsTopLeft, Plus, Search,
+  BookOpen, CalendarDays, GanttChart, Package, Columns3, FolderOpen, History, House, Keyboard, List, PanelsTopLeft, Plus, Search,
   Settings2, Star, UserRound, Users, UsersRound, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
@@ -74,7 +74,7 @@ export default function Commands({ panel, setPanel, close }: Props) {
     })
   }
   entries.push({ label: t('help'), icon: Keyboard, keys: '?', action: () => setPanel('help') })
-  const views = [['summary', PanelsTopLeft], ['board', Columns3], ['list', List], ['settings', Settings2]] as const
+  const views = [['summary', PanelsTopLeft], ['board', Columns3], ['list', List], ['calendar', CalendarDays], ['timeline', GanttChart], ['releases', Package], ['settings', Settings2]] as const
   for (const project of catalog.items) {
     for (const [view, icon] of views) {
       const permission = view === 'settings' ? 'project.configure' : 'project.view'
