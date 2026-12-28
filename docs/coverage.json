@@ -7922,10 +7922,18 @@
         "tests/load/profile.ts",
         "tests/load/seed.sql",
         "tests/load/seed.ts",
-        "tests/load/transport.ts"
+        "tests/load/transport.ts",
+        "docs/verification/load-full.json"
       ],
       "revision": "109667583a300840eb2c0b365eb4cdd66efb044b",
-      "evidence": [],
+      "evidence": [
+        {
+          "command": "pnpm test:load",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T03:36:29.608Z",
+          "note": "Локально, Windows. За 30 мин 56 369 успешных запросов, 31,31 запроса/с, потерь нет. CSV 10 000 строк за 189552 мс. Генератор на том же узле. См. docs/verification/load-full.json"
+        }
+      ],
       "open_questions": [
         "Доступен локальный компьютер с Windows и генератором в отдельном процессе. Для приёмки нужны Linux с общим лимитом 8 vCPU и 32 ГиБ ОЗУ, SSD и генератор на отдельном узле.",
         "Повторить полный профиль на выделенном стенде по docs/runbooks/load.md и приложить отчёт с измерениями и описанием окружения."
