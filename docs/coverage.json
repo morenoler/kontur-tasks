@@ -7922,8 +7922,7 @@
         "tests/load/profile.ts",
         "tests/load/seed.sql",
         "tests/load/seed.ts",
-        "tests/load/transport.ts",
-        "docs/verification/load-full.json"
+        "tests/load/transport.ts"
       ],
       "revision": "109667583a300840eb2c0b365eb4cdd66efb044b",
       "evidence": [
