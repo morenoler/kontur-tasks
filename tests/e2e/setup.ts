@@ -67,7 +67,7 @@ export async function startM0(staticRoot?: string, files = false) {
         await rename(staging, join(directory, id + '.json'))
       })
       if (!stopping) await drainOnce(cluster.db)
-      if (!stopping) await runJobBatch(cluster.db)
+      if (!stopping) await runJobBatch(cluster.db, { steps: 20 })
       // Advance only the digest scheduler on this disposable host. This
       // exercises real weekly delivery without waiting for a wall-clock slot.
       if (!stopping && files) await deliverDigests(cluster.db, new Date(Date.now() + 8 * 86400000))

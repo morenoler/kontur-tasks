@@ -1,4 +1,15 @@
 export const reportText = {
+  previous: ['Назад', 'Previous'],
+  next: ['Далее', 'Next'],
+  quickCount: ['Быстрые фильтры', 'Quick filters'],
+  ready: ['Готовый отчёт', 'Completed report'],
+  preparing: ['Готовим отчёт. Это окно можно закрыть.', 'Preparing your report. You can close this window.'],
+  unavailable: ['Отчёт недоступен. Запустите расчёт снова.', 'Report unavailable. Run the report again.'],
+  interrupted: [
+    'Расчёт не завершён. Проверьте состояние задания.',
+    'Report not completed. Check the job status.',
+  ],
+  track: ['Открыть задание', 'Open job'],
   SPRINT: ['Отчёт по спринту', 'Sprint report'],
   BOARD: ['Отчёт по доске', 'Board report'],
   PROJECT: ['Отчёт по проекту', 'Project report'],

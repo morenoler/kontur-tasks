@@ -1,6 +1,7 @@
 import { BatchResults } from './BatchReview'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import {
+  ChartNoAxesCombined,
   CheckCircle2,
   Clock3,
   Download,
@@ -23,6 +24,7 @@ import { searchText } from './search-text'
 import type { Column } from './search-model'
 import './styles/jobs.css'
 
+const JobReport = lazy(() => import('./ReportDialog').then((m) => ({ default: m.JobReport })))
 const labels = {
   export: ['Экспорт CSV', 'Export CSV'],
   prepare: ['Подготовить файл', 'Prepare file'],
@@ -37,12 +39,18 @@ const labels = {
   refresh: ['Обновить', 'Refresh'],
   empty: ['Фоновых заданий пока нет', 'No background jobs yet'],
   hint: [
-    'Здесь можно отследить публикацию процесса или подготовку файла из поиска.',
-    'Track a workflow publication or a search export here.',
+    'Здесь появятся отчёты, выгрузки, массовые изменения и публикации процессов.',
+    'Track reports, exports, bulk changes and workflow publications.',
   ],
   WORKFLOW: ['Публикация процесса', 'Workflow publication'],
   EXPORT: ['Выгрузка CSV', 'CSV export'],
   BATCH: ['Массовая операция', 'Bulk operation'],
+  REPORT: ['Расчёт отчёта', 'Report calculation'],
+  openReport: ['Открыть отчёт', 'Open report'],
+  expiredReport: [
+    'Запустите расчёт снова в исходном представлении.',
+    'Run a new report from the original view.',
+  ],
   reviewRows: [
     'Откройте результаты и подготовьте новый план для исправлений.',
     'Open row results and preview corrections in a new plan.',
@@ -167,6 +175,7 @@ function JobRow({ item, current }: { item: Job; current: boolean }) {
   const { session } = useSite()
   const { locale } = useLocale()
   const [confirm, setConfirm] = useState<Job>()
+  const [showReport, openReport] = useState(false)
   const invalidate = useInvalidate()
   const change = useCommand<Job>(async () => {
     setConfirm(undefined)
@@ -180,15 +189,18 @@ function JobRow({ item, current }: { item: Job; current: boolean }) {
       })
   }
   const active = pending(item)
-  const Icon = item.kind === 'EXPORT' ? FileSpreadsheet : GitBranch
+  const Icon =
+    item.kind === 'EXPORT' ? FileSpreadsheet : item.kind === 'REPORT' ? ChartNoAxesCombined : GitBranch
   const failure =
-    item.kind === 'BATCH' && item.phase === 'FINISHED'
-      ? 'reviewRows'
-      : item.error_code === 'FORBIDDEN'
-        ? 'forbidden'
-        : item.error_code === 'WORKFLOW_CHANGED'
-          ? 'stale'
-          : 'failed'
+    item.kind === 'REPORT' && item.error_code === 'LINK_EXPIRED'
+      ? 'expiredReport'
+      : item.kind === 'BATCH' && item.phase === 'FINISHED'
+        ? 'reviewRows'
+        : item.error_code === 'FORBIDDEN'
+          ? 'forbidden'
+          : item.error_code === 'WORKFLOW_CHANGED'
+            ? 'stale'
+            : 'failed'
   const title = t(item.kind) + ' · ' + item.id.slice(0, 8)
   const date = (v: string) => formatDate(v, locale, session.user.timezone, true)
   return (
@@ -220,9 +232,11 @@ function JobRow({ item, current }: { item: Job; current: boolean }) {
             {t('errors')} · {item.error_count}. {t(failure)}
           </p>
         )}
-        {item.kind === 'EXPORT' && item.state === 'SUCCEEDED' && (
+        {(item.kind === 'EXPORT' || item.kind === 'REPORT') && item.state === 'SUCCEEDED' && (
           <p className="small muted">
-            {item.result_expires_at ? t('valid') + ' ' + date(item.result_expires_at) : t('expired')}
+            {item.result_expires_at
+              ? t('valid') + ' ' + date(item.result_expires_at)
+              : t(item.kind === 'REPORT' ? 'expiredReport' : 'expired')}
           </p>
         )}
       </div>
@@ -252,6 +266,18 @@ function JobRow({ item, current }: { item: Job; current: boolean }) {
           </button>
         )}
         {item.kind === 'BATCH' && item.result_url && <BatchResults url={item.result_url} />}
+        {item.kind === 'REPORT' && item.result_url && (
+          <>
+            <button type="button" className="button compact" onClick={() => openReport(true)}>
+              {t('openReport')}
+            </button>
+            {showReport && (
+              <Suspense fallback={<Loading />}>
+                <JobReport id={item.id} close={() => openReport(false)} />
+              </Suspense>
+            )}
+          </>
+        )}
         {item.kind === 'EXPORT' && item.result_url && (
           <a className="button compact" href={item.result_url} download>
             <Download size={16} aria-hidden />

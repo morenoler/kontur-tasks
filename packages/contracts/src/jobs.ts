@@ -23,7 +23,7 @@ export type CsvExport = z.infer<typeof csvExport>
 const job = z.strictObject({
   id,
   version,
-  kind: z.enum(['WORKFLOW', 'EXPORT', 'BATCH']),
+  kind: z.enum(['WORKFLOW', 'EXPORT', 'BATCH', 'REPORT']),
   state: z.enum(['QUEUED', 'RUNNING', 'SUCCEEDED', 'PARTIAL', 'FAILED', 'CANCELLED']),
   phase: z.enum(['PREPARE', 'SWITCH', 'FINISHED']),
   progress: z.int().min(0).max(100),
@@ -123,6 +123,7 @@ export const jobOperations: Operation[] = [
     path: path + '/retry',
     scope: 'organization',
     summary: 'Возобновить задание после сбоя с последней сохранённой позиции',
+    errors: [409, 410],
     request: empty,
     response: job,
     match: true,

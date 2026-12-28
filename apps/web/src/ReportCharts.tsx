@@ -1,6 +1,10 @@
+import { useMemo, useState } from 'react'
 import type { ReportSeries } from '../../../packages/contracts/src/reports.js'
 import { useLocale, useText } from './locale'
 import { reportText } from './report-text'
+import { chartTicks, groupMarkers } from './report-scale'
+
+const pageSize = 50
 
 export function BurnChart({
   series,
@@ -16,6 +20,13 @@ export function BurnChart({
   const { locale } = useLocale()
   const t = useText(reportText)
   const points = series.points
+  const [offset, setOffset] = useState(0)
+  const origin = Date.parse(points[0]?.at ?? '')
+  const duration = Date.parse(points.at(-1)?.at ?? '') - origin
+  const changes = useMemo(
+    () => (marks && points.length ? groupMarkers(series.markers, origin, duration) : []),
+    [marks, points.length, series.markers, origin, duration],
+  )
   if (!points.length) return <p className="muted">{t('empty')}</p>
   const first = points[0]!
   const last = points.at(-1)!
@@ -32,14 +43,11 @@ export function BurnChart({
     timeStyle: 'medium',
   })
   const max = points.reduce((m, p) => Math.max(m, down ? p.remaining : p.scope), 1)
-  const origin = Date.parse(first.at)
-  const duration = Date.parse(last.at) - origin
   const x = (at: string) => (duration ? 68 + ((Date.parse(at) - origin) / duration) * 530 : 333)
   const y = (value: number) => 196 - (165 * value) / max
   const title = t(down ? 'BURNDOWN' : 'BURNUP')
   const lines = down ? (['remaining'] as const) : (['scope', 'done'] as const)
   const names = { remaining: 'REMAINING', scope: 'scope', done: 'DONE' } as const
-  const changes = series.markers.filter((m) => Date.parse(m.at) >= origin)
   return (
     <div className="report-chart">
       <div className="report-legend">
@@ -51,15 +59,15 @@ export function BurnChart({
       </div>
       <svg className="burn-chart" role="img" viewBox="0 0 630 233" aria-label={title}>
         <title>{title}</title>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <g key={i}>
+        {chartTicks(max, series.unit).map((value) => (
+          <g key={value}>
             <path
-              d={`M68 ${y((i * max) / 4)}H598`}
+              d={`M68 ${y(value)}H598`}
               stroke="var(--line)"
-              strokeDasharray={i ? '3 4' : undefined}
+              strokeDasharray={value ? '3 4' : undefined}
             />
-            <text x="60" y={y((i * max) / 4) + 4} textAnchor="end">
-              {fmt.format((i * max) / 4)}
+            <text x="60" y={y(value) + 4} textAnchor="end">
+              {fmt.format(value)}
             </text>
           </g>
         ))}
@@ -82,12 +90,14 @@ export function BurnChart({
           </g>
         ))}
         {marks &&
-          changes.map((m, i) => (
-            <g key={i} className={'change-' + m.kind}>
-              <path d={`M${x(m.at)} 21V196`} opacity=".35" stroke="currentColor" strokeDasharray="4 4" />
-              <circle cx={x(m.at)} cy={13} r={5} fill="currentColor">
+          changes.map(({ first: m, position, count, mixed }, i) => (
+            <g key={i} className={'change-' + (mixed ? 'multiple' : m.kind)}>
+              <path d={`M${position} 21V196`} opacity=".35" stroke="currentColor" strokeDasharray="4 4" />
+              <circle cx={position} cy={13} r={count > 1 ? 6 : 5} fill="currentColor">
                 <title>
-                  {t(m.kind)} · {stamp.format(new Date(m.at))}
+                  {count > 1
+                    ? t('changes') + ' · ' + count
+                    : t(m.kind) + ' · ' + stamp.format(new Date(m.at))}
                 </title>
               </circle>
             </g>
@@ -106,8 +116,31 @@ export function BurnChart({
           <summary>
             {t('changes')} · {series.markers.length}
           </summary>
-          <ol>
-            {series.markers.map((m, i) => (
+          {series.markers.length > pageSize && (
+            <div className="change-pages">
+              <button
+                className="button compact"
+                type="button"
+                disabled={!offset}
+                onClick={() => setOffset(offset - pageSize)}
+              >
+                {t('previous')}
+              </button>
+              <span role="status">
+                {offset + 1}–{Math.min(offset + pageSize, series.markers.length)} / {series.markers.length}
+              </span>
+              <button
+                className="button compact"
+                type="button"
+                disabled={offset + pageSize >= series.markers.length}
+                onClick={() => setOffset(offset + pageSize)}
+              >
+                {t('next')}
+              </button>
+            </div>
+          )}
+          <ol key={offset} start={offset + 1}>
+            {series.markers.slice(offset, offset + pageSize).map((m, i) => (
               <li key={i}>
                 <strong className={'change-' + m.kind}>{t(m.kind)}</strong> · {stamp.format(new Date(m.at))} ·{' '}
                 {m.before?.toLocaleString(locale) ?? '—'} → {m.after?.toLocaleString(locale) ?? '—'}

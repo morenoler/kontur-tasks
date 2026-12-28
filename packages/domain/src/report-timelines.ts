@@ -6,6 +6,50 @@ import { issueVisible } from './permissions.js'
 import type { Timeline, Measure, Period, Change } from './report-series.js'
 import type { ReportScope } from './report-source.js'
 
+function eligibleSprints(tx: Tx, query: ReportQuery, period: Period) {
+  return tx
+    .selectFrom('sprints')
+    .where(query.source_type === 'SPRINT' ? 'id' : 'board_id', '=', query.source_id)
+    .where('started_at', '<', new Date(period.endExclusive))
+    .where((eb) => eb.or([eb('closed_at', 'is', null), eb('closed_at', '>=', new Date(period.from))]))
+}
+
+function selectionChanges(tx: Tx, ctx: Context, scope: ReportScope, period: Period) {
+  const field = scope.unit === 'SECONDS' ? 'original_seconds' : 'points'
+  return tx
+    .selectFrom('issues as i')
+    .innerJoin('issue_types as it', 'it.id', 'i.type_id')
+    .innerJoin('issue_changes as c', 'c.issue_id', 'i.id')
+    .leftJoin('statuses as st', (j) =>
+      j.on(sql<boolean>`st.id=(c.after_data->>'status_id')::uuid and st.tenant_id=c.tenant_id`),
+    )
+    .where(issueVisible(ctx))
+    .where(scope.contains)
+    .where('c.occurred_at', '<', new Date(period.endExclusive))
+    .where(
+      sql<boolean>`(c.kind='issue.created' or c.after_data ?| array['status_id',${field}::text,'resolution_id'])`,
+    )
+}
+
+// Capture immutable event references under the caller's filters and ACL.
+// The worker reads payloads later and checks every issue again. A subsequent
+// estimate change, sprint close or filter edit cannot expand this selection.
+export function historyIds(tx: Tx, ctx: Context, query: ReportQuery, scope: ReportScope, period: Period) {
+  if (scope.historical) {
+    const eligible = eligibleSprints(tx, query, period).select('id')
+    const ids = tx
+      .selectFrom('sprint_events as e')
+      .innerJoin('issues as i', 'i.id', 'e.issue_id')
+      .where('e.sprint_id', 'in', query.unit ? eligible.where('estimate_unit', '=', query.unit) : eligible)
+      .where(issueVisible(ctx, 'i', false))
+      .where(scope.contains)
+      .select('e.id')
+    return sql<string[]>`array(select id from ${ids.as('matches')})`
+  }
+  const ids = selectionChanges(tx, ctx, scope, period).select('c.id')
+  return sql<string[]>`array(select id from ${ids.as('matches')})`
+}
+
 export async function sprintTimelines(
   tx: Tx,
   ctx: Context,
@@ -13,12 +57,8 @@ export async function sprintTimelines(
   scope: ReportScope,
   period: Period,
 ) {
-  const sprints = await tx
-    .selectFrom('sprints')
+  const sprints = await eligibleSprints(tx, query, period)
     .select(['id', 'name', 'started_at', 'closed_at', 'estimate_unit'])
-    .where(query.source_type === 'SPRINT' ? 'id' : 'board_id', '=', query.source_id)
-    .where('started_at', '<', new Date(period.endExclusive))
-    .where((eb) => eb.or([eb('closed_at', 'is', null), eb('closed_at', '>=', new Date(period.from))]))
     .orderBy('started_at')
     .orderBy('id')
     .execute()
@@ -74,19 +114,7 @@ export async function selectionTimeline(
   // Select ids and their changes in one statement. Projecting just the
   // measured fields avoids loading comments, descriptions or custom values.
   const field = scope.unit === 'SECONDS' ? 'original_seconds' : 'points'
-  const rows = await tx
-    .selectFrom('issues as i')
-    .innerJoin('issue_types as it', 'it.id', 'i.type_id')
-    .innerJoin('issue_changes as c', 'c.issue_id', 'i.id')
-    .leftJoin('statuses as st', (j) =>
-      j.on(sql<boolean>`st.id=(c.after_data->>'status_id')::uuid and st.tenant_id=c.tenant_id`),
-    )
-    .where(issueVisible(ctx))
-    .where(scope.contains)
-    .where('c.occurred_at', '<', new Date(period.endExclusive))
-    .where(
-      sql<boolean>`(c.kind='issue.created' or c.after_data ?| array['status_id',${field}::text,'resolution_id'])`,
-    )
+  const rows = await selectionChanges(tx, ctx, scope, period)
     .select([
       'c.issue_id',
       'c.occurred_at',

@@ -13,6 +13,8 @@ export type CommandInput = {
   body: unknown
   version?: number
   access_revision: string
+  /** For a read that may enqueue work, remember only the job handle. */
+  onlyAccepted?: boolean
 }
 
 export type Result<T = unknown> = {
@@ -103,6 +105,7 @@ export async function runCommand<T>(
 
   await revision(tx, input, 'execute')
   const result = await execute()
+  if (input.onlyAccepted && result.status !== 202) return result
   const finalRevision = await revision(tx, input, 'store')
   const body = result.body === undefined ? null : sql`${JSON.stringify(result.body)}::jsonb`
   const reply = {

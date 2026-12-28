@@ -1,5 +1,7 @@
 import { test, expect, type Page, type Locator } from '@playwright/test'
 import type { OrganizationPolicy } from '../../packages/contracts/src/policy.js'
+import type { Accepted, Job } from '../../packages/contracts/src/jobs.js'
+import type { BatchPage } from '../../packages/contracts/src/batches.js'
 import type { ProjectDetail, IssueDetail } from '../../packages/contracts/src/types.js'
 import { signIn } from './m1-api.js'
 
@@ -203,6 +205,67 @@ test('W5-03 AC-W5-03: импорт из файла определяет разд
     const b = await call<IssueDetail>('/issues/by-key/' + key + '-2')
     expect(a.summary).toBe('Расчёт')
     expect(b.parent_id).toBe(a.id)
+  } finally {
+    await restore()
+  }
+})
+
+test('P5-01 Q1-04 A3-07: фоновый отчёт по 501 задаче после импорта открывается из проекта и списка заданий', async ({
+  page,
+}) => {
+  test.setTimeout(95_000)
+  const { call, p, key, restore } = await openFixture(page, 'RJOB')
+  try {
+    const plan = await call<BatchPage>('/imports/preview', 'POST', {
+      project_id: p.id,
+      mode: 'CREATE',
+      default_type_id: p.types.find((t) => t.level === 0)!.id,
+      csv: 'Название\n' + Array.from({ length: 501 }, (_, i) => 'Заявка ' + (i + 1)).join('\n'),
+      delimiter: ';',
+      mapping: { summary: 'Название' },
+    })
+    expect(plan.pending).toBe(501)
+    const created = await call<Accepted>(
+      '/batches/' + plan.id + '/execute',
+      'POST',
+      { confirm: true },
+      plan.version,
+    )
+    await expect
+      .poll(async () => (await call<Job>('/jobs/' + created.job_id)).state, {
+        timeout: 65000,
+        intervals: [300, 600, 1200],
+      })
+      .toBe('SUCCEEDED')
+    await page.goto('/t/north/p/' + key + '/summary', { waitUntil: 'domcontentloaded' })
+    const reports: string[] = []
+    page.on('response', (response) => {
+      if (response.url().endsWith('/reports/query') && response.status() === 202) reports.push(response.url())
+    })
+    const accepted = page.waitForResponse((r) => r.url().endsWith('/reports/query') && r.status() === 202)
+    await button(page, 'Отчёт по проекту').press('Enter')
+    const job: Accepted = await (await accepted).json()
+    const modal = page.getByRole('dialog')
+    await expect(button(modal, 'Осталось · 501')).toBeVisible({ timeout: 15000 })
+    expect(reports).toHaveLength(1)
+    await page.keyboard.press('Escape')
+    await page.goto('/t/north/admin/jobs?job=' + job.job_id, { waitUntil: 'domcontentloaded' })
+    const row = page.locator('.job-row[aria-current=true]')
+    await expect(row).toContainText('Расчёт отчёта')
+    await button(row, 'Открыть отчёт').click()
+    await expect(modal).toContainText(p.name)
+    const changes = modal.locator('.report-detail').filter({ hasText: 'Изменения' })
+    await changes.locator('summary').press('Enter')
+    await expect(changes.getByRole('listitem')).toHaveCount(50)
+    await button(changes, 'Далее').press('Enter')
+    await expect(changes.getByRole('status')).toHaveText('51–100 / 501')
+    await expect(changes.getByRole('list')).toHaveAttribute('start', '51')
+    await changes.locator('summary').press('Enter')
+    await button(modal, 'Осталось · 501').press('Enter')
+    await expect(modal.getByRole('link', { name: new RegExp(key + '-') }).first()).toBeVisible()
+    expect(await modal.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+    await page.screenshot({ path: test.info().outputPath('report-ready.png'), animations: 'disabled' })
+    expect(reports).toHaveLength(1)
   } finally {
     await restore()
   }

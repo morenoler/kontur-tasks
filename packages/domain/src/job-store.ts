@@ -110,7 +110,8 @@ function dto(ctx: Context, row: StoredJob): Job {
     error_code,
     created_at: created_at.toISOString(),
     updated_at: updated_at.toISOString(),
-    result_url: batch ?? (ready ? address(row.tenant_id, id) + '/result' : null),
+    result_url:
+      batch ?? (ready ? address(row.tenant_id, id) + (kind === 'REPORT' ? '/report' : '/result') : null),
     result_expires_at: ready ? row.result_expires_at!.toISOString() : null,
   }
 }
@@ -154,6 +155,15 @@ export async function controlJob(tx: Tx, ctx: Context, id: string, version: numb
     // The worker rechecks the current policy for each remaining group.
     if (row.kind === 'BATCH') await requireOrganizationAction(tx, ctx, 'bulk.use')
     else if (row.access_revision !== ctx.access_revision) throw new Problem('CONFLICT')
+    if (row.kind === 'REPORT') {
+      const run = await tx
+        .selectFrom('report_runs')
+        .select('id')
+        .where('id', '=', String(row.parameters.run_id))
+        .where('expires_at', '>', new Date())
+        .executeTakeFirst()
+      if (!run) throw new Problem('LINK_EXPIRED')
+    }
     if (row.draft_id) {
       await draftAvailable(tx, row.draft_id)
       const projects = await tx
@@ -192,6 +202,8 @@ export async function controlJob(tx: Tx, ctx: Context, id: string, version: numb
         .execute()
     }
     await clearStaging(tx, row.id)
+    if (row.kind === 'REPORT')
+      await tx.deleteFrom('report_runs').where('id', '=', String(row.parameters.run_id)).execute()
   }
   const changed = await tx
     .updateTable('jobs')

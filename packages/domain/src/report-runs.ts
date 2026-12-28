@@ -1,26 +1,39 @@
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
-import type { ReportItems, ReportQuery, ReportResponse } from '../../contracts/src/reports.js'
+import {
+  reportQuery,
+  type ReportItems,
+  type ReportQuery,
+  type ReportResponse,
+} from '../../contracts/src/reports.js'
 import type { Context } from './context.js'
 import { Problem } from './errors.js'
 import { paging } from './members.js'
 import { issueVisible } from './permissions.js'
-import { reportPeriod, replay } from './report-series.js'
-import { sourceAccess, scopeReport } from './report-source.js'
-import { selectionTimeline, sprintTimelines } from './report-timelines.js'
+import { reportPeriod, replay, type Period } from './report-series.js'
+import { sourceAccess, scopeReport, type ReportScope } from './report-source.js'
+import { historyIds, selectionTimeline, sprintTimelines } from './report-timelines.js'
+import type { StoredJob } from '../../db/src/jobs-schema.js'
+import type { Accepted } from '../../contracts/src/jobs.js'
+import { enqueue, ownJob } from './job-store.js'
 
-export async function queryReport(tx: Tx, ctx: Context, input: ReportQuery): Promise<ReportResponse> {
+const instantLimit = 500
+const lifetime = 15 * 60_000
+
+function snapshot(runId: string, historical: boolean) {
+  const column = sql.ref(historical ? 'e.id' : 'c.id')
+  return sql<boolean>`${column} in (select unnest(event_ids) from public.report_runs where id=${runId}::uuid)`
+}
+
+export async function queryReport(
+  tx: Tx,
+  ctx: Context,
+  input: ReportQuery,
+): Promise<ReportResponse | Accepted> {
   const asOf = new Date()
-  const as_of = asOf.toISOString()
   const period = reportPeriod(input, asOf)
-  const scope = await scopeReport(tx, ctx, input, as_of)
-  const streams = scope.historical
-    ? await sprintTimelines(tx, ctx, input, scope, period)
-    : [await selectionTimeline(tx, ctx, input, scope, period)]
-  const calculated = streams.map((s) => replay(s, period))
-  const series = calculated.map((s) => s.series)
-  const { source_type, source_id, report, from, to, timezone, filters, settings } = input
-  const expires_at = new Date(asOf.getTime() + 900000)
+  const scope = await scopeReport(tx, ctx, input, asOf.toISOString())
+  const { source_type, source_id, report, from, to, timezone } = input
   const run = await tx
     .insertInto('report_runs')
     .values({
@@ -29,12 +42,62 @@ export async function queryReport(tx: Tx, ctx: Context, input: ReportQuery): Pro
       source_type,
       source_id,
       snapshot_at: asOf,
+      expires_at: new Date(asOf.getTime() + lifetime),
       permission_revision: ctx.access_revision,
-      expires_at,
       parameters: { report, from, to, timezone, unit: input.unit },
+      event_ids: source_type === 'SPRINT' ? null : historyIds(tx, ctx, input, scope, period),
     })
-    .returning('id')
+    .returning(['id', 'expires_at'])
+    .returning(sql<number>`coalesce(cardinality(event_ids),0)`.as('events'))
     .executeTakeFirstOrThrow()
+  if (run.events > instantLimit) {
+    await tx
+      .updateTable('report_runs')
+      .set({ parameters: { input, unit: scope.unit }, version: '2' })
+      .where('id', '=', run.id)
+      .execute()
+    return enqueue(tx, ctx, 'REPORT', { run_id: run.id }, [])
+  }
+  const single = source_type === 'SPRINT'
+  const result = await calculate(
+    tx,
+    ctx,
+    input,
+    single ? scope : { ...scope, contains: snapshot(run.id, scope.historical) },
+    run,
+    asOf,
+    period,
+    single ? undefined : run.events,
+  )
+  if (source_type !== 'SPRINT')
+    await tx
+      .updateTable('report_runs')
+      .set({ event_ids: null, version: '2' })
+      .where('id', '=', run.id)
+      .execute()
+  return result
+}
+
+async function calculate(
+  tx: Tx,
+  ctx: Context,
+  input: ReportQuery,
+  scope: ReportScope,
+  run: { id: string; expires_at: Date },
+  asOf: Date,
+  period: Period,
+  expected?: number,
+): Promise<ReportResponse> {
+  const as_of = asOf.toISOString()
+  const { expires_at } = run
+  const streams = scope.historical
+    ? await sprintTimelines(tx, ctx, input, scope, period)
+    : [await selectionTimeline(tx, ctx, input, scope, period)]
+  if (expected !== undefined && streams.reduce((n, stream) => n + stream.changes.length, 0) !== expected)
+    throw new Problem('LINK_EXPIRED')
+  const calculated = streams.map((s) => replay(s, period))
+  const series = calculated.map((s) => s.series)
+  const { source_type, source_id, report, from, to, timezone, filters, settings } = input
   for (const item of calculated) {
     if (!item.items.length) continue
     await sql`insert into public.report_run_items(tenant_id, run_id, series_id, issue_id, segment)
@@ -67,10 +130,71 @@ export async function queryReport(tx: Tx, ctx: Context, input: ReportQuery): Pro
   }
 }
 
-export async function reportItems(tx: Tx, ctx: Context, secret: string, id: string, input: ReportItems) {
+// A heavy calculation is one atomic job. Its input is kept only in the
+// short-lived run, never in job status, notification payloads or audit fields.
+export async function prepareReport(tx: Tx, ctx: Context, job: StoredJob) {
   const run = await tx
     .selectFrom('report_runs')
-    .selectAll()
+    .select(['id', 'parameters', 'source_type', 'source_id', 'snapshot_at', 'expires_at'])
+    .select(sql<number>`cardinality(event_ids)`.as('events'))
+    .where('id', '=', String(job.parameters.run_id))
+    .where('actor_id', '=', ctx.user_id)
+    .forUpdate()
+    .executeTakeFirst()
+  if (!run || !run.events || run.expires_at.getTime() <= Date.now()) throw new Problem('LINK_EXPIRED')
+  const input = reportQuery.parse(run.parameters.input)
+  const { name } = await sourceAccess(tx, ctx, run)
+  const historical = input.report === 'VELOCITY'
+  const scope: ReportScope = {
+    name,
+    historical,
+    unit: run.parameters.unit as ReportScope['unit'],
+    contains: snapshot(run.id, historical),
+  }
+  const expires_at = new Date(Date.now() + lifetime)
+  const result = await calculate(
+    tx,
+    ctx,
+    input,
+    scope,
+    { id: run.id, expires_at },
+    run.snapshot_at,
+    reportPeriod(input, run.snapshot_at),
+    run.events,
+  )
+  const count = result.series.reduce((n, s) => n + s.counts.DONE + s.counts.REMAINING + s.counts.REMOVED, 0)
+  await tx
+    .updateTable('report_runs')
+    .set({
+      parameters: { result, count },
+      expires_at,
+      event_ids: null,
+      version: sql<string>`version+1`,
+    })
+    .where('id', '=', run.id)
+    .execute()
+  return {
+    state: 'SUCCEEDED' as const,
+    phase: 'FINISHED' as const,
+    progress: 100,
+    result_expires_at: expires_at,
+  }
+}
+
+export async function reportResult(tx: Tx, ctx: Context, id: string): Promise<ReportResponse> {
+  const job = await ownJob(tx, ctx, id)
+  if (job.kind !== 'REPORT') throw new Problem('NOT_FOUND')
+  if (job.state !== 'SUCCEEDED') throw new Problem('CONFLICT')
+  if (!job.result_expires_at || job.result_expires_at.getTime() <= Date.now())
+    throw new Problem('LINK_EXPIRED')
+  const run = await authorizedRun(tx, ctx, String(job.parameters.run_id))
+  return run.parameters.result as ReportResponse
+}
+
+async function authorizedRun(tx: Tx, ctx: Context, id: string) {
+  const run = await tx
+    .selectFrom('report_runs')
+    .select(['source_type', 'source_id', 'permission_revision', 'expires_at', 'parameters'])
     .where('id', '=', id)
     .where('actor_id', '=', ctx.user_id)
     .executeTakeFirst()
@@ -87,6 +211,20 @@ export async function reportItems(tx: Tx, ctx: Context, secret: string, id: stri
     .where(sql<boolean>`not (${visible})`)
     .executeTakeFirst()
   if (lost) throw new Problem('LINK_EXPIRED')
+  if (typeof run.parameters.count === 'number') {
+    const check = await tx
+      .selectFrom('report_run_items')
+      .select(tx.fn.countAll().as('n'))
+      .where('run_id', '=', id)
+      .executeTakeFirstOrThrow()
+    if (Number(check.n) !== run.parameters.count) throw new Problem('LINK_EXPIRED')
+  }
+  return run
+}
+
+export async function reportItems(tx: Tx, ctx: Context, secret: string, id: string, input: ReportItems) {
+  await authorizedRun(tx, ctx, id)
+  const visible = issueVisible(ctx, 'i', false)
   const page = paging(ctx, secret, 'report/' + id, input)
   const last = page.position<{ id: string }>()
   let query = tx
@@ -111,7 +249,7 @@ export async function expireReports(tx: Tx) {
     select id from public.report_runs where expires_at<=now() and parameters<>'{}'::jsonb
     order by expires_at limit 100 for update skip locked
   ), cleared as (
-    update public.report_runs set parameters='{}'::jsonb,version=version+1 where id in (select id from expired) returning id
+    update public.report_runs set parameters='{}'::jsonb,event_ids=null,version=version+1 where id in (select id from expired) returning id
   )
   delete from public.report_run_items where run_id in (select id from cleared)`.execute(tx)
   await sql`delete from public.report_runs where id in (select id from public.report_runs

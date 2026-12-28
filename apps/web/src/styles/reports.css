@@ -25,7 +25,9 @@
 .report-detail summary { cursor:pointer; font-weight:530; color:var(--blue-strong) }
 .report-detail:last-child { padding-bottom:0 }
 .report-detail ol,.report-detail>div,.report-items { max-height:240px; overflow:auto }
-.report-detail ol { padding-left:24px; margin:10px 0 0 }
+.report-detail ol { padding-left:3.7em; margin:10px 0 0 }
+.change-pages { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-top:8px }
+.change-multiple { color:var(--text-secondary) }
 .report-detail table { width:100%; text-align:right; border-collapse:collapse; white-space:nowrap }
 .report-detail th,.report-detail td { padding:6px; border-bottom:1px solid var(--line) }
 .report-detail th { font-weight:550 }
@@ -50,3 +52,4 @@
  .velocity-row { grid-template-columns:1fr; gap:6px }
  .report-segments .button { font-size:.88rem; flex:auto }
 }
+.report-pending { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-block: 20px }

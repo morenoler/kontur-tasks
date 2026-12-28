@@ -164,6 +164,7 @@ declare module './index.js' {
       expires_at: Date
       permission_revision: Version
       parameters: Json
+      event_ids: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
     }
     report_run_items: {
       id: Generated<string>

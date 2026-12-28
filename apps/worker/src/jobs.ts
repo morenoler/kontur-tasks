@@ -9,7 +9,7 @@ import { checkDraft } from '../../../packages/domain/src/workflow-drafts.js'
 import { publish } from '../../../packages/domain/src/workflow-publish.js'
 import { advanceBatch } from '../../../packages/domain/src/batch-worker.js'
 import { expireBatches } from '../../../packages/domain/src/batch-store.js'
-import { expireReports } from '../../../packages/domain/src/report-runs.js'
+import { expireReports, prepareReport } from '../../../packages/domain/src/report-runs.js'
 import { prepareExport, expireExports } from '../../../packages/domain/src/exports.js'
 
 type Checkpoint = Updateable<DB['jobs']>
@@ -109,8 +109,9 @@ async function processOne(tx: Tx, tenant_id: string, limit: number, maintain: bo
     if (job.kind === 'BATCH') change = await advanceBatch(tx, ctx, job)
     else {
       if (ctx.access_revision !== job.access_revision) throw new Problem('FORBIDDEN')
-      change =
-        job.kind === 'EXPORT' ? await prepareExport(tx, ctx, job) : await advanceWorkflow(tx, ctx, job, limit)
+      if (job.kind === 'REPORT') change = await prepareReport(tx, ctx, job)
+      else if (job.kind === 'EXPORT') change = await prepareExport(tx, ctx, job)
+      else change = await advanceWorkflow(tx, ctx, job, limit)
     }
   } catch (error) {
     // Never commit a partial atomic migration. Report only a stable error code,

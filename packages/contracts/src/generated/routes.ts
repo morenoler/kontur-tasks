@@ -128,6 +128,10 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/reports/query"
   ],
+  "report.result": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/jobs/{id}/report"
+  ],
   "report.items": [
     "GET",
     "/api/v1/tenants/{tenant_id}/reports/runs/{id}/items"

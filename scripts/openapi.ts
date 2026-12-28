@@ -100,6 +100,7 @@ function operationDoc(op: Operation) {
     header('Origin')
     if (op.scope !== 'public') header('X-CSRF-Token', op.scope !== 'optional_identity' && op.scope !== 'form')
     if (hasCommandKey(op)) header('Idempotency-Key')
+    else if (op.read && op.accepted) header('Idempotency-Key', false)
     if (op.match) header('If-Match')
   }
   const responses: Record<string, unknown> = {}
@@ -132,7 +133,7 @@ function operationDoc(op: Operation) {
     ...(op.scope !== 'public' ? [401, 403] : []),
     ...(op.method === 'GET' ? [] : [403, 409, 413, 422]),
     ...(op.query ? [409, 422] : []),
-    ...(hasCommandKey(op) ? [428] : []),
+    ...(hasCommandKey(op) || (op.read && op.accepted) ? [428] : []),
     ...(op.match ? [412] : []),
     ...(op.errors ?? []),
     ...op.examples.map((e) => e.status ?? ok).filter((status) => status >= 400),

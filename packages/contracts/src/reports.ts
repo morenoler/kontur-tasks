@@ -10,6 +10,7 @@ import {
   type Operation,
 } from './base.js'
 import { issueRef } from './issues.js'
+import { accepted } from './jobs.js'
 
 const unit = z.enum(['POINTS', 'SECONDS', 'COUNT'])
 const filters = z.strictObject({
@@ -20,7 +21,7 @@ const settings = z.strictObject({
   show_markers: z.boolean().optional(),
   show_unestimated: z.boolean().optional(),
 })
-const query = z.strictObject({
+export const reportQuery = z.strictObject({
   report: z.enum(['SPRINT', 'VELOCITY', 'BURNUP', 'BURNDOWN']),
   source_type: z.enum(['SPRINT', 'PROJECT', 'FILTER', 'BOARD']),
   source_id: id,
@@ -57,7 +58,7 @@ const series = z.strictObject({
   markers: z.array(marker),
   counts: z.strictObject({ DONE: count, REMAINING: count, REMOVED: count }),
 })
-const response = query.omit({ unit: true }).extend({
+const response = reportQuery.omit({ unit: true }).extend({
   run_id: id,
   as_of: dateTime,
   expires_at: dateTime,
@@ -69,7 +70,7 @@ const response = query.omit({ unit: true }).extend({
 })
 const segment = z.enum(['DONE', 'REMAINING', 'REMOVED'])
 const items = pageQuery.extend({ segment, series_id: id.optional() })
-export type ReportQuery = z.infer<typeof query>
+export type ReportQuery = z.infer<typeof reportQuery>
 export type ReportResponse = z.infer<typeof response>
 export type ReportPoint = z.infer<typeof point>
 export type ReportSeries = z.infer<typeof series>
@@ -93,8 +94,10 @@ export const reportOperations: Operation[] = [
     scope: 'project',
     read: true,
     path: tenant + '/reports/query',
-    summary: 'Рассчитать отчёт по доступным задачам на момент запроса',
-    request: query,
+    summary: 'Рассчитать отчёт по доступным задачам. Для фонового задания нужен Idempotency-Key',
+    errors: [409],
+    request: reportQuery,
+    accepted,
     response,
     examples: [
       {
@@ -127,11 +130,37 @@ export const reportOperations: Operation[] = [
     ],
   },
   {
+    id: 'report.result',
+    method: 'GET',
+    scope: 'project',
+    path: tenant + '/jobs/{id}/report',
+    summary: 'Открыть рассчитанный отчёт с повторной проверкой прав',
+    response,
+    errors: [409, 410],
+    examples: [
+      {
+        result: {
+          ...sample,
+          source_name: 'Февраль',
+          run_id: uid,
+          as_of,
+          expires_at: '2027-02-02T09:15:00Z',
+          basis: 'SPRINT_EVENTS',
+          warnings: ['EMPTY_PERIOD'],
+          totals: null,
+          series: [],
+        },
+      },
+      errorCase(410, 'LINK_EXPIRED'),
+    ],
+  },
+  {
     id: 'report.items',
     method: 'GET',
     scope: 'project',
     path: tenant + '/reports/runs/{id}/items',
     summary: 'Открыть задачи сегмента с проверкой доступности расчёта',
+    errors: [410],
     query: items,
     response: pageOf(issueRef),
     examples: [

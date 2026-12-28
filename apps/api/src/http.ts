@@ -85,7 +85,8 @@ async function prepare(
     const kind = op.id === 'search.issues' ? 'search' : op.method === 'GET' || op.read ? 'read' : 'write'
     await consumeLimit(db, { tenant_id: params.tenant_id, user_id: logged.user_id, trace_id: req.id }, kind)
   }
-  const key = hasCommandKey(op) ? header(req, 'idempotency-key') : undefined
+  const keyedRead = op.read && op.accepted && req.headers['idempotency-key'] !== undefined
+  const key = hasCommandKey(op) || keyedRead ? header(req, 'idempotency-key') : undefined
   if (key && (key.length > 255 || !/^[!-~]+$/.test(key))) throw new Problem('BAD_REQUEST')
   let version: number | undefined
   if (op.match) {
@@ -196,7 +197,12 @@ export class Routes {
                 '/' +
                 data.id
               : undefined
-          return asResult(op, data, location)
+          const result = asResult(op, data, location)
+          // A read can become a durable job after evaluating the visible
+          // selection. Without a key roll back both the job and its snapshot.
+          if (op.read && op.accepted && result.status === 202 && !ctx.key)
+            throw new Problem('PRECONDITION_REQUIRED')
+          return result
         }
         if (!ctx.key) return execute()
         return runCommand(
@@ -210,6 +216,7 @@ export class Routes {
             body: op.query ? { body: ctx.body, query: ctx.query } : ctx.body,
             version: ctx.version,
             access_revision: actor.access_revision,
+            onlyAccepted: !!op.read && !!op.accepted,
           },
           execute,
         )

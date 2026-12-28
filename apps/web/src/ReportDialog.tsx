@@ -1,6 +1,8 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import type { Accepted, Job } from '../../../packages/contracts/src/jobs.js'
 import type {
   ReportQuery,
   ReportResponse,
@@ -140,27 +142,147 @@ function readMarkers(key: string) {
     return true
   }
 }
-export default function ReportDialog({ source, close }: { source: ReportSource; close: () => void }) {
+type Presentation = {
+  quick?: ReportSource['quick']
+  marks: boolean
+  close: () => void
+}
+function Result({
+  data,
+  quick,
+  marks,
+  close,
+  refresh,
+}: Presentation & { data: ReportResponse; refresh: () => void }) {
   const t = useText(reportText)
   const { locale } = useLocale()
+  return (
+    <div className="report-result">
+      <p className="small muted">
+        {t(data.basis)} · {data.from} – {data.to} · {data.timezone} · {t('asOf')}{' '}
+        {new Date(data.as_of).toLocaleString(locale, { timeZone: data.timezone })}
+        <br />
+        {data.filters?.quick_filter_ids?.length
+          ? quick?.map((f) => f.name).join(', ') ||
+            t('quickCount') + ' · ' + data.filters.quick_filter_ids.length
+          : !data.filters?.jql && t('all')}
+        {data.filters?.jql && <span> {data.filters.jql}</span>}
+      </p>
+      {!data.series.length ? (
+        <p>{t('empty')}</p>
+      ) : data.report === 'VELOCITY' ? (
+        <>
+          <h3>{t(data.report)}</h3>
+          <Velocity series={data.series} />
+        </>
+      ) : (
+        data.series.map((s) => (
+          <Detail
+            key={data.run_id + s.id}
+            result={data}
+            series={s}
+            marks={marks}
+            close={close}
+            refresh={refresh}
+          />
+        ))
+      )}
+    </div>
+  )
+}
+
+function Ready({ id, ...display }: Presentation & { id: string }) {
+  const t = useText(reportText)
+  const { key, api } = useSite()
+  const url = '/jobs/' + id + '/report'
+  const result = useQuery({
+    queryKey: [...key, url],
+    gcTime: 0,
+    queryFn: ({ signal }) => api.request<ReportResponse>(url, { signal }),
+  })
+  const [expired, markExpired] = useState(false)
+  const until = result.data?.expires_at
+  useEffect(() => {
+    if (!until) return
+    const timer = setTimeout(() => markExpired(true), Math.max(0, Date.parse(until) - Date.now()))
+    return () => clearTimeout(timer)
+  }, [until])
+  if (expired || (result.isError && failure(result.error).status === 410))
+    return <p role="alert">{t('unavailable')}</p>
+  if (result.isError) return <Problem reason={result.error} retry={() => void result.refetch()} />
+  if (!result.data) return <Loading />
+  return (
+    <>
+      <strong>
+        {t(result.data.source_type)} · {result.data.source_name}
+      </strong>
+      <Result data={result.data} {...display} refresh={() => void result.refetch()} />
+    </>
+  )
+}
+
+export function JobReport({ id, close }: { id: string; close: () => void }) {
+  const t = useText(reportText)
+  return (
+    <Dialog className="report-view" size="full" title={t('ready')} onClose={close}>
+      <Ready id={id} close={close} marks />
+    </Dialog>
+  )
+}
+
+function Progress({ id, ...display }: Presentation & { id: string }) {
+  const { api, key, path } = useSite()
+  const t = useText(reportText)
+  const url = '/jobs/' + id
+  const job = useQuery({
+    queryKey: [...key, url],
+    gcTime: 0,
+    queryFn: ({ signal }) => api.request<Job>(url, { signal }),
+    refetchInterval: (q) => (['QUEUED', 'RUNNING'].includes(q.state.data?.state ?? '') ? 1500 : false),
+  })
+  if (job.isError) return <Problem reason={job.error} retry={() => void job.refetch()} />
+  if (job.data?.state === 'SUCCEEDED') return <Ready id={id} {...display} />
+  const pending = !job.data || ['QUEUED', 'RUNNING'].includes(job.data.state)
+  return (
+    <div className="report-pending">
+      {pending ? <Loading label={t('preparing')} /> : <p role="alert">{t('interrupted')}</p>}
+      <Link to={path('/admin/jobs?job=' + id)} onClick={display.close}>
+        {t('track')}
+      </Link>
+    </div>
+  )
+}
+
+export default function ReportDialog({ source, close }: { source: ReportSource; close: () => void }) {
+  const t = useText(reportText)
   const { session, tenant, key, api } = useSite()
   const zone = session.user.timezone
   const pref = `report:markers:${tenant.id}:${session.user.id}:${source.kind}:${source.id}`
   const [marks, setMarks] = useState(() => readMarkers(pref))
   const [draft, set] = useState(() => defaults(source, zone))
-  const [input, apply] = useState(draft)
+  const [{ input, idempotencyKey }, apply] = useState(() => ({
+    input: draft,
+    idempotencyKey: crypto.randomUUID(),
+  }))
   const graph = useQuery({
-    queryKey: [...key, '/reports/query', input],
+    queryKey: [...key, '/reports/query', input, idempotencyKey],
     gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     queryFn: ({ signal }) =>
-      api.request<ReportResponse>('/reports/query', { method: 'POST', body: input, signal }),
+      api.request<ReportResponse | Accepted>('/reports/query', {
+        method: 'POST',
+        body: input,
+        idempotencyKey,
+        signal,
+      }),
   })
   const data = graph.data
   const reports: ReportQuery['report'][] = ['BURNUP', 'BURNDOWN']
   if (source.kind === 'SPRINT') reports.unshift('SPRINT')
   if (source.velocity || source.kind === 'SPRINT') reports.push('VELOCITY')
   const unitChoice = source.kind !== 'SPRINT' && draft.report !== 'VELOCITY'
-  const refresh = () => void graph.refetch()
+  const refresh = () => apply({ input, idempotencyKey: crypto.randomUUID() })
   return (
     <Dialog size="full" className="report-view" title={t(source.kind) + ' · ' + source.name} onClose={close}>
       <form
@@ -168,8 +290,7 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
         onSubmit={(e) => {
           e.preventDefault()
           const query = { ...draft, unit: unitChoice ? draft.unit : undefined }
-          if (JSON.stringify(query) === JSON.stringify(input)) refresh()
-          else apply(query)
+          apply({ input: query, idempotencyKey: crypto.randomUUID() })
         }}
       >
         <label className="field">
@@ -266,37 +387,13 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
         )}
       </div>
       {graph.isError ? (
-        <Problem reason={graph.error} retry={refresh} />
+        <Problem reason={graph.error} retry={() => void graph.refetch()} />
       ) : !data ? (
         <Loading />
+      ) : 'job_id' in data ? (
+        <Progress key={data.job_id} id={data.job_id} quick={source.quick} close={close} marks={marks} />
       ) : (
-        <div className="report-result">
-          <p className="small muted">
-            {t(data.basis)} · {data.from} – {data.to} · {data.timezone} · {t('asOf')}{' '}
-            {new Date(data.as_of).toLocaleString(locale, { timeZone: data.timezone })}
-            <br />
-            {data.filters?.quick_filter_ids?.length ? source.quick?.map((f) => f.name).join(', ') : t('all')}
-          </p>
-          {!data.series.length ? (
-            <p>{t('empty')}</p>
-          ) : data.report === 'VELOCITY' ? (
-            <>
-              <h3>{t(data.report)}</h3>
-              <Velocity series={data.series} />
-            </>
-          ) : (
-            data.series.map((s) => (
-              <Detail
-                key={data.run_id + s.id}
-                result={data}
-                series={s}
-                marks={marks}
-                close={close}
-                refresh={refresh}
-              />
-            ))
-          )}
-        </div>
+        <Result data={data} quick={source.quick} close={close} refresh={refresh} marks={marks} />
       )}
     </Dialog>
   )
