@@ -21,12 +21,13 @@ import { levelVisible, requireAdministrator, requireProject } from './permission
 /** Serialize changes to the authorization graph before taking resource locks.
  * A stale writer must not make an earlier revocation appear to be its own. */
 export async function lockAccess(tx: Tx, ctx: Context) {
-  const current = await tx
-    .selectFrom('tenants')
-    .select('access_revision')
-    .where('id', '=', ctx.tenant_id)
-    .forNoKeyUpdate()
-    .executeTakeFirstOrThrow()
+  return holdAccess(tx, ctx, true)
+}
+
+/** Pin a reader's authorization revision before taking dependent row locks. */
+export async function holdAccess(tx: Tx, ctx: Context, exclusive = false) {
+  const query = tx.selectFrom('tenants').select('access_revision').where('id', '=', ctx.tenant_id)
+  const current = await (exclusive ? query.forNoKeyUpdate() : query.forShare()).executeTakeFirstOrThrow()
   if (current.access_revision !== ctx.access_revision) throw new Problem('CONFLICT')
 }
 

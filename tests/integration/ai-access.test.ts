@@ -43,6 +43,8 @@ test('X4-02 X4-03 X4-04 AC-Q2-08 AC-X4-01: revoking one of two source issues hid
     assert.equal(hidden.state, 'FAILED')
     assert.equal(hidden.failure, 'ACCESS_CHANGED')
     assert.equal(hidden.review, null)
+    assert.equal(hidden.version, job.version + 1)
+    assert.deepEqual(await f.read(job.id, f.ivan), hidden)
     assert.doesNotMatch(JSON.stringify(hidden), new RegExp(b.key + '|' + b.id + '|Второе|Первое'))
     await call(f.ivan, byId(job.id) + '/apply', approve(job, [0]), 404)
   }
@@ -51,6 +53,11 @@ test('X4-02 X4-03 X4-04 AC-Q2-08 AC-X4-01: revoking one of two source issues hid
   await call(f.ivan, sessions, post(summary(a.id, b.id)), 404)
   await withTenant(f.db, smoke.north, async (tx) => {
     assert.equal((await tx.selectFrom('ai_approvals').selectAll().execute()).length, 0)
+    const rows = await tx.selectFrom('ai_sessions').select(['state', 'request', 'review']).execute()
+    assert.equal(rows.length, 2)
+    assert.ok(rows.every((row) => row.state === 'FAILED' && !row.request && !row.review))
+    const actions = await tx.selectFrom('ai_proposals').select('action').execute()
+    assert.ok(actions.length >= 2 && actions.every((row) => row.action === null))
   })
   await f.disable()
   await call(f.ivan, sessions, post(agent(a.id)), 403)

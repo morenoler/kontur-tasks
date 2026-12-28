@@ -7,7 +7,7 @@ import type { AiFailure, AiReceipt, AiRequest, AiSession, AiSummary } from '../.
 import type { Context } from './context.js'
 import { audit } from './audit.js'
 import { internalMember } from './teams.js'
-import { lockAccess } from './access.js'
+import { holdAccess, lockAccess } from './access.js'
 import { checkVersion, Problem } from './errors.js'
 import { paging } from './members.js'
 import { issueVisible } from './permissions.js'
@@ -157,6 +157,7 @@ async function visibleResults(tx: Tx, ctx: Context, id: string) {
   })
 }
 export async function getSession(tx: Tx, ctx: Context, runtime: AiRuntime, id: string): Promise<AiSession> {
+  await holdAccess(tx, ctx)
   const row = await ownSession(tx, ctx, id)
   const data: AiSession = { ...summary(row), review: null, failure: row.failure, results: [] }
   if (row.state === 'APPLIED') data.results = await visibleResults(tx, ctx, id)
@@ -168,14 +169,31 @@ export async function getSession(tx: Tx, ctx: Context, runtime: AiRuntime, id: s
       data.review = review
     } catch (error) {
       if (!(error instanceof Problem)) throw error
-      // A stale preview must vanish as a whole, including dependent titles.
-      return { ...data, state: 'FAILED', failure: reasonFor(error) }
+      const failure = reasonFor(error)
+      // Discard the entire invalid preview, including dependent titles. A
+      // concurrent cancel, apply or sweep wins over this observed version.
+      if (failure === 'ACCESS_CHANGED' || failure === 'STALE_SOURCE' || failure === 'EXPIRED') {
+        const closed = await tx
+          .updateTable('ai_sessions')
+          .where('id', '=', id)
+          .where('version', '=', row.version)
+          .where('state', '=', 'AWAITING_REVIEW')
+          .set({ ...finishedValues(), state: 'FAILED', failure })
+          .returning(['id', 'version', 'state', 'mode', 'created_at', 'updated_at'])
+          .executeTakeFirst()
+        if (closed) {
+          await clearProposals(tx, id)
+          return { ...data, ...summary(closed), failure }
+        }
+      }
+      return { ...data, state: 'FAILED', failure }
     }
   }
   return data
 }
 
 export async function cancelSession(tx: Tx, ctx: Context, id: string, version?: number) {
+  await holdAccess(tx, ctx)
   const row = await ownSession(tx, ctx, id, true)
   if (row.state === 'CANCELLED') return receipt(row)
   if (row.state === 'APPLIED' || row.state === 'FAILED') throw new Problem('CONFLICT')

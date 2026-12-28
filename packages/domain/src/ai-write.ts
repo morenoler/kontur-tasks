@@ -123,6 +123,18 @@ export async function applySession(
   await lockAccess(tx, ctx)
   const row = await ownSession(tx, ctx, id, true)
   if (row.state === 'APPLIED') return replay(tx, row, input)
+  if (row.failure === 'ACCESS_CHANGED') {
+    // Only disclose a revoked permission if all original issues remain visible.
+    const targets = await tx
+      .selectFrom('ai_targets')
+      .select('issue_id')
+      .where('session_id', '=', id)
+      .execute()
+    if (!targets.length) throw new Problem('NOT_FOUND')
+    for (const target of targets) await requireIssue(tx, ctx, target.issue_id)
+    throw new Problem('FORBIDDEN')
+  }
+  if (row.failure === 'STALE_SOURCE') throw new Problem('STALE_VERSION')
   if (row.state !== 'AWAITING_REVIEW') throw new Problem('CONFLICT')
   checkVersion(row.version, version)
   const review = await readReview(tx, row)
