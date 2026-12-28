@@ -1,3 +1,6 @@
+import { adapters, adapterFor } from '../../../packages/adapters/src/provider-adapters.js'
+import { providerConsumer } from '../../../packages/domain/src/provider-events.js'
+import { registerProviderActions } from './provider-actions.js'
 import { registerDevelopment } from './development.js'
 import { id, toFastifyPath, getOperation } from '../../../packages/contracts/src/catalog.js'
 import {
@@ -7,15 +10,9 @@ import {
   type ExtensionInput,
   type WebhookInput,
 } from '../../../packages/contracts/src/integrations.js'
-import { integrationVault, validateSignature } from '../../../packages/adapters/src/integration-security.js'
+import { integrationVault } from '../../../packages/adapters/src/integration-security.js'
 import { listTokens, issueToken, revokeToken } from '../../../packages/domain/src/integration-tokens.js'
-import {
-  listConnections,
-  connectionHealth,
-  createConnection,
-  revokeConnection,
-  type IntegrationQuery,
-} from '../../../packages/domain/src/integrations.js'
+import { listConnections, type IntegrationQuery } from '../../../packages/domain/src/integrations.js'
 import {
   listHooks,
   createHook,
@@ -34,6 +31,7 @@ import { asResult, type Routes } from './http.js'
 
 export function registerIntegrations(routes: Routes) {
   registerDevelopment(routes)
+  registerProviderActions(routes)
   const { db, config } = routes.services
   const vault = integrationVault(config)
   routes.tenant('token.list', ({ tx, actor, query, secret }) =>
@@ -46,12 +44,15 @@ export function registerIntegrations(routes: Routes) {
   routes.tenant('connection.list', ({ tx, actor, query, secret }) =>
     listConnections(tx, actor, secret, query as IntegrationQuery),
   )
-  routes.tenant('connection.create', ({ tx, actor, body }) =>
-    createConnection(tx, actor, vault, body as ConnectionInput),
+  routes.tenant('connection.create', ({ tx, actor, body }) => {
+    const input = body as ConnectionInput
+    return adapters[input.provider].authorize(tx, actor, vault, input)
+  })
+  routes.tenant('connection.health', async ({ tx, actor, params }) =>
+    (await adapterFor(tx, params.id!)).health(tx, actor, params.id!),
   )
-  routes.tenant('connection.health', ({ tx, actor, params }) => connectionHealth(tx, actor, params.id!))
-  routes.tenant('connection.revoke', ({ tx, actor, params, version }) =>
-    revokeConnection(tx, actor, params.id!, version),
+  routes.tenant('connection.revoke', async ({ tx, actor, params, version }) =>
+    (await adapterFor(tx, params.id!)).revoke(tx, actor, params.id!, version),
   )
   routes.tenant('webhook.list', ({ tx, actor, query, secret }) =>
     listHooks(tx, actor, secret, query as IntegrationQuery),
@@ -97,9 +98,22 @@ export function registerIntegrations(routes: Routes) {
         if (!connection.success) throw new Problem('NOT_FOUND')
         if (!Buffer.isBuffer(req.body)) throw new Problem('BAD_REQUEST')
         const raw = req.body
-        const value = await receiveHook(db, vault, connection.data, req.id, raw, (service, keys) =>
-          validateSignature(service.provider, keys.signing_secret, raw, req.headers),
+        const value = await receiveHook(
+          db,
+          vault,
+          connection.data,
+          req.id,
+          raw,
+          (service, keys) => {
+            if (service.provider === 'SHEETS' || service.provider === 'CONFLUENCE')
+              throw new Problem('FORBIDDEN')
+            adapters[service.provider].validate(keys.signing_secret, raw, req.headers)
+          },
+          providerConsumer((service, event) =>
+            adapters[service.provider].consume_event(service, req.headers, event),
+          ),
         )
+        if ('challenge' in value) return reply.code(200).send(value)
         const result = asResult(hook, value)
         return reply.code(result.status).send(result.body)
       },

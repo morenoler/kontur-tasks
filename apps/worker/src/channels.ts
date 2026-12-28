@@ -1,7 +1,7 @@
+import { adapters } from '../../../packages/adapters/src/provider-adapters.js'
 import type { Mailer } from '../../../packages/adapters/src/mail.js'
 import type { PushSender } from '../../../packages/adapters/src/web-push.js'
 import { withTenant, type Db } from '../../../packages/db/src/index.js'
-import { prepareMessage } from '../../../packages/domain/src/channels.js'
 import { DeliveryError, DeferDelivery, type DeliveryHandler } from './delivery.js'
 
 export function channelHandlers(
@@ -17,7 +17,7 @@ export function channelHandlers(
     async run({ event, deliveryId, signal }) {
       const tenant = event.tenant_id
       const prepared = await withTenant(db, tenant, (tx) =>
-        prepareMessage(tx, event, channel, clock()),
+        adapters[channel === 'EMAIL' ? 'SMTP' : 'PUSH'].validate(tx, event, channel, clock()),
       ).catch(() => {
         throw new DeliveryError('NOT_SENT')
       })
@@ -27,7 +27,7 @@ export function channelHandlers(
       const { title, body, url } = prepared
       if (prepared.kind === 'EMAIL') {
         try {
-          await mail({
+          await adapters.SMTP.execute(mail, {
             id: deliveryId,
             to: prepared.to,
             subject: title,
@@ -50,7 +50,15 @@ export function channelHandlers(
         return
       }
       const { id, secret } = prepared
-      const status = await push({ tenant, id, secret, title, body, url, tag: deliveryId })
+      const status = await adapters.PUSH.execute(push, {
+        tenant,
+        id,
+        secret,
+        title,
+        body,
+        url,
+        tag: deliveryId,
+      })
       if (status === 404 || status === 410) {
         // A replaced endpoint has a different UUID and must not be revoked.
         await withTenant(db, tenant, (tx) =>

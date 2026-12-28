@@ -1,3 +1,4 @@
+import { adapters } from '../../../packages/adapters/src/provider-adapters.js'
 import { providerHandler } from './provider-actions.js'
 import type { ProviderTransport } from '../../../packages/adapters/src/provider-requests.js'
 import { sql } from 'kysely'
@@ -6,7 +7,6 @@ import type { Config } from '../../../packages/adapters/src/config.js'
 import {
   integrationVault,
   signWebhook,
-  sendHook,
   type HookTransport,
 } from '../../../packages/adapters/src/integration-security.js'
 import { activeContext } from '../../../packages/domain/src/context.js'
@@ -125,7 +125,7 @@ async function deliver(db: Db, config: Config, transport: HookTransport, context
 export function integrationHandlers(
   db: Db,
   config: Config,
-  transport: HookTransport = sendHook,
+  transport: HookTransport = adapters.WEBHOOK.execute,
   provider?: ProviderTransport,
 ): Record<string, DeliveryHandler> {
   return {

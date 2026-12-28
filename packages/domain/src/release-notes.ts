@@ -202,7 +202,9 @@ export async function prepareNotes(
   }
   // Immutable previews have no UPDATE grant. Serialize confirmations by
   // tenant and preview, including distinct idempotency keys.
-  await sql`SELECT pg_advisory_xact_lock(hashtextextended('draft:'||${ctx.tenant_id}::text||${confirmed_preview_id}::text,0))`.execute(tx)
+  await sql`SELECT pg_advisory_xact_lock(hashtextextended('draft:'||${ctx.tenant_id}::text||${confirmed_preview_id}::text,0))`.execute(
+    tx,
+  )
   const preview = await tx
     .selectFrom('release_note_previews')
     .selectAll()

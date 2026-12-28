@@ -99,6 +99,13 @@ export function validateSignature(
         valid = same(header('x-gitlab-token'), secret)
       }
       break
+    case 'TEAMS': {
+      const key = Buffer.from(secret, 'base64')
+      valid =
+        key.length >= 16 &&
+        same(header('authorization'), 'HMAC ' + createHmac('sha256', key).update(body).digest('base64'))
+      break
+    }
     case 'SLACK':
       valid = same(
         header('x-slack-signature'),

@@ -1,3 +1,4 @@
+import { providerOperations, providerHook } from './provider-actions.js'
 import { developmentOperations, noteOperations } from './development.js'
 import { z } from 'zod'
 import {
@@ -204,6 +205,7 @@ function remove(
   }
 }
 export const integrationOperations: Operation[] = [
+  ...providerOperations,
   ...developmentOperations,
   ...noteOperations,
   list('token.list', '/tokens', 'Посмотреть свои токены без секретов', tokenView, 'organization'),
@@ -278,7 +280,7 @@ export const integrationOperations: Operation[] = [
     path: api + '/hooks/{connection_id}',
     scope: 'public',
     summary: 'Принять подписанное событие по исходному телу запроса',
-    request: inboundHook,
+    request: z.union([inboundHook, providerHook]),
     status: 202,
     response: inboundAck,
     errors: [401],

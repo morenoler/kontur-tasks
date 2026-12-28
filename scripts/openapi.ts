@@ -76,11 +76,17 @@ export function generateSpec() {
           in: 'header',
           name: 'X-Signature',
           description:
-            'HMAC-SHA256 от X-Timestamp, точки и исходного тела запроса. Для GitHub, GitLab и Slack используются заголовки поставщика.',
+            'HMAC-SHA256 от X-Timestamp, точки и исходного тела запроса. Для GitHub, GitLab, Slack и Teams используются заголовки поставщика.',
         },
         githubSignature: { type: 'apiKey', in: 'header', name: 'X-Hub-Signature-256' },
         gitlabSignature: { type: 'apiKey', in: 'header', name: 'webhook-signature' },
         gitlabToken: { type: 'apiKey', in: 'header', name: 'X-Gitlab-Token' },
+        teamsSignature: {
+          type: 'apiKey',
+          in: 'header',
+          name: 'Authorization',
+          description: 'HMAC и подпись Microsoft Teams исходных байтов тела запроса в Base64.',
+        },
         slackSignature: { type: 'apiKey', in: 'header', name: 'X-Slack-Signature' },
       },
     },
@@ -121,6 +127,9 @@ function operationDoc(op: Operation) {
       'X-Timestamp',
       'X-Delivery-Id',
       'X-GitHub-Delivery',
+      'X-GitHub-Event',
+      'X-Gitlab-Event-UUID',
+      'X-Gitlab-Event',
       'webhook-id',
       'webhook-timestamp',
       'X-Slack-Request-Timestamp',
@@ -153,6 +162,21 @@ function operationDoc(op: Operation) {
       ? { content: { [op.format ?? json]: { schema: schema(op.response), examples: examples(ok) } } }
       : {}),
   }
+  if (hook)
+    responses[200] = {
+      description: 'Однократное подтверждение адреса Slack после проверки подписи',
+      headers,
+      content: {
+        [json]: {
+          schema: {
+            type: 'object',
+            properties: { challenge: { type: 'string' } },
+            required: ['challenge'],
+            additionalProperties: false,
+          },
+        },
+      },
+    }
   if (op.id === 'export.file') {
     const content = (responses[ok] as { content: Record<string, unknown> }).content
     for (const type of [
@@ -206,6 +230,7 @@ function operationDoc(op: Operation) {
           { gitlabSignature: [] },
           { gitlabToken: [] },
           { slackSignature: [] },
+          { teamsSignature: [] },
         ]
       : personal
         ? [{ session: [] }, { personalToken: [] }]

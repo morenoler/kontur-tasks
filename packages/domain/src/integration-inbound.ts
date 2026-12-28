@@ -26,7 +26,7 @@ type Validated = {
 }
 export type NativeInbound = (
   event: Validated,
-) => Promise<{ id: string; state: 'ACCEPTED' | 'IGNORED' | 'APPLIED' } | undefined>
+) => Promise<{ id: string; state: 'ACCEPTED' | 'IGNORED' | 'APPLIED' } | { challenge: string } | undefined>
 
 function parsed(body: Buffer) {
   try {

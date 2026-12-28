@@ -1,3 +1,5 @@
+import { adapters } from '../../../packages/adapters/src/provider-adapters.js'
+import { loadNotification } from '../../../packages/domain/src/chat.js'
 import { sql } from 'kysely'
 import { withTenant, type Db } from '../../../packages/db/src/index.js'
 import type { Config } from '../../../packages/adapters/src/config.js'
@@ -49,11 +51,23 @@ export function providerHandler(
               content: draft.file.content,
               format: draft.file.format,
             }
+          } else if (row.operation === 'NOTIFY' && row.issue_id) {
+            const notification = await loadNotification(tx, ctx, vault, row.issue_id, {
+              connection_id: row.connection_id,
+              destination: row.destination,
+            })
+            if (notification.project_id !== row.project_id) throw new Problem('FORBIDDEN')
+            action = notification.action
           } else throw new Problem('VALIDATION_ERROR')
           return { id: row.id, connection: row.connection_id, action }
         })
         sent = true
-        const response = await transport(prepared.action, deliveryId, signal)
+        const response = await adapters[prepared.action.provider].execute(
+          transport,
+          prepared.action,
+          deliveryId,
+          signal,
+        )
         if (response.status >= 200 && response.status < 300) {
           if (prepared.action.provider === 'CONFLUENCE' && !response.url) throw new DeliveryError('UNCERTAIN')
           await withTenant(db, event.tenant_id, async (tx) => {

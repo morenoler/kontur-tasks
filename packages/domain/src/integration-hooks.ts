@@ -1,3 +1,4 @@
+import { visibleDevelopmentObjects } from './development-read.js'
 import { sql, type Selectable } from 'kysely'
 import type {} from '../../db/src/integrations-schema.js'
 import type { DB, Tx } from '../../db/src/index.js'
@@ -172,6 +173,11 @@ export async function hookTarget(tx: Tx, ctx: Context, sub: Subscription, event:
     }
   } else if (sub.filter_id) throw new Problem('NOT_FOUND')
   if (!projectId) throw new Problem('NOT_FOUND')
+  if (
+    event.aggregate_type === 'dev_object' &&
+    !(await visibleDevelopmentObjects(tx, ctx, projectId, [event.aggregate_id])).has(event.aggregate_id)
+  )
+    throw new Problem('NOT_FOUND')
   return { project_id: projectId, issue_id: issueId }
 }
 

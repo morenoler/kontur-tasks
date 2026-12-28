@@ -3,10 +3,9 @@ import type { BatchInput } from '../../../packages/contracts/src/batches.js'
 import { authorizeBatch, getBatch, executeBatch } from '../../../packages/domain/src/batch-store.js'
 import { previewBatch, batchOptions } from '../../../packages/domain/src/batch-preview.js'
 import type { Routes, TenantContext } from './http.js'
-import { previewCsv } from '../../../packages/domain/src/csv-import.js'
+import { adapters } from '../../../packages/adapters/src/provider-adapters.js'
 import type { ImportCsv } from '../../../packages/contracts/src/batches.js'
 import type { CsvExport } from '../../../packages/contracts/src/jobs.js'
-import { createExport, authorizeExport, downloadExport } from '../../../packages/domain/src/exports.js'
 import type { PageQuery } from '../../../packages/contracts/src/access.js'
 import { getJob, controlJob, listJobs } from '../../../packages/domain/src/job-store.js'
 
@@ -14,7 +13,8 @@ export function registerJobs(routes: Routes) {
   const bulk = ({ tx, actor }: TenantContext) => authorizeBatch(tx, actor)
   routes.tenant(
     'import.preview',
-    ({ tx, actor, secret, body }) => previewCsv(tx, actor, secret, body as ImportCsv | ImportedFile),
+    ({ tx, actor, secret, body }) =>
+      adapters.FILES.validate(tx, actor, secret, body as ImportCsv | ImportedFile),
     bulk,
   )
   routes.tenant(
@@ -39,12 +39,17 @@ export function registerJobs(routes: Routes) {
   )
   routes.tenant(
     'export.create',
-    ({ tx, actor, body }) => createExport(tx, actor, body as CsvExport),
-    ({ tx, actor }) => authorizeExport(tx, actor),
+    ({ tx, actor, body }) => adapters.FILES.execute(tx, actor, body as CsvExport),
+    ({ tx, actor }) => adapters.FILES.authorize(tx, actor),
   )
   for (const name of ['job.result', 'export.file'])
     routes.tenant(name, async ({ tx, actor, params, reply }) => {
-      const { data, type, extension } = await downloadExport(tx, actor, params.id!, name === 'export.file')
+      const { data, type, extension } = await adapters.FILES.pull_page(
+        tx,
+        actor,
+        params.id!,
+        name === 'export.file',
+      )
       reply
         .type(type)
         .header('Cache-Control', 'private, no-store')

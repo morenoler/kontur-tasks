@@ -106,7 +106,6 @@ export async function ingestDevelopment(
 ): Promise<DevReceipt> {
   const tenant_id = ctx.tenant_id
   const project_id = await authorizeDevelopment(tx, ctx, connection_id, input)
-  await lockProject(tx, ctx, project_id)
   const locked = await tx
     .selectFrom('connections')
     .select('id')
@@ -115,6 +114,7 @@ export async function ingestDevelopment(
     .forUpdate()
     .executeTakeFirst()
   if (!locked) throw new Problem('NOT_FOUND')
+  await lockProject(tx, ctx, project_id)
   const digest = createHash('sha256').update(canonicalJson(input)).digest('hex')
   const prior = await tx
     .selectFrom('dev_deliveries')
@@ -170,26 +170,23 @@ export async function ingestDevelopment(
           .updateTable('dev_objects')
           .set({ ...changedAt, ...fields })
           .where('id', '=', current.id)
-          .returning(['id','version'])
+          .returning(['id', 'version'])
       : tx
           .insertInto('dev_objects')
           .values({ tenant_id, project_id, connection_id, kind, external_id, ...fields })
-          .returning(['id','version'])
-  )
-    .executeTakeFirstOrThrow()
+          .returning(['id', 'version'])
+  ).executeTakeFirstOrThrow()
   await linkIssues(tx, ctx, project_id, object.id, input)
   await linkObjects(tx, ctx, connection_id, project_id, object.id, input)
   await tx
     .insertInto('external_mappings')
     .values({ tenant_id, connection_id, kind, external_id, local_id: object.id, source_revision: revision })
     .onConflict((c) =>
-      c
-        .columns(['tenant_id', 'connection_id', 'kind', 'external_id'])
-        .doUpdateSet({
-          source_revision: revision,
-          updated_at: sql<Date>`clock_timestamp()`,
-          version: sql<string>`external_mappings.version+1`,
-        }),
+      c.columns(['tenant_id', 'connection_id', 'kind', 'external_id']).doUpdateSet({
+        source_revision: revision,
+        updated_at: sql<Date>`clock_timestamp()`,
+        version: sql<string>`external_mappings.version+1`,
+      }),
     )
     .execute()
   const receipt = await tx
