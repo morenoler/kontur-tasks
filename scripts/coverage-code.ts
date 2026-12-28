@@ -79,6 +79,21 @@ const critical = {
     'apps/api/src/search.ts',
     'apps/worker/src/digests.ts',
   ],
+  P2: [
+    ...domain([
+      'sprint-complete',
+      'sprint-conversion',
+      'sprint-lock',
+      'sprint-members',
+      'sprint-read',
+      'sprint-write',
+    ]),
+    'apps/api/src/sprints.ts',
+  ],
+  P5: [
+    ...domain(['report-runs', 'report-series', 'report-source', 'report-timelines']),
+    'apps/api/src/reports.ts',
+  ],
 }
 const normalize = (file: string) => relative(process.cwd(), file).split(sep).join('/')
 type Counter = { covered: number; total: number }

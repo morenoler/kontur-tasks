@@ -208,3 +208,54 @@ test('P5-01 P5-03: mixed units never share a total and a revoked permission inva
   assert.equal(recalculated.series[0].plan, 0)
   assert.equal(recalculated.series[1].plan, 0)
 })
+
+test('P5-01 P5-02 P5-03: empty and unit-filtered history, active Scrum selection and second-based re-estimation', async (t) => {
+  const { anna, board, add, plan } = await setup(t)
+  const item = await add('Итоговая проверка', null, { original_seconds: 3600 })
+  await add('Вне спринта', 8, { original_seconds: 900 })
+  const source = { source_type: 'BOARD' }
+  const initial = await report(anna, board, 'VELOCITY', source)
+  assert.equal(initial.statusCode, 200, initial.body)
+  assert.deepEqual(initial.json().series, [])
+  assert.deepEqual(initial.json().warnings, ['EMPTY_PERIOD'])
+  assert.equal(initial.json().totals, null)
+  const url = await plan('Состав')
+  assert.equal((await anna.send(url + '/members', members([item.id]))).statusCode, 200)
+  const launched = await anna.send(url + '/start', start())
+  assert.equal(launched.statusCode, 200, launched.body)
+  const history = await report(anna, board, 'VELOCITY', { ...source, unit: 'POINTS' })
+  assert.equal(history.json().totals.unestimated, 1)
+  assert.deepEqual(history.json().warnings, ['UNESTIMATED'])
+  const wrongUnit = await report(anna, board, 'VELOCITY', { ...source, unit: 'SECONDS' })
+  assert.deepEqual(wrongUnit.json().warnings, ['EMPTY_PERIOD'])
+  assert.deepEqual(wrongUnit.json().series, [])
+  const updated = await anna.send('/issues/' + item.id, patch({ original_seconds: 5400 }))
+  assert.equal(updated.statusCode, 200, updated.body)
+  await finish(anna, updated.json())
+  const current = await report(anna, board, 'BURNUP', { ...source, unit: 'SECONDS' })
+  assert.equal(current.statusCode, 200, current.body)
+  assert.deepEqual(current.json().totals, { scope: 5400, done: 5400, remaining: 0, count: 1, unestimated: 0 })
+  assert.ok(
+    current
+      .json()
+      .series[0].markers.some(
+        (m: { kind: string; before: number; after: number }) =>
+          m.kind === 'REESTIMATE' && m.before === 3600 && m.after === 5400,
+      ),
+  )
+  const filtered = await report(anna, board, 'BURNUP', {
+    ...source,
+    filters: { jql: 'summary ~ "Вне спринта"' },
+  })
+  assert.equal(filtered.statusCode, 200, filtered.body)
+  assert.equal(filtered.json().totals.count, 0)
+  for (const [kind, extra] of [
+    ['SPRINT', source],
+    ['VELOCITY', { source_type: 'PROJECT' }],
+    ['BURNDOWN', { source_type: 'PROJECT', filters: { quick_filter_ids: [board] } }],
+    ['BURNUP', { ...source, from: '2001-01-01', to: '2020-01-01' }],
+  ] as const) {
+    const result = await report(anna, extra.source_type === 'PROJECT' ? p.north : board, kind, extra)
+    assert.equal(result.statusCode, 422, result.body)
+  }
+})
