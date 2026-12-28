@@ -4,15 +4,14 @@ import {
   createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState,
   type MouseEvent, type ReactNode,
 } from 'react'
-import { Link, useLocation, useMatch, type Location } from 'react-router-dom'
+import { Link, useLocation, type Location } from 'react-router-dom'
 import type { IssueDetail } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
 import { issueResource, issueRoute, type MoveSubject, type NewIssue } from './issue-model'
 import { issueText } from './issue-text'
 import { common, useText } from './locale'
-import { useProjects } from './project-context'
+import { useCommandProjects, useProjects } from './project-context'
 import { projectText } from './project-text'
-import { commandTarget } from './command-model'
 import { Dialog } from './ui'
 import { useInvalidate, useSite } from './work-context'
 import './styles/issues.css'
@@ -44,14 +43,11 @@ export function editableTarget(target: EventTarget | null) {
 }
 
 export function IssueProvider({ children }: { children: ReactNode }) {
-  const { items } = useProjects()
+  const preferred = useCommandProjects().target?.id
   const t = useText(issueText)
   const [creating, setCreating] = useState<NewIssue>()
   const [editing, setEditing] = useState<IssueDetail>()
   const [moving, setMoving] = useState<MoveRequest>()
-  const match = useMatch('/t/:slug/p/:key/:view')
-  const active = match?.params.key?.toUpperCase()
-  const preferred = commandTarget(items, active)?.id
   const create = useCallback((request?: NewIssue) => {
     setCreating({ projectId: preferred, ...request })
   }, [preferred])

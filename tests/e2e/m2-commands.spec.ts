@@ -65,3 +65,64 @@ test('B2-04 участник без прав управления не види�
   await expect(palette.getByRole('option', { name: /Настройки проекта.*SHOP/ })).toHaveCount(0)
   await expect(palette.getByRole('option', { name: /Журнал аудита/ })).toHaveCount(0)
 })
+
+test('B2-03 B2-04 W1-01: прямая ссылка за первой страницей каталога сохраняет проект для C и палитры', async ({
+  page,
+}) => {
+  const { call, root } = await signIn(page)
+  const suffix = test.info().project.name === 'mobile' ? 'M' : 'D'
+  const create = (key: string) =>
+    call<ProjectDetail>('/projects', 'POST', {
+      key: key + suffix,
+      name: 'Распределение заказов ' + key + suffix,
+      kind: 'SOFTWARE',
+      template: 'SCRUM',
+    })
+  const first = await create('PEA')
+  const second = await create('PEB')
+  // Keep the real pagination, responses and permission checks, using a one-row page.
+  const list = await call<{ data: ProjectDetail[]; has_more: boolean }>('/projects?limit=1')
+  expect(list.has_more).toBe(true)
+  const project = list.data[0]!.id === first.id ? second : first
+  await page.route(
+    (url) => url.pathname === root + '/projects' && url.searchParams.get('limit') === '100',
+    async (route) => {
+      const next = new URL(route.request().url())
+      next.searchParams.set('limit', '1')
+      await route.continue({ url: next.toString() })
+    },
+  )
+  const url = '/t/north/p/' + project.key
+  const detail = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === root + '/projects/by-key/' + project.key,
+  )
+  await page.goto(url + '/summary')
+  expect((await detail).status()).toBe(200)
+  await expect(page.getByRole('heading', { name: project.name })).toBeVisible()
+  const form = page.getByRole('dialog', { name: 'Создать задачу' })
+  const field = form.getByRole('combobox', { name: 'Проект', exact: true })
+  await page.keyboard.press('c')
+  await expect(field).toHaveValue(project.id)
+  await page.keyboard.press('Escape')
+  await expect(form).toHaveCount(0)
+  await page.locator('.create-global').click()
+  await expect(field).toHaveValue(project.id)
+  await page.keyboard.press('Escape')
+  await expect(form).toHaveCount(0)
+  const commands = page.getByRole('dialog', { name: 'Палитра команд' })
+  const query = commands.getByRole('combobox')
+  await page.keyboard.press('Control+k')
+  await query.fill('Создать задачу')
+  await query.press('Enter')
+  await expect(field).toHaveValue(project.id)
+  await page.keyboard.press('Escape')
+  await expect(form).toHaveCount(0)
+  await page.keyboard.press('Control+k')
+  await query.fill('Бэклог ' + project.key)
+  await expect(commands.getByRole('option')).toHaveCount(1)
+  await query.press('Enter')
+  await expect(
+    page.getByRole('navigation', { name: 'Разделы проекта' }).getByRole('link', { name: 'Бэклог' }),
+  ).toHaveAttribute('aria-current', 'page')
+  expect(new URL(page.url()).searchParams.get('board_id')).toBe(project.board_id)
+})

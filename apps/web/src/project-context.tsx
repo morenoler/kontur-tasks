@@ -4,7 +4,7 @@ import {
   ShoppingBag, Star, type LucideIcon,
 } from 'lucide-react'
 import { createContext, useCallback, useContext, useState, type FormEvent, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useMatch, useNavigate } from 'react-router-dom'
 import type { DictionaryEntry, Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { failure } from './identity'
 import { useLocale, useText } from './locale'
@@ -12,6 +12,7 @@ import { toneIndex, canManageTeam } from './organization'
 import { compatibleTemplate, dedicatedTemplate, templates, templateKinds } from '../../../packages/contracts/src/templates'
 import type { SchemeItem } from '../../../packages/contracts/src/projects.js'
 import { useFeature } from './features'
+import { commandTarget } from './command-model'
 import { projectText } from './project-text'
 import { projectKinds, projectRoute, validProjectKey, validProjectName } from './projects'
 import { Cancel, Dialog, More, Problem, Submit } from './ui'
@@ -225,6 +226,19 @@ export function useProjects() {
   const result = useContext(ProjectsContext)
   if (!result) throw new Error('Missing projects context')
   return result
+}
+
+// A direct link can point beyond the loaded pages. Share its normal by-key
+// query with the page while leaving the paginated list and its cursor intact.
+export function useCommandProjects() {
+  const catalog = useProjects()
+  const key = useMatch('/t/:slug/p/:key/:view')?.params.key?.toUpperCase()
+  const missing = !!key && !catalog.items.some(item => item.key === key)
+  const { project, reason } = useProjectByKey(missing ? key : '')
+  const extra = missing && !reason && project && project.key === key && !project.archived_at ? project : null
+  const items = extra ? [extra, ...catalog.items] : catalog.items
+  const pending = missing && !project && !reason
+  return { ...catalog, items, target: pending ? undefined : commandTarget(items, key) }
 }
 
 export function useProject(id?: string) {

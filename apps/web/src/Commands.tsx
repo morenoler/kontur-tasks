@@ -3,15 +3,15 @@ import {
   Settings2, Star, UserRound, Users, UsersRound, ChartNoAxesCombined, ListTree, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { useMatch, useNavigate } from 'react-router-dom'
-import { commandMatch, commandsText, commandTarget, sectionAllowed, type Section } from './command-model'
+import { useNavigate } from 'react-router-dom'
+import { commandMatch, commandsText, sectionAllowed, type Section } from './command-model'
 import { useIssues } from './issue-context'
 import { useFeature } from './features'
 import type { FeatureProfile } from '../../../packages/contracts/src/features.js'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { issueText } from './issue-text'
 import { useText } from './locale'
-import { useProjects } from './project-context'
+import { useCommandProjects } from './project-context'
 import { projectText } from './project-text'
 import { hasProjectPermission, projectRoute } from './projects'
 import { searchText } from './search-text'
@@ -41,10 +41,9 @@ export default function Commands({ panel, setPanel, close }: Props) {
   const reports = useFeature('REPORTS')
   const { refresh } = useIdentity()
   const invalidate = useInvalidate()
-  const catalog = useProjects()
+  const catalog = useCommandProjects()
   const { create } = useIssues()
-  const match = useMatch('/t/:slug/p/:key/:view')
-  const target = commandTarget(catalog.items, match?.params.key)
+  const { target } = catalog
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
