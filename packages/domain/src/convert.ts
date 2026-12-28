@@ -9,6 +9,7 @@ import { gate, startApprovals } from './approval-rounds.js'
 import { audit } from './audit.js'
 import type { Context } from './context.js'
 import { invalid, Problem } from './errors.js'
+import { checkIssueRelocation } from './issue-relocation.js'
 import { getIssue } from './issue-read.js'
 import { fieldRules, saveCustom, validateCustom, type FieldRule } from './issue-fields.js'
 import { lockIssue, recordIssueChange, resolveType, validateParent } from './issues.js'
@@ -22,6 +23,7 @@ async function destination(tx: Tx, ctx: Context, id: string, type_id: string) {
   const issue = await getIssue(tx, ctx, { id })
   if (issue.type_id === type_id) invalid('type_id', 'UNCHANGED')
   const type = await resolveType(tx, issue.project_id, type_id)
+  await checkIssueRelocation(tx, ctx, issue, { project_id: issue.project_id, type_id, level: type.level })
   // A change of type is never a shortcut around transitions, completion
   // requirements or approval gates. Keep the status when it still exists.
   const states = await sql<Status>`SELECT s.id,s.name,s.name_en,s.code,s.category

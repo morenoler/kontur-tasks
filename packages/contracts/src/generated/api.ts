@@ -2200,6 +2200,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants/{tenant_id}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Планы доступных проектов */
+        get: operations["plan.list"];
+        put?: never;
+        /** Создать план со снимком задач и исходным сценарием */
+        post: operations["plan.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Источники и сценарии плана */
+        get: operations["plan.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/plans/{id}/initiatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Создать инициативу над эпиками доступных проектов */
+        post: operations["plan.initiative"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/plans/{id}/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Создать независимый вариант из сценария или нового снимка */
+        post: operations["scenario.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/plans/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Доступные источники, команды и местные выпуски */
+        get: operations["plan.options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/{tenant_id}/projects": {
         parameters: {
             query?: never;
@@ -3126,6 +3212,75 @@ export interface paths {
         put?: never;
         /** Проверить сопоставления и подготовить перенос настроек */
         post: operations["sandbox.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/scenarios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Задачи, зависимости, загрузка и сравнение сценариев */
+        get: operations["scenario.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Изменить предложенные сроки, состав, объём работ или общие выпуски */
+        patch: operations["scenario.patch"];
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/scenarios/{id}/allocations/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Проверить или заменить недельные назначения из CSV */
+        post: operations["scenario.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/scenarios/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Проверить итоговое расписание и опубликовать выбранные правки атомарно */
+        post: operations["scenario.apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/scenarios/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Рассчитать расписание с учётом зависимостей и фиксированных задач */
+        post: operations["scenario.schedule"];
         delete?: never;
         options?: never;
         head?: never;
@@ -30465,6 +30620,1148 @@ export interface operations {
             };
         };
     };
+    "plan.list": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can_manage: boolean;
+                            /** Format: date */
+                            end_date: string;
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            project_ids?: string[];
+                            scenarios: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** Format: date-time */
+                                snapshot_at: string;
+                                version: number;
+                            }[];
+                            sources: {
+                                /** Format: uuid */
+                                source_id: string;
+                                /** @enum {string} */
+                                source_type: "PROJECT" | "BOARD" | "FILTER";
+                            }[];
+                            /** Format: date */
+                            start_date: string;
+                            timezone: string;
+                            version: number;
+                        }[];
+                        has_more: boolean;
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "plan.create": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    end_date: string;
+                    name: string;
+                    sources: {
+                        /** Format: uuid */
+                        source_id: string;
+                        /** @enum {string} */
+                        source_type: "PROJECT" | "BOARD" | "FILTER";
+                    }[];
+                    /** Format: date */
+                    start_date: string;
+                    timezone: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    ETag?: string;
+                    Location?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        can_manage: boolean;
+                        /** Format: date */
+                        end_date: string;
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        project_ids?: string[];
+                        scenarios: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** Format: date-time */
+                            snapshot_at: string;
+                            version: number;
+                        }[];
+                        sources: {
+                            /** Format: uuid */
+                            source_id: string;
+                            /** @enum {string} */
+                            source_type: "PROJECT" | "BOARD" | "FILTER";
+                        }[];
+                        /** Format: date */
+                        start_date: string;
+                        timezone: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "plan.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        can_manage: boolean;
+                        /** Format: date */
+                        end_date: string;
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        project_ids?: string[];
+                        scenarios: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** Format: date-time */
+                            snapshot_at: string;
+                            version: number;
+                        }[];
+                        sources: {
+                            /** Format: uuid */
+                            source_id: string;
+                            /** @enum {string} */
+                            source_type: "PROJECT" | "BOARD" | "FILTER";
+                        }[];
+                        /** Format: date */
+                        start_date: string;
+                        timezone: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "plan.initiative": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** Format: uuid */
+                    project_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    Location?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        /** Format: uuid */
+                        project_id: string;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "scenario.create": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** Format: uuid */
+                    source_scenario_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    ETag?: string;
+                    Location?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        allocations: {
+                            issue_id: string | null;
+                            /** @enum {string} */
+                            kind: "WORK" | "LEAVE" | "OTHER";
+                            seconds: number;
+                            /** Format: uuid */
+                            user_id: string;
+                            /** Format: date */
+                            week_start: string;
+                        }[];
+                        ancestors: {
+                            initiative_id: string | null;
+                            /** Format: uuid */
+                            issue_id: string;
+                            key: string;
+                            level: number;
+                            parent_id: string | null;
+                            summary: string;
+                        }[];
+                        can_manage: boolean;
+                        capacities: {
+                            /** Format: uuid */
+                            board_id: string;
+                            capacity: number;
+                            /** Format: date */
+                            period_end: string;
+                            /** Format: date */
+                            period_start: string;
+                            sprint_id?: string | null;
+                            /** Format: uuid */
+                            team_id: string;
+                            /** @enum {string} */
+                            unit: "POINTS" | "SECONDS";
+                        }[];
+                        comparison: {
+                            changes: {
+                                after: {
+                                    due_date: string | null;
+                                    included: boolean;
+                                    initiative_id: string | null;
+                                    start_date: string | null;
+                                    team_id: string | null;
+                                } | null;
+                                before: {
+                                    due_date: string | null;
+                                    included: boolean;
+                                    initiative_id: string | null;
+                                    start_date: string | null;
+                                    team_id: string | null;
+                                } | null;
+                                /** Format: uuid */
+                                issue_id: string;
+                                key: string;
+                                summary: string;
+                            }[];
+                            loads_before: {
+                                /** Format: uuid */
+                                board_id: string;
+                                capacity: number;
+                                issue_ids: string[];
+                                no_resource: boolean;
+                                /** Format: date */
+                                period_end: string;
+                                /** Format: date */
+                                period_start: string;
+                                ratio: number | null;
+                                sprint_id?: string | null;
+                                /** Format: uuid */
+                                team_id: string;
+                                unestimated: number;
+                                /** @enum {string} */
+                                unit: "POINTS" | "SECONDS";
+                                used: number;
+                            }[];
+                            people_before: {
+                                overload: boolean;
+                                ratio: number;
+                                seconds: number;
+                                /** Format: uuid */
+                                user_id: string;
+                                /** Format: date */
+                                week_start: string;
+                            }[];
+                            risks_added: {
+                                /** @enum {string} */
+                                code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                                /** Format: uuid */
+                                issue_id?: string;
+                                /** Format: date */
+                                period_start?: string;
+                                /** Format: uuid */
+                                related_id?: string;
+                                /** Format: uuid */
+                                team_id?: string;
+                                /** Format: uuid */
+                                user_id?: string;
+                            }[];
+                            risks_removed: {
+                                /** @enum {string} */
+                                code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                                /** Format: uuid */
+                                issue_id?: string;
+                                /** Format: date */
+                                period_start?: string;
+                                /** Format: uuid */
+                                related_id?: string;
+                                /** Format: uuid */
+                                team_id?: string;
+                                /** Format: uuid */
+                                user_id?: string;
+                            }[];
+                            /** Format: uuid */
+                            scenario_id: string;
+                        } | null;
+                        dependencies: {
+                            /** Format: uuid */
+                            source_id: string;
+                            /** @enum {string} */
+                            state: "OK" | "INCOMPLETE" | "VIOLATION";
+                            /** Format: uuid */
+                            target_id: string;
+                        }[];
+                        external: {
+                            due_date: string | null;
+                            /** Format: uuid */
+                            issue_id: string;
+                            key: string;
+                            start_date: string | null;
+                            summary: string;
+                            version: number;
+                        }[];
+                        /** Format: uuid */
+                        id: string;
+                        incomplete: boolean;
+                        initiatives: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** Format: uuid */
+                            project_id: string;
+                        }[];
+                        issues: {
+                            base_values: {
+                                due_date: string | null;
+                                included: boolean;
+                                initiative_id: string | null;
+                                start_date: string | null;
+                                team_id: string | null;
+                            };
+                            base_version: number;
+                            can_apply: boolean;
+                            can_edit: boolean;
+                            current_values: {
+                                due_date: string | null;
+                                included: boolean;
+                                initiative_id: string | null;
+                                start_date: string | null;
+                                team_id: string | null;
+                            };
+                            done: boolean;
+                            due_date: string | null;
+                            included: boolean;
+                            initiative_id: string | null;
+                            /** Format: uuid */
+                            issue_id: string;
+                            key: string;
+                            level: number;
+                            parent_id: string | null;
+                            points: number | null;
+                            priority: string;
+                            /** Format: uuid */
+                            project_id: string;
+                            seconds: number | null;
+                            stale: boolean;
+                            start_date: string | null;
+                            summary: string;
+                            team_id: string | null;
+                            team_ids: string[];
+                            version: number;
+                        }[];
+                        loads: {
+                            /** Format: uuid */
+                            board_id: string;
+                            capacity: number;
+                            issue_ids: string[];
+                            no_resource: boolean;
+                            /** Format: date */
+                            period_end: string;
+                            /** Format: date */
+                            period_start: string;
+                            ratio: number | null;
+                            sprint_id?: string | null;
+                            /** Format: uuid */
+                            team_id: string;
+                            unestimated: number;
+                            /** @enum {string} */
+                            unit: "POINTS" | "SECONDS";
+                            used: number;
+                        }[];
+                        name: string;
+                        people: {
+                            overload: boolean;
+                            ratio: number;
+                            seconds: number;
+                            /** Format: uuid */
+                            user_id: string;
+                            /** Format: date */
+                            week_start: string;
+                        }[];
+                        /** Format: uuid */
+                        plan_id: string;
+                        releases: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            release_ids: string[];
+                            target_date: string | null;
+                        }[];
+                        skipped: {
+                            /** @enum {string} */
+                            code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                            /** Format: uuid */
+                            issue_id?: string;
+                            /** Format: date */
+                            period_start?: string;
+                            /** Format: uuid */
+                            related_id?: string;
+                            /** Format: uuid */
+                            team_id?: string;
+                            /** Format: uuid */
+                            user_id?: string;
+                        }[];
+                        /** Format: date-time */
+                        snapshot_at: string;
+                        version: number;
+                        view: {
+                            columns: ("KEY" | "SUMMARY" | "TEAM" | "DATES" | "PRIORITY" | "ESTIMATE" | "DEPENDENCIES" | "STATUS")[];
+                            /** Format: date */
+                            end_date: string;
+                            group_by_team: boolean;
+                            levels: number[];
+                            /** Format: date */
+                            start_date: string;
+                        };
+                        warnings: {
+                            /** @enum {string} */
+                            code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                            /** Format: uuid */
+                            issue_id?: string;
+                            /** Format: date */
+                            period_start?: string;
+                            /** Format: uuid */
+                            related_id?: string;
+                            /** Format: uuid */
+                            team_id?: string;
+                            /** Format: uuid */
+                            user_id?: string;
+                        }[];
+                        work: {
+                            issue_id: string | null;
+                            /** @enum {string} */
+                            kind: "WORK" | "LEAVE" | "OTHER";
+                            seconds: number;
+                            /** Format: date */
+                            week_start: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "plan.options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        boards: {
+                            filter_id: string | null;
+                            /** Format: uuid */
+                            home_project_id: string;
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "SCRUM" | "KANBAN" | "BASIC";
+                            name: string;
+                            project_id: string | null;
+                        }[];
+                        filters: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        projects: {
+                            can_edit: boolean;
+                            can_manage: boolean;
+                            /** Format: uuid */
+                            id: string;
+                            key: string;
+                            name: string;
+                        }[];
+                        releases: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** Format: uuid */
+                            project_id: string;
+                            target_date: string | null;
+                        }[];
+                        sprints: {
+                            /** Format: uuid */
+                            board_id: string;
+                            /** Format: date-time */
+                            ends_at: string;
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** Format: date-time */
+                            starts_at: string;
+                        }[];
+                        teams: {
+                            board_id: string | null;
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        teams_enabled: boolean;
+                        users: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "project.list": {
         parameters: {
             query?: {
@@ -43424,6 +44721,1570 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "scenario.get": {
+        parameters: {
+            query?: {
+                compare_to?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        allocations: {
+                            issue_id: string | null;
+                            /** @enum {string} */
+                            kind: "WORK" | "LEAVE" | "OTHER";
+                            seconds: number;
+                            /** Format: uuid */
+                            user_id: string;
+                            /** Format: date */
+                            week_start: string;
+                        }[];
+                        ancestors: {
+                            initiative_id: string | null;
+                            /** Format: uuid */
+                            issue_id: string;
+                            key: string;
+                            level: number;
+                            parent_id: string | null;
+                            summary: string;
+                        }[];
+                        can_manage: boolean;
+                        capacities: {
+                            /** Format: uuid */
+                            board_id: string;
+                            capacity: number;
+                            /** Format: date */
+                            period_end: string;
+                            /** Format: date */
+                            period_start: string;
+                            sprint_id?: string | null;
+                            /** Format: uuid */
+                            team_id: string;
+                            /** @enum {string} */
+                            unit: "POINTS" | "SECONDS";
+                        }[];
+                        comparison: {
+                            changes: {
+                                after: {
+                                    due_date: string | null;
+                                    included: boolean;
+                                    initiative_id: string | null;
+                                    start_date: string | null;
+                                    team_id: string | null;
+                                } | null;
+                                before: {
+                                    due_date: string | null;
+                                    included: boolean;
+                                    initiative_id: string | null;
+                                    start_date: string | null;
+                                    team_id: string | null;
+                                } | null;
+                                /** Format: uuid */
+                                issue_id: string;
+                                key: string;
+                                summary: string;
+                            }[];
+                            loads_before: {
+                                /** Format: uuid */
+                                board_id: string;
+                                capacity: number;
+                                issue_ids: string[];
+                                no_resource: boolean;
+                                /** Format: date */
+                                period_end: string;
+                                /** Format: date */
+                                period_start: string;
+                                ratio: number | null;
+                                sprint_id?: string | null;
+                                /** Format: uuid */
+                                team_id: string;
+                                unestimated: number;
+                                /** @enum {string} */
+                                unit: "POINTS" | "SECONDS";
+                                used: number;
+                            }[];
+                            people_before: {
+                                overload: boolean;
+                                ratio: number;
+                                seconds: number;
+                                /** Format: uuid */
+                                user_id: string;
+                                /** Format: date */
+                                week_start: string;
+                            }[];
+                            risks_added: {
+                                /** @enum {string} */
+                                code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                                /** Format: uuid */
+                                issue_id?: string;
+                                /** Format: date */
+                                period_start?: string;
+                                /** Format: uuid */
+                                related_id?: string;
+                                /** Format: uuid */
+                                team_id?: string;
+                                /** Format: uuid */
+                                user_id?: string;
+                            }[];
+                            risks_removed: {
+                                /** @enum {string} */
+                                code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                                /** Format: uuid */
+                                issue_id?: string;
+                                /** Format: date */
+                                period_start?: string;
+                                /** Format: uuid */
+                                related_id?: string;
+                                /** Format: uuid */
+                                team_id?: string;
+                                /** Format: uuid */
+                                user_id?: string;
+                            }[];
+                            /** Format: uuid */
+                            scenario_id: string;
+                        } | null;
+                        dependencies: {
+                            /** Format: uuid */
+                            source_id: string;
+                            /** @enum {string} */
+                            state: "OK" | "INCOMPLETE" | "VIOLATION";
+                            /** Format: uuid */
+                            target_id: string;
+                        }[];
+                        external: {
+                            due_date: string | null;
+                            /** Format: uuid */
+                            issue_id: string;
+                            key: string;
+                            start_date: string | null;
+                            summary: string;
+                            version: number;
+                        }[];
+                        /** Format: uuid */
+                        id: string;
+                        incomplete: boolean;
+                        initiatives: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** Format: uuid */
+                            project_id: string;
+                        }[];
+                        issues: {
+                            base_values: {
+                                due_date: string | null;
+                                included: boolean;
+                                initiative_id: string | null;
+                                start_date: string | null;
+                                team_id: string | null;
+                            };
+                            base_version: number;
+                            can_apply: boolean;
+                            can_edit: boolean;
+                            current_values: {
+                                due_date: string | null;
+                                included: boolean;
+                                initiative_id: string | null;
+                                start_date: string | null;
+                                team_id: string | null;
+                            };
+                            done: boolean;
+                            due_date: string | null;
+                            included: boolean;
+                            initiative_id: string | null;
+                            /** Format: uuid */
+                            issue_id: string;
+                            key: string;
+                            level: number;
+                            parent_id: string | null;
+                            points: number | null;
+                            priority: string;
+                            /** Format: uuid */
+                            project_id: string;
+                            seconds: number | null;
+                            stale: boolean;
+                            start_date: string | null;
+                            summary: string;
+                            team_id: string | null;
+                            team_ids: string[];
+                            version: number;
+                        }[];
+                        loads: {
+                            /** Format: uuid */
+                            board_id: string;
+                            capacity: number;
+                            issue_ids: string[];
+                            no_resource: boolean;
+                            /** Format: date */
+                            period_end: string;
+                            /** Format: date */
+                            period_start: string;
+                            ratio: number | null;
+                            sprint_id?: string | null;
+                            /** Format: uuid */
+                            team_id: string;
+                            unestimated: number;
+                            /** @enum {string} */
+                            unit: "POINTS" | "SECONDS";
+                            used: number;
+                        }[];
+                        name: string;
+                        people: {
+                            overload: boolean;
+                            ratio: number;
+                            seconds: number;
+                            /** Format: uuid */
+                            user_id: string;
+                            /** Format: date */
+                            week_start: string;
+                        }[];
+                        /** Format: uuid */
+                        plan_id: string;
+                        releases: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            release_ids: string[];
+                            target_date: string | null;
+                        }[];
+                        skipped: {
+                            /** @enum {string} */
+                            code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                            /** Format: uuid */
+                            issue_id?: string;
+                            /** Format: date */
+                            period_start?: string;
+                            /** Format: uuid */
+                            related_id?: string;
+                            /** Format: uuid */
+                            team_id?: string;
+                            /** Format: uuid */
+                            user_id?: string;
+                        }[];
+                        /** Format: date-time */
+                        snapshot_at: string;
+                        version: number;
+                        view: {
+                            columns: ("KEY" | "SUMMARY" | "TEAM" | "DATES" | "PRIORITY" | "ESTIMATE" | "DEPENDENCIES" | "STATUS")[];
+                            /** Format: date */
+                            end_date: string;
+                            group_by_team: boolean;
+                            levels: number[];
+                            /** Format: date */
+                            start_date: string;
+                        };
+                        warnings: {
+                            /** @enum {string} */
+                            code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                            /** Format: uuid */
+                            issue_id?: string;
+                            /** Format: date */
+                            period_start?: string;
+                            /** Format: uuid */
+                            related_id?: string;
+                            /** Format: uuid */
+                            team_id?: string;
+                            /** Format: uuid */
+                            user_id?: string;
+                        }[];
+                        work: {
+                            issue_id: string | null;
+                            /** @enum {string} */
+                            kind: "WORK" | "LEAVE" | "OTHER";
+                            seconds: number;
+                            /** Format: date */
+                            week_start: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "scenario.patch": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    allocations?: {
+                        days?: number;
+                        issue_id?: string | null;
+                        /** @enum {string} */
+                        kind: "WORK" | "LEAVE" | "OTHER";
+                        percent?: number;
+                        seconds?: number;
+                        /** Format: uuid */
+                        user_id: string;
+                        /** Format: date */
+                        week_start: string;
+                    }[];
+                    capacities?: {
+                        /** Format: uuid */
+                        board_id: string;
+                        capacity: number;
+                        /** Format: date */
+                        period_end: string;
+                        /** Format: date */
+                        period_start: string;
+                        sprint_id?: string | null;
+                        /** Format: uuid */
+                        team_id: string;
+                        /** @enum {string} */
+                        unit: "POINTS" | "SECONDS";
+                    }[];
+                    changes?: {
+                        due_date?: string | null;
+                        included?: boolean;
+                        initiative_id?: string | null;
+                        /** Format: uuid */
+                        issue_id: string;
+                        start_date?: string | null;
+                        team_id?: string | null;
+                    }[];
+                    name?: string;
+                    releases?: {
+                        /** Format: uuid */
+                        id?: string;
+                        name: string;
+                        release_ids: string[];
+                        target_date: string | null;
+                    }[];
+                    view?: {
+                        columns: ("KEY" | "SUMMARY" | "TEAM" | "DATES" | "PRIORITY" | "ESTIMATE" | "DEPENDENCIES" | "STATUS")[];
+                        /** Format: date */
+                        end_date: string;
+                        group_by_team: boolean;
+                        levels: number[];
+                        /** Format: date */
+                        start_date: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        allocations: {
+                            issue_id: string | null;
+                            /** @enum {string} */
+                            kind: "WORK" | "LEAVE" | "OTHER";
+                            seconds: number;
+                            /** Format: uuid */
+                            user_id: string;
+                            /** Format: date */
+                            week_start: string;
+                        }[];
+                        ancestors: {
+                            initiative_id: string | null;
+                            /** Format: uuid */
+                            issue_id: string;
+                            key: string;
+                            level: number;
+                            parent_id: string | null;
+                            summary: string;
+                        }[];
+                        can_manage: boolean;
+                        capacities: {
+                            /** Format: uuid */
+                            board_id: string;
+                            capacity: number;
+                            /** Format: date */
+                            period_end: string;
+                            /** Format: date */
+                            period_start: string;
+                            sprint_id?: string | null;
+                            /** Format: uuid */
+                            team_id: string;
+                            /** @enum {string} */
+                            unit: "POINTS" | "SECONDS";
+                        }[];
+                        comparison: {
+                            changes: {
+                                after: {
+                                    due_date: string | null;
+                                    included: boolean;
+                                    initiative_id: string | null;
+                                    start_date: string | null;
+                                    team_id: string | null;
+                                } | null;
+                                before: {
+                                    due_date: string | null;
+                                    included: boolean;
+                                    initiative_id: string | null;
+                                    start_date: string | null;
+                                    team_id: string | null;
+                                } | null;
+                                /** Format: uuid */
+                                issue_id: string;
+                                key: string;
+                                summary: string;
+                            }[];
+                            loads_before: {
+                                /** Format: uuid */
+                                board_id: string;
+                                capacity: number;
+                                issue_ids: string[];
+                                no_resource: boolean;
+                                /** Format: date */
+                                period_end: string;
+                                /** Format: date */
+                                period_start: string;
+                                ratio: number | null;
+                                sprint_id?: string | null;
+                                /** Format: uuid */
+                                team_id: string;
+                                unestimated: number;
+                                /** @enum {string} */
+                                unit: "POINTS" | "SECONDS";
+                                used: number;
+                            }[];
+                            people_before: {
+                                overload: boolean;
+                                ratio: number;
+                                seconds: number;
+                                /** Format: uuid */
+                                user_id: string;
+                                /** Format: date */
+                                week_start: string;
+                            }[];
+                            risks_added: {
+                                /** @enum {string} */
+                                code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                                /** Format: uuid */
+                                issue_id?: string;
+                                /** Format: date */
+                                period_start?: string;
+                                /** Format: uuid */
+                                related_id?: string;
+                                /** Format: uuid */
+                                team_id?: string;
+                                /** Format: uuid */
+                                user_id?: string;
+                            }[];
+                            risks_removed: {
+                                /** @enum {string} */
+                                code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                                /** Format: uuid */
+                                issue_id?: string;
+                                /** Format: date */
+                                period_start?: string;
+                                /** Format: uuid */
+                                related_id?: string;
+                                /** Format: uuid */
+                                team_id?: string;
+                                /** Format: uuid */
+                                user_id?: string;
+                            }[];
+                            /** Format: uuid */
+                            scenario_id: string;
+                        } | null;
+                        dependencies: {
+                            /** Format: uuid */
+                            source_id: string;
+                            /** @enum {string} */
+                            state: "OK" | "INCOMPLETE" | "VIOLATION";
+                            /** Format: uuid */
+                            target_id: string;
+                        }[];
+                        external: {
+                            due_date: string | null;
+                            /** Format: uuid */
+                            issue_id: string;
+                            key: string;
+                            start_date: string | null;
+                            summary: string;
+                            version: number;
+                        }[];
+                        /** Format: uuid */
+                        id: string;
+                        incomplete: boolean;
+                        initiatives: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** Format: uuid */
+                            project_id: string;
+                        }[];
+                        issues: {
+                            base_values: {
+                                due_date: string | null;
+                                included: boolean;
+                                initiative_id: string | null;
+                                start_date: string | null;
+                                team_id: string | null;
+                            };
+                            base_version: number;
+                            can_apply: boolean;
+                            can_edit: boolean;
+                            current_values: {
+                                due_date: string | null;
+                                included: boolean;
+                                initiative_id: string | null;
+                                start_date: string | null;
+                                team_id: string | null;
+                            };
+                            done: boolean;
+                            due_date: string | null;
+                            included: boolean;
+                            initiative_id: string | null;
+                            /** Format: uuid */
+                            issue_id: string;
+                            key: string;
+                            level: number;
+                            parent_id: string | null;
+                            points: number | null;
+                            priority: string;
+                            /** Format: uuid */
+                            project_id: string;
+                            seconds: number | null;
+                            stale: boolean;
+                            start_date: string | null;
+                            summary: string;
+                            team_id: string | null;
+                            team_ids: string[];
+                            version: number;
+                        }[];
+                        loads: {
+                            /** Format: uuid */
+                            board_id: string;
+                            capacity: number;
+                            issue_ids: string[];
+                            no_resource: boolean;
+                            /** Format: date */
+                            period_end: string;
+                            /** Format: date */
+                            period_start: string;
+                            ratio: number | null;
+                            sprint_id?: string | null;
+                            /** Format: uuid */
+                            team_id: string;
+                            unestimated: number;
+                            /** @enum {string} */
+                            unit: "POINTS" | "SECONDS";
+                            used: number;
+                        }[];
+                        name: string;
+                        people: {
+                            overload: boolean;
+                            ratio: number;
+                            seconds: number;
+                            /** Format: uuid */
+                            user_id: string;
+                            /** Format: date */
+                            week_start: string;
+                        }[];
+                        /** Format: uuid */
+                        plan_id: string;
+                        releases: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            release_ids: string[];
+                            target_date: string | null;
+                        }[];
+                        skipped: {
+                            /** @enum {string} */
+                            code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                            /** Format: uuid */
+                            issue_id?: string;
+                            /** Format: date */
+                            period_start?: string;
+                            /** Format: uuid */
+                            related_id?: string;
+                            /** Format: uuid */
+                            team_id?: string;
+                            /** Format: uuid */
+                            user_id?: string;
+                        }[];
+                        /** Format: date-time */
+                        snapshot_at: string;
+                        version: number;
+                        view: {
+                            columns: ("KEY" | "SUMMARY" | "TEAM" | "DATES" | "PRIORITY" | "ESTIMATE" | "DEPENDENCIES" | "STATUS")[];
+                            /** Format: date */
+                            end_date: string;
+                            group_by_team: boolean;
+                            levels: number[];
+                            /** Format: date */
+                            start_date: string;
+                        };
+                        warnings: {
+                            /** @enum {string} */
+                            code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                            /** Format: uuid */
+                            issue_id?: string;
+                            /** Format: date */
+                            period_start?: string;
+                            /** Format: uuid */
+                            related_id?: string;
+                            /** Format: uuid */
+                            team_id?: string;
+                            /** Format: uuid */
+                            user_id?: string;
+                        }[];
+                        work: {
+                            issue_id: string | null;
+                            /** @enum {string} */
+                            kind: "WORK" | "LEAVE" | "OTHER";
+                            seconds: number;
+                            /** Format: date */
+                            week_start: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "scenario.import": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    csv: string;
+                    dry_run: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        applied: boolean;
+                        count: number;
+                        errors: {
+                            code: string;
+                            field: string;
+                            row: number;
+                        }[];
+                        valid: boolean;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "scenario.apply": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    issue_ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        applied: {
+                            /** Format: uuid */
+                            issue_id: string;
+                            version: number;
+                        }[];
+                        version: number;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "scenario.schedule": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    locked_issue_ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        allocations: {
+                            issue_id: string | null;
+                            /** @enum {string} */
+                            kind: "WORK" | "LEAVE" | "OTHER";
+                            seconds: number;
+                            /** Format: uuid */
+                            user_id: string;
+                            /** Format: date */
+                            week_start: string;
+                        }[];
+                        ancestors: {
+                            initiative_id: string | null;
+                            /** Format: uuid */
+                            issue_id: string;
+                            key: string;
+                            level: number;
+                            parent_id: string | null;
+                            summary: string;
+                        }[];
+                        can_manage: boolean;
+                        capacities: {
+                            /** Format: uuid */
+                            board_id: string;
+                            capacity: number;
+                            /** Format: date */
+                            period_end: string;
+                            /** Format: date */
+                            period_start: string;
+                            sprint_id?: string | null;
+                            /** Format: uuid */
+                            team_id: string;
+                            /** @enum {string} */
+                            unit: "POINTS" | "SECONDS";
+                        }[];
+                        comparison: {
+                            changes: {
+                                after: {
+                                    due_date: string | null;
+                                    included: boolean;
+                                    initiative_id: string | null;
+                                    start_date: string | null;
+                                    team_id: string | null;
+                                } | null;
+                                before: {
+                                    due_date: string | null;
+                                    included: boolean;
+                                    initiative_id: string | null;
+                                    start_date: string | null;
+                                    team_id: string | null;
+                                } | null;
+                                /** Format: uuid */
+                                issue_id: string;
+                                key: string;
+                                summary: string;
+                            }[];
+                            loads_before: {
+                                /** Format: uuid */
+                                board_id: string;
+                                capacity: number;
+                                issue_ids: string[];
+                                no_resource: boolean;
+                                /** Format: date */
+                                period_end: string;
+                                /** Format: date */
+                                period_start: string;
+                                ratio: number | null;
+                                sprint_id?: string | null;
+                                /** Format: uuid */
+                                team_id: string;
+                                unestimated: number;
+                                /** @enum {string} */
+                                unit: "POINTS" | "SECONDS";
+                                used: number;
+                            }[];
+                            people_before: {
+                                overload: boolean;
+                                ratio: number;
+                                seconds: number;
+                                /** Format: uuid */
+                                user_id: string;
+                                /** Format: date */
+                                week_start: string;
+                            }[];
+                            risks_added: {
+                                /** @enum {string} */
+                                code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                                /** Format: uuid */
+                                issue_id?: string;
+                                /** Format: date */
+                                period_start?: string;
+                                /** Format: uuid */
+                                related_id?: string;
+                                /** Format: uuid */
+                                team_id?: string;
+                                /** Format: uuid */
+                                user_id?: string;
+                            }[];
+                            risks_removed: {
+                                /** @enum {string} */
+                                code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                                /** Format: uuid */
+                                issue_id?: string;
+                                /** Format: date */
+                                period_start?: string;
+                                /** Format: uuid */
+                                related_id?: string;
+                                /** Format: uuid */
+                                team_id?: string;
+                                /** Format: uuid */
+                                user_id?: string;
+                            }[];
+                            /** Format: uuid */
+                            scenario_id: string;
+                        } | null;
+                        dependencies: {
+                            /** Format: uuid */
+                            source_id: string;
+                            /** @enum {string} */
+                            state: "OK" | "INCOMPLETE" | "VIOLATION";
+                            /** Format: uuid */
+                            target_id: string;
+                        }[];
+                        external: {
+                            due_date: string | null;
+                            /** Format: uuid */
+                            issue_id: string;
+                            key: string;
+                            start_date: string | null;
+                            summary: string;
+                            version: number;
+                        }[];
+                        /** Format: uuid */
+                        id: string;
+                        incomplete: boolean;
+                        initiatives: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** Format: uuid */
+                            project_id: string;
+                        }[];
+                        issues: {
+                            base_values: {
+                                due_date: string | null;
+                                included: boolean;
+                                initiative_id: string | null;
+                                start_date: string | null;
+                                team_id: string | null;
+                            };
+                            base_version: number;
+                            can_apply: boolean;
+                            can_edit: boolean;
+                            current_values: {
+                                due_date: string | null;
+                                included: boolean;
+                                initiative_id: string | null;
+                                start_date: string | null;
+                                team_id: string | null;
+                            };
+                            done: boolean;
+                            due_date: string | null;
+                            included: boolean;
+                            initiative_id: string | null;
+                            /** Format: uuid */
+                            issue_id: string;
+                            key: string;
+                            level: number;
+                            parent_id: string | null;
+                            points: number | null;
+                            priority: string;
+                            /** Format: uuid */
+                            project_id: string;
+                            seconds: number | null;
+                            stale: boolean;
+                            start_date: string | null;
+                            summary: string;
+                            team_id: string | null;
+                            team_ids: string[];
+                            version: number;
+                        }[];
+                        loads: {
+                            /** Format: uuid */
+                            board_id: string;
+                            capacity: number;
+                            issue_ids: string[];
+                            no_resource: boolean;
+                            /** Format: date */
+                            period_end: string;
+                            /** Format: date */
+                            period_start: string;
+                            ratio: number | null;
+                            sprint_id?: string | null;
+                            /** Format: uuid */
+                            team_id: string;
+                            unestimated: number;
+                            /** @enum {string} */
+                            unit: "POINTS" | "SECONDS";
+                            used: number;
+                        }[];
+                        name: string;
+                        people: {
+                            overload: boolean;
+                            ratio: number;
+                            seconds: number;
+                            /** Format: uuid */
+                            user_id: string;
+                            /** Format: date */
+                            week_start: string;
+                        }[];
+                        /** Format: uuid */
+                        plan_id: string;
+                        releases: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            release_ids: string[];
+                            target_date: string | null;
+                        }[];
+                        skipped: {
+                            /** @enum {string} */
+                            code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                            /** Format: uuid */
+                            issue_id?: string;
+                            /** Format: date */
+                            period_start?: string;
+                            /** Format: uuid */
+                            related_id?: string;
+                            /** Format: uuid */
+                            team_id?: string;
+                            /** Format: uuid */
+                            user_id?: string;
+                        }[];
+                        /** Format: date-time */
+                        snapshot_at: string;
+                        version: number;
+                        view: {
+                            columns: ("KEY" | "SUMMARY" | "TEAM" | "DATES" | "PRIORITY" | "ESTIMATE" | "DEPENDENCIES" | "STATUS")[];
+                            /** Format: date */
+                            end_date: string;
+                            group_by_team: boolean;
+                            levels: number[];
+                            /** Format: date */
+                            start_date: string;
+                        };
+                        warnings: {
+                            /** @enum {string} */
+                            code: "DEPENDENCY_VIOLATION" | "INCOMPLETE" | "NO_TEAM" | "NO_ESTIMATE" | "NO_CAPACITY" | "NO_PREDECESSOR_DATE" | "NO_SUCCESSOR_DATE" | "DEPENDENCY_SKIPPED" | "LOCKED_OUTSIDE_PERIOD" | "TEAM_OVERLOAD" | "PERSON_OVERLOAD" | "STALE" | "CYCLE";
+                            /** Format: uuid */
+                            issue_id?: string;
+                            /** Format: date */
+                            period_start?: string;
+                            /** Format: uuid */
+                            related_id?: string;
+                            /** Format: uuid */
+                            team_id?: string;
+                            /** Format: uuid */
+                            user_id?: string;
+                        }[];
+                        work: {
+                            issue_id: string | null;
+                            /** @enum {string} */
+                            kind: "WORK" | "LEAVE" | "OTHER";
+                            seconds: number;
+                            /** Format: date */
+                            week_start: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };

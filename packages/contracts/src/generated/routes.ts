@@ -160,6 +160,50 @@ export const routes = {
     "PATCH",
     "/api/v1/tenants/{tenant_id}/goal-updates/{id}"
   ],
+  "plan.options": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/plans/options"
+  ],
+  "plan.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/plans"
+  ],
+  "plan.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/plans/{id}"
+  ],
+  "plan.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/plans"
+  ],
+  "plan.initiative": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/plans/{id}/initiatives"
+  ],
+  "scenario.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/plans/{id}/scenarios"
+  ],
+  "scenario.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/scenarios/{id}"
+  ],
+  "scenario.patch": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/scenarios/{id}"
+  ],
+  "scenario.schedule": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/scenarios/{id}/schedule"
+  ],
+  "scenario.import": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/scenarios/{id}/allocations/import"
+  ],
+  "scenario.apply": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/scenarios/{id}/apply"
+  ],
   "sandbox.options": [
     "GET",
     "/api/v1/tenants/{tenant_id}/sandbox/options"

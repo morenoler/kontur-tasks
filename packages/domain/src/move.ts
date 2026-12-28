@@ -11,6 +11,7 @@ import { baseRow, batchSources, type Source } from './batch-sources.js'
 import type { Context } from './context.js'
 import { checkVersion, invalid, Problem } from './errors.js'
 import { saveCustom } from './issue-fields.js'
+import { checkIssueRelocation } from './issue-relocation.js'
 import { getIssue } from './issue-read.js'
 import { saveTags } from './issue-tags.js'
 import { lockProject, recordIssueChange, resolveType, validateParent } from './issues.js'
@@ -115,6 +116,7 @@ async function prepare(
     const issue = await getIssue(tx, ctx, { id })
     const type_id = input.type_map?.[issue.type_id] ?? issue.type_id
     const type = await resolveType(tx, project_id, type_id)
+    await checkIssueRelocation(tx, ctx, issue, { project_id, type_id, level: type.level })
     if (type.level !== source.level || (!main && !type.parent_levels.includes(root.level)))
       invalid('type_map', 'LEVEL_MISMATCH')
     const status_id = await statusFor(tx, ctx, issue, type, input)

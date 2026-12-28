@@ -263,9 +263,20 @@ test('P4-03: a shared plan dependency blocks deleting or merging a planned relea
   try {
     await client.query("SELECT set_config('app.tenant_id',$1,false)", [smoke.north])
     await client.query(
-      `with p as (insert into public.plan_releases(tenant_id,scenario_id,name) values($1,$2,'Общий выпуск') returning id)
- insert into public.plan_release_members(tenant_id,plan_release_id,release_id) select $1,id,$3 from p`,
-      [smoke.north, randomUUID(), id],
+      `with portfolio as (
+           insert into public.plans(tenant_id,author_id,name,start_date,end_date,timezone)
+           values ($1,$2,'План','2027-01-01','2027-05-01','UTC') returning id
+         ), snapshot as (
+           insert into public.plan_snapshots(tenant_id,plan_id,snapshot_at,sources)
+           select $1,id,now(),'[]' from portfolio returning plan_id,id
+         ), scenario as (
+           insert into public.plan_scenarios(tenant_id,plan_id,snapshot_id,snapshot_at,name,view_settings)
+           select $1,plan_id,id,now(),'Проверка','{}' from snapshot returning id
+         ), p as (
+           insert into public.plan_releases(tenant_id,scenario_id,name)
+           select $1,id,'Общий выпуск' from scenario returning id
+         ) insert into public.plan_release_members(tenant_id,plan_release_id,release_id) select $1,id,$3 from p`,
+      [smoke.north, smoke.anna, id],
     )
   } finally {
     await client.end()

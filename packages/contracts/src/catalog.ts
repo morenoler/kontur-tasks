@@ -1,3 +1,4 @@
+import { planOperations } from './plans.js'
 import { scimOperations } from './scim.js'
 import { federationOperations } from './federation.js'
 import { dashboardOperations } from './dashboards.js'
@@ -40,6 +41,7 @@ export const operations: Operation[] = [
   ...ruleOperations,
   ...featureOperations,
   ...goalOperations,
+  ...planOperations,
   ...sandboxOperations,
   ...integrationOperations,
   ...channelOperations,

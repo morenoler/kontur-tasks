@@ -1,3 +1,4 @@
+import { registerPlans } from './plans.js'
 import { registerScim } from './scim.js'
 import { registerFederation } from './federation.js'
 import { registerDashboards } from './dashboards.js'
@@ -46,6 +47,7 @@ export async function registerRoutes(router: FastifyInstance, services: Services
   registerRules(routes)
   registerFeatures(routes)
   registerGoals(routes)
+  registerPlans(routes)
   registerIntegrations(routes)
   registerChannels(routes)
   registerJobs(routes)
