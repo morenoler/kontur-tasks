@@ -1613,6 +1613,14 @@
         {
           "file": "tests/e2e/m2-project-search.spec.ts",
           "name": "B2-03 B2-04 B2-05 B2-06: поиск проектов за первой страницей, быстрый переход, архив и возврат в каталог"
+        },
+        {
+          "file": "tests/integration/dashboard-policy.test.ts",
+          "name": "P5-07 B2-06: archived dashboards leave active lists, remain readable and refuse all changes until restore"
+        },
+        {
+          "file": "tests/e2e/m3-dashboard-review.spec.ts",
+          "name": "P5-07 B2-06 B2-05: архивная панель доступна только для чтения, удаление показывает состав и возвращает фокус"
         }
       ],
       "implementation_files": [
@@ -1622,7 +1630,10 @@
         "apps/web/src/Home.tsx",
         "packages/contracts/src/projects.ts",
         "packages/domain/src/projects.ts",
-        "apps/web/src/ProjectPages.tsx"
+        "apps/web/src/ProjectPages.tsx",
+        "apps/web/src/DashboardProperties.tsx",
+        "packages/domain/src/dashboard-read.ts",
+        "packages/domain/src/dashboard-write.ts"
       ],
       "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
       "evidence": [
@@ -1666,6 +1677,30 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T15:58:36.885Z",
           "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/dashfull.json \"tests/integration/dashboards.test.ts\" \"tests/integration/dashboard-policy.test.ts\" \"tests/integration/permissions.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/reports.test.ts\" \"tests/integration/analytics.test.ts\" \"tests/integration/report-jobs.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:01:01.796Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 298 проверок Node. Для панелей проверены применение прав, стартовая панель, обработка закрытых источников, перенос изменений и конфликты."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:04:48.520Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:09:16.146Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:13:29.001Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
         }
       ],
       "open_questions": [],
@@ -3027,6 +3062,34 @@
         {
           "file": "tests/e2e/m2-integration-setup.spec.ts",
           "name": "B2-05 Q1-01: ошибка обновления настроек не стирает черновик подключения"
+        },
+        {
+          "file": "tests/integration/dashboards.test.ts",
+          "name": "P5-07 B2-05: slot IDs survive edits, stay local to one dashboard and cannot be repeated or reused after removal"
+        },
+        {
+          "file": "tests/unit/dashboard-layout.test.ts",
+          "name": "P5-07 B2-05: a three-way dashboard review keeps the remote layout, local edits and stable IDs"
+        },
+        {
+          "file": "tests/e2e/m3-automation.spec.ts",
+          "name": "X1-01 X1-02 B2-05: расписание, две ветви и явное разрешение конфликта"
+        },
+        {
+          "file": "tests/e2e/m3-dashboard-review.spec.ts",
+          "name": "P5-07 B2-05 Q1-08: два редактора сохраняют разные правки, выбирают вариант конфликта и проверяют итог до записи"
+        },
+        {
+          "file": "tests/e2e/m3-dashboard-review.spec.ts",
+          "name": "P5-07 B2-05: повтор после потери сети сохраняет перестановку виджетов и правку названия панели"
+        },
+        {
+          "file": "tests/e2e/m3-dashboard-review.spec.ts",
+          "name": "P5-07 B2-05: сбой фоновой загрузки не закрывает редактор, сохранённый ответ не дублируется при повторе"
+        },
+        {
+          "file": "tests/e2e/m3-dashboard-review.spec.ts",
+          "name": "P5-07 B2-06 B2-05: архивная панель доступна только для чтения, удаление показывает состав и возвращает фокус"
         }
       ],
       "implementation_files": [
@@ -3063,7 +3126,12 @@
         "apps/web/src/PortalForms.tsx",
         "apps/web/src/AiEditor.tsx",
         "apps/web/src/Connections.tsx",
-        "apps/web/src/ConnectionSetup.tsx"
+        "apps/web/src/ConnectionSetup.tsx",
+        "apps/web/src/Dashboards.tsx",
+        "apps/web/src/DashboardReview.tsx",
+        "apps/web/src/dashboard-layout.ts",
+        "packages/domain/src/dashboard-read.ts",
+        "packages/domain/src/dashboard-write.ts"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -3218,6 +3286,30 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T17:04:06.601Z",
           "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/dashfull.json \"tests/integration/dashboards.test.ts\" \"tests/integration/dashboard-policy.test.ts\" \"tests/integration/permissions.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/reports.test.ts\" \"tests/integration/analytics.test.ts\" \"tests/integration/report-jobs.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:01:01.796Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 298 проверок Node. Для панелей проверены применение прав, стартовая панель, обработка закрытых источников, перенос изменений и конфликты."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:04:48.520Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:09:16.146Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:13:29.001Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
         }
       ],
       "open_questions": [],
@@ -10676,6 +10768,86 @@
         {
           "file": "tests/unit/web-analytics.test.ts",
           "name": "P5-07 ширина и порядок закрытых виджетов сохраняются. Открытые отправляются без серверного ID"
+        },
+        {
+          "file": "tests/integration/dashboard-policy.test.ts",
+          "name": "B1-04 P5-07: delegated project configuration is reflected on the dashboard and disappears when revoked"
+        },
+        {
+          "file": "tests/integration/dashboard-policy.test.ts",
+          "name": "B1-04 P5-07: project ownership alone does not retain edit rights after a role change"
+        },
+        {
+          "file": "tests/integration/dashboard-policy.test.ts",
+          "name": "P5-07 B2-06: archived dashboards leave active lists, remain readable and refuse all changes until restore"
+        },
+        {
+          "file": "tests/integration/dashboard-policy.test.ts",
+          "name": "P5-07: startup layout stays available even to readers after the owner requests removal"
+        },
+        {
+          "file": "tests/integration/dashboards.test.ts",
+          "name": "P5-07 AC-P5-04: compare a draft only as a current editor, never reveal hidden sources or change the version"
+        },
+        {
+          "file": "tests/integration/dashboards.test.ts",
+          "name": "P5-07 B2-05: slot IDs survive edits, stay local to one dashboard and cannot be repeated or reused after removal"
+        },
+        {
+          "file": "tests/unit/dashboard-layout.test.ts",
+          "name": "P5-07 AC-P5-04: redacted or denied slots cannot reveal the previous draft or override a server mask"
+        },
+        {
+          "file": "tests/unit/dashboard-layout.test.ts",
+          "name": "P5-07 B2-05: a three-way dashboard review keeps the remote layout, local edits and stable IDs"
+        },
+        {
+          "file": "tests/unit/dashboard-layout.test.ts",
+          "name": "P5-07: preserve independent insertions, choose between conflicting moves and make room before saving"
+        },
+        {
+          "file": "tests/unit/dashboard-layout.test.ts",
+          "name": "P5-07: remove or restore an edited widget only by explicit choice, never reuse a deleted ID"
+        },
+        {
+          "file": "tests/unit/project-locations.test.ts",
+          "name": "B2-03 P5-07: project report links preserve the effective date range, filters, units and typed settings"
+        },
+        {
+          "file": "tests/e2e/m3-analytics.spec.ts",
+          "name": "P5-07 P4-06: настраиваемый отчёт по меткам, детализация сегмента, обязательные параметры поставок"
+        },
+        {
+          "file": "tests/e2e/m3-dashboard-review.spec.ts",
+          "name": "P5-07 B2-05 Q1-08: два редактора сохраняют разные правки, выбирают вариант конфликта и проверяют итог до записи"
+        },
+        {
+          "file": "tests/e2e/m3-dashboard-review.spec.ts",
+          "name": "P5-07 B2-05: повтор после потери сети сохраняет перестановку виджетов и правку названия панели"
+        },
+        {
+          "file": "tests/e2e/m3-dashboard-review.spec.ts",
+          "name": "P5-07 B2-05: сбой фоновой загрузки не закрывает редактор, сохранённый ответ не дублируется при повторе"
+        },
+        {
+          "file": "tests/e2e/m3-dashboard-review.spec.ts",
+          "name": "P5-07 AC-P5-04: закрытый источник исчезает из сравнения и остаётся на панели при переносе других правок"
+        },
+        {
+          "file": "tests/e2e/m3-dashboard-review.spec.ts",
+          "name": "P5-07 B2-06 B2-05: архивная панель доступна только для чтения, удаление показывает состав и возвращает фокус"
+        },
+        {
+          "file": "tests/e2e/m3-dashboards.spec.ts",
+          "name": "P5-07: создание панели и матрицы, сохранение раскладки, детализация и временный фильтр"
+        },
+        {
+          "file": "tests/e2e/m3-dashboards.spec.ts",
+          "name": "P5-07 AC-P5-04: владелец видит семь задач, читатель пять, отзыв доступа закрывает детализацию и скрывает метаданные виджета"
+        },
+        {
+          "file": "tests/e2e/m3-dashboards.spec.ts",
+          "name": "P5-07: стартовая панель проекта, лента, линия и таблица, сохранение размеров и конфликт версий"
         }
       ],
       "implementation_files": [
@@ -10684,7 +10856,9 @@
         "packages/domain/src/report-custom.ts",
         "apps/web/src/Dashboards.tsx",
         "apps/web/src/DashboardWidget.tsx",
-        "apps/web/src/DashboardWidgetForm.tsx"
+        "apps/web/src/DashboardWidgetForm.tsx",
+        "apps/web/src/DashboardReview.tsx",
+        "apps/web/src/dashboard-layout.ts"
       ],
       "revision": "7c972fd99546c5ee90dea3403465c56ba1a83dda",
       "evidence": [
@@ -10692,6 +10866,30 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3d1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/dashboards.test.ts tests/integration/analytics.test.ts tests/integration/report-jobs.test.ts tests/integration/reports.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T05:31:22.744Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/dashfull.json \"tests/integration/dashboards.test.ts\" \"tests/integration/dashboard-policy.test.ts\" \"tests/integration/permissions.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/reports.test.ts\" \"tests/integration/analytics.test.ts\" \"tests/integration/report-jobs.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:01:01.796Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 298 проверок Node. Для панелей проверены применение прав, стартовая панель, обработка закрытых источников, перенос изменений и конфликты."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:04:48.520Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:09:16.146Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:13:29.001Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
         }
       ],
       "open_questions": [],
@@ -10771,13 +10969,32 @@
         {
           "file": "tests/integration/dashboards.test.ts",
           "name": "P5-07 AC-P5-04: seven tasks for the owner, five for the reader, no edit permission, no item after loss of source access"
+        },
+        {
+          "file": "tests/integration/dashboards.test.ts",
+          "name": "P5-07 AC-P5-04: compare a draft only as a current editor, never reveal hidden sources or change the version"
+        },
+        {
+          "file": "tests/unit/dashboard-layout.test.ts",
+          "name": "P5-07 AC-P5-04: redacted or denied slots cannot reveal the previous draft or override a server mask"
+        },
+        {
+          "file": "tests/e2e/m3-dashboard-review.spec.ts",
+          "name": "P5-07 AC-P5-04: закрытый источник исчезает из сравнения и остаётся на панели при переносе других правок"
+        },
+        {
+          "file": "tests/e2e/m3-dashboards.spec.ts",
+          "name": "P5-07 AC-P5-04: владелец видит семь задач, читатель пять, отзыв доступа закрывает детализацию и скрывает метаданные виджета"
         }
       ],
       "implementation_files": [
         "packages/domain/src/dashboard-read.ts",
         "packages/domain/src/dashboard-write.ts",
         "packages/domain/src/report-custom.ts",
-        "packages/domain/src/report-runs.ts"
+        "packages/domain/src/report-runs.ts",
+        "apps/web/src/Dashboards.tsx",
+        "apps/web/src/DashboardReview.tsx",
+        "apps/web/src/dashboard-layout.ts"
       ],
       "revision": "37f02abde47c82d965691f5c5d8f5546dd871987",
       "evidence": [
@@ -10785,6 +11002,30 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3c3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/analytics.test.ts tests/integration/reports.test.ts tests/integration/report-jobs.test.ts tests/integration/dashboards.test.ts tests/integration/integrations.test.ts tests/integration/development.test.ts tests/integration/provider-actions.test.ts tests/integration/features.test.ts tests/integration/channels.test.ts tests/integration/sheets.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T05:25:57.943Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/dashfull.json \"tests/integration/dashboards.test.ts\" \"tests/integration/dashboard-policy.test.ts\" \"tests/integration/permissions.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/reports.test.ts\" \"tests/integration/analytics.test.ts\" \"tests/integration/report-jobs.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:01:01.796Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 298 проверок Node. Для панелей проверены применение прав, стартовая панель, обработка закрытых источников, перенос изменений и конфликты."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:04:48.520Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:09:16.146Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:13:29.001Z",
+          "note": "Дополнительно на c8e1861afb1ff942b40df818dfee189fb0d36858 прошли все 50 проверок M3 на компьютере и узком экране, включая одновременную правку панели, повтор после сбоя сети и проверку недоступных источников."
         }
       ],
       "open_questions": [],
