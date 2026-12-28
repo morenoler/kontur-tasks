@@ -13,6 +13,10 @@ const schema = z.object({
   WEB_ORIGIN: urlOrigin,
   SESSION_SECRET: z.string().min(48),
   METRICS_TOKEN: z.string().min(32),
+  IDENTITY_REALMS: z
+    .string()
+    .max(512 * 1024)
+    .optional(),
   INTEGRATION_MASTER_KEY: z.string().min(48).optional(),
   INTEGRATION_ALLOWED_HOSTS: z.string().max(8192).default(''),
   DEMO_ENABLED: z.enum(['true', 'false']).default('false'),
