@@ -23,6 +23,7 @@ export type SnapshotRelations = {
   missing_before: boolean
   missing_after: boolean
   team_ids: string[]
+  imported_team_id?: string
   ranks: Record<string, string>
   sprint_ids: string[]
   priority_order: number

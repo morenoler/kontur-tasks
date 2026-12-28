@@ -1,3 +1,4 @@
+import { checkWorkPlan, authorizeWork } from './portfolio-work-access.js'
 import { checkAssetPlan } from './asset-sources.js'
 import { sourceReport } from '../../contracts/src/source-import.js'
 import { sql } from 'kysely'
@@ -39,6 +40,8 @@ export async function getBatch(
   query: PageQuery = {},
 ): Promise<BatchPage> {
   const plan = await own(tx, ctx, id)
+  if (plan.parameters.entity === 'PORTFOLIO')
+    await authorizeWork(tx, ctx, String(plan.parameters.destination))
   const { actor_id, job_id, operation, expires_at } = plan
   const state = plan.state === 'PREVIEW' && plan.expired ? 'EXPIRED' : plan.state
   const show =
@@ -157,6 +160,7 @@ export async function executeBatch(tx: Tx, ctx: Context, id: string, version?: n
   if (plan.state !== 'PREVIEW') throw new Problem('CONFLICT')
   const assets = plan.parameters.entity === 'ASSET'
   if (assets) await checkAssetPlan(tx, ctx, plan)
+  if (plan.parameters.entity === 'PORTFOLIO') await checkWorkPlan(tx, ctx, plan)
   const pending = await tx
     .selectFrom('batch_rows')
     .select('project_id')

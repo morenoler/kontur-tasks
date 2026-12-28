@@ -196,6 +196,14 @@ export const routes = {
     "GET",
     "/api/v1/tenants/{tenant_id}/portfolio/increments/{id}/answers"
   ],
+  "portfolio.inspectWork": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/portfolio/imports/inspect"
+  ],
+  "portfolio.previewWork": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/portfolio/imports/preview"
+  ],
   "service.organizationOptions": [
     "GET",
     "/api/v1/tenants/{tenant_id}/service/brands/{id}/organization-options"

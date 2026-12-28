@@ -1,3 +1,4 @@
+import { applyWork } from './portfolio-work.js'
 import { applyAssetRow } from './asset-import-worker.js'
 import { sql, type Updateable } from 'kysely'
 import type { BatchRow, Plan } from '../../db/src/batch-schema.js'
@@ -18,6 +19,7 @@ import { transitionIssue, type TransitionCommand } from './transitions.js'
 async function applyGroup(tx: Tx, ctx: Context, plan: Plan, root: BatchRow, group: BatchRow[]) {
   await authorizeBatch(tx, ctx)
   if (plan.parameters.entity === 'ASSET') return applyAssetRow(tx, ctx, plan, root)
+  if (plan.parameters.entity === 'PORTFOLIO') return applyWork(tx, ctx, plan, root)
   if (plan.operation === 'IMPORT') return importRecord(tx, ctx, root)
   const ids = group.map((row) => row.issue_id!)
   const sources = await batchSources(tx, ctx, ids, plan.operation === 'DELETE')

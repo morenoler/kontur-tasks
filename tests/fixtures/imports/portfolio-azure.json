@@ -1,0 +1,17 @@
+{
+  "count": 1,
+  "value": [
+    {
+      "id": 319,
+      "fields": {
+        "System.Id": 319,
+        "System.Title": "Отслеживание адреса",
+        "System.State": "New",
+        "System.AreaPath": "Shop\\Map",
+        "Microsoft.VSTS.Scheduling.StartDate": "2027-01-05T00:00:00Z",
+        "Microsoft.VSTS.Scheduling.TargetDate": "2027-01-24T00:00:00Z",
+        "Microsoft.VSTS.Scheduling.Effort": 8
+      }
+    }
+  ]
+}

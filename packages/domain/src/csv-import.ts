@@ -1,3 +1,4 @@
+import { importOrigin } from './import-origin.js'
 import type { ImportedFile, SourceKind } from '../../contracts/src/source-import.js'
 import { normalizeImport } from './source-import.js'
 import { createHash, randomUUID } from 'node:crypto'
@@ -202,16 +203,7 @@ export async function previewCsv(tx: Tx, ctx: Context, secret: string, request: 
   let origin: Omit<Origin, 'external_id'> | undefined
   if (imported) {
     const { source, origin: name } = imported.report
-    await sql`insert into public.import_origins (tenant_id,project_id,source,name)
-       values(${ctx.tenant_id}::uuid,${info.id}::uuid,${source},${name}) on conflict do nothing`.execute(tx)
-    const {
-      rows: [current],
-    } = await sql<{
-      id: string
-    }>`select id from public.import_origins where project_id=${info.id}::uuid and source=${source} and name=${name}`.execute(
-      tx,
-    )
-    origin = { source, connection_id: current!.id }
+    origin = { source, connection_id: await importOrigin(tx, ctx, info.id, source, name) }
     const mappings = await sql<{
       external_id: string
       key: string | null

@@ -1,0 +1,36 @@
+{
+  "issues": [
+    {
+      "id": "319",
+      "key": "DEL-31",
+      "fields": {
+        "summary": "Доставка ко времени",
+        "team": {
+          "name": "Delivery"
+        },
+        "status": {
+          "name": "Active"
+        },
+        "startdate": "2027-01-18",
+        "duedate": "2027-02-14",
+        "storyPoints": 5
+      }
+    },
+    {
+      "id": "320",
+      "key": "DEL-32",
+      "fields": {
+        "summary": "Расчёт скидки",
+        "team": {
+          "name": "Payments"
+        },
+        "status": {
+          "name": "Closed"
+        },
+        "startdate": "2027-01-15",
+        "duedate": "2027-01-27",
+        "storyPoints": 3
+      }
+    }
+  ]
+}

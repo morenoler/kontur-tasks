@@ -205,9 +205,20 @@ async function assignments(
     .execute()
   for (const { issue_id, sprint_id } of memberships)
     visible.get(issue_id)!.dependencies.sprint_ids.push(sprint_id)
+  // A mapped team disambiguates overlapping boards, but never grants access
+  // to an issue or makes it part of a board that does not contain it.
+  const assigned = await sql<{ issue_id: string; team_id: string }>`select m.issue_id,w.team_id
+    from public.import_mappings m join public.portfolio_work w
+    using (tenant_id,source,connection_id,external_id)
+    join public.import_origins o on o.tenant_id=m.tenant_id and o.id=m.connection_id
+    join public.issues i on i.tenant_id=m.tenant_id and i.id=m.issue_id and i.project_id=o.project_id
+    where m.issue_id=any(${issueIds}::uuid[])`.execute(tx)
+  const teams = new Map(assigned.rows.map((r) => [r.issue_id, r.team_id]))
   for (const row of visible.values()) {
     const candidates = row.dependencies.team_ids.sort()
-    row.team_id = candidates.length === 1 ? candidates[0]! : null
+    const imported = teams.get(row.issue_id)
+    if (imported && candidates.includes(imported)) row.dependencies.imported_team_id = imported
+    row.team_id = row.dependencies.imported_team_id ?? (candidates.length === 1 ? candidates[0]! : null)
   }
 }
 
