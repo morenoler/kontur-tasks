@@ -14,6 +14,7 @@ import { ProjectSettings, ProjectTeam } from './ProjectSettings'
 import { Avatar, Blank, More, Problem, SearchBox } from './ui'
 import { ArchiveAction, ArchivedList } from './ProjectArchive'
 import { usePages, useSite } from './work-context'
+import { scheduleDay } from './view-dates'
 
 const ProjectViews = lazy(() => import('./ProjectViews'))
 const Releases = lazy(() => import('./Releases'))
@@ -123,6 +124,8 @@ function Summary({ project }: { project: ProjectDetail }) {
 export function ProjectPage() {
   const t = useText(projectText)
   const { key = '', view = 'summary' } = useParams()
+  const [params] = useSearchParams()
+  const focus = view === 'calendar' || view === 'timeline' ? scheduleDay(params.get('date')) : null
   const { path } = useSite()
   const { project, reason, retry } = useProjectByKey(key)
   const tabs = useRef<HTMLElement>(null)
@@ -137,6 +140,7 @@ export function ProjectPage() {
   useTitle(project ? project.name + ' · ' + project.key : t('project'))
   if (reason) return <div className="page"><Problem reason={reason} retry={retry} /></div>
   if (!project) return <div className="page"><Loading /></div>
+  const viewKey = project.id + view + (params.get('view_id') ?? '')
   const configure = hasProjectPermission(project, 'project.configure')
   const icons = { summary: PanelsTopLeft, board: Columns3, list: List, releases: Package, calendar: CalendarDays, timeline: GanttChart }
   const sections = [
@@ -161,19 +165,20 @@ export function ProjectPage() {
     </div>}
     <nav ref={tabs} className="view-tabs" aria-label={t('sections')}>
       {sections.map(({ view: name, icon: Icon }) => (
-        <NavLink key={name} className={'view-tab project-tab-' + name} to={path(projectRoute(project, name))}
+        <NavLink key={name} className={'view-tab project-tab-' + name} to={path(projectRoute(project, name) +
+          (focus && (name === 'calendar' || name === 'timeline') ? '?date=' + focus : ''))}
           title={t(name)} aria-label={t(name)}>
           <Icon size={16} aria-hidden /><span>{t(name)}</span>
         </NavLink>
       ))}
     </nav>
     {project.archived_at && (view === 'summary' || view === 'settings') ? <Summary project={project} />
-      : view === 'summary' ? <ProjectViews key={project.id + view} project={project} kind="SUMMARY"><Summary project={project} /></ProjectViews>
+      : view === 'summary' ? <ProjectViews key={viewKey} project={project} kind="SUMMARY"><Summary project={project} /></ProjectViews>
       : view === 'releases' ? <Releases key={project.id} project={project} />
       : view === 'board' ? <Board project={project} />
       : view === 'list' && project.archived_at ? <ArchivedList project={project} />
-      : view === 'list' ? <ProjectViews key={project.id + view} project={project} kind="LIST"><ProjectList project={project} /></ProjectViews>
-      : (view === 'calendar'||view === 'timeline') && !project.archived_at ? <ProjectViews key={project.id + view} project={project} kind={view === 'calendar'?'CALENDAR':'TIMELINE'} />
+      : view === 'list' ? <ProjectViews key={viewKey} project={project} kind="LIST"><ProjectList project={project} /></ProjectViews>
+      : (view === 'calendar'||view === 'timeline') && !project.archived_at ? <ProjectViews key={viewKey} project={project} kind={view === 'calendar'?'CALENDAR':'TIMELINE'} />
       : view === 'settings' && configure ? <ProjectSettings project={project} />
       : <Problem reason={{ status: view === 'settings' ? 403 : 404 }} />}
   </div>

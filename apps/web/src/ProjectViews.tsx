@@ -17,7 +17,17 @@ import { Cancel, Dialog, More, Problem } from './ui'
 import { Loading } from './frame'
 import { viewText } from './view-text'
 import { projectQuery, visibleColumns } from './search-model'
-import { localDay, dayLabel, monthDays, monthStart, addDays } from './view-dates'
+import {
+  localDay,
+  dayLabel,
+  monthDays,
+  monthStart,
+  addDays,
+  scheduleDay,
+  firstFocus,
+  lastFocus,
+  moveFocus,
+} from './view-dates'
 import { ViewOverview, ViewTable } from './ViewOverview'
 import './styles/views.css'
 
@@ -147,9 +157,13 @@ export default function ProjectViews({ project, kind, children }: Props) {
   })
   const [edit, setEdit] = useState<'new' | 'update' | null>(null)
   const [layers, setLayers] = useState<Partial<Pick<ViewLayout, 'sprints' | 'releases'>>>({})
-  const [date, setDate] = useState(() => localDay(session.user.timezone))
   const calendar = kind === 'CALENDAR'
   const schedule = calendar || kind === 'TIMELINE'
+  const date = scheduleDay(params.get('date')) ?? localDay(session.user.timezone)
+  const previous = moveFocus(date, calendar, -1)
+  const nextDate = moveFocus(date, calendar, 1)
+  const previousLabel = t(calendar ? 'prev' : 'prevWindow')
+  const nextLabel = t(calendar ? 'next' : 'nextWindow')
   const days = calendar
     ? monthDays(date)
     : schedule
@@ -165,8 +179,11 @@ export default function ProjectViews({ project, kind, children }: Props) {
     setLayers({})
     setParams(next)
   }
-  function turn(offset: number) {
-    setDate(calendar ? monthStart(date, offset) : addDays(date, offset * 21))
+  function focusDay(day: string | null, replace = false) {
+    const next = new URLSearchParams(params)
+    if (day) next.set('date', day)
+    else next.delete('date')
+    setParams(next, { replace })
   }
   return (
     <div className="project-views">
@@ -207,30 +224,44 @@ export default function ProjectViews({ project, kind, children }: Props) {
       {schedule && valid && (
         <div className="schedule-nav">
           <div>
-            <button className="icon-button" title={t('prev')} aria-label={t('prev')} onClick={() => turn(-1)}>
+            <button
+              className="icon-button"
+              title={previousLabel}
+              aria-label={previousLabel}
+              disabled={calendar ? monthStart(date) === previous : date === previous}
+              onClick={() => focusDay(previous)}
+            >
               <ChevronLeft size={18} />
             </button>
-            <strong>{dayLabel(date, locale, { month: 'long', year: 'numeric' })}</strong>
-            <button className="icon-button" title={t('next')} aria-label={t('next')} onClick={() => turn(1)}>
+            <strong aria-live="polite">
+              {calendar
+                ? dayLabel(date, locale, { month: 'long', year: 'numeric' })
+                : dayLabel(days[0]!, locale, { day: 'numeric', month: 'short' }) +
+                  ' – ' +
+                  dayLabel(days.at(-1)!, locale, { day: 'numeric', month: 'short', year: 'numeric' })}
+            </strong>
+            <button
+              className="icon-button"
+              title={nextLabel}
+              aria-label={nextLabel}
+              disabled={calendar ? monthStart(date) === nextDate : date === nextDate}
+              onClick={() => focusDay(nextDate)}
+            >
               <ChevronRight size={18} />
             </button>
           </div>
-          <button
-            type="button"
-            className="button compact"
-            onClick={() => setDate(localDay(session.user.timezone))}
-          >
+          <button type="button" className="button compact" onClick={() => focusDay(null)}>
             {t('today')}
           </button>
           <input
             type="date"
             aria-label={t('period')}
             className="control"
-            min="0002-01-01"
-            max="9998-12-31"
+            min={firstFocus}
+            max={lastFocus}
             value={date}
             onChange={(e) => {
-              if (e.target.value && e.target.validity.valid) setDate(e.target.value)
+              if (e.target.validity.valid && scheduleDay(e.target.value)) focusDay(e.target.value, true)
             }}
           />
           <div className="schedule-layers" role="group" aria-label={t('layers')}>
@@ -272,6 +303,7 @@ export default function ProjectViews({ project, kind, children }: Props) {
         <ViewEditor
           project={project}
           kind={kind}
+          sourceFilter={view?.filter_id}
           initial={edit === 'update' ? view : undefined}
           layout={layout}
           close={() => setEdit(null)}

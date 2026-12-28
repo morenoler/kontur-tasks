@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Check, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import type { ViewRecord, ViewLayout, ViewKind } from '../../../packages/contracts/src/views.js'
 import { viewColumns, viewGroups, viewSorts } from '../../../packages/contracts/src/view-layout'
@@ -7,26 +8,42 @@ import { useCommand, useSite, usePages, useInvalidate } from './work-context'
 import { useText } from './locale'
 import { viewText } from './view-text'
 import { Dialog, Cancel, Submit, Problem, More, requireConfirmation } from './ui'
+import { failure } from './identity'
+import { Loading } from './frame'
 
 type Props = {
   project: ProjectDetail
   kind: ViewKind
   initial?: ViewRecord
+  sourceFilter?: string | null
   layout: ViewLayout
   close: () => void
   select: (id: string) => void
 }
-export default function ViewEditor({ project, kind, initial, layout, close, select }: Props) {
+export default function ViewEditor({
+  project,
+  kind,
+  initial: opened,
+  sourceFilter,
+  layout,
+  close,
+  select,
+}: Props) {
   const t = useText(viewText)
-  const { session, notify } = useSite()
+  const { session, notify, api, key } = useSite()
+  // A cache refresh must not silently rebase an open draft on a new revision.
+  const [initial, setInitial] = useState(opened)
+  const [name, setName] = useState(opened?.name ?? '')
+  const [visibility, setVisibility] = useState(opened?.visibility ?? 'PRIVATE')
   const invalidate = useInvalidate()
   const owner = initial?.owner_id === session.user.id
   const admin = project.permissions.includes('project.configure')
   const mustCopy = !!initial && (!owner || (initial.visibility === 'PROJECT' && !admin))
-  const [copy, setCopy] = useState(mustCopy)
+  const [personal, setCopy] = useState(mustCopy)
+  const copy = mustCopy || personal
   const [remove, setRemove] = useState(false)
   const [values, setValues] = useState(layout)
-  const [filter, setFilter] = useState(initial?.filter_id ?? '')
+  const [filter, setFilter] = useState(initial?.filter_id ?? sourceFilter ?? '')
   const filters = usePages<{ name: string; id: string }>('/filters?limit=100')
   const command = useCommand<ViewRecord | undefined>(async (result) => {
     close()
@@ -47,6 +64,66 @@ export default function ViewEditor({ project, kind, initial, layout, close, sele
   const title = remove ? t('remove') : initial ? t('settings') : t('save')
   const item = '/views/' + initial?.id
   const disabled = command.isPending
+  const stale = !!initial && failure(command.error).status === 412
+  const fresh = useQuery({
+    queryKey: [...key, item, 'conflict', initial?.version],
+    enabled: stale,
+    gcTime: 0,
+    queryFn: ({ signal }) => api.request<ViewRecord>(item, { signal }),
+  })
+  const current = fresh.data
+  const feedback = stale ? (
+    <div className="conflict" role="alert">
+      <strong>{t('stale')}</strong>
+      {fresh.isError ? (
+        <Problem reason={fresh.error} retry={() => void fresh.refetch()} />
+      ) : !current ? (
+        <Loading />
+      ) : (
+        <>
+          <div>
+            {t('latest')} {current.version} · {current.name} ·{' '}
+            {t(current.visibility === 'PROJECT' ? 'shared' : 'private')}
+          </div>
+          <div>
+            {t('filter')} ·{' '}
+            {current.filter_id
+              ? (filters.items.find((f) => f.id === current.filter_id)?.name ?? current.filter_id)
+              : current.layout.jql || t('base')}
+          </div>
+          <div>
+            {t('group')} · {t(current.layout.group_by)} · {t(current.layout.sort_by)} ·{' '}
+            {t(current.layout.direction)}
+          </div>
+          {kind === 'LIST' ? (
+            <div>
+              {t('columns')} · {current.layout.columns.map((c) => t(c)).join(', ')}
+            </div>
+          ) : null}
+          {(kind === 'CALENDAR' || kind === 'TIMELINE') && (
+            <div>
+              {t('layers')} ·{' '}
+              {[current.layout.releases && t('releases'), current.layout.sprints && t('sprints')]
+                .filter(Boolean)
+                .join(', ') || '—'}
+            </div>
+          )}
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              setInitial(current)
+              command.reset()
+            }}
+          >
+            {t('keepDraft')}
+          </button>
+        </>
+      )}
+    </div>
+  ) : (
+    command.isError && <Problem reason={command.error} />
+  )
   if (remove)
     return (
       <Dialog title={title} onClose={() => setRemove(false)} busy={disabled} size="small">
@@ -55,16 +132,16 @@ export default function ViewEditor({ project, kind, initial, layout, close, sele
           onKeyDown={requireConfirmation}
           onSubmit={(e) => {
             e.preventDefault()
-            if (!disabled)
+            if (!disabled && !stale)
               command.mutate({ path: item, options: { method: 'DELETE', version: initial?.version } })
           }}
         >
           <strong>{initial?.name}</strong>
           <span>{t('confirm')}</span>
-          {command.isError && <Problem reason={command.error} />}
+          {feedback}
           <div className="dialog-actions">
             <Cancel disabled={disabled} onClick={() => setRemove(false)} />
-            <Submit busy={disabled} danger>
+            <Submit busy={disabled} disabled={stale} danger>
               {title}
             </Submit>
           </div>
@@ -78,7 +155,7 @@ export default function ViewEditor({ project, kind, initial, layout, close, sele
         onKeyDown={requireConfirmation}
         onSubmit={(e) => {
           e.preventDefault()
-          if (disabled || !columns.length) return
+          if (disabled || stale || !columns.length) return
           const form = new FormData(e.currentTarget)
           const data = {
             name: String(form.get('name')).trim(),
@@ -109,7 +186,8 @@ export default function ViewEditor({ project, kind, initial, layout, close, sele
             className="control"
             required
             maxLength={120}
-            defaultValue={initial?.name ?? ''}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
           />
         </label>
         {mustCopy ? (
@@ -125,7 +203,12 @@ export default function ViewEditor({ project, kind, initial, layout, close, sele
             {admin && !copy && (
               <label className="field">
                 {t('visibility')}
-                <select className="control" name="visibility" defaultValue={initial?.visibility ?? 'PRIVATE'}>
+                <select
+                  className="control"
+                  name="visibility"
+                  value={visibility}
+                  onChange={(e) => setVisibility(e.target.value === 'PROJECT' ? 'PROJECT' : 'PRIVATE')}
+                >
                   <option value="PRIVATE">{t('private')}</option>
                   <option value="PROJECT">{t('shared')}</option>
                 </select>
@@ -256,7 +339,7 @@ export default function ViewEditor({ project, kind, initial, layout, close, sele
             })}
           </fieldset>
         )}
-        {command.isError && <Problem reason={command.error} />}
+        {feedback}
         <div className="dialog-actions">
           {owner && (
             <button
@@ -274,7 +357,7 @@ export default function ViewEditor({ project, kind, initial, layout, close, sele
             </button>
           )}
           <Cancel disabled={disabled} onClick={close} />
-          <Submit icon={Check} busy={disabled}>
+          <Submit icon={Check} busy={disabled} disabled={stale}>
             {copy ? t('copy') : initial ? t('change') : t('save')}
           </Submit>
         </div>

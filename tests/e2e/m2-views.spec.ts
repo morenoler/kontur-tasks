@@ -105,6 +105,19 @@ test('W3-02 AC-W3-02: календарь, две даты через грани�
   await expect(page.locator('[data-issue="' + free.key + '"]')).toHaveAttribute('data-end', '2027-02-12')
   await width()
   await page.screenshot({ path: test.info().outputPath('calendar.png'), animations: 'disabled' })
+  await expect(page).toHaveURL(/calendar\?date=2027-02-02/)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(date).toHaveValue('2027-02-02')
+  await page.locator('.project-tab-timeline').click()
+  await expect(date).toHaveValue('2027-02-02')
+  await button(page, 'Вперёд на три недели').press('Enter')
+  await expect(date).toHaveValue('2027-02-23')
+  await page.goBack({ waitUntil: 'domcontentloaded' })
+  await expect(date).toHaveValue('2027-02-02')
+  await expect(page.locator('.timeline-header [data-day]')).toHaveCount(21)
+  await page.locator('.project-tab-calendar').click()
+  await expect(date).toHaveValue('2027-02-02')
+  await expect(bar.first()).toHaveAttribute('data-start', '2027-02-01')
   const current = await call<IssueDetail>('/issues/' + task.id)
   expect(current.start_date).toBe('2027-02-01')
   expect(current.due_date).toBe('2027-02-04')
@@ -177,4 +190,71 @@ test('W3-02 AC-W3-02: общий вид, личная копия, сводка �
   } finally {
     await other.close()
   }
+})
+
+test('W3-02 A3-04: новая копия сохраняет фильтр, конфликт версии и отмена удаления сохраняют черновик', async ({
+  page,
+}) => {
+  const { call, p, add, visit, key, width } = await setup(page, 'DRFT')
+  await add('Согласовать заказ')
+  const hidden = await add('Написать инструкцию')
+  const filter = await call<{ id: string }>('/filters', 'POST', {
+    name: 'Только заказы ' + key,
+    jql: 'project = ' + key + ' AND summary ~ "заказ"',
+    columns: ['key', 'summary'],
+  })
+  const source = await call<ViewRecord>('/views', 'POST', {
+    project_id: p.id,
+    kind: 'LIST',
+    name: 'Заказы',
+    filter_id: filter.id,
+    visibility: 'PRIVATE',
+    layout: {
+      columns: ['key', 'summary'],
+      sort_by: 'FILTER',
+      group_by: 'NONE',
+      direction: 'ASC',
+      sprints: false,
+      releases: false,
+    },
+  })
+  await visit('list?view_id=' + source.id)
+  const table = page.locator('.saved-table')
+  await expect(table).toContainText('Согласовать заказ')
+  await expect(table).not.toContainText(hidden.summary)
+  await button(page, 'Сохранить вид').press('Enter')
+  const dialog = page.getByRole('dialog')
+  await expect(menu(dialog, 'Фильтр')).toHaveValue(filter.id)
+  const name = dialog.getByLabel('Название представления')
+  await name.fill('Мои заказы')
+  await button(dialog, 'Сохранить вид').press('Enter')
+  await expect(dialog).toHaveCount(0)
+  await expect(page).not.toHaveURL(new RegExp(source.id))
+  const id = new URL(page.url()).searchParams.get('view_id')!
+  const copy = await call<ViewRecord>('/views/' + id)
+  expect(copy.filter_id).toBe(filter.id)
+  await expect(table).toContainText('Согласовать заказ')
+  await expect(table).not.toContainText(hidden.summary)
+  await button(page, 'Настроить вид').press('Enter')
+  await name.fill('Утренний план')
+  await button(dialog, 'Удалить вид').press('Enter')
+  await button(dialog, 'Отмена').press('Enter')
+  await expect(name).toHaveValue('Утренний план')
+  const newer = await call<ViewRecord>('/views/' + id, 'PATCH', { name: 'Другая вкладка' }, copy.version)
+  const save = button(dialog, 'Сохранить изменения')
+  await save.press('Enter')
+  await expect(dialog.getByRole('alert')).toContainText('Другая вкладка')
+  await expect(name).toHaveValue('Утренний план')
+  await expect(save).toBeDisabled()
+  expect((await call<ViewRecord>('/views/' + id)).version).toBe(newer.version)
+  await width()
+  await button(dialog, 'Продолжить с моим черновиком').press('Enter')
+  await expect(save).toBeEnabled()
+  await save.press('Enter')
+  await expect(dialog).toHaveCount(0)
+  const result = await call<ViewRecord>('/views/' + id)
+  expect(result.version).toBe(newer.version + 1)
+  expect(result.name).toBe('Утренний план')
+  expect(result.filter_id).toBe(filter.id)
+  expect((await call<ViewRecord>('/views/' + source.id)).name).toBe('Заказы')
 })

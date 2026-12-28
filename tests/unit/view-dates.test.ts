@@ -1,6 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { adjust, monthDays, monthStart, lanes, interval, addDays } from '../../apps/web/src/view-dates.js'
+import {
+  scheduleDay,
+  firstFocus,
+  lastFocus,
+  moveFocus,
+  adjust,
+  monthDays,
+  monthStart,
+  lanes,
+  interval,
+  addDays,
+} from '../../apps/web/src/view-dates.js'
 
 test('W3-02 AC-W3-02: inclusive date changes preserve calendar days, leap days and one-ended spans across DST', () => {
   const original = { start_date: '2027-01-30', due_date: '2027-02-02' }
@@ -51,4 +62,40 @@ test('W3-02: a full grid starts Monday, splits a multi-week span and reserves a 
       [4, 3, 0],
     ],
   )
+})
+
+test('W3-02: schedule links reject impossible dates and keep both navigation windows inside the supported years', () => {
+  for (const value of [
+    null,
+    '2030-02-29',
+    '2028-04-31',
+    '2027-02-31',
+    '2026-01-01T00:00',
+    '0001-12-31',
+    '9999-01-01',
+    'bad',
+  ]) {
+    assert.equal(scheduleDay(value), null)
+  }
+  assert.equal(scheduleDay('2028-02-29'), '2028-02-29')
+  assert.equal(moveFocus('2028-02-29', true, 1), '2028-03-01')
+  assert.equal(moveFocus('2028-02-29', false, 1), '2028-03-21')
+  assert.equal(moveFocus(firstFocus, false, -1), firstFocus)
+  assert.equal(moveFocus(firstFocus, true, -1), firstFocus)
+  assert.equal(moveFocus(lastFocus, false, 1), lastFocus)
+  assert.equal(moveFocus(lastFocus, true, 1), '9998-12-01')
+  for (const v of [firstFocus, lastFocus]) assert.ok(monthDays(v).every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
+})
+test('W3-02: descending issue sort does not create extra calendar rows for non-overlapping events', () => {
+  const reversed = ['2027-02-07', '2027-02-05', '2027-02-03', '2027-02-01'].map((d) => ({
+    first: d,
+    last: d,
+  }))
+  const slots = lanes(reversed, '2027-02-01', 7)
+  assert.deepEqual(
+    slots.map((s) => s.start),
+    [0, 2, 4, 6],
+  )
+  assert.ok(slots.every((s) => s.row === 0))
+  assert.equal(reversed[0]!.first, '2027-02-07')
 })

@@ -17,6 +17,20 @@ export function monthStart(day: string, offset = 0) {
   value.setUTCMonth(value.getUTCMonth() + offset, 1)
   return iso(value)
 }
+// Leave space for the days from adjacent months on both edges of the grid.
+export const firstFocus = '0002-01-01'
+export const lastFocus = '9998-12-31'
+export function scheduleDay(value: string | null) {
+  if (!value || value < firstFocus || value > lastFocus || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const parsed = asDate(value)
+  return Number.isFinite(parsed.valueOf()) && iso(parsed) === value ? value : null
+}
+export function moveFocus(day: string, calendar: boolean, offset: -1 | 1) {
+  const next = calendar ? monthStart(day, offset) : addDays(day, offset * 21)
+  if (next < firstFocus) return firstFocus
+  if (next > lastFocus) return calendar ? monthStart(lastFocus) : lastFocus
+  return next
+}
 export function monthDays(day: string) {
   const first = monthStart(day)
   const from = addDays(first, -((asDate(first).getUTCDay() + 6) % 7))
@@ -61,12 +75,16 @@ export function bounds(first: string, last: string, from: string, size: number) 
 }
 export function lanes<T extends { first: string; last: string }>(entries: T[], from: string, count: number) {
   const occupied: number[] = []
-  return entries.flatMap((item) => {
-    const range = bounds(item.first, item.last, from, count)
-    if (!range) return []
-    const free = occupied.findIndex((end) => end < range.start)
-    const row = free < 0 ? occupied.length : free
-    occupied[row] = range.end
-    return [{ item, row, ...range }]
-  })
+  return entries
+    .flatMap((item) => {
+      const range = bounds(item.first, item.last, from, count)
+      return range ? [{ item, ...range }] : []
+    })
+    .sort((a, b) => a.start - b.start)
+    .map((range) => {
+      const free = occupied.findIndex((end) => end < range.start)
+      const row = free < 0 ? occupied.length : free
+      occupied[row] = range.end
+      return { row, ...range }
+    })
 }

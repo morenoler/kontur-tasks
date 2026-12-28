@@ -1,4 +1,10 @@
 export const viewText = {
+  stale: [
+    'Вид изменился. Проверьте текущие настройки перед повторной отправкой.',
+    'The view changed. Review the current settings before submitting again.',
+  ],
+  latest: ['Текущая версия', 'Current version'],
+  keepDraft: ['Продолжить с моим черновиком', 'Keep editing my draft'],
   picker: ['Представление', 'View'],
   base: ['Все задачи', 'All issues'],
   save: ['Сохранить вид', 'Save view'],
@@ -77,6 +83,8 @@ export const viewText = {
   period: ['Перейти к дате', 'Go to date'],
   prev: ['Назад на месяц', 'Previous month'],
   next: ['Вперёд на месяц', 'Next month'],
+  prevWindow: ['Назад на три недели', 'Previous three weeks'],
+  nextWindow: ['Вперёд на три недели', 'Next three weeks'],
   today: ['Сегодня', 'Today'],
   noDates: ['Без дат', 'Unscheduled'],
   releases: ['Версии', 'Releases'],
