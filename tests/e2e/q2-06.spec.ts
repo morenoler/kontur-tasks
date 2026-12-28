@@ -9,7 +9,7 @@ import type {
 } from '../../packages/contracts/src/ops-incidents.js'
 import type { ChangeGate, OpsChange } from '../../packages/contracts/src/ops-changes.js'
 import { origin, signIn } from './m1-api.js'
-import { alerts, btn, capture, roster } from './m5-ops-helpers.js'
+import { acknowledgeIncident, alerts, btn, capture, roster } from './m5-ops-helpers.js'
 
 test('AC-Q2-06 S2-04 S2-05 S2-06: два обращения, один инцидент, проблема, Bug и фактические границы окна высокого риска', async ({
   page,
@@ -59,10 +59,7 @@ test('AC-Q2-06 S2-04 S2-05 S2-06: два обращения, один инцид
     await page.bringToFront()
     const view = f.route + '?service=' + service.id
     await page.goto(view + '&tab=incidents&incident=' + event.incident_id)
-    const accept = btn(page, 'Принять инцидент')
-    await expect(accept).toBeEnabled()
-    await accept.press('Enter')
-    await expect(btn(page, 'Отметить восстановление')).toBeEnabled()
+    await acknowledgeIncident(page, event.incident_id!)
     expect((await incident()).state).toBe('ACKNOWLEDGED')
     await command('updates', {
       impact: 'Переводы приостановлены',
