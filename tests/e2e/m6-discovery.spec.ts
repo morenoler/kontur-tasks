@@ -162,10 +162,15 @@ test('S4-03 Q1-08: матрица идей сохраняет группы, вы
   await expect(page.getByRole('button', { name: /Оплата при получении/ })).toBeVisible()
   await page.locator('.idea-matrix-layout').evaluate((element) => element.scrollIntoView({ block: 'start' }))
   await capture(page, 'idea-matrix-compact')
-  await cards.getByRole('button', { name: /Повторить заказ/ }).press('Enter')
+  const trigger = cards.getByRole('button', { name: /Повторить заказ/ })
+  await trigger.press('Enter')
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: 'Повторить заказ' })).toBeVisible()
   await btn(dialog, 'Закрыть').press('Enter')
+  // The URL update closes the drawer asynchronously. The matrix stays pressed
+  // behind the modal, so its selection cannot signal that it accepts keys yet.
+  await expect(dialog).toHaveCount(0)
+  await expect(trigger).toBeFocused()
   await expect(row).toHaveAttribute('aria-pressed', 'true')
   await btn(page, 'Все ячейки').press('Enter')
   await expect(row).toBeFocused()
