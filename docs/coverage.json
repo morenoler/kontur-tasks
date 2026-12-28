@@ -10524,12 +10524,53 @@
       "package": "T16"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/service-flow.test.ts",
+          "name": "S1-01 S1-03: verified requester, service queue, issue, events, SLA and public status"
+        },
+        {
+          "file": "tests/integration/service-forms.test.ts",
+          "name": "S1-01 S1-03: extra forms have separate visibility, response author, version checks and W3 validation"
+        },
+        {
+          "file": "tests/integration/service-portal.test.ts",
+          "name": "S1-01 S1-03 S1-04: form validation, private request, search, shared and internal replies, no client flags"
+        },
+        {
+          "file": "tests/integration/service-uploads.test.ts",
+          "name": "S1-01 S1-04 AC-S1-02: only ready files bind once; private notes do not affect the customer projection or downloads"
+        },
+        {
+          "file": "tests/integration/service-uploads.test.ts",
+          "name": "S1-01 W2-03: temporary files support malware rejection, expiration and quota release after 24 hours"
+        },
+        {
+          "file": "tests/unit/web-portal.test.ts",
+          "name": "S1-01 переход между ветками портальной формы убирает скрытые ответы из публикации и предпросмотра"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/056_service.sql",
+        "packages/domain/src/service-catalog.ts",
+        "packages/domain/src/service-admin.ts",
+        "packages/domain/src/service-forms.ts",
+        "packages/domain/src/service-requests.ts",
+        "apps/web/src/PortalForms.tsx",
+        "apps/web/src/PortalEditor.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S1-01",
       "kind": "requirement",
@@ -10537,12 +10578,43 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S1-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/service-channels.test.ts",
+          "name": "S1-02 S1-05 AC-S1-01: simultaneous duplicate mail creates one request, assigning keeps only the urgent queue, duplicate reply creates one SHARED comment"
+        },
+        {
+          "file": "tests/integration/service-channels.test.ts",
+          "name": "S1-02: one-time secrets, rotation, invalid signatures and payloads, PAT and disabled SERVICE"
+        },
+        {
+          "file": "tests/integration/service-channels.test.ts",
+          "name": "S1-02: quarantine requires an active verified customer of this brand; retries never let an agent impersonate the sender"
+        },
+        {
+          "file": "tests/integration/service-channels.test.ts",
+          "name": "S1-02: widget and chat share request forms, recover from disabled routes and isolate conversations"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/058_service_channels.sql",
+        "packages/domain/src/service-routing.ts",
+        "packages/domain/src/service-channels.ts",
+        "apps/api/src/service-channels.ts",
+        "apps/web/src/ServiceChannels.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S1-02",
       "kind": "requirement",
@@ -10550,12 +10622,57 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/service-approvals.test.ts",
+          "name": "S1-08 S1-03: named customer gets a safe read-only card, then casts one authenticated W3 vote without project access"
+        },
+        {
+          "file": "tests/integration/service-flow.test.ts",
+          "name": "S1-01 S1-03: verified requester, service queue, issue, events, SLA and public status"
+        },
+        {
+          "file": "tests/integration/service-forms.test.ts",
+          "name": "S1-01 S1-03: extra forms have separate visibility, response author, version checks and W3 validation"
+        },
+        {
+          "file": "tests/integration/service-notices.test.ts",
+          "name": "S1-03 AC-S1-02: check portal membership again before delayed email and never expose an internal comment"
+        },
+        {
+          "file": "tests/integration/service-portal.test.ts",
+          "name": "S1-01 S1-03 S1-04: form validation, private request, search, shared and internal replies, no client flags"
+        },
+        {
+          "file": "tests/integration/service-portal.test.ts",
+          "name": "S1-03 AC-S1-02: organizations, explicit participants and replays stop resolving after membership removal"
+        },
+        {
+          "file": "tests/unit/web-portal.test.ts",
+          "name": "S1-03 адрес портала и фирменный цвет безопасно ограничены, поиск использует URLSearchParams"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/service-access.ts",
+        "packages/domain/src/service-read.ts",
+        "packages/domain/src/service-share.ts",
+        "packages/domain/src/service-notices.ts",
+        "packages/domain/src/service-uploads.ts",
+        "apps/web/src/PortalRequests.tsx",
+        "apps/web/src/CustomerAccess.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S1-03",
       "kind": "requirement",
@@ -10563,12 +10680,34 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S1-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/service-portal.test.ts",
+          "name": "S1-01 S1-03 S1-04: form validation, private request, search, shared and internal replies, no client flags"
+        },
+        {
+          "file": "tests/integration/service-uploads.test.ts",
+          "name": "S1-01 S1-04 AC-S1-02: only ready files bind once; private notes do not affect the customer projection or downloads"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/service-replies.ts",
+        "packages/domain/src/service-requests.ts",
+        "packages/db/migrations/060_service_uploads.sql",
+        "apps/web/src/AgentRequest.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S1-04",
       "kind": "requirement",
@@ -10576,12 +10715,66 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S1-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/service-channels.test.ts",
+          "name": "S1-02 S1-05 AC-S1-01: simultaneous duplicate mail creates one request, assigning keeps only the urgent queue, duplicate reply creates one SHARED comment"
+        },
+        {
+          "file": "tests/integration/service-queues.test.ts",
+          "name": "S1-05 AC-S1-01: выдача и счётчики меняются после назначения и ограничения доступа, без дублирования задачи"
+        },
+        {
+          "file": "tests/integration/service-queues.test.ts",
+          "name": "S1-05 S1-06: точечное разрешение настроить проект не даёт агенту право менять SLA или очередь"
+        },
+        {
+          "file": "tests/integration/service-queues.test.ts",
+          "name": "S1-05: базовая очередь создаётся вместе с проектом, дерево не допускает циклов и ссылок в другой проект"
+        },
+        {
+          "file": "tests/integration/service-queues.test.ts",
+          "name": "S1-05: пустые очереди поддерживают поиск и все порядки, снятие роли блокирует повтор команды и чтение"
+        },
+        {
+          "file": "tests/integration/service-queues.test.ts",
+          "name": "S1-05: часы меняют порядок и условия по метрике без запуска таймера, завершённые и приостановленные идут последними"
+        },
+        {
+          "file": "tests/integration/service-sla.test.ts",
+          "name": "S1-05 S1-06: удаление статуса при публикации схемы завершает приостановленный цикл и скрывает устаревшее условие от агента"
+        },
+        {
+          "file": "tests/integration/service-sla.test.ts",
+          "name": "S1-05: совместимость базы до схемы SLA и начальная очередь ранее созданного проекта после обновления"
+        },
+        {
+          "file": "tests/unit/web-queues.test.ts",
+          "name": "S1-05 дерево очередей сохраняет порядок, не теряет записи при пагинации и исключает циклы"
+        },
+        {
+          "file": "tests/unit/web-queues.test.ts",
+          "name": "S1-05 фильтр по остаточному времени допускает отрицательные границы и нулевой остаток"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/service-queues.ts",
+        "packages/domain/src/service-queue-query.ts",
+        "apps/web/src/ServiceQueues.tsx",
+        "apps/web/src/QueueEditor.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S1-05",
       "kind": "requirement",
@@ -10589,12 +10782,66 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/service-queues.test.ts",
+          "name": "S1-05 S1-06: точечное разрешение настроить проект не даёт агенту право менять SLA или очередь"
+        },
+        {
+          "file": "tests/integration/service-queues.test.ts",
+          "name": "S1-06: заданные по умолчанию сроки и публикация редакции доступны администратору, конкурирующая запись отклоняется"
+        },
+        {
+          "file": "tests/integration/service-sla.test.ts",
+          "name": "S1-05 S1-06: удаление статуса при публикации схемы завершает приостановленный цикл и скрывает устаревшее условие от агента"
+        },
+        {
+          "file": "tests/integration/service-sla.test.ts",
+          "name": "S1-06: новая цель действует с повторного открытия, текущий цикл сохраняет свой календарь, завершённые интервалы защищены"
+        },
+        {
+          "file": "tests/integration/service-sla.test.ts",
+          "name": "S1-06: портал создаёт обе метрики, ответ заявителя, робот и заметка не останавливают часы, публичный ответ и переход завершают нужные циклы"
+        },
+        {
+          "file": "tests/unit/sla-policy.test.ts",
+          "name": "S1-06: выбирается первое полное совпадение для каждой метрики независимо от другой"
+        },
+        {
+          "file": "tests/unit/sla-policy.test.ts",
+          "name": "S1-06: однозначность приоритетов, обязательная последняя цель, границы проекта и календарей"
+        },
+        {
+          "file": "tests/unit/sla-policy.test.ts",
+          "name": "S1-06: повторное открытие и первое завершение зависят от категории исходного статуса"
+        },
+        {
+          "file": "tests/unit/web-queues.test.ts",
+          "name": "S1-06 каждая метрика заканчивается общим правилом, свойство события статуса передаётся по ID"
+        },
+        {
+          "file": "tests/unit/web-queues.test.ts",
+          "name": "S1-06 новая условная цель становится перед общим правилом без перестановки остальных приоритетов"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/057_service_sla.sql",
+        "packages/domain/src/service-sla.ts",
+        "packages/domain/src/sla-cycles.ts",
+        "packages/domain/src/sla-calendar.ts",
+        "packages/domain/src/sla-policy.ts",
+        "apps/web/src/SlaSettings.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S1-06",
       "kind": "requirement",
@@ -10602,12 +10849,64 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S1-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/service-sla.test.ts",
+          "name": "S1-07: окончание после простоя таймера само фиксирует нарушение и выдаёт одно событие на цикл"
+        },
+        {
+          "file": "tests/integration/service-sla.test.ts",
+          "name": "S1-07: отдельный worker после двух запусков восстанавливает только новые нарушения из БД"
+        },
+        {
+          "file": "tests/unit/sla-calendar.test.ts",
+          "name": "S1-07 AC-S1-03: выходные, пауза, достижение цели, первая секунда нарушения и восстановление расхода"
+        },
+        {
+          "file": "tests/unit/sla-calendar.test.ts",
+          "name": "S1-07: границы рабочих окон, обед, точное завершение в конце дня и суммирование долей секунд"
+        },
+        {
+          "file": "tests/unit/sla-calendar.test.ts",
+          "name": "S1-07: ночная смена, замена исключением всего дня и перенос ночного исключения"
+        },
+        {
+          "file": "tests/unit/sla-calendar.test.ts",
+          "name": "S1-07: пересечения, нулевая длительность, повторные исключения и неверные зоны отклоняются"
+        },
+        {
+          "file": "tests/unit/sla-calendar.test.ts",
+          "name": "S1-07: переходы времени округляют пропущенные минуты к первой существующей и выбирают первое повторение"
+        },
+        {
+          "file": "tests/unit/sla-calendar.test.ts",
+          "name": "S1-07: ускоренный расчёт длинного срока совпадает с календарным обходом при исключениях и изменениях зоны"
+        },
+        {
+          "file": "tests/unit/web-queues.test.ts",
+          "name": "S1-07 календарь обнаруживает пересечение после полуночи и корректно допускает соприкасающиеся интервалы"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/057_service_sla.sql",
+        "packages/domain/src/service-sla.ts",
+        "packages/domain/src/sla-cycles.ts",
+        "packages/domain/src/sla-calendar.ts",
+        "packages/domain/src/sla-policy.ts",
+        "apps/web/src/SlaSettings.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S1-07",
       "kind": "requirement",
@@ -10615,12 +10914,34 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/service-approvals.test.ts",
+          "name": "S1-08 S1-03: named customer gets a safe read-only card, then casts one authenticated W3 vote without project access"
+        },
+        {
+          "file": "tests/integration/service-approvals.test.ts",
+          "name": "S1-08: declining, paging, revoking the voter and suppressing a late decision"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/service-approvals.ts",
+        "packages/domain/src/approvals.ts",
+        "packages/domain/src/approval-rounds.ts",
+        "packages/db/migrations/061_service_notices.sql",
+        "apps/web/src/WorkflowApprovals.tsx",
+        "apps/web/src/PortalInbox.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S1-08",
       "kind": "requirement",
@@ -10628,12 +10949,42 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/service-knowledge.test.ts",
+          "name": "S1-09: activity report uses event dates and current ACL, totals survive overlapping queues and empty denominators"
+        },
+        {
+          "file": "tests/integration/service-knowledge.test.ts",
+          "name": "S1-09: article links recheck current recipient, membership and visibility on open and command replay"
+        },
+        {
+          "file": "tests/integration/service-knowledge.test.ts",
+          "name": "S1-09: closing enables one private CSAT for the requester only, even when the ticket is shared"
+        },
+        {
+          "file": "tests/integration/service-knowledge.test.ts",
+          "name": "S1-09: public knowledge uses published versions, scoped suggestions and one vote per reader per revision"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/service-articles.ts",
+        "packages/domain/src/service-knowledge.ts",
+        "packages/domain/src/service-reports.ts",
+        "apps/web/src/PortalKnowledge.tsx",
+        "apps/web/src/ServiceArticles.tsx",
+        "apps/web/src/ServiceReports.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S1-09",
       "kind": "requirement",
@@ -10641,12 +10992,31 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S3-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/service-portal.test.ts",
+          "name": "S3-05 AC-S3-03: brand-specific customer history, products, private terms and independent read/write grants"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/service-profiles.ts",
+        "packages/domain/src/service-admin.ts",
+        "packages/domain/src/service-catalog.ts",
+        "apps/web/src/CustomerProfiles.tsx",
+        "apps/web/src/PortalEditor.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S3-05",
       "kind": "requirement",
@@ -10654,12 +11024,31 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/service-channels.test.ts",
+          "name": "S1-02 S1-05 AC-S1-01: simultaneous duplicate mail creates one request, assigning keeps only the urgent queue, duplicate reply creates one SHARED comment"
+        },
+        {
+          "file": "tests/integration/service-queues.test.ts",
+          "name": "S1-05 AC-S1-01: выдача и счётчики меняются после назначения и ограничения доступа, без дублирования задачи"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/service-routing.ts",
+        "packages/domain/src/service-queues.ts",
+        "packages/domain/src/service-queue-query.ts"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S1-01",
       "kind": "check",
@@ -10667,12 +11056,39 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/service-notices.test.ts",
+          "name": "S1-03 AC-S1-02: check portal membership again before delayed email and never expose an internal comment"
+        },
+        {
+          "file": "tests/integration/service-portal.test.ts",
+          "name": "S1-03 AC-S1-02: organizations, explicit participants and replays stop resolving after membership removal"
+        },
+        {
+          "file": "tests/integration/service-uploads.test.ts",
+          "name": "S1-01 S1-04 AC-S1-02: only ready files bind once; private notes do not affect the customer projection or downloads"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/service-access.ts",
+        "packages/domain/src/service-read.ts",
+        "packages/domain/src/service-share.ts",
+        "packages/domain/src/service-notices.ts",
+        "packages/domain/src/service-uploads.ts",
+        "apps/web/src/PortalRequests.tsx",
+        "apps/web/src/CustomerAccess.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S1-02",
       "kind": "check",
@@ -10680,12 +11096,34 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/service-sla.test.ts",
+          "name": "AC-S1-03: выходные, первый ответ человека, пауза, контроль точной границы и единичное нарушение после восстановления таймера"
+        },
+        {
+          "file": "tests/unit/sla-calendar.test.ts",
+          "name": "S1-07 AC-S1-03: выходные, пауза, достижение цели, первая секунда нарушения и восстановление расхода"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/057_service_sla.sql",
+        "packages/domain/src/service-sla.ts",
+        "packages/domain/src/sla-cycles.ts",
+        "packages/domain/src/sla-calendar.ts",
+        "packages/domain/src/sla-policy.ts",
+        "apps/web/src/SlaSettings.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S1-03",
       "kind": "check",
@@ -10693,12 +11131,29 @@
       "package": "T17"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/service-portal.test.ts",
+          "name": "S3-05 AC-S3-03: brand-specific customer history, products, private terms and independent read/write grants"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/service-profiles.ts",
+        "packages/domain/src/service-admin.ts",
+        "packages/domain/src/service-catalog.ts",
+        "apps/web/src/CustomerProfiles.tsx",
+        "apps/web/src/PortalEditor.tsx"
+      ],
+      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T07:03:06.894Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S3-03",
       "kind": "check",
@@ -10706,7 +11161,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10719,7 +11174,7 @@
       "package": "T18"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10732,7 +11187,7 @@
       "package": "T18"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10745,7 +11200,7 @@
       "package": "T18"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10758,7 +11213,7 @@
       "package": "T18"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10771,7 +11226,7 @@
       "package": "T18"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10784,7 +11239,7 @@
       "package": "T18"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10797,7 +11252,7 @@
       "package": "T18"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10810,7 +11265,7 @@
       "package": "T18"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10823,7 +11278,7 @@
       "package": "T18"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10836,7 +11291,7 @@
       "package": "T19"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10849,7 +11304,7 @@
       "package": "T19"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10862,7 +11317,7 @@
       "package": "T19"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10875,7 +11330,7 @@
       "package": "T19"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10888,7 +11343,7 @@
       "package": "T19"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10901,7 +11356,7 @@
       "package": "T19"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
