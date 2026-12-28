@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Member } from '../../../packages/contracts/src/types.js'
 import { FilterSharing } from './FilterSharing'
+import { FeatureGate } from './features'
 import { DigestInbox } from './FilterDigests'
 import { Loading } from './frame'
 import {ExportControl} from './Jobs'
@@ -282,7 +283,7 @@ export default function SearchPage() {
     setParams(next)
   }
   return <section className="page search-page">
-    <header className="page-head"><h1>{saved?.name ?? t('search')}</h1><div className="search-menus"><DigestInbox /><FiltersMenu /></div></header>
+    <header className="page-head"><h1>{saved?.name ?? t('search')}</h1><div className="search-menus"><FeatureGate module="CHANNELS"><DigestInbox /></FeatureGate><FiltersMenu /></div></header>
     {id && filter.isPending ? <Loading /> : id && filter.isError ?
       <Problem reason={filter.error} retry={() => void filter.refetch()} /> : <>
       <QueryEditor key={[id, jql, advanced].join(':')} query={jql} advanced={advanced} run={run} />

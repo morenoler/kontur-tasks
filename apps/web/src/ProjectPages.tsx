@@ -7,6 +7,7 @@ import { Loading } from './frame'
 import { useText, useTitle } from './locale'
 import { ChatInbox } from './ChatInbox'
 import { ProjectList } from './IssueTable'
+import { FeatureGate, useFeature } from './features'
 import { dashboardText } from './dashboard-text'
 import { ReportButton } from './ReportButton'
 import { Favorite, ProjectMark, templateHints, useCatalogLabel, useProjectByKey, useProjects } from './project-context'
@@ -121,12 +122,12 @@ function Summary({ project }: { project: ProjectDetail }) {
         <dt>{t('types')}</dt><dd>{project.types.map(label).join(' · ')}</dd>
         <dt>{t('priorities')}</dt><dd>{project.priorities.map(label).join(' · ')}</dd>
       </dl>
-      <div className="actions">
+      <FeatureGate module="REPORTS"><div className="actions">
         <ReportButton kind="PROJECT" id={project.id} name={project.name}/>
         {tenant.role !== 'customer' && <Link className="button" to={path('/dashboards?project_id=' + project.id)}>
           <LayoutDashboard size={16} aria-hidden />{panel('dashboard')}
         </Link>}
-      </div>
+      </div></FeatureGate>
     </section>
     <ProjectTeam project={project} />
   </div>
@@ -135,6 +136,7 @@ function Summary({ project }: { project: ProjectDetail }) {
 export function ProjectPage() {
   const t = useText(projectText)
   const flow = useText(ruleText)
+  const rulesEnabled = useFeature('AUTOMATION')
   const { key = '', view = 'summary' } = useParams()
   const [params] = useSearchParams()
   const focus = view === 'calendar' || view === 'timeline' ? scheduleDay(params.get('date')) : null
@@ -154,7 +156,7 @@ export function ProjectPage() {
   if (!project) return <div className="page"><Loading /></div>
   const viewKey = project.id + view + (params.get('view_id') ?? '')
   const configure = hasProjectPermission(project, 'project.configure')
-  const automation = hasProjectPermission(project,'automation.manage')
+  const automation = rulesEnabled && hasProjectPermission(project,'automation.manage')
   const icons = { summary: PanelsTopLeft, board: Columns3, list: List, releases: Package, calendar: CalendarDays, timeline: GanttChart }
   const sections = [
     ...projectOrder(project.settings.tabs).filter(v=>!project.archived_at || (v!=='timeline'&&v!=='calendar')).map(view => ({ view, icon: icons[view] })),
@@ -166,7 +168,7 @@ export function ProjectPage() {
       <div className="project-title"><ProjectMark project={project} size="large" />
         <h1>{project.name}</h1>{!project.archived_at && <Favorite item={project} kind="project" />}
       </div>
-      {!project.archived_at && hasProjectPermission(project, 'issue.create') && <ChatInbox key={project.id} project={project} />}
+      {!project.archived_at && hasProjectPermission(project, 'issue.create') && <FeatureGate module="INTEGRATIONS"><ChatInbox key={project.id} project={project} /></FeatureGate>}
       <div className="team-faces" aria-label={t('projectMembers')}>
         {project.members.slice(0, 5).map((person) => <span key={person.id} title={person.name}>
           <Avatar size="small" name={person.name} id={person.id} />
@@ -194,7 +196,7 @@ export function ProjectPage() {
       : view === 'list' && project.archived_at ? <ArchivedList project={project} />
       : view === 'list' ? <ProjectViews key={viewKey} project={project} kind="LIST"><ProjectList project={project} /></ProjectViews>
       : (view === 'calendar'||view === 'timeline') && !project.archived_at ? <ProjectViews key={viewKey} project={project} kind={view === 'calendar'?'CALENDAR':'TIMELINE'} />
-      : view === 'automation' ? automation ? <Rules key={project.id} project={project} /> : <Problem reason={{ status: 403 }} />
+      : view === 'automation' ? <FeatureGate module="AUTOMATION" route>{automation ? <Rules key={project.id} project={project} /> : <Problem reason={{ status: 403 }} />}</FeatureGate>
       : view === 'settings' && configure ? <ProjectSettings project={project} />
       : <Problem reason={{ status: view === 'settings' ? 403 : 404 }} />}
   </div>

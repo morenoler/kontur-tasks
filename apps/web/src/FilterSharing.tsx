@@ -10,6 +10,7 @@ import { canReadTeam } from './organization'
 import { subscriptionText } from './subscription-text'
 import { Cancel, Dialog, More, Problem, Submit } from './ui'
 import { useCommand, useInvalidate, usePages, useRefreshAccess, useSite } from './work-context'
+import { FeatureGate } from './features'
 import { Schedules } from './FilterDigests'
 
 type Props = { filter: SavedFilter; close: () => void }
@@ -189,12 +190,18 @@ export function FilterSharing({ filter }: { filter: SavedFilter }) {
           <UserRoundPlus size={17} aria-hidden />
         </button>
       )}
-      <button type="button" className="button compact" onClick={() => open('schedules')}>
-        <CalendarClock size={16} aria-hidden />
-        {t('subscriptions')}
-      </button>
+      <FeatureGate module="CHANNELS">
+        <button type="button" className="button compact" onClick={() => open('schedules')}>
+          <CalendarClock size={16} aria-hidden />
+          {t('subscriptions')}
+        </button>
+      </FeatureGate>
       {mode === 'share' && filter.role === 'OWNER' && <Share filter={filter} close={close} />}
-      {mode === 'schedules' && <Schedules filter={filter} close={close} />}
+      {mode === 'schedules' && (
+        <FeatureGate module="CHANNELS">
+          <Schedules filter={filter} close={close} />
+        </FeatureGate>
+      )}
     </>
   )
 }

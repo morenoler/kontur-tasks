@@ -6,6 +6,7 @@ import type { SheetTarget, SheetPreview, SheetDelivery } from '../../../packages
 import { spreadsheetId, spreadsheetCell } from './exchange'
 import { exchangeText } from './exchange-text'
 import { useLocale, useText } from './locale'
+import { useOperation } from './features'
 import { canManageTeam } from './organization'
 import { formatDate } from './projects'
 import { Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
@@ -17,7 +18,7 @@ export function useSheetAccounts(active: boolean) {
     tenant,
     session: { user },
   } = useSite()
-  const enabled = active && canManageTeam(tenant.role)
+  const enabled = useOperation('sheets.preview') && active && canManageTeam(tenant.role)
   const { items, isError, fetchNextPage, hasNextPage, isFetching } = usePages<Connection>(
     '/connections?limit=100',
     enabled,

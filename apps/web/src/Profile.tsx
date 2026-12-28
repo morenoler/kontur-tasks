@@ -11,6 +11,7 @@ import { integrationText } from './integration-text'
 import { teamText } from './team-text'
 import { Avatar, Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
 import { useCommand, useSite } from './work-context'
+import { FeatureGate } from './features'
 import { PushSettings } from './PushSettings'
 import { PersonalPreferences } from './NavigationSettings'
 
@@ -166,10 +167,10 @@ export function ProfilePage() {
       </dl>
     </div>
     <PersonalPreferences />
-    <PushSettings />
-    <div className="page-toolbar">
+    <FeatureGate module="CHANNELS"><PushSettings /></FeatureGate>
+    <FeatureGate module="INTEGRATIONS"><div className="page-toolbar">
       <Link to={tenantUrl(tenant.slug,'/profile/tokens')} className="button"><KeyRound size={16} aria-hidden />{external('tokens')}</Link>
-    </div>
+    </div></FeatureGate>
     <section className="profile-organizations">
       <h2>{t('organization')}</h2>
       {tenants.map((org) => <Link className="org-row" to={tenantUrl(org.slug)} key={org.id}>

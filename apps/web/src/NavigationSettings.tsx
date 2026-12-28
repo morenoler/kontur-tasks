@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, PanelsTopLeft, SlidersHorizontal } from 'lucide-react'
+import { FeatureGate } from './features'
 import { useState } from 'react'
 import { projectOrder, safeOrder, safeView, sections, type ProjectView, type QuietHours } from '../../../packages/contracts/src/navigation'
 import type { Profile, ProjectDetail } from '../../../packages/contracts/src/types.js'
@@ -121,7 +122,7 @@ function PersonalDialog({ close }: { close: () => void }) {
           {t(field)}
         </label>)}
       </fieldset>
-      <div className="alert-settings">
+      <FeatureGate module="CHANNELS"><div className="alert-settings">
         <label><input type="checkbox" checked={draft.email} onChange={event => setDraft({ ...draft, email: event.target.checked })} />{t('email')}</label>
         <label><input type="checkbox" checked={quiet} onChange={event =>
           setDraft({ ...draft, quiet_hours: event.target.checked ? hours : null })} />{t('quiet')}</label>
@@ -135,7 +136,7 @@ function PersonalDialog({ close }: { close: () => void }) {
           <p className="small muted">{user.timezone} · {t('quietHint')}</p>
           {invalid && <p role="alert" className="field-error">{t('invalid')}</p>}
         </>}
-      </div>
+      </div></FeatureGate>
       {stale ? <div role="alert" className="bordered">
         <p>{t('changed')}</p>
         <button type="button" className="button" disabled={initial.version === user.version} onClick={load}>{t('reload')}</button>

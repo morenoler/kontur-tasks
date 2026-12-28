@@ -52,6 +52,8 @@ export function knownTimezone(value: string) {
 
 export function errorKey(raw: unknown) {
   const { status, code } = failure(raw)
+  if (code === 'QUOTA_EXCEEDED') return 'quota'
+  if (code === 'FEATURE_DISABLED') return 'feature'
   if (code === 'STALE_VERSION' || status === 412) return 'stale'
   if (code === 'LAST_OWNER' || code === 'LAST_ACTIVE_OWNER') return 'lastOwner'
   if (code === 'CURSOR_INVALID') return 'cursor'

@@ -46,6 +46,7 @@ import {
   type Placement,
   type Template,
 } from './rule-model'
+import { useFeature } from './features'
 import { ruleText } from './rule-text'
 import { Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
 import { useCommand, useInvalidate, useRefreshAccess, useSite } from './work-context'
@@ -67,26 +68,29 @@ const presetIcons = { blank: Plus, defect: GitBranch, deadline: CalendarDays }
 const hints = { blank: 'blankHint', defect: 'defectHint', deadline: 'deadlineHint' } as const
 function StepPicker({ close, choose }: { close: () => void; choose: (kind: RuleNode['kind']) => void }) {
   const t = useText(ruleText)
+  const integrations = useFeature('INTEGRATIONS')
   return (
     <Dialog title={t('addStep')} onClose={close}>
       <div className="rule-choices">
-        {kinds.map((kind, i) => {
-          const Icon = icons[kind]
-          return (
-            <button
-              data-focus={i === 0 ? true : undefined}
-              type="button"
-              className={'rule-choice node-' + kind}
-              key={kind}
-              onClick={() => choose(kind)}
-            >
-              <span className="rule-icon">
-                <Icon size={16} aria-hidden />
-              </span>
-              {t(kind)}
-            </button>
-          )
-        })}
+        {kinds
+          .filter((kind) => kind !== 'http' || integrations)
+          .map((kind, i) => {
+            const Icon = icons[kind]
+            return (
+              <button
+                data-focus={i === 0 ? true : undefined}
+                type="button"
+                className={'rule-choice node-' + kind}
+                key={kind}
+                onClick={() => choose(kind)}
+              >
+                <span className="rule-icon">
+                  <Icon size={16} aria-hidden />
+                </span>
+                {t(kind)}
+              </button>
+            )
+          })}
       </div>
     </Dialog>
   )

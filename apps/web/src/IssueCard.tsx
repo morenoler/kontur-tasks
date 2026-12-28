@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { CustomDetails, FieldText } from './CustomFields'
 import type { FieldValue } from '../../../packages/contracts/src/fields.js'
 import { LifecycleActions } from './IssueLifecycle'
+import { FeatureGate } from './features'
 import { ExtensionPanels } from './ExtensionPanels'
 import { RepeatAction } from './Recurrence'
 import { ManualRules } from './RuleRuns'
@@ -200,10 +201,10 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
       <CloneButton key={'clone-'+issue.id} issue={issue} />
       <IssueParticipation key={issue.id} issue={issue} />
       {project.data && <LifecycleActions issue={issue} project={project.data} key={'lifecycle-'+issue.id} />}
-      {project.data && !issue.archived_at && !project.data.archived_at && <>
+      {project.data && !issue.archived_at && !project.data.archived_at && <FeatureGate module="AUTOMATION">
         <RepeatAction key={'repeat-'+issue.id} issue={issue} canChange={editable && project.data.permissions.includes('issue.create')} />
         {project.data.permissions.includes('automation.manage') && <ManualRules key={'rules-'+issue.id} projectId={project.data.id} issue={issue} />}
-      </>}
+      </FeatureGate>}
       {issue.flagged && <FlagMark text />}
     </div>
     <div className="issue-layout">
@@ -215,12 +216,14 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
         </section>
         <IssueTags issue={issue} />
         <IssueReleases key={'releases-'+issue.id} issue={issue} />
-        <Attachments issue={issue} key={'files-'+issue.id} />
+        <FeatureGate module="FILES"><Attachments issue={issue} key={'files-'+issue.id} /></FeatureGate>
         <ApprovalPanel issue={issue} key={'approvals-' + issue.id} />
         <RelatedIssues issue={issue} />
         <LinkedIssues issue={issue} key={'links-' + issue.id} />
-        <Suspense fallback={null}><IssueProviders issue={issue} key={'providers-'+issue.id}/></Suspense>
-        <ExtensionPanels key={'extensions-'+issue.id} issueId={issue.id} />
+        <FeatureGate module="INTEGRATIONS">
+          <Suspense fallback={null}><IssueProviders issue={issue} key={'providers-'+issue.id}/></Suspense>
+          <ExtensionPanels key={'extensions-'+issue.id} issueId={issue.id} />
+        </FeatureGate>
         <Activity key={issue.id} issue={issue} project={project.data} />
       </div>
     </div>

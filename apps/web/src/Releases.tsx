@@ -9,6 +9,7 @@ import type {
   ReleaseIssue,
   ReleaseReadiness,
 } from '../../../packages/contracts/src/releases.js'
+import { FeatureGate } from './features'
 import { Loading } from './frame'
 import { IssueLink } from './issue-context'
 import { useLocale, useText } from './locale'
@@ -177,10 +178,12 @@ function Sheet({
             review && <Progress review={review} />
           )}
           <div className="release-actions">
-            <button type="button" className="button compact" onClick={() => openNotes(true)}>
-              <FileText size={15} aria-hidden />
-              {td('notes')}
-            </button>
+            <FeatureGate module="INTEGRATIONS">
+              <button type="button" className="button compact" onClick={() => openNotes(true)}>
+                <FileText size={15} aria-hidden />
+                {td('notes')}
+              </button>
+            </FeatureGate>
             {manage &&
               (r.archived_at ? (
                 action('restore')
@@ -195,9 +198,11 @@ function Sheet({
               ))}
           </div>
           {notes && (
-            <Suspense fallback={<Loading />}>
-              <Notes release={r} manage={manage} close={() => openNotes(false)} />
-            </Suspense>
+            <FeatureGate module="INTEGRATIONS">
+              <Suspense fallback={<Loading />}>
+                <Notes release={r} manage={manage} close={() => openNotes(false)} />
+              </Suspense>
+            </FeatureGate>
           )}
           {review && (
             <>
@@ -310,10 +315,12 @@ export default function Releases({ project }: { project: ProjectDetail }) {
           {archived ? <ArrowLeft size={15} /> : <Archive size={15} />}
           {t(archived ? 'all' : 'archived')}
         </button>
-        <button type="button" className="button" onClick={() => showMetrics(true)}>
-          <ChartNoAxesCombined size={16} aria-hidden />
-          {td('metrics')}
-        </button>
+        <FeatureGate module="INTEGRATIONS">
+          <button type="button" className="button" onClick={() => showMetrics(true)}>
+            <ChartNoAxesCombined size={16} aria-hidden />
+            {td('metrics')}
+          </button>
+        </FeatureGate>
         {manage && !archived && (
           <button type="button" className="button primary" onClick={() => edit({ action: 'create' })}>
             <Plus size={16} />
@@ -354,9 +361,11 @@ export default function Releases({ project }: { project: ProjectDetail }) {
         )}
       </div>
       {metrics && (
-        <Suspense fallback={<Loading />}>
-          <Metrics project={project.id} close={() => showMetrics(false)} />
-        </Suspense>
+        <FeatureGate module="INTEGRATIONS">
+          <Suspense fallback={<Loading />}>
+            <Metrics project={project.id} close={() => showMetrics(false)} />
+          </Suspense>
+        </FeatureGate>
       )}
       {editor && manage && (
         <ReleaseForms editor={editor} close={() => edit(null)} project={project.id} saved={saved} />

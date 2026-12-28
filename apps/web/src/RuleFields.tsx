@@ -17,6 +17,7 @@ import { Loading } from './frame'
 import { useLocale, useText } from './locale'
 import { canManageTeam, knownTimezone } from './organization'
 import { useCatalogLabel, useProjects } from './project-context'
+import { FeatureGate, useFeature } from './features'
 import { conditionOf, events } from './rule-model'
 import { ruleText } from './rule-text'
 import { More, Problem } from './ui'
@@ -107,6 +108,7 @@ export function ClockFields({ value, set }: Props<{ time: string; time_zone: str
 }
 
 export function TriggerFields({ value, set }: Props<RuleTrigger>) {
+  const integrations = useFeature('INTEGRATIONS')
   const {
     session: { user },
   } = useSite()
@@ -117,7 +119,12 @@ export function TriggerFields({ value, set }: Props<RuleTrigger>) {
     <>
       <Choice
         label="event"
-        items={events}
+        items={events.filter(
+          (event) =>
+            integrations ||
+            value.event === event ||
+            !['webhook.received', 'delivery.received'].includes(event),
+        )}
         value={value.event}
         set={(event) =>
           set(
@@ -831,10 +838,12 @@ export function NodeFields({ project, value, set }: Project & Props<RuleNode>) {
             />
           )}
           {value.kind === 'http' && (
-            <ConnectionField
-              value={value.connection_id}
-              set={(connection_id) => set({ ...value, connection_id })}
-            />
+            <FeatureGate module="INTEGRATIONS" route>
+              <ConnectionField
+                value={value.connection_id}
+                set={(connection_id) => set({ ...value, connection_id })}
+              />
+            </FeatureGate>
           )}
           <TemplateInput
             label="body"

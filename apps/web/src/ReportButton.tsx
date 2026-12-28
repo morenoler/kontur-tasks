@@ -1,6 +1,7 @@
 import { ChartNoAxesCombined } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import type { ReportQuery } from '../../../packages/contracts/src/reports.js'
+import { useOperation } from './features'
 import { Loading } from './frame'
 import { useText } from './locale'
 import { reportText } from './report-text'
@@ -21,6 +22,7 @@ export type ReportSource = {
 export function ReportButton(source: ReportSource) {
   const [open, setOpen] = useState(false)
   const t = useText(reportText)
+  if (!useOperation('report.query')) return null
   const title = t(source.kind)
   const close = () => setOpen(false)
   const icon = source.kind === 'BOARD' || source.kind === 'FILTER'

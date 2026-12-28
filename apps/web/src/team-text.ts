@@ -66,6 +66,8 @@ export const teamText = {
 } as const
 
 export const errorText = {
+  quota: ['Достигнут лимит организации. Освободите ресурсы или обратитесь к администратору.', 'Organization limit reached. Free up resources or contact an administrator.'],
+  feature: ['Модуль отключён в настройках организации.', 'This module is disabled in organization settings.'],
   denied: ['Для этого действия не хватает прав.', 'You don’t have permission to perform this action.'],
   missing: ['Страница не найдена или доступ к ней закрыт.', 'This page is missing or unavailable to you.'],
   stale: ['Кто-то уже изменил запись. Сравните новую версию с вашим вводом.', 'This record has changed. Compare the latest version with your draft.'],

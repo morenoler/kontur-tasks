@@ -1,5 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
-import {Cable,LayoutDashboard,ListChecks} from 'lucide-react'
+import { FeatureProvider, FeatureGate } from './features'
+import { featureText } from './feature-text'
+import {Cable,LayoutDashboard,ListChecks,SlidersHorizontal} from 'lucide-react'
 import {
   BookOpen, Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
 } from 'lucide-react'
@@ -31,6 +33,7 @@ import { Avatar, Dialog, Dropdown, Problem } from './ui'
 import { WorkProvider, useSite } from './work-context'
 import './styles/workspace.css'
 
+const FeatureSettings = lazy(() => import('./FeatureSettings'))
 const Dashboards = lazy(() => import('./Dashboards'))
 const SearchPage = lazy(() => import('./SearchPage'))
 const IssueCard = lazy(() => import('./IssueCard'))
@@ -142,6 +145,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const search = useText(searchText)
   const external = useText(integrationText)
   const panels = useText(dashboardText)
+  const features = useText(featureText)
   const location = useLocation()
   const home = location.pathname === path('/home')
   const favorites = home && new URLSearchParams(location.search).get('tab') === 'favorites'
@@ -167,10 +171,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         {order.map(section => <Fragment key={section}>{navigation[section]}</Fragment>)}
       </div>
       <div className="nav-block nav-footer">
-        {tenant.role !== 'customer' && <NavLink className="nav-link" title={panels('dashboards')}
+        {tenant.role !== 'customer' && <FeatureGate module="REPORTS"><NavLink className="nav-link" title={panels('dashboards')}
           to={path('/dashboards')} onClick={onNavigate}>
           <LayoutDashboard size={18} aria-hidden /><span>{panels('dashboards')}</span>
-        </NavLink>}
+        </NavLink></FeatureGate>}
         {canReadTeam(tenant.role) && <NavLink className="nav-link" title={t('jobs')}
           to={path('/admin/jobs')} onClick={onNavigate}>
           <ListChecks size={18} aria-hidden /><span>{t('jobs')}</span>
@@ -187,10 +191,14 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           to={path('/admin/catalogs')} onClick={onNavigate}>
           <BookOpen size={18} aria-hidden /><span>{t('catalogs')}</span>
         </NavLink>}
-        {canManageTeam(tenant.role) && <NavLink className="nav-link" title={external('integrations')}
+        {canManageTeam(tenant.role) && <NavLink className="nav-link" title={features('name')}
+          to={path('/admin/features')} onClick={onNavigate}>
+          <SlidersHorizontal size={18} aria-hidden /><span>{features('name')}</span>
+        </NavLink>}
+        {canManageTeam(tenant.role) && <FeatureGate module="INTEGRATIONS"><NavLink className="nav-link" title={external('integrations')}
           to={path('/admin/integrations')} onClick={onNavigate}>
           <Cable size={18} aria-hidden /><span>{external('integrations')}</span>
-        </NavLink>}
+        </NavLink></FeatureGate>}
         {canManageTeam(tenant.role) && <NavLink className="nav-link" title={t('audit')}
           to={path('/admin/audit')} onClick={onNavigate}>
           <History size={18} aria-hidden /><span>{t('audit')}</span>
@@ -235,16 +243,17 @@ function Shell() {
         <Routes location={background ?? location}>
           <Route path="i/:issueKey" element={<IssueCard />} />
           <Route path="home" element={<Home />} />
-          <Route path="dashboards" element={<Dashboards />} />
-          <Route path="dashboards/:id" element={<Dashboards />} />
+          <Route path="dashboards" element={<FeatureGate module="REPORTS" route><Dashboards /></FeatureGate>} />
+          <Route path="dashboards/:id" element={<FeatureGate module="REPORTS" route><Dashboards /></FeatureGate>} />
           <Route path="search" element={<SearchPage />} />
           <Route path="projects" element={<Projects />} />
           <Route path="p/:key/:view" element={<ProjectPage />} />
           <Route path="admin/groups" element={<Groups />} />
           <Route path="admin/catalogs" element={<Catalogs />} />
+          <Route path="admin/features" element={<FeatureSettings />} />
           <Route path="admin/jobs" element={<Jobs />} />
-          <Route path="admin/integrations" element={<Integrations />} />
-          <Route path="profile/tokens" element={<Tokens />} />
+          <Route path="admin/integrations" element={<FeatureGate module="INTEGRATIONS" route><Integrations /></FeatureGate>} />
+          <Route path="profile/tokens" element={<FeatureGate module="INTEGRATIONS" route><Tokens /></FeatureGate>} />
           <Route path="admin/audit" element={<Audit />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="admin/members" element={<Members />} />
@@ -258,5 +267,5 @@ function Shell() {
 }
 
 export function Workspace({ session, tenant }: { session: Session; tenant: Tenant }) {
-  return <WorkProvider session={session} tenant={tenant}><LiveSync><ProjectsProvider><IssueProvider><Shell /></IssueProvider></ProjectsProvider></LiveSync></WorkProvider>
+  return <WorkProvider session={session} tenant={tenant}><LiveSync><FeatureProvider><ProjectsProvider><IssueProvider><Shell /></IssueProvider></ProjectsProvider></FeatureProvider></LiveSync></WorkProvider>
 }

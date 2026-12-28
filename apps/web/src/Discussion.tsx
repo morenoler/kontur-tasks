@@ -1,5 +1,6 @@
 import { AtSign, LockKeyhole, MessageSquareReply, Pencil, Send, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { FeatureGate } from './features'
 import { Attachments } from './Attachments'
 import type { IssueComment, IssueDetail, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { commentBody, discussionThreads, draftKey, loadDraft, mayEditComment, storeDraft, validComment } from './discussion-model'
@@ -201,7 +202,7 @@ function Comment({ issue, project, comment: incoming, root }: Context & { commen
         : editing && canEdit ? <Composer issue={issue} project={project} editing={editing} current={comment} onEdited={setSaved} close={cancel} />
         : <>
           <Markdown>{comment.body}</Markdown>
-          <Attachments issue={issue} comment={comment} key={comment.id} />
+          <FeatureGate module="FILES"><Attachments issue={issue} comment={comment} key={comment.id} /></FeatureGate>
           <div className="comment-tools">
             {canReply && <button className="button plain compact" type="button" onClick={() => setMode('reply')}>
               <MessageSquareReply size={14} aria-hidden />{t('reply')}

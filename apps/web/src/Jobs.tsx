@@ -1,5 +1,6 @@
 import { SheetExport, useSheetAccounts } from './SheetExport'
 import { exchangeText } from './exchange-text'
+import { FeatureGate } from './features'
 import { BatchResults } from './BatchReview'
 import { lazy, Suspense, useState } from 'react'
 import {
@@ -295,7 +296,7 @@ function JobRow({
         )}
         {item.kind === 'BATCH' && item.result_url && <BatchResults url={item.result_url} />}
         {item.kind === 'REPORT' && item.result_url && (
-          <>
+          <FeatureGate module="REPORTS">
             <button type="button" className="button compact" onClick={() => openReport(true)}>
               {t('openReport')}
             </button>
@@ -304,7 +305,7 @@ function JobRow({
                 <JobReport id={item.id} close={() => openReport(false)} />
               </Suspense>
             )}
-          </>
+          </FeatureGate>
         )}
         {item.kind === 'EXPORT' && item.result_url && (
           <>

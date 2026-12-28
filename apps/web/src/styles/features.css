@@ -1,0 +1,204 @@
+.feature-page {
+  max-width: 1180px;
+  overflow-wrap: anywhere;
+}
+.feature-page .page-head,
+.feature-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.feature-page .page-head p {
+  margin: 5px 0 0;
+}
+.feature-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  margin-top: 24px;
+}
+.feature-form fieldset {
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+  border: 0;
+}
+.feature-form legend {
+  font-size: 1.04rem;
+  color: var(--text);
+  font-weight: 610;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.feature-form legend svg {
+  color: var(--blue);
+}
+.feature-form p {
+  margin: 5px 0 13px;
+}
+.feature-profiles > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.feature-profiles label {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 17px 15px;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-content: start;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.feature-profiles label:has(input:checked) {
+  background: var(--blue-subtle);
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+  color: var(--blue-strong);
+}
+.feature-profiles label:has(input:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.feature-form input[type='radio'],
+.feature-form input[type='checkbox'] {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+.feature-profiles label span {
+  grid-column: 1/-1;
+  color: var(--text-secondary);
+  font-size: 0.87rem;
+}
+.feature-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.feature-list {
+  margin-top: 11px;
+}
+.feature-list label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 5px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.93rem;
+}
+.feature-list label:has(input:enabled) {
+  cursor: pointer;
+}
+.feature-list label:has(input:enabled):hover {
+  background: var(--aside);
+}
+.feature-list span[aria-hidden] {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.feature-list .module-on span[aria-hidden] {
+  color: var(--green);
+}
+.feature-meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  margin: 12px 0 16px;
+}
+.feature-meter .control {
+  font-variant-numeric: tabular-nums;
+}
+.feature-meter .control:disabled {
+  background: var(--aside);
+  color: var(--text);
+  opacity: 1;
+}
+.meter-detail {
+  display: grid;
+  gap: 5px;
+}
+.meter-detail progress {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--blue);
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.meter-detail progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.meter-detail progress::-webkit-progress-value {
+  background: var(--blue);
+}
+.at-limit progress {
+  accent-color: #b65220;
+}
+.at-limit progress::-webkit-progress-value {
+  background: #b65220;
+}
+.at-limit strong {
+  color: #934106;
+}
+.feature-actions {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  justify-content: flex-end;
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  z-index: 1;
+}
+.feature-changes {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.feature-changes div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.feature-changes dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .feature-profiles > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .feature-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feature-actions .button {
+    flex: auto;
+  }
+  .feature-actions {
+    gap: 6px;
+  }
+  .feature-profiles label {
+    padding: 12px 10px;
+  }
+  .feature-page .page-head .button {
+    width: 100%;
+  }
+  .feature-form legend {
+    font-size: 1rem;
+  }
+}

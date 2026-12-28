@@ -2,6 +2,7 @@ import { ArrowRight, CircleAlert, Pencil, ShieldCheck, Trash2, UserPlus, Users }
 import { lazy, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Member, ProjectDetail, ProjectRole, ProjectUser } from '../../../packages/contracts/src/types.js'
+import { FeatureGate } from './features'
 import { Loading } from './frame'
 import { common, useText } from './locale'
 import { errorKey } from './organization'
@@ -262,7 +263,7 @@ export function ProjectSettings({ project }: { project: ProjectDetail }) {
     <ProjectTabs project={project} />
     <ProjectNotifications project={project} />
     <ComponentSettings project={project} />
-    <FormSettings project={project} />
+    <FeatureGate module="FORMS"><FormSettings project={project} /></FeatureGate>
     <PermissionSettings project={project} />
     <LevelSettings project={project} />
     <FieldSettings project={project} />

@@ -11,6 +11,7 @@ import type {
 } from '../../../packages/contracts/src/reports.js'
 import type { IssueRef } from '../../../packages/contracts/src/types.js'
 import type { ReportSource } from './ReportButton'
+import { useFeature } from './features'
 import { AnalyticsResults } from './AnalyticsResults'
 import { ReportFields } from './AnalyticsForm'
 import { defaultsFor, readyToQuery, reportKinds } from './analytics-model'
@@ -284,7 +285,8 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
   })
   const data = graph.data
   const a = useText(analyticsText)
-  const reports = reportKinds(source.kind, source.velocity)
+  const integrations = useFeature('INTEGRATIONS')
+  const reports = reportKinds(source.kind, source.velocity).filter((k) => k !== 'DELIVERY' || integrations)
   const unitChoice =
     source.kind !== 'SPRINT' && ['BURNUP', 'BURNDOWN', 'RELEASE', 'EPIC'].includes(draft.report)
   const marksChoice = ['SPRINT', 'BURNUP', 'BURNDOWN', 'RELEASE', 'EPIC'].includes(draft.report)
