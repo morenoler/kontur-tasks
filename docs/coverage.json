@@ -1549,6 +1549,18 @@
         {
           "file": "tests/integration/navigation.test.ts",
           "name": "B2-04 B2-06 A3-04: start tab and view ordering are versioned, shared and project-admin only"
+        },
+        {
+          "file": "tests/integration/project-archive.test.ts",
+          "name": "B2-06 A3-03: project archive and issue creation have a consistent lock order, without partial work"
+        },
+        {
+          "file": "tests/integration/project-archive.test.ts",
+          "name": "B2-06 B1-05 A3-04: archive blocks writes, removes active projections and preserves direct read-only links; restore activates exactly former active records"
+        },
+        {
+          "file": "tests/integration/project-search.test.ts",
+          "name": "B2-03 B2-06 A3-03: project search ranks a key before partial matches and binds pagination to the selection"
         }
       ],
       "implementation_files": [
@@ -1557,7 +1569,8 @@
         "packages/domain/src/issue-read.ts",
         "apps/web/src/Home.tsx",
         "packages/contracts/src/projects.ts",
-        "packages/domain/src/projects.ts"
+        "packages/domain/src/projects.ts",
+        "apps/web/src/ProjectPages.tsx"
       ],
       "revision": "2edaa3c794b953021df42d68300bf4e5d78af7a4",
       "evidence": [
@@ -1571,6 +1584,12 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T14:30:30.275Z",
           "note": "Дополнительно на 1870549f445d67f3987e5573160e847a4d2cf19c Активная вкладка проекта в каталоге, избранном и недавних проектах."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdedgeqa.json \"tests/integration/project-search.test.ts\" \"tests/integration/http-examples.test.ts\" \"tests/integration/projects-api.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/commands-api.test.ts\" \"tests/integration/project-sections.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:46:11.426Z",
+          "note": "Дополнительно на b6feed3cefdf4d37eee02d2f0acdb05ed64cbe49 Курсор связан с фильтром, текущим пользователем и организацией."
         }
       ],
       "open_questions": [],
@@ -2741,6 +2760,10 @@
         {
           "file": "tests/unit/project-locations.test.ts",
           "name": "B2-03 P5-07: project report links preserve the effective date range, filters, units and typed settings"
+        },
+        {
+          "file": "tests/integration/project-search.test.ts",
+          "name": "B2-03 B2-06 A3-03: project search ranks a key before partial matches and binds pagination to the selection"
         }
       ],
       "implementation_files": [
@@ -2755,7 +2778,8 @@
         "apps/web/src/Board.tsx",
         "apps/web/src/ProjectReports.tsx",
         "apps/web/src/report-location.ts",
-        "apps/web/src/projects.ts"
+        "apps/web/src/projects.ts",
+        "apps/web/src/project-context.tsx"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -2784,6 +2808,12 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T14:30:30.275Z",
           "note": "Дополнительно на 1870549f445d67f3987e5573160e847a4d2cf19c Переход с доски в бэклог, фильтры и адреса отчётов без подмены источника."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdedgeqa.json \"tests/integration/project-search.test.ts\" \"tests/integration/http-examples.test.ts\" \"tests/integration/projects-api.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/commands-api.test.ts\" \"tests/integration/project-sections.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:46:11.426Z",
+          "note": "Дополнительно на b6feed3cefdf4d37eee02d2f0acdb05ed64cbe49 Поиск по ключу и названию на всех страницах каталога, отдельная выдача архива."
         }
       ],
       "open_questions": [],
@@ -2861,6 +2891,14 @@
         {
           "file": "tests/e2e/m6-examples.spec.ts",
           "name": "Q2-01 B2-05: portfolio · руководитель видит два эпика и локальные даты в обоих языках"
+        },
+        {
+          "file": "tests/unit/project-locations.test.ts",
+          "name": "P5-01 B2-05: allow the server date boundary and keep the draft when an endpoint is missing"
+        },
+        {
+          "file": "tests/unit/web-contrast.test.ts",
+          "name": "Q1-08 B2-05: theme text including hints, selected options and status labels meets the contrast minimum"
         }
       ],
       "implementation_files": [
@@ -2885,7 +2923,8 @@
         "apps/web/src/IncidentDetail.tsx",
         "apps/web/src/IdeaLayouts.tsx",
         "apps/web/src/IdeaDetail.tsx",
-        "apps/web/src/Releases.tsx"
+        "apps/web/src/Releases.tsx",
+        "apps/web/src/ProjectSections.tsx"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -2932,6 +2971,12 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T14:22:01.292Z",
           "note": "Дополнительно на dce16d8247f91842e65374dddae1f82090225e15 webkit на компьютере и телефоне. Локализованные календарные даты в портфеле."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdedgeqa.json \"tests/integration/project-search.test.ts\" \"tests/integration/http-examples.test.ts\" \"tests/integration/projects-api.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/commands-api.test.ts\" \"tests/integration/project-sections.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:46:11.426Z",
+          "note": "Дополнительно на b6feed3cefdf4d37eee02d2f0acdb05ed64cbe49 Читаемость подписей на светлых фонах, цветов статусов и фокуса."
         }
       ],
       "open_questions": [],
@@ -3728,6 +3773,10 @@
         {
           "file": "tests/e2e/m1-accessibility.spec.ts",
           "name": "Q1-08 B2-05: login and workspace present accessible names, contrast and focus without horizontal overflow"
+        },
+        {
+          "file": "tests/unit/web-contrast.test.ts",
+          "name": "Q1-08 B2-05: theme text including hints, selected options and status labels meets the contrast minimum"
         }
       ],
       "implementation_files": [
@@ -3735,7 +3784,8 @@
         "scripts/coverage-code.ts",
         "scripts/e2e.ts",
         "playwright.config.ts",
-        "apps/web/src/ui.tsx"
+        "apps/web/src/ui.tsx",
+        "apps/web/src/styles/base.css"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -3758,6 +3808,12 @@
           "command": "pnpm test:e2e --milestone M1 --browser webkit --reuse-build",
           "exit_code": 0,
           "finished_at": "2026-12-27T18:13:15.984Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdedgeqa.json \"tests/integration/project-search.test.ts\" \"tests/integration/http-examples.test.ts\" \"tests/integration/projects-api.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/commands-api.test.ts\" \"tests/integration/project-sections.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:46:11.426Z",
+          "note": "Дополнительно на b6feed3cefdf4d37eee02d2f0acdb05ed64cbe49 Проверены коэффициенты контрастности текста темы на основных и цветных подложках."
         }
       ],
       "open_questions": [],
@@ -4387,6 +4443,10 @@
         {
           "file": "tests/unit/navigation.test.ts",
           "name": "B2-04: navigation permits only complete permutations and returns a defensive copy"
+        },
+        {
+          "file": "tests/unit/web-commands.test.ts",
+          "name": "B2-04: search the catalog by key with the view before or after the project name"
         }
       ],
       "implementation_files": [
@@ -4413,7 +4473,8 @@
         "apps/web/src/SearchPage.tsx",
         "apps/web/src/Board.tsx",
         "apps/web/src/project-context.tsx",
-        "apps/web/src/ProjectPages.tsx"
+        "apps/web/src/ProjectPages.tsx",
+        "apps/web/src/issue-context.tsx"
       ],
       "revision": "eadcf2ba054d6ba7e68210581082959b72952a10",
       "evidence": [
@@ -4442,6 +4503,12 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T14:30:30.275Z",
           "note": "Дополнительно на 1870549f445d67f3987e5573160e847a4d2cf19c Сохранение порядка и начальной вкладки при отключении модуля или бэклога."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdedgeqa.json \"tests/integration/project-search.test.ts\" \"tests/integration/http-examples.test.ts\" \"tests/integration/projects-api.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/commands-api.test.ts\" \"tests/integration/project-sections.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:46:11.426Z",
+          "note": "Дополнительно на b6feed3cefdf4d37eee02d2f0acdb05ed64cbe49 Палитра распознаёт ключ до и после названия команды в двух языках."
         }
       ],
       "open_questions": [],
@@ -14389,6 +14456,12 @@
           "command": "pnpm coverage:spec --check",
           "exit_code": 0,
           "finished_at": "2026-12-28T13:24:34.143Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdedgeqa.json \"tests/integration/project-search.test.ts\" \"tests/integration/http-examples.test.ts\" \"tests/integration/projects-api.test.ts\" \"tests/integration/project-archive.test.ts\" \"tests/integration/commands-api.test.ts\" \"tests/integration/project-sections.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T14:46:11.426Z",
+          "note": "Дополнительно на b6feed3cefdf4d37eee02d2f0acdb05ed64cbe49 Исполнены девять пар HTTP-запросов и ответов из руководства, включая поиск проекта."
         }
       ],
       "open_questions": [],
