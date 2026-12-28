@@ -10103,12 +10103,58 @@
       "package": "T15"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-04",
+        "AC-P3-01",
+        "AC-P3-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-01 P3-02 B1-04: no privilege from team membership, hidden dependency IDs never appear and plan.manage cannot substitute for issue.edit"
+        },
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-01 P3-02 P3-03 AC-Q2-04: two teams simulate an epic move; external change returns 412, recalculation propagates the new fixed boundary"
+        },
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-01 P3-03 P3-04 AC-P3-01: combine visible sources, schedule 6 + 4 then 5, clone and apply only selected dates"
+        },
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-01: initiative links epics in two projects without moving ordinary parents and requires explicit grants at both ends"
+        },
+        {
+          "file": "tests/unit/plan-schedule.test.ts",
+          "name": "P3-01: compare dates, membership, previous load and risks, keep only deltas"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-01 AC-P3-03 цикл не зацикливает цепочку, неразрешённые идентификаторы не показываются"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-01 P3-02 даты на шкале включительны, обрезка сохраняет границы и порядок столбцов"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/055_plans.sql",
+        "packages/domain/src/plan-sources.ts",
+        "packages/domain/src/plan-graph.ts",
+        "packages/domain/src/plan-snapshots.ts",
+        "packages/domain/src/plan-differences.ts",
+        "apps/web/src/PlanCompare.tsx"
+      ],
+      "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T06:15:46.638Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P3-01",
       "kind": "requirement",
@@ -10116,12 +10162,49 @@
       "package": "T16"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-04",
+        "AC-P3-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-01 P3-02 B1-04: no privilege from team membership, hidden dependency IDs never appear and plan.manage cannot substitute for issue.edit"
+        },
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-01 P3-02 P3-03 AC-Q2-04: two teams simulate an epic move; external change returns 412, recalculation propagates the new fixed boundary"
+        },
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-02 P3-03 AC-P3-03: inclusive cycle blocks calculation; stale rows and invalid partial schedules block the entire selection"
+        },
+        {
+          "file": "tests/unit/plan-schedule.test.ts",
+          "name": "P3-02 AC-P3-03: inclusive bounds, incomplete dependency and cycle are reported without assigning any row"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-01 P3-02 даты на шкале включительны, обрезка сохраняет границы и порядок столбцов"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/055_plans.sql",
+        "packages/domain/src/plan-sources.ts",
+        "packages/domain/src/plan-graph.ts",
+        "packages/domain/src/plan-snapshots.ts",
+        "packages/domain/src/plan-differences.ts",
+        "apps/web/src/PlanCompare.tsx"
+      ],
+      "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T06:15:46.638Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P3-02",
       "kind": "requirement",
@@ -10129,12 +10212,62 @@
       "package": "T16"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-Q2-04",
+        "AC-P3-01",
+        "AC-P3-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-01 P3-02 P3-03 AC-Q2-04: two teams simulate an epic move; external change returns 412, recalculation propagates the new fixed boundary"
+        },
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-01 P3-03 P3-04 AC-P3-01: combine visible sources, schedule 6 + 4 then 5, clone and apply only selected dates"
+        },
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-02 P3-03 AC-P3-03: inclusive cycle blocks calculation; stale rows and invalid partial schedules block the entire selection"
+        },
+        {
+          "file": "tests/unit/plan-schedule.test.ts",
+          "name": "P3-03 AC-P3-01: 6 + 4 fit the first sprint, 5 moves to the second, replay and input order are stable"
+        },
+        {
+          "file": "tests/unit/plan-schedule.test.ts",
+          "name": "P3-03: do not infer missing estimates, translate units or grant a schedule through a hidden team"
+        },
+        {
+          "file": "tests/unit/plan-schedule.test.ts",
+          "name": "P3-03: ready queue orders by exact bigint board rank then id and reconsiders priorities after each assignment"
+        },
+        {
+          "file": "tests/unit/plan-schedule.test.ts",
+          "name": "P3-03: reserve fixed work first, respect external bounds and reject missing dates or skipped dependencies"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-03 AC-Q2-04 применяются только явно выбранные доступные строки"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/plan-capacity.ts",
+        "packages/domain/src/plan-schedule.ts",
+        "packages/domain/src/plan-recalculate.ts",
+        "packages/domain/src/plan-apply.ts",
+        "apps/web/src/PlanProgram.tsx",
+        "apps/web/src/PlanTimeline.tsx"
+      ],
+      "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T06:15:46.638Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P3-03",
       "kind": "requirement",
@@ -10142,12 +10275,48 @@
       "package": "T16"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P3-01"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-01 P3-03 P3-04 AC-P3-01: combine visible sources, schedule 6 + 4 then 5, clone and apply only selected dates"
+        },
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-04: filtered Kanban board uses strict Monday periods in seconds and concurrent changes require If-Match"
+        },
+        {
+          "file": "tests/unit/plan-schedule.test.ts",
+          "name": "P3-04: Scrum measures sprint work and unestimated tasks without summing subtasks, zero returns no resource"
+        },
+        {
+          "file": "tests/unit/plan-schedule.test.ts",
+          "name": "P3-04: validate board, local sprint dates, week, horizon, unit and overlapping periods"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-04 AC-P3-01 спринт в часовом поясе плана и неделя с понедельника, нулевой лимит"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/plan-capacity.ts",
+        "packages/domain/src/plan-schedule.ts",
+        "packages/domain/src/plan-recalculate.ts",
+        "packages/domain/src/plan-apply.ts",
+        "apps/web/src/PlanProgram.tsx",
+        "apps/web/src/PlanTimeline.tsx"
+      ],
+      "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T06:15:46.638Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P3-04",
       "kind": "requirement",
@@ -10155,12 +10324,44 @@
       "package": "T16"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P3-02",
+        "AC-P3-03"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-05 AC-P3-02: atomically preview and replace assignments, count leave once, reject a bad final CSV row"
+        },
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-05 AC-P3-03: changing or deleting a shared release leaves all local versions untouched, enforces scope, and survives cloning"
+        },
+        {
+          "file": "tests/unit/plan-schedule.test.ts",
+          "name": "P3-05 AC-P3-02: 75% + two leave days = 46h and 115%, work and people totals agree"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-05 AC-P3-02 75% и два дня отпуска дают 46 часов. CSV сохраняет пустые связи отпуска"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/plan-allocations.ts",
+        "packages/domain/src/plan-resources.ts",
+        "packages/domain/src/issue-relocation.ts",
+        "apps/web/src/PlanAssignments.tsx",
+        "apps/web/src/PlanPeople.tsx"
+      ],
+      "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T06:15:46.638Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P3-05",
       "kind": "requirement",
@@ -10168,12 +10369,38 @@
       "package": "T16"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-01 P3-03 P3-04 AC-P3-01: combine visible sources, schedule 6 + 4 then 5, clone and apply only selected dates"
+        },
+        {
+          "file": "tests/unit/plan-schedule.test.ts",
+          "name": "P3-03 AC-P3-01: 6 + 4 fit the first sprint, 5 moves to the second, replay and input order are stable"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-04 AC-P3-01 спринт в часовом поясе плана и неделя с понедельника, нулевой лимит"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/plan-capacity.ts",
+        "packages/domain/src/plan-schedule.ts",
+        "packages/domain/src/plan-recalculate.ts",
+        "packages/domain/src/plan-apply.ts",
+        "apps/web/src/PlanProgram.tsx",
+        "apps/web/src/PlanTimeline.tsx"
+      ],
+      "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T06:15:46.638Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P3-01",
       "kind": "check",
@@ -10181,12 +10408,37 @@
       "package": "T16"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-05 AC-P3-02: atomically preview and replace assignments, count leave once, reject a bad final CSV row"
+        },
+        {
+          "file": "tests/unit/plan-schedule.test.ts",
+          "name": "P3-05 AC-P3-02: 75% + two leave days = 46h and 115%, work and people totals agree"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-05 AC-P3-02 75% и два дня отпуска дают 46 часов. CSV сохраняет пустые связи отпуска"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/plan-allocations.ts",
+        "packages/domain/src/plan-resources.ts",
+        "packages/domain/src/issue-relocation.ts",
+        "apps/web/src/PlanAssignments.tsx",
+        "apps/web/src/PlanPeople.tsx"
+      ],
+      "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T06:15:46.638Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P3-02",
       "kind": "check",
@@ -10194,12 +10446,42 @@
       "package": "T16"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-02 P3-03 AC-P3-03: inclusive cycle blocks calculation; stale rows and invalid partial schedules block the entire selection"
+        },
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-05 AC-P3-03: changing or deleting a shared release leaves all local versions untouched, enforces scope, and survives cloning"
+        },
+        {
+          "file": "tests/unit/plan-schedule.test.ts",
+          "name": "P3-02 AC-P3-03: inclusive bounds, incomplete dependency and cycle are reported without assigning any row"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-01 AC-P3-03 цикл не зацикливает цепочку, неразрешённые идентификаторы не показываются"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/055_plans.sql",
+        "packages/domain/src/plan-sources.ts",
+        "packages/domain/src/plan-graph.ts",
+        "packages/domain/src/plan-snapshots.ts",
+        "packages/domain/src/plan-differences.ts",
+        "apps/web/src/PlanCompare.tsx"
+      ],
+      "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T06:15:46.638Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P3-03",
       "kind": "check",
@@ -10207,12 +10489,34 @@
       "package": "T16"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/plans.test.ts",
+          "name": "P3-01 P3-02 P3-03 AC-Q2-04: two teams simulate an epic move; external change returns 412, recalculation propagates the new fixed boundary"
+        },
+        {
+          "file": "tests/unit/web-plans.test.ts",
+          "name": "P3-03 AC-Q2-04 применяются только явно выбранные доступные строки"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/plan-capacity.ts",
+        "packages/domain/src/plan-schedule.ts",
+        "packages/domain/src/plan-recalculate.ts",
+        "packages/domain/src/plan-apply.ts",
+        "apps/web/src/PlanProgram.tsx",
+        "apps/web/src/PlanTimeline.tsx"
+      ],
+      "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T06:15:46.638Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-Q2-04",
       "kind": "check",
@@ -10220,7 +10524,7 @@
       "package": "T16"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10233,7 +10537,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10246,7 +10550,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10259,7 +10563,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10272,7 +10576,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10285,7 +10589,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10298,7 +10602,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10311,7 +10615,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10324,7 +10628,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10337,7 +10641,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10350,7 +10654,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10363,7 +10667,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10376,7 +10680,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -10389,7 +10693,7 @@
       "package": "T17"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
