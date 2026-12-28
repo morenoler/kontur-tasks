@@ -2963,6 +2963,10 @@
         {
           "file": "tests/e2e/m2-project-sections.spec.ts",
           "name": "B2-03 B2-05 P4-01: нажатие на крайнюю вкладку не сдвигает её до перехода"
+        },
+        {
+          "file": "tests/e2e/m6-acceptance.spec.ts",
+          "name": "Q3-06 B2-05: автономный отчёт, фильтры, переходы к доказательствам и печать"
         }
       ],
       "implementation_files": [
@@ -2991,7 +2995,10 @@
         "apps/web/src/ProjectSections.tsx",
         "apps/web/src/Board.tsx",
         "apps/web/src/issue-context.tsx",
-        "apps/web/src/IssueParts.tsx"
+        "apps/web/src/IssueParts.tsx",
+        "scripts/release/acceptance-view.ts",
+        "scripts/release/acceptance-ui.js",
+        "scripts/release/acceptance.css"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -3068,6 +3075,24 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T15:58:36.885Z",
           "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:49:02.923Z",
+          "note": "Дополнительно на eca22c24162051498b790676f45ac086513cad8a пройдены все 50 проверок M6 на двух ширинах, включая автономную страницу, поиск и фильтры, переходы, печать и проверку доступности."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:54:22.703Z",
+          "note": "Дополнительно на eca22c24162051498b790676f45ac086513cad8a пройдены все 50 проверок M6 на двух ширинах, включая автономную страницу, поиск и фильтры, переходы, печать и проверку доступности."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:03:36.830Z",
+          "note": "Дополнительно на eca22c24162051498b790676f45ac086513cad8a пройдены все 50 проверок M6 на двух ширинах, включая автономную страницу, поиск и фильтры, переходы, печать и проверку доступности."
         }
       ],
       "open_questions": [],
@@ -14507,6 +14532,10 @@
         {
           "file": "tests/unit/spec-tools.test.ts",
           "name": "Q3-06: the release check builds a clean deployment and a failed run blocks verification"
+        },
+        {
+          "file": "tests/e2e/m6-acceptance.spec.ts",
+          "name": "Q3-06 B2-05: автономный отчёт, фильтры, переходы к доказательствам и печать"
         }
       ],
       "implementation_files": [
@@ -14552,7 +14581,13 @@
         "docs/runbooks/load.md",
         "docs/verification/journeys.json",
         "docs/verification/load-full.json",
-        "docs/verification/restore.json"
+        "docs/verification/restore.json",
+        "scripts/release/acceptance-view.ts",
+        "scripts/release/acceptance-records.ts",
+        "scripts/release/acceptance-ui.js",
+        "scripts/release/acceptance.css",
+        "scripts/release/acceptance.ts",
+        "scripts/release/receive.ts"
       ],
       "revision": "07705013a9d898e687e061d2c70ad7a565518576",
       "evidence": [
@@ -14617,6 +14652,24 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T14:46:11.426Z",
           "note": "Дополнительно на b6feed3cefdf4d37eee02d2f0acdb05ed64cbe49 Исполнены девять пар HTTP-запросов и ответов из руководства, включая поиск проекта."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:49:02.923Z",
+          "note": "Дополнительно на eca22c24162051498b790676f45ac086513cad8a пройдены все 50 проверок M6 на двух ширинах, включая автономную страницу, поиск и фильтры, переходы, печать и проверку доступности."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T15:54:22.703Z",
+          "note": "Дополнительно на eca22c24162051498b790676f45ac086513cad8a пройдены все 50 проверок M6 на двух ширинах, включая автономную страницу, поиск и фильтры, переходы, печать и проверку доступности."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:03:36.830Z",
+          "note": "Дополнительно на eca22c24162051498b790676f45ac086513cad8a пройдены все 50 проверок M6 на двух ширинах, включая автономную страницу, поиск и фильтры, переходы, печать и проверку доступности."
         }
       ],
       "open_questions": [],
