@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, PanelsTopLeft, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
-import { projectViews, safeOrder, safeView, sections, type ProjectView, type QuietHours } from '../../../packages/contracts/src/navigation'
+import { projectOrder, safeOrder, safeView, sections, type ProjectView, type QuietHours } from '../../../packages/contracts/src/navigation'
 import type { Profile, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { common, useText } from './locale'
 import { errorKey } from './organization'
@@ -163,9 +163,9 @@ function TabsDialog({ project, close }: { project: ProjectDetail; close: () => v
   const { notify } = useSite()
   const invalidate = useInvalidate()
   const [initial, setInitial] = useState(project)
-  const [tabs, setTabs] = useState(() => safeOrder(project.settings.tabs, projectViews))
+  const [tabs, setTabs] = useState(() => projectOrder(project.settings.tabs))
   const [start, setStart] = useState(() => safeView(project.start_view))
-  const before = safeOrder(initial.settings.tabs, projectViews)
+  const before = projectOrder(initial.settings.tabs)
   const dirty = tabs.some((item, index) => item !== before[index]) || start !== safeView(initial.start_view)
   const save = useCommand(async () => {
     await invalidate('/projects', '/home', '/audit')
@@ -180,7 +180,7 @@ function TabsDialog({ project, close }: { project: ProjectDetail; close: () => v
       return
     }
     setInitial(project)
-    setTabs(safeOrder(project.settings.tabs, projectViews))
+    setTabs(projectOrder(project.settings.tabs))
     setStart(safeView(project.start_view))
     save.reset()
   }

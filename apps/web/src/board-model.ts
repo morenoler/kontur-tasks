@@ -84,7 +84,7 @@ export function mappedColumns(columns: BoardInput['columns'], statuses: Status[]
   }))
 }
 
-export function groupCards(cards: BoardCard[], mode: BoardLayout['swimlanes']) {
+export function groupCards(cards: BoardCard[], mode: BoardLayout['swimlanes'] | 'VERSION') {
   const groups = new Map<string, { id: string; name: string; items: BoardCard[] }>()
   for (const card of cards) {
     const id = card.lane?.id ?? ''

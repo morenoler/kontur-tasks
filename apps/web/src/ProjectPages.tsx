@@ -1,8 +1,8 @@
-import { Archive, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2 } from 'lucide-react'
+import { Archive, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
 import { lazy, useState } from 'react'
 import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom'
 import type { Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
-import { projectViews, safeOrder } from '../../../packages/contracts/src/navigation'
+import { projectOrder } from '../../../packages/contracts/src/navigation'
 import { Loading } from './frame'
 import { useText, useTitle } from './locale'
 import { ProjectList } from './IssueTable'
@@ -15,6 +15,7 @@ import { Avatar, Blank, More, Problem, SearchBox } from './ui'
 import { ArchiveAction, ArchivedList } from './ProjectArchive'
 import { usePages, useSite } from './work-context'
 
+const Releases = lazy(() => import('./Releases'))
 const Board = lazy(() => import('./Board'))
 
 export function CreateProjectButton() {
@@ -127,9 +128,9 @@ export function ProjectPage() {
   if (reason) return <div className="page"><Problem reason={reason} retry={retry} /></div>
   if (!project) return <div className="page"><Loading /></div>
   const configure = hasProjectPermission(project, 'project.configure')
-  const icons = { summary: PanelsTopLeft, board: Columns3, list: List }
+  const icons = { summary: PanelsTopLeft, board: Columns3, list: List, releases: Package }
   const sections = [
-    ...safeOrder(project.settings.tabs, projectViews).map(view => ({ view, icon: icons[view] })),
+    ...projectOrder(project.settings.tabs).map(view => ({ view, icon: icons[view] })),
     ...(configure ? [{ view: 'settings', icon: Settings2 } as const] : []),
   ] as const
   return <div className={'page project-page view-' + view}>
@@ -157,6 +158,7 @@ export function ProjectPage() {
       ))}
     </nav>
     {view === 'summary' || (view === 'settings' && project.archived_at) ? <Summary project={project} />
+      : view === 'releases' ? <Releases key={project.id} project={project} />
       : view === 'board' ? <Board project={project} />
       : view === 'list' && project.archived_at ? <ArchivedList project={project} />
       : view === 'list' ? <ProjectList project={project} />

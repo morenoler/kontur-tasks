@@ -262,3 +262,26 @@ test('B3-04 P1-03: publishing a workflow refreshes every project board and keeps
   assert.equal(main.columns.length, 2)
   assert.equal(main.unmapped_statuses.length, 2)
 })
+
+test('P1-05 P4-01: backlog groups all FIX versions together without duplicating cards or grouping by AFFECTS', async (t) => {
+  const { anna, ivan, make, add } = await setup(t)
+  const board = await make()
+  const release = async (name: string) => (await anna.send(project + '/releases', post({ name }))).json().id
+  const a = await release('2.1'),
+    b = await release('2.2'),
+    c = await release('2.3')
+  const issue = await add('Несколько исправлений')
+  const linked = await anna.send(
+    '/issues/' + issue.id + '/releases',
+    put({ fix_ids: [c, b], affects_ids: [a] }),
+  )
+  assert.equal(linked.statusCode, 200, linked.body)
+  assert.equal((await ivan.send(board + '/rank', move(issue.id, true))).statusCode, 200)
+  const result = await ivan.send(board + '?view=BACKLOG&group_by=VERSION')
+  assert.equal(result.statusCode, 200, result.body)
+  const col = result.json().columns[0]
+  assert.equal(col.data.length, 1)
+  assert.equal(col.data[0].lane.name, '2.2 · 2.3')
+  assert.ok(!result.body.includes(a))
+  assert.equal((await ivan.send(board + '?group_by=VERSION')).statusCode, 422)
+})

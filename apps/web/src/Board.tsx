@@ -280,7 +280,7 @@ export default function Board({ project }: { project: ProjectDetail }) {
   const [placement,setPlacement]=useState<Issue|null>(null)
   const searchTerm = useDebounced(params.get('q')?.trim()??'')
   const quick = params.get('quick_filter_ids')?.split(',').filter(Boolean)??[]
-  const group = params.get('group_by') as BoardLayout['swimlanes']|null
+  const group = params.get('group_by') as BoardLayout['swimlanes']|'VERSION'|null
   const options = new URLSearchParams()
   if (backlog) {
     options.set('view','BACKLOG')
@@ -311,6 +311,7 @@ export default function Board({ project }: { project: ProjectDetail }) {
   const filtered = !!(filter.text || filter.assignee || filter.priority || quick.length || group || ((backlog || sprintId) && board.isError))
   function change(field: string, value: string) {
     const next = new URLSearchParams(params)
+    if (field==='view' && !value && group==='VERSION') next.delete('group_by')
     if (value) next.set(field, value)
     else next.delete(field)
     setParams(next, { replace: true })
@@ -320,6 +321,7 @@ export default function Board({ project }: { project: ProjectDetail }) {
     next.set('board_id',boardId)
     next.delete('view')
     next.delete('sprint_id')
+    if(value!=='BACKLOG' && group==='VERSION') next.delete('group_by')
     if(value==='BACKLOG') next.set('view','BACKLOG')
     else if(value) next.set('sprint_id',value)
     setPlacement(null)
@@ -374,6 +376,7 @@ export default function Board({ project }: { project: ProjectDetail }) {
         </>}
       </Dropdown>
       {data && <select className="control board-groups" aria-label={t('swimlanes')} value={group??data.layout.swimlanes} onChange={e=>change('group_by',e.target.value===data.layout.swimlanes?'':e.target.value)}>
+        {backlog&&<option value="VERSION">{t('VERSION')}</option>}
         {(['NONE','ASSIGNEE','EPIC','QUERY'] as const).map(k=>k!=='QUERY'||data.layout.swimlanes==='QUERY'||data.layout.lanes.length ?
           <option key={k} value={k}>{k==='NONE'?t('flat'):t(k)}</option>:null)}
       </select>}

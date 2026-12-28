@@ -11,7 +11,7 @@ import {
 } from '../../contracts/src/projects.js'
 import { installForm, prepareScheme, presets, templateSettings } from './project-templates.js'
 import { levelVisible, canAssign } from './permissions.js'
-import { projectViews, safeOrder, safeView, type ProjectNavigation } from '../../contracts/src/navigation.js'
+import { projectOrder, safeView, type ProjectNavigation } from '../../contracts/src/navigation.js'
 import type { MembershipRole, Tx } from '../../db/src/index.js'
 import type { Project, ProjectDetail, ProjectRole, ProjectUser } from '../../contracts/src/types.js'
 import { audit } from './audit.js'
@@ -615,7 +615,7 @@ export async function editProject(
   if (!checked.success) throw new Problem('VALIDATION_ERROR')
   const { name: title, navigation, notifications } = checked.data
   const changes: Record<string, unknown> = {}
-  const tabs = safeOrder(current.settings.tabs, projectViews)
+  const tabs = projectOrder(current.settings.tabs)
   const start_view = safeView(current.settings.start_view)
   const settings: Record<string, unknown> = { ...current.settings, ...navigation }
   const default_assignee_id =

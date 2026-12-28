@@ -15,7 +15,7 @@ async function grouping(
   tx: Tx,
   ctx: Context,
   layout: BoardLayout,
-  mode: BoardLayout['swimlanes'],
+  mode: NonNullable<BoardQuery['group_by']>,
   instant: string,
 ): Promise<RawBuilder<Lane>> {
   if (mode === 'ASSIGNEE')
@@ -26,6 +26,16 @@ async function grouping(
    from public.issues epic join public.issue_types et on et.id=epic.type_id and et.tenant_id=epic.tenant_id
    where et.level=1 and epic.id=case when it.level=-1 then parent.parent_id else parent.id end and ${issueVisible(ctx, 'epic')}
  )`
+  // One card occupies one lane even if several fixes ship independently.
+  if (mode === 'VERSION')
+    return sql<Lane>`(
+      select jsonb_build_object('id',string_agg(r.id::text,',' order by r.id),
+        'name',string_agg(r.name,' · ' order by r.name,r.id))
+      from public.issue_releases ir join public.releases r
+        on (r.tenant_id,r.project_id,r.id)=(ir.tenant_id,ir.project_id,ir.release_id)
+      where ir.issue_id=i.id and ir.tenant_id=i.tenant_id and ir.kind='FIX' and r.deleted_at is null
+      having count(*)>0
+    )`
   if (mode === 'QUERY') {
     if (!layout.lanes.length) invalid('group_by', 'UNAVAILABLE')
     const tests = []
@@ -69,6 +79,7 @@ export async function getBoard(tx: Tx, ctx: Context, secret: string, id: string,
   const selected = matches.length ? sql<boolean>`(${sql.join(matches, sql` and `)})` : sql<boolean>`true`
   const lane = await grouping(tx, ctx, layout, params.group_by ?? layout.swimlanes, instant)
   const backlog = params.view === 'BACKLOG'
+  if (params.group_by === 'VERSION' && !backlog) invalid('group_by', 'BACKLOG_REQUIRED')
   const scrum = board.kind === 'SCRUM'
   if (backlog && !scrum && (board.kind !== 'KANBAN' || !layout.backlog)) invalid('view', 'UNAVAILABLE')
   if (params.sprint_id && (!scrum || backlog)) invalid('sprint_id', 'UNAVAILABLE')

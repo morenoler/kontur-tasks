@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { CustomDetails, FieldText } from './CustomFields'
 import type { FieldValue } from '../../../packages/contracts/src/fields.js'
 import { ConvertIssue } from './ConvertIssue'
+import { IssueReleases } from './IssueReleases'
 import { IssueTags } from './IssueTags'
 import { Worklogs } from './Worklogs'
 import { Attachments } from './Attachments'
@@ -200,6 +201,7 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
           {issue.description ? <Markdown>{issue.description}</Markdown> : <p className="muted small">{t('noDescription')}</p>}
         </section>
         <IssueTags issue={issue} />
+        <IssueReleases key={'releases-'+issue.id} issue={issue} />
         <Attachments issue={issue} key={'files-'+issue.id} />
         <ApprovalPanel issue={issue} key={'approvals-' + issue.id} />
         <RelatedIssues issue={issue} />

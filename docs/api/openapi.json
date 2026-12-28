@@ -7838,12 +7838,20 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "enum": [
-                "NONE",
-                "ASSIGNEE",
-                "EPIC",
-                "QUERY"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "NONE",
+                    "ASSIGNEE",
+                    "EPIC",
+                    "QUERY"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "const": "VERSION"
+                }
               ]
             }
           },
@@ -27529,7 +27537,8 @@
                       "enum": [
                         "summary",
                         "board",
-                        "list"
+                        "list",
+                        "releases"
                       ]
                     },
                     "version": {
@@ -28438,7 +28447,8 @@
                       "enum": [
                         "summary",
                         "board",
-                        "list"
+                        "list",
+                        "releases"
                       ]
                     },
                     "version": {
@@ -29188,7 +29198,8 @@
                       "enum": [
                         "summary",
                         "board",
-                        "list"
+                        "list",
+                        "releases"
                       ]
                     },
                     "version": {
@@ -29897,7 +29908,8 @@
                             "enum": [
                               "summary",
                               "board",
-                              "list"
+                              "list",
+                              "releases"
                             ]
                           },
                           "version": {
@@ -30369,7 +30381,8 @@
                       "enum": [
                         "summary",
                         "board",
-                        "list"
+                        "list",
+                        "releases"
                       ]
                     },
                     "version": {
@@ -31076,7 +31089,8 @@
                       "enum": [
                         "summary",
                         "board",
-                        "list"
+                        "list",
+                        "releases"
                       ]
                     },
                     "version": {
@@ -31723,15 +31737,14 @@
                     "type": "object",
                     "properties": {
                       "tabs": {
-                        "minItems": 3,
-                        "maxItems": 3,
                         "type": "array",
                         "items": {
                           "type": "string",
                           "enum": [
                             "summary",
                             "board",
-                            "list"
+                            "list",
+                            "releases"
                           ]
                         }
                       },
@@ -31740,7 +31753,8 @@
                         "enum": [
                           "summary",
                           "board",
-                          "list"
+                          "list",
+                          "releases"
                         ]
                       }
                     },
@@ -31869,7 +31883,8 @@
                       "enum": [
                         "summary",
                         "board",
-                        "list"
+                        "list",
+                        "releases"
                       ]
                     },
                     "version": {
@@ -32702,7 +32717,8 @@
                           "enum": [
                             "summary",
                             "board",
-                            "list"
+                            "list",
+                            "releases"
                           ]
                         },
                         "version": {
@@ -48815,7 +48831,8 @@
                             "enum": [
                               "summary",
                               "board",
-                              "list"
+                              "list",
+                              "releases"
                             ]
                           },
                           "version": {
@@ -48990,7 +49007,8 @@
                                 "enum": [
                                   "summary",
                                   "board",
-                                  "list"
+                                  "list",
+                                  "releases"
                                 ]
                               },
                               "version": {

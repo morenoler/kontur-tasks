@@ -1,7 +1,7 @@
 import { templates, boardKinds } from './templates.js'
 import { z } from 'zod'
 import { notificationEvents, recipientGroups } from './notification-rules.js'
-import { projectViews } from './navigation.js'
+import { projectViews, validProjectOrder } from './navigation.js'
 import {
   id,
   version,
@@ -43,13 +43,12 @@ export const newProject = z.strictObject({
   scheme_id: id.optional(),
 })
 const projectView = z.enum(projectViews)
-export const projectNavigation = z.strictObject({
-  tabs: z
-    .array(projectView)
-    .length(projectViews.length)
-    .refine((tabs) => new Set(tabs).size === tabs.length),
-  start_view: projectView,
-})
+export const projectNavigation = z
+  .strictObject({
+    tabs: z.array(projectView).refine(validProjectOrder),
+    start_view: projectView,
+  })
+  .refine((data) => data.tabs.includes(data.start_view))
 export const notificationRules = z.partialRecord(
   z.enum(notificationEvents),
   z

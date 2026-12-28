@@ -93,7 +93,7 @@ export const boardQuery = pageQuery.extend({
   sprint_id: id.optional(),
   view: z.enum(['BOARD', 'BACKLOG']).optional(),
   quick_filter_ids: z.union([z.string().max(900), z.array(id).max(24)]).optional(),
-  group_by: group.optional(),
+  group_by: group.or(z.literal('VERSION')).optional(),
   q: z
     .string()
     .trim()

@@ -21,7 +21,7 @@ import { Cancel, Dialog, Submit, Problem, requireConfirmation } from './ui'
 
 export interface CardActions {
   layout: BoardLayout
-  grouping: BoardLayout['swimlanes']
+  grouping: BoardLayout['swimlanes'] | 'VERSION'
   backlog: boolean
   rankable: boolean
   editable: boolean

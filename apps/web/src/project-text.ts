@@ -82,6 +82,7 @@ export const projectText = {
   priorities: ['Приоритеты', 'Priorities'],
   summary: ['Обзор', 'Overview'],
   board: ['Доска', 'Board'],
+  releases: ['Версии', 'Releases'],
   list: ['Список', 'List'],
   settings: ['Настройки проекта', 'Project settings'],
   sections: ['Разделы проекта', 'Project views'],

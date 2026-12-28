@@ -62,6 +62,7 @@ export const boardText = {
   PRIORITY: ['По приоритету', 'By priority'],
   ASSIGNEE: ['По исполнителю', 'By assignee'],
   EPIC: ['По эпику', 'By epic'],
+  VERSION: ['По версии исправления', 'By fix version'],
   QUERY: ['По запросам', 'By queries'],
   flat: ['Без дорожек', 'No swimlanes'],
   swimlanes: ['Дорожки', 'Swimlanes'],

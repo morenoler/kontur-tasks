@@ -4471,7 +4471,7 @@ export interface operations {
             query?: {
                 column_id?: string;
                 cursor?: string;
-                group_by?: "NONE" | "ASSIGNEE" | "EPIC" | "QUERY";
+                group_by?: ("NONE" | "ASSIGNEE" | "EPIC" | "QUERY") | "VERSION";
                 limit?: number;
                 q?: string;
                 quick_filter_ids?: string | string[];
@@ -11077,7 +11077,7 @@ export interface operations {
                                 name: string;
                                 permissions: string[];
                                 /** @enum {string} */
-                                start_view?: "summary" | "board" | "list";
+                                start_view?: "summary" | "board" | "list" | "releases";
                                 version: number;
                             }[];
                         };
@@ -11154,7 +11154,7 @@ export interface operations {
                             name: string;
                             permissions: string[];
                             /** @enum {string} */
-                            start_view?: "summary" | "board" | "list";
+                            start_view?: "summary" | "board" | "list" | "releases";
                             version: number;
                         }[];
                         recommendations: {
@@ -17758,7 +17758,7 @@ export interface operations {
                             name: string;
                             permissions: string[];
                             /** @enum {string} */
-                            start_view?: "summary" | "board" | "list";
+                            start_view?: "summary" | "board" | "list" | "releases";
                             version: number;
                         }[];
                         has_more: boolean;
@@ -17946,7 +17946,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list";
+                        start_view?: "summary" | "board" | "list" | "releases";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -18150,7 +18150,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list";
+                        start_view?: "summary" | "board" | "list" | "releases";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -18264,8 +18264,8 @@ export interface operations {
                     name?: string;
                     navigation?: {
                         /** @enum {string} */
-                        start_view: "summary" | "board" | "list";
-                        tabs: ("summary" | "board" | "list")[];
+                        start_view: "summary" | "board" | "list" | "releases";
+                        tabs: ("summary" | "board" | "list" | "releases")[];
                     };
                     notifications?: {
                         [key: string]: ("ASSIGNEE" | "REPORTER" | "CREATOR" | "PARTICIPANTS" | "APPROVERS")[];
@@ -18338,7 +18338,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list";
+                        start_view?: "summary" | "board" | "list" | "releases";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -18674,7 +18674,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list";
+                        start_view?: "summary" | "board" | "list" | "releases";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -21235,7 +21235,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list";
+                        start_view?: "summary" | "board" | "list" | "releases";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -22093,7 +22093,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list";
+                        start_view?: "summary" | "board" | "list" | "releases";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -22603,7 +22603,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list";
+                        start_view?: "summary" | "board" | "list" | "releases";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";

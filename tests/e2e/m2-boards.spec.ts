@@ -108,6 +108,16 @@ test('T10 P1-03 AC-P1-02 P1-05: быстрая выборка, WIP, бэклог
   expect(issue.status_id).toBe(a.status_id)
   expect(issue.original_seconds).toBe(8100)
   expect(issue.points).toBe(4.5)
+  const release = await call<{ id: string }>('/projects/' + p.id + '/releases', 'POST', { name: 'Сентябрь' })
+  await call(
+    '/issues/' + a.id + '/releases',
+    'PUT',
+    { fix_ids: [release.id], affects_ids: [] },
+    issue.version,
+  )
+  await page.getByLabel('Дорожки', { exact: true }).selectOption('VERSION')
+  await expect(page.getByRole('heading', { name: 'Сентябрь' })).toBeVisible()
+  await expect(card(page, a.key)).toHaveCount(1)
   await button(page, 'Порядок · ' + a.key).click()
   await button(page, 'На доску').click()
   await expect(page.locator('.board-card')).toHaveCount(0)
