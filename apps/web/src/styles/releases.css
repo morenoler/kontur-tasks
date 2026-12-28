@@ -77,3 +77,12 @@
 .merge-impact th:first-child { text-align:left; padding-left:0 }
 .publish-impact { display:flex; flex-wrap:wrap; gap:6px 18px; border-radius:10px; padding:12px 14px; background:#f6f8fb; color:var(--text-secondary); font-size:.9rem; font-variant-numeric:tabular-nums }
 .publish-impact strong { color:var(--text) }
+.release-reconciled [role=status] { display:flex; flex-wrap:wrap; gap:4px 14px; border-radius:4px }
+.release-reconciled summary { margin-top:5px; padding:3px 0; color:var(--blue-strong); cursor:pointer }
+.release-reconciled details div { padding-top:7px }
+.release-reconciled ul { margin:4px 0 2px; padding-left:20px }
+.release-reconciled { overflow-wrap:anywhere; border-radius:10px; background:#f2f6ff; padding:12px 14px; font-size:.9rem; color:var(--text-secondary) }
+.release-reconciled strong,.release-reconciled small { flex-basis:100% }
+.release-reconciled strong { color:var(--blue-strong) }
+.release-reconciled small { font-size:.88rem }
+.release-stale { overflow-wrap:anywhere; min-width:0 }

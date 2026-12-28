@@ -111,7 +111,21 @@ export const releaseText = {
     'Released and archived fix lists are locked. You can add a known issue to a released version.',
   ],
   staleLinks: [
-    'Задача изменилась. Перечитайте её перед повторным выбором версий.',
-    'The issue changed. Reload it before choosing releases again.',
+    'Задача или версия изменилась. Обновите данные, чтобы сверить свой выбор.',
+    'The issue or release changed. Reload to review your choices.',
   ],
+  reviewedLinks: ['Связи сверены', 'Links reviewed'],
+  linkDetails: ['Сравнить изменения', 'Compare changes'],
+  theirLinks: ['Изменений на сервере', 'Server changes'],
+  myLinks: ['Ваших изменений', 'Your changes'],
+  checkLinks: ['Проверьте итоговый выбор перед сохранением.', 'Check the resulting selection before saving.'],
+  sameLinks: ['Выбранные связи уже сохранены.', 'Your selection is already saved.'],
+  lockedChanges: ['Недоступных изменений', 'Unavailable changes'],
+  attach: ['Добавить', 'Add'],
+  detach: ['Убрать', 'Remove'],
+  lockedAdvice: [
+    'Проверьте, доступна ли версия в списке. Чтобы сохранить остальные правки, отмените недоступные.',
+    'Check whether the release is in the list. Discard unavailable changes to save the rest.',
+  ],
+  discardBlocked: ['Отменить недоступные изменения', 'Discard unavailable changes'],
 } as const

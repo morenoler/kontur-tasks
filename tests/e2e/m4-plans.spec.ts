@@ -423,6 +423,16 @@ test('P3-05 B2-05 A3-04: фоновая ошибка не закрывает и�
   await expect(page.locator('main .problem')).toBeVisible()
   await expect(form).toHaveCount(0)
   await expect(page.locator('.plan-people')).toHaveCount(0)
+  await page.route('**' + route, (r) => r.abort('failed'))
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.locator('main .problem').first()).toContainText('Не удалось связаться')
+  await expect(page.locator('.plan-people')).toHaveCount(0)
+  await page.unroute('**' + route)
+  const restored = page.waitForResponse((r) => r.url().endsWith(route))
+  await btn(page, 'Повторить').click()
+  expect((await restored).status()).toBe(200)
+  await expect(page.locator('.plan-people')).toContainText('8 ч')
+  await expect(form).toHaveCount(0)
 })
 
 test('P3-02 P3-03 AC-P3-03 B2-05 Q1-08: проверка частичной публикации находит пропущенного предшественника без записи', async ({

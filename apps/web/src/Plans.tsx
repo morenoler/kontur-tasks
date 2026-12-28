@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import type { Plan, PlanOptions, Scenario } from '../../../packages/contracts/src/plans.js'
 import { useText, useLocale, useTitle } from './locale'
-import { failure } from './identity'
+import { useHideCachedData } from './query-access'
 import { canReadTeam } from './organization'
 import { formatDate } from './projects'
 import { PlanProvider, usePlan, usePlanQuery, sources } from './plan-data'
@@ -22,13 +22,6 @@ import { usePages, useSite, useInvalidate } from './work-context'
 import './styles/plans.css'
 
 const tabs = ['timeline', 'program', 'people', 'compare'] as const
-// Keep dialogs mounted across transient background errors only. A denied
-// or missing resource must stop displaying any data from the cache.
-function unavailable(query: { isError: boolean; error: unknown; data: unknown }) {
-  if (!query.isError) return false
-  const status = failure(query.error).status
-  return !query.data || (!!status && status < 500 && status !== 429)
-}
 type Tab = (typeof tabs)[number]
 function PlanList({ options }: { options: PlanOptions }) {
   const t = useText(planText)
@@ -203,6 +196,7 @@ function PlanDetail({ id, options }: { id: string; options: PlanOptions }) {
   const t = useText(planText)
   const [params, change] = useSearchParams()
   const plan = usePlanQuery<Plan>('/plans/' + encodeURIComponent(id))
+  const planHidden=useHideCachedData(plan)
   const ids = params.getAll('scenario')
   const active =
     ids.length === 0
@@ -222,13 +216,14 @@ function PlanDetail({ id, options }: { id: string; options: PlanOptions }) {
       : ''
   const invalid = tab === 'compare' && comparisons.length > 0 && !compare
   const resource = '/scenarios/' + active?.id + (compare ? '?compare_to=' + compare : '')
-  const query = usePlanQuery<Scenario>(resource, !!active && !invalid)
+  const query = usePlanQuery<Scenario>(resource, !planHidden && !!active && !invalid)
+  const scenarioHidden = useHideCachedData(query)
   const invalidate = useInvalidate()
   const refresh = () => void invalidate('/plans', '/scenarios')
   function select(scenario: string, next: Tab, other?: string) {
     change({ scenario, tab: next, ...(other ? { compare_to: other } : {}) })
   }
-  if (unavailable(plan)) return <Problem reason={plan.error} retry={refresh} />
+  if (planHidden) return <Problem reason={plan.error} retry={refresh} />
   if (!plan.data) return <Loading />
   const item = plan.data
   return (
@@ -256,7 +251,7 @@ function PlanDetail({ id, options }: { id: string; options: PlanOptions }) {
         </div>
       </header>
       {plan.isError && <Problem reason={plan.error} retry={refresh} />}
-      {active && !invalid && query.isError && !unavailable(query) && (
+      {active && !invalid && query.isError && !scenarioHidden && (
         <Problem reason={query.error} retry={refresh} />
       )}
       {!active ? (
@@ -281,7 +276,7 @@ function PlanDetail({ id, options }: { id: string; options: PlanOptions }) {
             </button>
           </div>
         </>
-      ) : invalid || unavailable(query) ? (
+      ) : invalid || scenarioHidden ? (
         <>
           {invalid ? (
             <p role="alert">{t('invalidComparison')}</p>
@@ -309,10 +304,11 @@ export default function Plans() {
   const { tenant } = useSite()
   const allowed = canReadTeam(tenant.role)
   const options = usePlanQuery<PlanOptions>('/plans/options', allowed)
+  const optionsHidden=useHideCachedData(options)
   const t = useText(planText)
   useTitle(t('nav'))
   if (!allowed) return <Problem reason={{ status: 403 }} />
-  if (unavailable(options)) return <Problem reason={options.error} retry={() => void options.refetch()} />
+  if (optionsHidden) return <Problem reason={options.error} retry={() => void options.refetch()} />
   if (!options.data) return <Loading />
   return (
     <section className="page plan-page">

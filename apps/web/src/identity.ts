@@ -22,6 +22,16 @@ export function isUnauthenticated(error: unknown): boolean {
   return status === 401 || code === 'UNAUTHENTICATED'
 }
 
+// A failed background refresh must not replace an open editor with a
+// loading/error page. Denied and missing resources must drop cached content.
+export function canKeepDraft(error:unknown) {
+  const status=failure(error).status
+  return !status || status===408 || status===429 || status>=500
+}
+export function hideCachedData(query:{isError:boolean;error:unknown;data:unknown}) {
+  return query.isError && (!query.data || !canKeepDraft(query.error))
+}
+
 export function tenantUrl(slug: string, suffix = '/home'): string {
   return `/t/${encodeURIComponent(slug)}${suffix}`
 }

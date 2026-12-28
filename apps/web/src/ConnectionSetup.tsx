@@ -1,6 +1,6 @@
 import { RefreshCw } from 'lucide-react'
 import type { Connection, ConnectionCapabilities } from '../../../packages/contracts/src/integrations.js'
-import { failure } from './identity'
+import { useHideCachedData } from './query-access'
 import { integrationText } from './integration-text'
 import { useText } from './locale'
 import { usePages } from './work-context'
@@ -10,10 +10,10 @@ export function useConnections(enabled = true) {
     '/connections?limit=100',
     enabled,
   )
-  const status = failure(list.error).status
   // A transient refetch failure must not unmount an open editor. Retain just
   // its local input, not the right to submit or cached receiver choices.
-  const keepDraft = list.isRefetchError && (!status || status === 408 || status === 429 || status >= 500)
+  const hidden=useHideCachedData(list)
+  const keepDraft = list.isRefetchError && !hidden
   const pages = list.isSuccess ? list.data.pages : []
   const settings = pages[0]?.capabilities
   const canConnect = !!settings?.secret_storage

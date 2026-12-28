@@ -11,6 +11,7 @@ import { ManualRules } from './RuleRuns'
 import { CloneButton } from './IssueDerivatives'
 import { ConvertIssue } from './ConvertIssue'
 import { IssueReleases } from './IssueReleases'
+import { useHideCachedData } from './query-access'
 import { IssueTags } from './IssueTags'
 import { Worklogs } from './Worklogs'
 import { Attachments } from './Attachments'
@@ -264,7 +265,7 @@ export default function IssueCard({ overlay = false }: { overlay?: boolean }) {
   const t = useText(issueText)
   const detail = useIssue(issueKey)
   const projects = useText(projectText)
-  const issue = detail.isSuccess ? detail.data : null
+  const issue = useHideCachedData(detail) ? null : detail.data
   useTitle(issue ? issue.key + ' · ' + issue.summary : t('issue'))
   if (issue && issue.key !== issueKey) {
     return <Navigate to={path(issueRoute(issue.key))} state={location.state} replace />
@@ -283,8 +284,11 @@ export default function IssueCard({ overlay = false }: { overlay?: boolean }) {
       </Link>}
     </>}
   </span>
-  const body = detail.isPending ? <Loading /> : detail.isError ?
-    <Problem reason={detail.error} retry={() => void detail.refetch()} /> : issue && <IssueBody issue={issue} />
+  const body = <>
+    {detail.isPending && <Loading />}
+    {detail.isError && <Problem reason={detail.error} retry={() => void detail.refetch()} />}
+    {issue && <IssueBody key={issue.id} issue={issue} />}
+  </>
   return overlay ? (
     <Dialog size="drawer" className="issue-drawer" title={header} onClose={() => navigate(-1)}>
       {body}
