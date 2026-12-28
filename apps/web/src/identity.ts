@@ -4,6 +4,7 @@ export type { Profile as Account, Tenant, Me as Session } from '../../../package
 
 export interface AuthOptions {
   demo_enabled: boolean
+  oidc_enabled?: boolean
 }
 
 export interface Failure {

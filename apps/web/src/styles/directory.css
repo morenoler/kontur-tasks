@@ -1,0 +1,98 @@
+.scim-page {
+  max-width: 1000px;
+}
+.scim-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.scim-page h2 {
+  margin-top: 24px;
+}
+.scim-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+  margin: 22px 0;
+}
+.scim-summary > div,
+.scim-box,
+.scim-grants {
+  border-radius: 12px;
+  border: 1px solid var(--line, #dbe2ef);
+  padding: 18px;
+  min-width: 0;
+}
+.scim-summary > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface-alt, #f6f8fc);
+}
+.scim-summary svg {
+  color: var(--brand, #3151cc);
+}
+.scim-summary strong {
+  margin-left: auto;
+  font-size: 24px;
+}
+.scim-box {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.scim-value {
+  display: flex;
+  gap: 10px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.scim-value .field {
+  flex: 1 1 270px;
+  min-width: 0;
+}
+.scim-value .input {
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  width: 100%;
+  min-width: 0;
+}
+.scim-grants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 12px;
+}
+.scim-grants legend {
+  font-weight: 600;
+}
+.scim-grants label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scim-entry {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.scim-entry p {
+  margin: 6px 0 0;
+}
+.scim-name {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .scim-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scim-box,
+  .scim-grants {
+    padding: 14px;
+  }
+  .scim-page .page-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}

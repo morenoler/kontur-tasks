@@ -1,3 +1,4 @@
+import { CompanyProfile } from './CompanySignIn'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Building2, Check, ChevronRight, CircleAlert, LogOut, Pencil } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
@@ -167,6 +168,7 @@ export function ProfilePage() {
       </dl>
     </div>
     <PersonalPreferences />
+    <FeatureGate module="IDENTITY"><CompanyProfile /></FeatureGate>
     <FeatureGate module="CHANNELS"><PushSettings /></FeatureGate>
     <FeatureGate module="INTEGRATIONS"><div className="page-toolbar">
       <Link to={tenantUrl(tenant.slug,'/profile/tokens')} className="button"><KeyRound size={16} aria-hidden />{external('tokens')}</Link>

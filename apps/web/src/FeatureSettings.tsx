@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { FeatureGate } from './features'
+import { directoryText } from './directory-text'
 import { Check, Gauge, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import {
@@ -178,6 +179,7 @@ function Settings({
 }) {
   const t = useText(featureText)
   const { notify, tenant, path } = useSite()
+  const directory = useText(directoryText)
   const sync = useRefreshAccess()
   const [initial, setInitial] = useState(data)
   const [draft, set] = useState(() => profileForm(data))
@@ -229,6 +231,11 @@ function Settings({
           </p>
         </div>
         <div className="feature-links">
+          <FeatureGate module="IDENTITY">
+            <Link to={path('/admin/directory')} className="button">
+              {directory('title')}
+            </Link>
+          </FeatureGate>
           <FeatureGate module="SANDBOX">
             <Link to={path('/admin/sandbox')} className="button">
               {t('sandboxName')}

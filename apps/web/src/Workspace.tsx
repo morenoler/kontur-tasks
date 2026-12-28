@@ -34,6 +34,7 @@ import { Avatar, Dialog, Dropdown, Problem } from './ui'
 import { WorkProvider, useSite } from './work-context'
 import './styles/workspace.css'
 
+const Directory = lazy(() => import('./Directory'))
 const Sandbox = lazy(() => import('./Sandbox'))
 const Goals = lazy(() => import('./Goals'))
 const FeatureSettings = lazy(() => import('./FeatureSettings'))
@@ -261,6 +262,7 @@ function Shell() {
           <Route path="p/:key/:view" element={<ProjectPage />} />
           <Route path="admin/groups" element={<Groups />} />
           <Route path="admin/catalogs" element={<Catalogs />} />
+          <Route path="admin/directory" element={<FeatureGate module="IDENTITY" route><Directory /></FeatureGate>} />
           <Route path="admin/sandbox" element={<FeatureGate module="SANDBOX" route><Sandbox /></FeatureGate>} />
           <Route path="admin/features" element={<FeatureSettings />} />
           <Route path="admin/jobs" element={<Jobs />} />

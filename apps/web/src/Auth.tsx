@@ -1,3 +1,4 @@
+import { CompanySignIn } from './CompanySignIn'
 import { useQuery } from '@tanstack/react-query'
 import {
   AlarmClockOff,
@@ -355,6 +356,7 @@ export function Auth() {
           </button>
         )}
       </form>
+      {mode === 'login' && !invite && options.data?.oidc_enabled && <CompanySignIn disabled={!!busy} />}
       {mode === 'login' && !invite && options.data?.demo_enabled === true && (
         <>
           <div className="auth-or">{t('or')}</div>

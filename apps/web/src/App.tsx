@@ -1,3 +1,4 @@
+import { FinishSignIn } from './CompanySignIn'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowRight, ShieldOff } from 'lucide-react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -85,6 +86,7 @@ export function App() {
     <SessionProvider>
       <Routes>
         <Route path="/forms/:tenant/:form" element={<Suspense fallback={<AppStatus />}><PublicForm /></Suspense>} />
+        <Route path="/auth/oidc/callback" element={<AuthShell><FinishSignIn /></AuthShell>} />
         <Route path="/reset" element={<PublicAction />} />
         <Route path="/invite" element={<PublicAction />} />
         <Route path="/t/:slug/*" element={<Gate />} />
