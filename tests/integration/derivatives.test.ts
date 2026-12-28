@@ -185,6 +185,7 @@ test('W1-07 W1-06: clone resets workflow and effort, optionally maps subtask edg
   assert.equal(copy.links.length, 2)
   assert.equal(copy.children.length, 2)
   const [first, second] = copy.children
+  assert.deepEqual([first.summary, second.summary], [b.summary, c.summary])
   const external = copy.links.find((e: { kind: string }) => e.kind === 'BLOCKS')
   assert.equal(external.direction, 'INCOMING')
   assert.equal(external.issue.id, neighbor.id)
@@ -200,4 +201,24 @@ test('W1-07 W1-06: clone resets workflow and effort, optionally maps subtask edg
   assert.equal((await viewer.send(path, post(base, current.version))).statusCode, 403)
   const sibling = await anna.send(url(b) + '/clone', post(base, (await anna.send(url(b))).json().version))
   assert.equal(sibling.json().issue.parent_id, a.id)
+})
+
+test('W1-07: a second clone retains child order across identical creation times and two-digit numbers', async (t) => {
+  const { anna, add, child } = await setup(t)
+  const parent = await add('Список для копирования')
+  const expected = Array.from({ length: 12 }, (_, i) => 'Шаг ' + (i + 1))
+  for (const summary of expected) await add(summary, null, { type_id: child, parent_id: parent.id })
+  let source = parent
+  for (let n = 0; n < 2; n++) {
+    const result = await anna.send(
+      url(source) + '/clone',
+      post({ summary: 'Копия ' + n, include: ['SUBTASKS'] }, source.version),
+    )
+    assert.equal(result.statusCode, 201, result.body)
+    source = result.json().issue
+    assert.deepEqual(
+      source.children.map((row) => row.summary),
+      expected,
+    )
+  }
 })

@@ -11,6 +11,12 @@ import { projectRows, projectDTO } from './projects.js'
 import { Problem } from './errors.js'
 
 /** One indexed query per page. Never resolve a reference before checking its current visibility. */
+// Siblings cloned in one transaction share now(). Use their allocated
+// sequence as the tie-breaker, including across a decimal digit boundary.
+export function childSequence(alias: 'child' | 'i') {
+  return sql<number>`split_part(${sql.id(alias)}.key,'-',2)::numeric`
+}
+
 export function issueRows(tx: Tx, ctx: Context, activeOnly: boolean | 'archived-project' = true) {
   return tx
     .selectFrom('issues as i')
@@ -213,7 +219,7 @@ export async function getIssue(
     .where('child.parent_id', '=', row.id)
     .where(issueVisible(ctx, 'child', project_archived ? 'archived-project' : true))
     .orderBy('child.created_at')
-    .orderBy('child.id')
+    .orderBy(childSequence('child'))
     .execute()
   const permissions = permissionsFor({ role, allows, denies }, !!(archived_at || project_archived))
   return {

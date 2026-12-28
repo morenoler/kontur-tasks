@@ -9,7 +9,7 @@ import { attachmentEvent } from './attachment-events.js'
 import { normalizedValue } from './field-values.js'
 import { screenFields } from './issue-fields.js'
 import { createIssue, lockIssue, lockProject, type CreateIssue } from './issues.js'
-import { getIssue } from './issue-read.js'
+import { childSequence, getIssue } from './issue-read.js'
 import { addIssueLink } from './links.js'
 import { issueVisible, requireIssue } from './permissions.js'
 
@@ -83,7 +83,7 @@ async function sources(tx: Tx, ctx: Context, id: string, children: boolean) {
       .where('t.level', '=', -1)
       .where(issueVisible(ctx))
       .orderBy('i.created_at')
-      .orderBy('i.id')
+      .orderBy(childSequence('i'))
       .execute()
     for (const child of rows) items.push(await getIssue(tx, ctx, { id: child.id }))
   }
