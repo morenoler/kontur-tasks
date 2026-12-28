@@ -345,6 +345,18 @@
         {
           "file": "tests/unit/environment.test.ts",
           "name": "Q1-01: initialization rejects an unsafe test database and incomplete mail credentials"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "Q1-01 X2-02 X2-03: connection pages report available destinations without disclosing host policy or credentials"
+        },
+        {
+          "file": "tests/e2e/m2-integration-setup.spec.ts",
+          "name": "Q1-01 X2-01 X2-02: без получателей вебхуков остаются входящие подключения и локальные расширения"
+        },
+        {
+          "file": "tests/e2e/m2-integration-setup.spec.ts",
+          "name": "B2-05 Q1-01: ошибка обновления настроек не стирает черновик подключения"
         }
       ],
       "implementation_files": [
@@ -353,7 +365,11 @@
         "scripts/env.ts",
         "scripts/local-db.ts",
         "compose.yaml",
-        "packages/db/src/index.ts"
+        "packages/db/src/index.ts",
+        "apps/web/src/ConnectionSetup.tsx",
+        "apps/web/src/Integrations.tsx",
+        "apps/api/src/integrations.ts",
+        "packages/contracts/src/integrations.ts"
       ],
       "revision": "9b0c69ce28da9e0e69292b83fbbaae0e9e11da18",
       "evidence": [
@@ -361,6 +377,30 @@
           "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00fix.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
           "exit_code": 0,
           "finished_at": "2026-12-27T16:40:33.425Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/cfgfull.json \"tests/integration/integrations.test.ts\" \"tests/integration/sheets.test.ts\" \"tests/integration/provider-actions.test.ts\" \"tests/integration/development.test.ts\" \"tests/integration/rules.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/integration/channels.test.ts\" \"tests/integration/service-channels.test.ts\" \"tests/integration/features.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:14:56.558Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли 318 проверок Node, включая настройку подключений, ограничения адресов, регистрацию подписки, публикацию событий и сверку контракта."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:37:17.007Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:50:19.193Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:04:06.601Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
         }
       ],
       "open_questions": [],
@@ -2983,6 +3023,10 @@
         {
           "file": "tests/e2e/m6-work-accessibility.spec.ts",
           "name": "Q1-08 B2-05 X4-01 X4-02: доступность настройки модели и ручного выбора предложений"
+        },
+        {
+          "file": "tests/e2e/m2-integration-setup.spec.ts",
+          "name": "B2-05 Q1-01: ошибка обновления настроек не стирает черновик подключения"
         }
       ],
       "implementation_files": [
@@ -3017,7 +3061,9 @@
         "scripts/release/acceptance.css",
         "apps/web/src/Portal.tsx",
         "apps/web/src/PortalForms.tsx",
-        "apps/web/src/AiEditor.tsx"
+        "apps/web/src/AiEditor.tsx",
+        "apps/web/src/Connections.tsx",
+        "apps/web/src/ConnectionSetup.tsx"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -3148,6 +3194,30 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T16:41:11.580Z",
           "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 56 проверок M6, включая доступность идей, портфеля, модели и ручного выбора правок."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/cfgfull.json \"tests/integration/integrations.test.ts\" \"tests/integration/sheets.test.ts\" \"tests/integration/provider-actions.test.ts\" \"tests/integration/development.test.ts\" \"tests/integration/rules.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/integration/channels.test.ts\" \"tests/integration/service-channels.test.ts\" \"tests/integration/features.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:14:56.558Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли 318 проверок Node, включая настройку подключений, ограничения адресов, регистрацию подписки, публикацию событий и сверку контракта."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:37:17.007Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:50:19.193Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:04:06.601Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
         }
       ],
       "open_questions": [],
@@ -9826,6 +9896,18 @@
         {
           "file": "tests/unit/web-integrations.test.ts",
           "name": "X2-01 X2-02 параметры согласия и предварительная проверка HTTPS-получателя"
+        },
+        {
+          "file": "tests/e2e/m2-integration-setup.spec.ts",
+          "name": "Q1-01 X2-01 X2-02: без получателей вебхуков остаются входящие подключения и локальные расширения"
+        },
+        {
+          "file": "tests/e2e/m3-integrations.spec.ts",
+          "name": "X2-01: токен в профиле с однократной выдачей секрета и подтверждением отзыва"
+        },
+        {
+          "file": "tests/e2e/m3-integrations.spec.ts",
+          "name": "X2-01 X2-03 X2-06: выбор проектов, просмотр состояния и отключение подключения"
         }
       ],
       "implementation_files": [
@@ -9833,7 +9915,11 @@
         "packages/domain/src/integrations.ts",
         "packages/adapters/src/integration-security.ts",
         "apps/web/src/Tokens.tsx",
-        "apps/web/src/Connections.tsx"
+        "apps/web/src/Connections.tsx",
+        "apps/web/src/ConnectionSetup.tsx",
+        "apps/web/src/Integrations.tsx",
+        "apps/api/src/integrations.ts",
+        "packages/contracts/src/integrations.ts"
       ],
       "revision": "7e4c484c7b84f8352075b00c1f9e1c4a51997903",
       "evidence": [
@@ -9841,6 +9927,48 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3b2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts tests/integration/development.test.ts tests/integration/sheets.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T05:02:37.413Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/cfgfull.json \"tests/integration/integrations.test.ts\" \"tests/integration/sheets.test.ts\" \"tests/integration/provider-actions.test.ts\" \"tests/integration/development.test.ts\" \"tests/integration/rules.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/integration/channels.test.ts\" \"tests/integration/service-channels.test.ts\" \"tests/integration/features.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:14:56.558Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли 318 проверок Node, включая настройку подключений, ограничения адресов, регистрацию подписки, публикацию событий и сверку контракта."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:37:17.007Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:50:19.193Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:04:06.601Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:17:54.188Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 40 проверок M3. Проверены доступные проекты, отключение, подписки, состояние и журнал уведомлений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:21:15.568Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 40 проверок M3. Проверены доступные проекты, отключение, подписки, состояние и журнал уведомлений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:24:37.380Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 40 проверок M3. Проверены доступные проекты, отключение, подписки, состояние и журнал уведомлений."
         }
       ],
       "open_questions": [],
@@ -9883,13 +10011,32 @@
         {
           "file": "tests/unit/web-integrations.test.ts",
           "name": "X2-01 X2-02 параметры согласия и предварительная проверка HTTPS-получателя"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "Q1-01 X2-02 X2-03: connection pages report available destinations without disclosing host policy or credentials"
+        },
+        {
+          "file": "tests/integration/rules.test.ts",
+          "name": "X1-04 X1-05 X2-02 A2-08: внешняя доставка остаётся единственной, сохраняет успешные шаги и блокирует повтор UNKNOWN до сверки"
+        },
+        {
+          "file": "tests/e2e/m2-integration-setup.spec.ts",
+          "name": "Q1-01 X2-01 X2-02: без получателей вебхуков остаются входящие подключения и локальные расширения"
+        },
+        {
+          "file": "tests/e2e/m3-integrations.spec.ts",
+          "name": "X2-02 X2-06: создание и отзыв вебхука с просмотром журнала без внешней отправки"
         }
       ],
       "implementation_files": [
         "packages/domain/src/integration-hooks.ts",
         "packages/adapters/src/integration-security.ts",
         "apps/worker/src/integrations.ts",
-        "apps/web/src/Integrations.tsx"
+        "apps/web/src/Integrations.tsx",
+        "apps/web/src/ConnectionSetup.tsx",
+        "apps/api/src/integrations.ts",
+        "packages/contracts/src/integrations.ts"
       ],
       "revision": "7e4c484c7b84f8352075b00c1f9e1c4a51997903",
       "evidence": [
@@ -9897,6 +10044,48 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3b2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts tests/integration/development.test.ts tests/integration/sheets.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T05:02:37.413Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/cfgfull.json \"tests/integration/integrations.test.ts\" \"tests/integration/sheets.test.ts\" \"tests/integration/provider-actions.test.ts\" \"tests/integration/development.test.ts\" \"tests/integration/rules.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/integration/channels.test.ts\" \"tests/integration/service-channels.test.ts\" \"tests/integration/features.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:14:56.558Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли 318 проверок Node, включая настройку подключений, ограничения адресов, регистрацию подписки, публикацию событий и сверку контракта."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:37:17.007Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:50:19.193Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M2 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:04:06.601Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 136 проверок M2. Проверены подключение без исходящих запросов, скрытие недоступных действий и сохранение черновика при ошибке обновления настроек."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:17:54.188Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 40 проверок M3. Проверены доступные проекты, отключение, подписки, состояние и журнал уведомлений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:21:15.568Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 40 проверок M3. Проверены доступные проекты, отключение, подписки, состояние и журнал уведомлений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:24:37.380Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 40 проверок M3. Проверены доступные проекты, отключение, подписки, состояние и журнал уведомлений."
         }
       ],
       "open_questions": [],
@@ -10090,13 +10279,24 @@
         {
           "file": "tests/integration/integrations.test.ts",
           "name": "X2-02 X2-06 AC-X2-01: webhook signed attempts 503,503,204 use the same id, suppress filtered and later deliveries"
+        },
+        {
+          "file": "tests/e2e/m3-integrations.spec.ts",
+          "name": "X2-01 X2-03 X2-06: выбор проектов, просмотр состояния и отключение подключения"
+        },
+        {
+          "file": "tests/e2e/m3-integrations.spec.ts",
+          "name": "X2-02 X2-06: создание и отзыв вебхука с просмотром журнала без внешней отправки"
         }
       ],
       "implementation_files": [
         "packages/contracts/src/integrations.ts",
         "packages/db/migrations/045_integrations.sql",
         "packages/db/src/integrations-schema.ts",
-        "apps/api/src/integrations.ts"
+        "apps/api/src/integrations.ts",
+        "apps/web/src/ConnectionSetup.tsx",
+        "apps/web/src/Integrations.tsx",
+        "apps/web/src/Connections.tsx"
       ],
       "revision": "7e4c484c7b84f8352075b00c1f9e1c4a51997903",
       "evidence": [
@@ -10104,6 +10304,30 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3b2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts tests/integration/development.test.ts tests/integration/sheets.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T05:02:37.413Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/cfgfull.json \"tests/integration/integrations.test.ts\" \"tests/integration/sheets.test.ts\" \"tests/integration/provider-actions.test.ts\" \"tests/integration/development.test.ts\" \"tests/integration/rules.test.ts\" \"tests/integration/sandbox-runtime.test.ts\" \"tests/integration/sandbox.test.ts\" \"tests/integration/channels.test.ts\" \"tests/integration/service-channels.test.ts\" \"tests/integration/features.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:14:56.558Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли 318 проверок Node, включая настройку подключений, ограничения адресов, регистрацию подписки, публикацию событий и сверку контракта."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:17:54.188Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 40 проверок M3. Проверены доступные проекты, отключение, подписки, состояние и журнал уведомлений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:21:15.568Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 40 проверок M3. Проверены доступные проекты, отключение, подписки, состояние и журнал уведомлений."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M3 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:24:37.380Z",
+          "note": "Дополнительно на 701d63d320f78a4b29d725bfab2887f0099d9c3c прошли все 40 проверок M3. Проверены доступные проекты, отключение, подписки, состояние и журнал уведомлений."
         }
       ],
       "open_questions": [],
