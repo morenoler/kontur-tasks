@@ -1,3 +1,5 @@
+import { providerHandler } from './provider-actions.js'
+import type { ProviderTransport } from '../../../packages/adapters/src/provider-requests.js'
 import { sql } from 'kysely'
 import { withTenant, type Db } from '../../../packages/db/src/index.js'
 import type { Config } from '../../../packages/adapters/src/config.js'
@@ -124,8 +126,10 @@ export function integrationHandlers(
   db: Db,
   config: Config,
   transport: HookTransport = sendHook,
+  provider?: ProviderTransport,
 ): Record<string, DeliveryHandler> {
   return {
+    'provider-action': providerHandler(db, config, provider),
     'webhook-expand': { kind: 'local', run: (tx, context) => expandWebhooks(tx, context.event) },
     // Arbitrary remote endpoints need not deduplicate. A transport timeout
     // after sending the bytes is reconciled explicitly, unlike an HTTP 503.

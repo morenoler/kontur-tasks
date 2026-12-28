@@ -1,3 +1,4 @@
+import { sheetHandler } from './sheets.js'
 import { processRules } from './rules.js'
 import { integrationHandlers } from './integrations.js'
 import { channelHandlers } from './channels.js'
@@ -22,6 +23,7 @@ process.once('SIGINT', stop)
 process.once('SIGTERM', stop)
 const send = createMailer(config)
 const handlers = {
+  'sheet-write': sheetHandler(db, config),
   ...integrationHandlers(db, config),
   ...channelHandlers(db, config.WEB_ORIGIN, send, browserPush(config)),
 }

@@ -113,6 +113,12 @@ export async function receiveHook(
   const tenant_id = route.rows[0]?.tenant
   if (!tenant_id) throw new Problem('NOT_FOUND')
   return withTenant(db, tenant_id, async (tx) => {
+    await tx
+      .selectFrom('tenants')
+      .select('id')
+      .where('id', '=', tenant_id)
+      .forShare()
+      .executeTakeFirstOrThrow()
     const connection = await tx
       .selectFrom('connections')
       .selectAll()

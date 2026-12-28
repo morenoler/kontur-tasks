@@ -33,6 +33,7 @@ function present(row: Service): Connection {
     project_ids: row.project_scope,
     reader_ids: row.reader_ids,
     endpoint: row.endpoint_origin,
+    max_age_minutes: row.max_age_minutes,
     last_sync_at: row.last_sync_at?.toISOString() ?? null,
   }
 }
@@ -132,6 +133,7 @@ export async function createConnection(
       provider: input.provider,
       external_account: input.external_account,
       scopes: input.scopes,
+      max_age_minutes: input.max_age_minutes ?? 1440,
       project_scope: input.project_ids,
       reader_ids,
       endpoint_origin: url?.origin ?? null,
@@ -193,6 +195,8 @@ export async function revokeConnection(tx: Tx, ctx: Context, id: string, version
     .where('active', '=', true)
     .execute()
   await stopDispatches(tx, 'connection_id', id)
+  const pending = tx.selectFrom('provider_deliveries').select('delivery_id').where('connection_id','=',id)
+  await tx.updateTable('deliveries').set({...changedAt,state:'FAILED',error_code:'CONNECTION_REVOKED'}).where('id','in',pending).where('state','=','PENDING').execute()
   await invalidateAccess(tx, ctx)
   await audit(tx, ctx, { target_type: 'connection', target_id: id, action: 'connection.revoke' })
 }
@@ -207,6 +211,9 @@ export async function delegatedAccess(
 ) {
   const conn = await activeConnection(tx, id, 'write')
   if (conn.provider !== provider || conn.owner_id !== ctx.user_id) throw new Problem('NOT_FOUND')
+  requireManager(ctx)
+  const account=await tx.selectFrom('external_mappings').select('local_id').where('connection_id','=',id).where('external_id','=',conn.external_account).where('kind','=','ACCOUNT').executeTakeFirst()
+  if(account?.local_id!==ctx.user_id)throw new Problem('FORBIDDEN')
   for (const projectId of new Set(projectIds)) {
     checkScope(conn, projectId, ctx.user_id)
     if ((await requireProject(tx, ctx, projectId)).archived_at) throw new Problem('CONFLICT')

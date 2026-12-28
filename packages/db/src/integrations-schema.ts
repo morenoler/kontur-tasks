@@ -98,7 +98,36 @@ declare module './index.js' {
       fields: string[]
       group_by: 'TYPE' | 'NONE'
     }
+    chat_proposals: Entity &
+      ObjectScope & {
+        inbound_id: string
+        external_user: string
+        user_id: string
+        message_id: string
+        message_url: string
+        message_text: string
+        issue_id: string | null
+      }
+    external_issue_links: Entity & {
+      connection_id: string
+      issue_id: string
+      external_id: string
+      kind: 'PAGE' | 'MESSAGE'
+      url: string
+      title: string
+    }
+    provider_deliveries: Entity &
+      ObjectScope & {
+        actor_id: string
+        delivery_id: string
+        preview_id: string | null
+        issue_id: string | null
+        destination: string
+        operation: 'DRAFT' | 'NOTIFY'
+        result_url: Generated<string | null>
+      }
     release_note_previews: Entity & {
+      request: Record<string, unknown>
       release_id: string
       user_id: string
       connection_id: string

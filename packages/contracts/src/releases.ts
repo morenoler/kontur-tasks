@@ -51,7 +51,8 @@ const issue = z.strictObject({
 })
 const warning = z.strictObject({
   id: z.string(),
-  kind: z.enum(['OPEN', 'SUBTASK']),
+  kind: z.enum(['OPEN', 'SUBTASK', 'OPEN_PR', 'FAILED_BUILD', 'REVIEW_REQUIRED']),
+  object_id: id.optional(),
   issue_id: id,
   parent_id: id.nullable(),
 })
@@ -68,6 +69,9 @@ const readiness = z.strictObject({
   subtasks: z.array(issue),
   warnings: z.array(warning),
   preview_token: z.string().nullable(),
+  development: z
+    .strictObject({ incomplete: z.boolean(), last_sync_at: dateTime.nullable(), issues: z.array(issue) })
+    .optional(),
 })
 const decision = z.strictObject({
   open_policy: z.enum(['KEEP', 'MOVE']),

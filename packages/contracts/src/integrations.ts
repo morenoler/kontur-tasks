@@ -1,3 +1,4 @@
+import { developmentOperations, noteOperations } from './development.js'
 import { z } from 'zod'
 import {
   api,
@@ -13,7 +14,13 @@ import {
 } from './base.js'
 
 export const maxHookBytes = 1024 * 1024
-import { providers, tokenScopes, connectionScopes, hookEvents, blockersManifest } from './integration-options.js'
+import {
+  providers,
+  tokenScopes,
+  connectionScopes,
+  hookEvents,
+  blockersManifest,
+} from './integration-options.js'
 export { providers, tokenScopes, connectionScopes, hookEvents, blockersManifest }
 const unique = <T>(values: T[]) => new Set(values).size === values.length
 const fixed = { id, version, created_at: dateTime }
@@ -42,6 +49,7 @@ const readers = z.array(id).max(500).refine(unique)
 export const connectionInput = z.strictObject({
   ...connectionBase,
   endpoint: endpoint.optional(),
+  max_age_minutes: z.int().min(1).max(525600).optional(),
   reader_ids: readers.optional(),
   signing_secret: z.string().min(16).max(4096).optional(),
   access_token: z.string().min(1).max(16384).optional(),
@@ -52,6 +60,7 @@ export const connectionView = z.strictObject({
   state: z.enum(['ACTIVE', 'REVOKED']),
   reader_ids: readers,
   endpoint: endpoint.nullable(),
+  max_age_minutes: z.int().min(1).max(525600),
   last_sync_at: dateTime.nullable(),
 })
 export const connectionCreated = connectionView.extend({ signing_secret: z.string().optional() })
@@ -145,6 +154,7 @@ const connected = {
   ...serviceExample,
   endpoint: 'https://erp.example.org/',
   reader_ids: [],
+  max_age_minutes: 1440,
   state: 'ACTIVE',
   last_sync_at: null,
 }
@@ -192,6 +202,8 @@ function remove(
   }
 }
 export const integrationOperations: Operation[] = [
+  ...developmentOperations,
+  ...noteOperations,
   list('token.list', '/tokens', 'Посмотреть свои токены без секретов', tokenView, 'organization'),
   {
     id: 'token.create',

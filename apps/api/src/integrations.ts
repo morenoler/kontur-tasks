@@ -1,3 +1,4 @@
+import { registerDevelopment } from './development.js'
 import { id, toFastifyPath, getOperation } from '../../../packages/contracts/src/catalog.js'
 import {
   maxHookBytes,
@@ -32,6 +33,7 @@ import { Problem } from '../../../packages/domain/src/errors.js'
 import { asResult, type Routes } from './http.js'
 
 export function registerIntegrations(routes: Routes) {
+  registerDevelopment(routes)
   const { db, config } = routes.services
   const vault = integrationVault(config)
   routes.tenant('token.list', ({ tx, actor, query, secret }) =>

@@ -1,3 +1,4 @@
+import { visibleDevelopmentObjects } from './development-read.js'
 import { sql, type Selectable } from 'kysely'
 import type { DB, Tx } from '../../db/src/index.js'
 import type {
@@ -117,12 +118,23 @@ async function snapshot(
         .execute()
     ).map((r) => r.id),
   )
+  const objects = await visibleDevelopmentObjects(
+    tx,
+    ctx,
+    release.project_id,
+    warnings.flatMap((w) => (w.object_id ? [w.object_id] : [])),
+  )
   return {
     release,
     actor_id,
     created_at: created_at.toISOString(),
     items: items.filter((i) => visible.has(i.id)),
-    warnings: warnings.filter((w) => visible.has(w.issue_id) && (!w.parent_id || visible.has(w.parent_id))),
+    warnings: warnings.filter(
+      (w) =>
+        (!w.object_id || objects.has(w.object_id)) &&
+        visible.has(w.issue_id) &&
+        (!w.parent_id || visible.has(w.parent_id)),
+    ),
     decision: manager && ids.size === visible.size ? decision : { open_policy: decision.open_policy },
   }
 }

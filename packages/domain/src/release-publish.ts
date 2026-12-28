@@ -1,3 +1,4 @@
+import { developmentReadiness } from './development-read.js'
 import { createHmac } from 'node:crypto'
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
@@ -44,6 +45,14 @@ async function calculate(tx: Tx, ctx: Context, secret: string, row: ReleaseRow, 
       parent_id: i.parent_id,
     })),
   ]
+  const dev = await developmentReadiness(
+    tx,
+    ctx,
+    row.project_id,
+    items.map((issue) => issue.id),
+  )
+  const affected = new Set(dev?.warnings.map((w) => w.issue_id))
+  if (dev) warnings.push(...dev.warnings)
   let preview_token = null
   if (manage && row.state === 'PLANNED' && !row.archived_at && !row.deleted_at) {
     // Never infer the size of the restricted part from the returned summary.
@@ -62,6 +71,7 @@ async function calculate(tx: Tx, ctx: Context, secret: string, row: ReleaseRow, 
         items,
         linked,
         warnings,
+        incomplete: dev?.summary.incomplete,
       }
       preview_token = createHmac('sha256', secret).update(canonicalJson(data)).digest('hex')
     }
@@ -73,6 +83,7 @@ async function calculate(tx: Tx, ctx: Context, secret: string, row: ReleaseRow, 
     open,
     subtasks: unfinished.map(asReleaseIssue),
     warnings,
+    ...(dev ? { development: { ...dev.summary, issues: items.filter((i) => affected.has(i.id)) } } : {}),
     preview_token,
   }
   return { review, items }

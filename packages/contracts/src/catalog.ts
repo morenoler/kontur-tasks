@@ -1,3 +1,4 @@
+import { sheetOperations } from './sheets.js'
 import { ruleOperations } from './rules.js'
 import { integrationOperations } from './integrations.js'
 import { channelOperations } from './channels.js'
@@ -28,6 +29,7 @@ import { common, type Operation } from './base.js'
 import { identityOperations } from './identity.js'
 export * from './base.js'
 export const operations: Operation[] = [
+  ...sheetOperations,
   ...ruleOperations,
   ...integrationOperations,
   ...channelOperations,
