@@ -509,3 +509,132 @@
     flex-wrap: wrap;
   }
 }
+
+.plan-compare-choose {
+  align-items: end;
+  justify-content: start;
+  gap: 12px;
+}
+.plan-compare-choose > label {
+  flex: 1 1 320px;
+  max-width: min(430px, 100%);
+}
+.plan-differences {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  container-type: inline-size;
+}
+.plan-compare-snapshots,
+.plan-diff-list dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.plan-compare-snapshots {
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.plan-compare-snapshots > div {
+  border-radius: var(--radius);
+  background: var(--aside);
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 12px 16px;
+}
+.plan-compare-snapshots > div:last-child {
+  background: var(--blue-subtle);
+}
+.plan-compare-snapshots > div:last-child > :first-child {
+  color: var(--blue-strong);
+}
+.plan-compare-snapshots strong {
+  font-weight: 600;
+}
+.plan-diff-tools > input.control {
+  width: min(100%, 285px);
+}
+.plan-diff-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+.plan-diff-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 16px;
+  padding: 14px 16px;
+}
+.plan-diff-list li + li {
+  border-top: 1px solid var(--line);
+}
+.plan-diff-list :is(dl, dd) {
+  margin: 0;
+}
+.plan-diff-list dl {
+  gap: 16px;
+}
+.plan-diff-list .plan-proposal {
+  grid-template-columns: minmax(0, 1fr);
+}
+.plan-diff-list .plan-dates {
+  white-space: normal;
+}
+.plan-diff-list .plan-dates time {
+  display: inline-block;
+  max-width: 100%;
+}
+.plan-diff-list dt {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  margin-block-end: 5px;
+}
+.plan-diff-issue {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+}
+.plan-diff-issue small {
+  padding: 2px 7px;
+  font-size: 0.8rem;
+  color: var(--blue-strong);
+  background: var(--blue-subtle);
+  border-radius: var(--radius-sm);
+}
+.plan-diff-issue [data-kind='scopeAdded'] {
+  color: #116042;
+  background: #e2f6ec;
+}
+.plan-diff-issue [data-kind='scopeRemoved'] {
+  color: #922a1d;
+  background: #fff0ea;
+}
+@container (max-width: 790px) {
+  .plan-diff-list li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .plan-diff-issue {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+}
+@container (max-width: 540px) {
+  .plan-compare-snapshots {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .plan-diff-tools > input.control {
+    width: 100%;
+  }
+  .plan-diff-list li {
+    padding: 12px;
+  }
+  .plan-diff-list dl {
+    gap: 10px;
+  }
+}

@@ -194,6 +194,14 @@ test('P3-01 P3-03 P3-04 AC-P3-01: combine visible sources, schedule 6 + 4 then 5
   await call(anna, '/plans?limit=1&cursor=' + encodeURIComponent(page.next_cursor))
   const crossPlan = await read(anna, url + '?compare_to=' + second.scenarios[0]!.id)
   assert.equal(crossPlan.comparison!.scenario_id, second.scenarios[0]!.id)
+  const baseline = crossPlan.comparison!.baseline!
+  assert.equal(baseline.plan_id, second.id)
+  assert.equal(baseline.plan_name, second.name)
+  assert.equal(baseline.timezone, second.timezone)
+  assert.equal(baseline.name, second.scenarios[0]!.name)
+  assert.equal(baseline.version, second.scenarios[0]!.version)
+  assert.equal(baseline.snapshot_at, second.scenarios[0]!.snapshot_at)
+  assert.deepEqual(baseline.references, [])
   await call(ivan, scenario(second) + '?compare_to=' + again.id, {}, 404)
 })
 test('P3-05 AC-P3-02: atomically preview and replace assignments, count leave once, reject a bad final CSV row', async (t) => {
@@ -531,6 +539,17 @@ test('P3-01: initiative links epics in two projects without moving ordinary pare
     [task.id, primary.id],
   )
   assert.equal(nested.ancestors[1]!.initiative_id, initiative.id)
+  const scoped = await read(anna, scenario(nestedPlan) + '?compare_to=' + live.id)
+  assert.deepEqual(
+    scoped.comparison!.baseline!.initiatives.map((row) => row.id),
+    [initiative.id],
+  )
+  assert.ok(
+    scoped.comparison!.changes.some(
+      (row) =>
+        row.issue_id === sibling.id && row.before?.initiative_id === initiative.id && row.after === null,
+    ),
+  )
   const isolated = await call<Plan>(anna, '/plans', post(portfolio), 201)
   const view = JSON.stringify(await read(ivan, scenario(isolated)))
   assert.ok(!view.includes(initiative.id) && !view.includes('Мобильная торговля') && !view.includes(extra.id))
@@ -602,6 +621,13 @@ test('P3-01 P3-02 B1-04: no privilege from team membership, hidden dependency ID
   await call(ivan, url, patch({ changes: [{ issue_id: secret.id, due_date: null }] }, 2), 404)
   const owned = await call<Plan>(ivan, '/plans', post(portfolio), 201)
   const mine = scenario(owned)
+  const masked = await read(ivan, mine + '?compare_to=' + member.id)
+  assert.equal(masked.comparison!.baseline!.incomplete, true)
+  const reverse = await read(ivan, url + '?compare_to=' + owned.scenarios[0]!.id)
+  for (const value of [secret.id, secret.key, secret.summary]) {
+    assert.ok(!JSON.stringify(masked).includes(value))
+    assert.ok(!JSON.stringify(reverse).includes(value))
+  }
   await call(ivan, mine, patch({ capacities }))
   const simulated = await call<Scenario>(ivan, mine + '/schedule', schedule(2))
   assert.ok(simulated.skipped.some((w) => w.issue_id === visible.id && w.code === 'INCOMPLETE'))

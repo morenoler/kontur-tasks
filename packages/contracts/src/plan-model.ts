@@ -185,6 +185,17 @@ export const warning = z.strictObject({
 })
 export const comparison = z.strictObject({
   scenario_id: id,
+  baseline: scenarioRef
+    .omit({ id: true })
+    .extend({
+      plan_id: id,
+      plan_name: name,
+      timezone: createPlan.shape.timezone,
+      incomplete: z.boolean(),
+      initiatives: z.array(initiative),
+      references: z.array(planIssue.pick({ issue_id: true, key: true, summary: true })),
+    })
+    .optional(),
   changes: z.array(
     z.strictObject({
       issue_id: id,

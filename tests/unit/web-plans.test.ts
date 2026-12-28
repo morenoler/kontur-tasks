@@ -14,7 +14,36 @@ import {
   allocationCsv,
   columnOrder,
   moveItem,
+  scopeChanges,
 } from '../../apps/web/src/plan-model.js'
+
+test('P3-01 B2-03: вид изменения определяется участием в плане, поиск не зависит от регистра и не меняет порядок', () => {
+  const current = { included: true, start_date: null, due_date: null, initiative_id: null, team_id: null }
+  const excluded = { ...current, included: false }
+  const rows = [
+    {
+      issue_id: 't1',
+      key: 'DEMO-1',
+      summary: 'Поменять команду',
+      before: current,
+      after: { ...current, team_id: 'c' },
+    },
+    { issue_id: 't2', key: 'DEMO-2', summary: 'Завершить задачу', before: excluded, after: current },
+    { issue_id: 't3', key: 'DEMO-3', summary: 'Закрыть задачу', before: current, after: excluded },
+    { issue_id: 't4', key: 'WEB-1', summary: 'Выпустить', before: null, after: current },
+    { issue_id: 't5', key: 'WEB-2', summary: 'Архив', before: current, after: null },
+  ]
+  assert.deepEqual(scopeChanges(rows, 'scopeAll', '').count, {
+    scopeAll: 5,
+    scopeAdded: 2,
+    scopeRemoved: 2,
+    scopeEdited: 1,
+  })
+  assert.deepEqual(scopeChanges(rows, 'scopeAdded', '  ').rows, [rows[1], rows[3]])
+  assert.deepEqual(scopeChanges(rows, 'scopeAll', ' задаЧУ ').rows, [rows[1], rows[2]])
+  assert.deepEqual(scopeChanges(rows, 'scopeRemoved', 'web-').rows, [rows[4]])
+  assert.deepEqual(scopeChanges(rows, 'scopeEdited', 'WEB-').rows, [])
+})
 
 test('P3-01 P3-02 даты на шкале включительны, обрезка сохраняет границы и порядок столбцов', () => {
   const scale = planScale('2028-02-27', '2028-03-01')

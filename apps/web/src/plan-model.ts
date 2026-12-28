@@ -4,8 +4,36 @@ import {
   baseWeekSeconds,
   baseDaySeconds,
 } from '../../../packages/contracts/src/plan-options.js'
-import type { PlanIssue, Scenario, PlanAllocation, PlanView } from '../../../packages/contracts/src/plans.js'
+import type {
+  PlanIssue,
+  Scenario,
+  PlanAllocation,
+  PlanView,
+  PlanComparison,
+} from '../../../packages/contracts/src/plans.js'
 import { failure } from './identity.js'
+
+export const changeKinds = ['scopeAll', 'scopeAdded', 'scopeRemoved', 'scopeEdited'] as const
+export type ChangeKind = (typeof changeKinds)[number]
+type Change = PlanComparison['changes'][number]
+export function changeKind(row: Change) {
+  if (!row.before?.included && row.after?.included) return 'scopeAdded'
+  if (row.before?.included && !row.after?.included) return 'scopeRemoved'
+  return 'scopeEdited'
+}
+export function scopeChanges(changes: Change[], filter: ChangeKind, search: string) {
+  const query = search.trim().toLowerCase()
+  const count = { scopeAll: 0, scopeAdded: 0, scopeRemoved: 0, scopeEdited: 0 }
+  const rows = changes.filter((row) => {
+    if (query && !row.key.toLowerCase().includes(query) && !row.summary.toLowerCase().includes(query))
+      return false
+    const kind = changeKind(row)
+    count.scopeAll++
+    count[kind]++
+    return filter === 'scopeAll' || filter === kind
+  })
+  return { count, rows }
+}
 
 export function planScale(start: string, end: string) {
   const first = Temporal.PlainDate.from(start)

@@ -51449,6 +51449,30 @@ export interface operations {
                             unit: "POINTS" | "SECONDS";
                         }[];
                         comparison: {
+                            baseline?: {
+                                incomplete: boolean;
+                                initiatives: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** Format: uuid */
+                                    project_id: string;
+                                }[];
+                                name: string;
+                                /** Format: uuid */
+                                plan_id: string;
+                                plan_name: string;
+                                references: {
+                                    /** Format: uuid */
+                                    issue_id: string;
+                                    key: string;
+                                    summary: string;
+                                }[];
+                                /** Format: date-time */
+                                snapshot_at: string;
+                                timezone: string;
+                                version: number;
+                            };
                             changes: {
                                 after: {
                                     due_date: string | null;
@@ -73122,6 +73146,30 @@ export interface operations {
                             unit: "POINTS" | "SECONDS";
                         }[];
                         comparison: {
+                            baseline?: {
+                                incomplete: boolean;
+                                initiatives: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** Format: uuid */
+                                    project_id: string;
+                                }[];
+                                name: string;
+                                /** Format: uuid */
+                                plan_id: string;
+                                plan_name: string;
+                                references: {
+                                    /** Format: uuid */
+                                    issue_id: string;
+                                    key: string;
+                                    summary: string;
+                                }[];
+                                /** Format: date-time */
+                                snapshot_at: string;
+                                timezone: string;
+                                version: number;
+                            };
                             changes: {
                                 after: {
                                     due_date: string | null;
@@ -73559,6 +73607,30 @@ export interface operations {
                             unit: "POINTS" | "SECONDS";
                         }[];
                         comparison: {
+                            baseline?: {
+                                incomplete: boolean;
+                                initiatives: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** Format: uuid */
+                                    project_id: string;
+                                }[];
+                                name: string;
+                                /** Format: uuid */
+                                plan_id: string;
+                                plan_name: string;
+                                references: {
+                                    /** Format: uuid */
+                                    issue_id: string;
+                                    key: string;
+                                    summary: string;
+                                }[];
+                                /** Format: date-time */
+                                snapshot_at: string;
+                                timezone: string;
+                                version: number;
+                            };
                             changes: {
                                 after: {
                                     due_date: string | null;
@@ -74282,6 +74354,30 @@ export interface operations {
                             unit: "POINTS" | "SECONDS";
                         }[];
                         comparison: {
+                            baseline?: {
+                                incomplete: boolean;
+                                initiatives: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** Format: uuid */
+                                    project_id: string;
+                                }[];
+                                name: string;
+                                /** Format: uuid */
+                                plan_id: string;
+                                plan_name: string;
+                                references: {
+                                    /** Format: uuid */
+                                    issue_id: string;
+                                    key: string;
+                                    summary: string;
+                                }[];
+                                /** Format: date-time */
+                                snapshot_at: string;
+                                timezone: string;
+                                version: number;
+                            };
                             changes: {
                                 after: {
                                     due_date: string | null;

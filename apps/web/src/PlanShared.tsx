@@ -116,9 +116,9 @@ export function Dates({ value }: { value: Pick<PlanValues, 'start_date' | 'due_d
     </span>
   )
 }
-export function Proposal({ value }: { value: PlanValues | null }) {
+export function Proposal({ value, baseline = false }: { value: PlanValues | null; baseline?: boolean }) {
   const t = useText(planText)
-  const { teams, initiatives, options } = usePlan()
+  const { teams, initiatives, previousInitiatives, options } = usePlan()
   if (!value?.included) return <span className="muted">{t('notIn')}</span>
   return (
     <div className="plan-proposal">
@@ -128,7 +128,7 @@ export function Proposal({ value }: { value: PlanValues | null }) {
       )}
       {value.initiative_id && (
         <span>
-          {t('level2')} · {initiatives.get(value.initiative_id) ?? '—'}
+          {t('level2')} · {(baseline ? previousInitiatives : initiatives).get(value.initiative_id) ?? '—'}
         </span>
       )}
     </div>

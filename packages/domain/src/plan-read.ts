@@ -64,7 +64,30 @@ export async function getScenario(tx: Tx, ctx: Context, id: string, compareTo?: 
     const other = await accessScenario(tx, ctx, compareTo)
     // Independent plans may have different scopes. Resolve each under the
     // same caller's current permissions before comparing their visible rows.
-    current.comparison = comparePlans(await showScenario(tx, ctx, other), current)
+    const before = await showScenario(tx, ctx, other)
+    const comparison = comparePlans(before, current)
+    // Return only labels needed to interpret the diff. A removed warning
+    // may refer to a visible task outside the current plan.
+    const risks = new Set(comparison.risks_removed.flatMap((w) => [w.issue_id, w.related_id]))
+    const references = new Map<string, Pick<Scenario['issues'][number], 'issue_id' | 'key' | 'summary'>>()
+    for (const { issue_id, key, summary } of [...before.ancestors, ...before.external, ...before.issues]) {
+      if (risks.has(issue_id)) references.set(issue_id, { issue_id, key, summary })
+    }
+    const initiatives = new Set(comparison.changes.map((row) => row.before?.initiative_id))
+    current.comparison = {
+      ...comparison,
+      baseline: {
+        plan_id: before.plan_id,
+        plan_name: other.plan.name,
+        timezone: other.plan.timezone,
+        name: before.name,
+        version: before.version,
+        snapshot_at: before.snapshot_at,
+        incomplete: before.incomplete,
+        initiatives: before.initiatives.filter((i) => initiatives.has(i.id)),
+        references: [...references.values()],
+      },
+    }
   }
   return current
 }

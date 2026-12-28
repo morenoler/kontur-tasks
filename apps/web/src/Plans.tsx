@@ -176,7 +176,7 @@ function ScenarioBody({
       ) : tab === 'people' ? (
         <PlanPeople />
       ) : (
-        <PlanCompare compare={compare} select={(id) => select(scenario.id, 'compare', id)} />
+        <PlanCompare key={compare} compare={compare} select={(id) => select(scenario.id, 'compare', id)} />
       )}
       {open &&
         canManage &&
@@ -195,16 +195,26 @@ function PlanDetail({ id, options }: { id: string; options: PlanOptions }) {
   const t = useText(planText)
   const [params, change] = useSearchParams()
   const plan = usePlanQuery<Plan>('/plans/' + encodeURIComponent(id))
+  const ids = params.getAll('scenario')
   const active =
-    plan.data?.scenarios.find((item) => item.id === params.get('scenario')) ?? plan.data?.scenarios[0]
-  const requested = params.get('compare_to') ?? ''
+    ids.length === 0
+      ? plan.data?.scenarios[0]
+      : ids.length === 1
+        ? plan.data?.scenarios.find((item) => item.id === ids[0]!.toLowerCase())
+        : undefined
+  const comparisons = params.getAll('compare_to')
+  const tab = tabs.find((name) => name === params.get('tab')) ?? (comparisons.length ? 'compare' : 'timeline')
+  const requested = comparisons[0]?.toLowerCase() ?? ''
   const compare =
-    requested !== active?.id && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(requested)
+    tab === 'compare' &&
+    comparisons.length === 1 &&
+    requested !== active?.id &&
+    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(requested)
       ? requested
       : ''
-  const tab = tabs.find((name) => name === params.get('tab')) ?? 'timeline'
-  const resource = '/scenarios/' + active?.id + (compare && tab === 'compare' ? '?compare_to=' + compare : '')
-  const query = usePlanQuery<Scenario>(resource, !!active)
+  const invalid = tab === 'compare' && comparisons.length > 0 && !compare
+  const resource = '/scenarios/' + active?.id + (compare ? '?compare_to=' + compare : '')
+  const query = usePlanQuery<Scenario>(resource, !!active && !invalid)
   const invalidate = useInvalidate()
   const refresh = () => void invalidate('/plans', '/scenarios')
   function select(scenario: string, next: Tab, other?: string) {
@@ -237,12 +247,38 @@ function PlanDetail({ id, options }: { id: string; options: PlanOptions }) {
           </details>
         </div>
       </header>
-      {query.isError ? (
+      {!active ? (
         <>
-          <Problem reason={query.error} retry={refresh} />
-          {active && compare && (
+          <p role="alert">{t('missingScenario')}</p>
+          <div className="plan-line plan-commandbar">
+            <label className="field">
+              {t('scenario')}
+              <select className="control" value="" onChange={(e) => select(e.target.value, 'timeline')}>
+                <option value="" disabled>
+                  {t('choose')}
+                </option>
+                {item.scenarios.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="button" onClick={refresh}>
+              {t('refresh')}
+            </button>
+          </div>
+        </>
+      ) : invalid || query.isError ? (
+        <>
+          {invalid ? (
+            <p role="alert">{t('invalidComparison')}</p>
+          ) : (
+            <Problem reason={query.error} retry={refresh} />
+          )}
+          {(invalid || compare) && (
             <button type="button" className="button" onClick={() => select(active.id, 'compare')}>
-              {t('compare')}
+              {t('resetCompare')}
             </button>
           )}
         </>

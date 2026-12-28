@@ -17,6 +17,7 @@ export function usePlanQuery<T>(endpoint: string, enabled = true) {
   return useQuery({
     queryKey: [...key, endpoint],
     enabled,
+    ...(endpoint.includes('?compare_to=') && { gcTime: 0, staleTime: 0 }),
     queryFn: ({ signal }) => api.request<T>(endpoint, { signal }),
   })
 }
@@ -40,7 +41,12 @@ const names = (items: { id: string; name: string }[]) => new Map(items.map((item
 export function usePlanState(plan: Plan, scenario: Scenario, options: PlanOptions) {
   return useMemo(() => {
     const visible = new Map<string, IssueName>(
-      [...scenario.ancestors, ...scenario.external, ...scenario.issues].map((row) => [row.issue_id, row]),
+      [
+        ...(scenario.comparison?.baseline?.references ?? []),
+        ...scenario.ancestors,
+        ...scenario.external,
+        ...scenario.issues,
+      ].map((row) => [row.issue_id, row]),
     )
     return {
       plan,
@@ -51,6 +57,7 @@ export function usePlanState(plan: Plan, scenario: Scenario, options: PlanOption
       teams: names(options.teams),
       users: names(options.users),
       initiatives: names(scenario.initiatives),
+      previousInitiatives: names(scenario.comparison?.baseline?.initiatives ?? scenario.initiatives),
       issues: new Map(scenario.issues.map((item) => [item.issue_id, item])),
       edgeDates: new Map(
         [...scenario.external, ...scenario.issues].map((item) => [
