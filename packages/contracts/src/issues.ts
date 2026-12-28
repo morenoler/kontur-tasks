@@ -254,7 +254,73 @@ const missing = errorCase(404, 'NOT_FOUND')
 const peer = { id: '00000000-0000-4000-8000-000000000002', key: 'PAY-7', summary: 'Проверить платёж' }
 const empty = { data: [], has_more: false, next_cursor: null }
 const toggle = z.strictObject({ enabled: z.boolean() })
+export const cloneInput = z.strictObject({
+  summary,
+  include: z
+    .array(z.enum(['ATTACHMENTS', 'SUBTASKS', 'LINKS']))
+    .max(3)
+    .refine((values) => values.length === new Set(values).size)
+    .default([]),
+})
+const splitPair = <T extends z.ZodType>(value: T) => z.strictObject({ source: value, created: value })
+const splitBoard = { board_id: id, board_version: version }
+export const splitInput = z.strictObject({
+  summary,
+  estimates: z.strictObject({
+    points: splitPair(points.unwrap()).optional(),
+    original_seconds: splitPair(seconds.unwrap()).optional(),
+    remaining_seconds: splitPair(seconds.unwrap()).optional(),
+  }),
+  destination: z.discriminatedUnion('kind', [
+    z.strictObject({ ...splitBoard, kind: z.literal('BACKLOG') }),
+    z.strictObject({ ...splitBoard, kind: z.literal('SPRINT'), sprint_id: id, sprint_version: version }),
+  ]),
+})
+export type CloneInput = z.infer<typeof cloneInput>
+export type SplitInput = z.infer<typeof splitInput>
+const derivative = z.strictObject({ source_key: z.string(), issue: issueDetail })
+export type DerivedIssue = z.infer<typeof derivative>
 export const issueOperations: Operation[] = [
+  {
+    id: 'issue.clone',
+    scope,
+    method: 'POST',
+    path: path + '/clone',
+    match: true,
+    status: 201,
+    summary: 'Создать копию с выбранными вложениями, подзадачами и связями',
+    request: cloneInput,
+    response: derivative,
+    examples: [
+      {
+        body: { summary: detail.summary, include: ['SUBTASKS'] },
+        result: { source_key: 'SHOP-41', issue: detail },
+      },
+      errorCase(412, 'STALE_VERSION'),
+    ],
+  },
+  {
+    id: 'issue.split',
+    scope,
+    method: 'POST',
+    path: path + '/split',
+    match: true,
+    status: 201,
+    summary: 'Разделить задачу из бэклога с сохранением оценки',
+    request: splitInput,
+    response: derivative,
+    examples: [
+      {
+        body: {
+          summary: detail.summary,
+          estimates: { points: { source: 5, created: 3 } },
+          destination: { kind: 'BACKLOG', board_id: uid, board_version: 2 },
+        },
+        result: { source_key: 'SHOP-41', issue: { ...detail, points: 3 } },
+      },
+      errorCase(409, 'CONFLICT'),
+    ],
+  },
   {
     id: 'issue.releases',
     scope,

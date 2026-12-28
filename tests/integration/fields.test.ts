@@ -457,3 +457,34 @@ test('W4-03 W4-04 B3-05: custom search predicates require the typed value, visib
   ])
     assert.equal((await find(q, ivan)).statusCode, 422)
 })
+
+test('W1-07 B3-05 B1-05: only visible and writable creation fields transfer to a clone, including false and zero', async (t) => {
+  const { anna, ivan, add, create } = await setup(t)
+  const secret = await add({
+    name: 'Закрытая ставка',
+    read_roles: ['project_admin'],
+    write_roles: ['project_admin'],
+  })
+  const displayOnly = await add({ name: 'Примечания', write_roles: ['project_admin'] })
+  const amount = await add({ kind: 'NUMBER', name: 'Расходы' })
+  const flag = await add({ kind: 'CHECKBOX', name: 'Нужна доставка' })
+  const initial = await create({
+    [secret.id]: 'приватно',
+    [displayOnly.id]: 'данные',
+    [amount.id]: 0,
+    [flag.id]: false,
+  })
+  const path = '/issues/' + initial.id + '/clone'
+  const simple = await ivan.send(path, post({ summary: 'Копия участника' }, 1))
+  assert.equal(simple.statusCode, 201, simple.body)
+  assert.doesNotMatch(simple.body, /приватно|данные/)
+  const fields = (await anna.send('/issues/' + simple.json().issue.id)).json().custom_fields as DisplayField[]
+  const value = (id: string) => fields.find((f) => f.id === id)!.value
+  assert.equal(value(secret.id), null)
+  assert.equal(value(displayOnly.id), null)
+  assert.equal(value(amount.id), 0)
+  assert.equal(value(flag.id), false)
+  const privileged = await anna.send(path, post({ summary: 'Копия администратора' }, 1))
+  assert.equal(privileged.statusCode, 201, privileged.body)
+  assert.match(privileged.body, /приватно/)
+})

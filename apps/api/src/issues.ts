@@ -1,5 +1,7 @@
 import { conversionOptions, previewConversion, convert } from '../../../packages/domain/src/convert.js'
-import type { ConvertInput } from '../../../packages/contracts/src/issues.js'
+import { cloneIssue } from '../../../packages/domain/src/issue-clone.js'
+import { splitIssue } from '../../../packages/domain/src/issue-split.js'
+import type { ConvertInput, CloneInput, SplitInput } from '../../../packages/contracts/src/issues.js'
 import type { z } from 'zod'
 import type { changeStatus } from '../../../packages/contracts/src/issues.js'
 import {
@@ -24,6 +26,16 @@ export function registerIssues(routes: Routes) {
         setParticipation(tx, actor, params.id!, action, (body as { enabled: boolean }).enabled),
       ({ tx, actor, params }) => requireIssue(tx, actor, params.id!, action),
     )
+  routes.tenant(
+    'issue.clone',
+    ({ tx, actor, params, body, version }) => cloneIssue(tx, actor, params.id!, body as CloneInput, version),
+    ({ tx, actor, params }) => requireIssue(tx, actor, params.id!, 'issue.create'),
+  )
+  routes.tenant(
+    'issue.split',
+    ({ tx, actor, params, body, version }) => splitIssue(tx, actor, params.id!, body as SplitInput, version),
+    ({ tx, actor, params }) => requireIssue(tx, actor, params.id!, 'issue.edit'),
+  )
   routes.tenant('home.get', ({ tx, actor }) => getHome(tx, actor))
   routes.tenant(
     'issue.create',

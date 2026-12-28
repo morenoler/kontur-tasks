@@ -420,6 +420,14 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/jobs/{id}/retry"
   ],
+  "issue.clone": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/clone"
+  ],
+  "issue.split": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/split"
+  ],
   "issue.releases": [
     "PUT",
     "/api/v1/tenants/{tenant_id}/issues/{id}/releases"

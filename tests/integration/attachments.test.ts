@@ -469,3 +469,26 @@ test('W2-03 Q1-03: bad stored checksum, permission loss and interrupted cleanup 
   await drain()
   for (const object of await objects()) assert.equal(await store.find(object.object_key), null)
 })
+
+test('AC-W1-03 W1-07 W2-03: cloning gives ready attachments independent lifetimes while pending objects stay private', async (t) => {
+  const { anna, reserve, send, drain, objects, issue, list } = await setup(t)
+  const fileId = await reserve()
+  await send(fileId)
+  await drain()
+  await reserve({ filename: 'pending.txt' })
+  const link = { kind: 'LINK', filename: 'Справочник', url: 'https://example.invalid/info' }
+  assert.equal((await anna.send(list, post(link))).statusCode, 201)
+  const clone = await anna.send(issue + '/clone', post({ summary: 'Копия', include: ['ATTACHMENTS'] }, 1))
+  assert.equal(clone.statusCode, 201, clone.body)
+  const files = (await anna.send('/issues/' + clone.json().issue.id + '/attachments')).json().data
+  assert.equal(files.length, 2)
+  assert.equal(files.find((f: { kind: string }) => f.kind === 'LINK').url, link.url)
+  const copy = files.find((f: { kind: string }) => f.kind === 'FILE')
+  assert.notEqual(copy.id, fileId)
+  assert.deepEqual((await anna.send(content(copy.id))).rawPayload, bytes)
+  assert.equal((await anna.send(file(copy.id), remove(copy.version))).statusCode, 204)
+  await drain()
+  assert.equal((await anna.send(content(copy.id))).statusCode, 404)
+  assert.deepEqual((await anna.send(content(fileId))).rawPayload, bytes)
+  assert.equal((await objects()).filter((o) => o.storage_version && !o.purged_at).length, 1)
+})

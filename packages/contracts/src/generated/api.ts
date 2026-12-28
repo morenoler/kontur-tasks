@@ -886,6 +886,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants/{tenant_id}/issues/{id}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Создать копию с выбранными вложениями, подзадачами и связями */
+        post: operations["issue.clone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/{tenant_id}/issues/{id}/comment-draft": {
         parameters: {
             query?: never;
@@ -1035,6 +1052,23 @@ export interface paths {
         /** Заменить версии обнаружения и исправления */
         put: operations["issue.releases"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/issues/{id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Разделить задачу из бэклога с сохранением оценки */
+        post: operations["issue.split"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13301,6 +13335,317 @@ export interface operations {
             };
         };
     };
+    "issue.clone": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default [] */
+                    include?: ("ATTACHMENTS" | "SUBTASKS" | "LINKS")[];
+                    summary: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    Location?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        issue: {
+                            archived_at: string | null;
+                            assignee: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            assignee_id: string | null;
+                            children: {
+                                /** Format: uuid */
+                                id: string;
+                                key: string;
+                                summary: string;
+                            }[];
+                            components: {
+                                active: boolean;
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            /** Format: date-time */
+                            created_at: string;
+                            creator: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            custom_fields: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "TEXT" | "LONG_TEXT" | "NUMBER" | "DATE" | "DATETIME" | "CHECKBOX" | "SINGLE_SELECT" | "MULTI_SELECT" | "USER" | "URL";
+                                name: string;
+                                options: {
+                                    active: boolean;
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                position: number;
+                                required: boolean;
+                                value: (string | number | boolean | string[]) | null;
+                                writable: boolean;
+                            }[];
+                            description: string;
+                            due_date: string | null;
+                            favorite: boolean;
+                            flagged: boolean;
+                            /** Format: uuid */
+                            id: string;
+                            key: string;
+                            labels: string[];
+                            links: {
+                                can_remove: boolean;
+                                /** @enum {string} */
+                                direction: "OUTGOING" | "INCOMING" | "BOTH";
+                                /** Format: uuid */
+                                id: string;
+                                issue: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    key: string;
+                                    summary: string;
+                                };
+                                /** @enum {string} */
+                                kind: "BLOCKS" | "DUPLICATES" | "RELATES";
+                                version: number;
+                            }[];
+                            original_seconds: number | null;
+                            parent: {
+                                /** Format: uuid */
+                                id: string;
+                                key: string;
+                                summary: string;
+                            } | null;
+                            parent_id: string | null;
+                            permissions: string[];
+                            points: number | null;
+                            priority: {
+                                code: string;
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                name_en: string;
+                            };
+                            /** Format: uuid */
+                            priority_id: string;
+                            /** Format: uuid */
+                            project_id: string;
+                            releases: {
+                                affects: {
+                                    archived_at: string | null;
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    state: "PLANNED" | "RELEASED";
+                                }[];
+                                fix: {
+                                    archived_at: string | null;
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    state: "PLANNED" | "RELEASED";
+                                }[];
+                            };
+                            remaining_seconds: number | null;
+                            reporter: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            /** Format: uuid */
+                            reporter_id: string;
+                            resolution: {
+                                code: string;
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                name_en: string;
+                            } | null;
+                            resolution_id: string | null;
+                            resolved_at: string | null;
+                            security_level: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            security_level_id: string | null;
+                            spent_seconds: number;
+                            start_date: string | null;
+                            status: {
+                                /** @enum {string} */
+                                category: "TODO" | "IN_PROGRESS" | "DONE";
+                                code: string;
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                name_en: string;
+                            };
+                            /** Format: uuid */
+                            status_id: string;
+                            summary: string;
+                            type: {
+                                code: string;
+                                /** Format: uuid */
+                                id: string;
+                                level: number;
+                                name: string;
+                                name_en: string;
+                            };
+                            /** Format: uuid */
+                            type_id: string;
+                            /** Format: date-time */
+                            updated_at: string;
+                            version: number;
+                            vote_count: number;
+                            voted: boolean;
+                            watching: boolean;
+                        };
+                        source_key: string;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "draft.get": {
         parameters: {
             query?: never;
@@ -15061,6 +15406,345 @@ export interface operations {
                         vote_count: number;
                         voted: boolean;
                         watching: boolean;
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stale version */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unavailable */
+            503: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "issue.split": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+                Origin: string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    destination: {
+                        /** Format: uuid */
+                        board_id: string;
+                        board_version: number;
+                        /** @constant */
+                        kind: "BACKLOG";
+                    } | {
+                        /** Format: uuid */
+                        board_id: string;
+                        board_version: number;
+                        /** @constant */
+                        kind: "SPRINT";
+                        /** Format: uuid */
+                        sprint_id: string;
+                        sprint_version: number;
+                    };
+                    estimates: {
+                        original_seconds?: {
+                            created: number;
+                            source: number;
+                        };
+                        points?: {
+                            created: number;
+                            source: number;
+                        };
+                        remaining_seconds?: {
+                            created: number;
+                            source: number;
+                        };
+                    };
+                    summary: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    Location?: string;
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        issue: {
+                            archived_at: string | null;
+                            assignee: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            assignee_id: string | null;
+                            children: {
+                                /** Format: uuid */
+                                id: string;
+                                key: string;
+                                summary: string;
+                            }[];
+                            components: {
+                                active: boolean;
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                            /** Format: date-time */
+                            created_at: string;
+                            creator: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            custom_fields: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "TEXT" | "LONG_TEXT" | "NUMBER" | "DATE" | "DATETIME" | "CHECKBOX" | "SINGLE_SELECT" | "MULTI_SELECT" | "USER" | "URL";
+                                name: string;
+                                options: {
+                                    active: boolean;
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                }[];
+                                position: number;
+                                required: boolean;
+                                value: (string | number | boolean | string[]) | null;
+                                writable: boolean;
+                            }[];
+                            description: string;
+                            due_date: string | null;
+                            favorite: boolean;
+                            flagged: boolean;
+                            /** Format: uuid */
+                            id: string;
+                            key: string;
+                            labels: string[];
+                            links: {
+                                can_remove: boolean;
+                                /** @enum {string} */
+                                direction: "OUTGOING" | "INCOMING" | "BOTH";
+                                /** Format: uuid */
+                                id: string;
+                                issue: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    key: string;
+                                    summary: string;
+                                };
+                                /** @enum {string} */
+                                kind: "BLOCKS" | "DUPLICATES" | "RELATES";
+                                version: number;
+                            }[];
+                            original_seconds: number | null;
+                            parent: {
+                                /** Format: uuid */
+                                id: string;
+                                key: string;
+                                summary: string;
+                            } | null;
+                            parent_id: string | null;
+                            permissions: string[];
+                            points: number | null;
+                            priority: {
+                                code: string;
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                name_en: string;
+                            };
+                            /** Format: uuid */
+                            priority_id: string;
+                            /** Format: uuid */
+                            project_id: string;
+                            releases: {
+                                affects: {
+                                    archived_at: string | null;
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    state: "PLANNED" | "RELEASED";
+                                }[];
+                                fix: {
+                                    archived_at: string | null;
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    state: "PLANNED" | "RELEASED";
+                                }[];
+                            };
+                            remaining_seconds: number | null;
+                            reporter: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            /** Format: uuid */
+                            reporter_id: string;
+                            resolution: {
+                                code: string;
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                name_en: string;
+                            } | null;
+                            resolution_id: string | null;
+                            resolved_at: string | null;
+                            security_level: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            security_level_id: string | null;
+                            spent_seconds: number;
+                            start_date: string | null;
+                            status: {
+                                /** @enum {string} */
+                                category: "TODO" | "IN_PROGRESS" | "DONE";
+                                code: string;
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                name_en: string;
+                            };
+                            /** Format: uuid */
+                            status_id: string;
+                            summary: string;
+                            type: {
+                                code: string;
+                                /** Format: uuid */
+                                id: string;
+                                level: number;
+                                name: string;
+                                name_en: string;
+                            };
+                            /** Format: uuid */
+                            type_id: string;
+                            /** Format: date-time */
+                            updated_at: string;
+                            version: number;
+                            vote_count: number;
+                            voted: boolean;
+                            watching: boolean;
+                        };
+                        source_key: string;
                     };
                 };
             };
