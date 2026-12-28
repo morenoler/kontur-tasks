@@ -8,6 +8,7 @@ import {ExportControl} from './Jobs'
 import { ColumnChooser, IssueTable } from './IssueTable'
 import { common, useText, useTitle } from './locale'
 import { canReadTeam, errorKey } from './organization'
+import { ReportButton } from './ReportButton'
 import { Favorite, useCatalogLabel, useProject, useProjects } from './project-context'
 import type { SavedFilter } from './read-models'
 import {
@@ -282,6 +283,7 @@ export default function SearchPage() {
         {saved && <button type="button" className="icon-button" onClick={() => setDialog('delete')}
           aria-label={t('filterDelete')} title={t('filterDelete')}><Trash2 size={16} aria-hidden /></button>}
         {saved && <Favorite kind="filter" item={saved} />}
+      {saved && <ReportButton kind="FILTER" id={saved.id} name={saved.name}/>}
         <ExportControl jql={jql} selected={selected}/>
         <ColumnChooser selected={selected} onChange={(items) => {
           const next = new URLSearchParams(params)

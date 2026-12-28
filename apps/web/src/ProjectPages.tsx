@@ -6,6 +6,7 @@ import { projectViews, safeOrder } from '../../../packages/contracts/src/navigat
 import { Loading } from './frame'
 import { useText, useTitle } from './locale'
 import { ProjectList } from './IssueTable'
+import { ReportButton } from './ReportButton'
 import { Favorite, ProjectMark, templateHints, useCatalogLabel, useProjectByKey, useProjects } from './project-context'
 import { projectText } from './project-text'
 import { hasProjectPermission, projectRoute } from './projects'
@@ -111,6 +112,7 @@ function Summary({ project }: { project: ProjectDetail }) {
         <dt>{t('types')}</dt><dd>{project.types.map(label).join(' · ')}</dd>
         <dt>{t('priorities')}</dt><dd>{project.priorities.map(label).join(' · ')}</dd>
       </dl>
+      <ReportButton kind="PROJECT" id={project.id} name={project.name}/>
     </section>
     <ProjectTeam project={project} />
   </div>

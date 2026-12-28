@@ -19,6 +19,7 @@ import { IssueLink, useIssues } from './issue-context'
 import { issueText } from './issue-text'
 import { Due, Priority, QuickCreate, StatusBadge, TypeIcon } from './IssueParts'
 import { useLocale, useText } from './locale'
+import { ReportButton } from './ReportButton'
 import { Favorite, useCatalogLabel } from './project-context'
 import { hasProjectPermission } from './projects'
 import type { Board as BoardData, BoardColumn as ColumnData, BoardCard as Issue } from './read-models'
@@ -335,6 +336,7 @@ export default function Board({ project }: { project: ProjectDetail }) {
       </select>
       <More list={choices}/>
       {data && !project.archived_at && <Favorite kind="board" item={data} />}
+      {data && <ReportButton kind="BOARD" id={data.id} name={data.name} unit={data.estimate_unit} velocity={data.kind==='SCRUM'} quick={data.quick_filters.filter(f=>quick.includes(f.id))}/>}
       {data?.layout.backlog && <div className="board-switch">
         <button className="button" type="button" aria-pressed={!backlog} onClick={()=>change('view','')}>{t('live')}</button>
         <button className="button" type="button" aria-pressed={backlog} onClick={()=>change('view','BACKLOG')}>{t('backlog')}</button>

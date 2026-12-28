@@ -1,3 +1,4 @@
+import { ReportButton } from './ReportButton'
 import { useState } from 'react'
 import { CalendarPlus, ChevronRight, Flag, Pencil, Play, CheckCheck } from 'lucide-react'
 import type { SprintSummary, SprintDetail } from '../../../packages/contracts/src/sprints.js'
@@ -44,6 +45,16 @@ function SprintSection({ sprint, select }: { sprint: SprintSummary; select: (id:
             </IssueLink>
           ))}
           <More list={issues} />
+          {sprint.state === 'CLOSED' && (
+            <ReportButton
+              kind="SPRINT"
+              id={sprint.id}
+              name={sprint.name}
+              start={sprint.started_at}
+              end={sprint.closed_at}
+              unit={sprint.estimate_unit}
+            />
+          )}
           {sprint.state !== 'CLOSED' && (
             <button className="button" type="button" onClick={() => select(sprint.id)}>
               {t('view')}
@@ -157,6 +168,15 @@ export default function SprintPanel({
           <div className="sprint-head">
             <h3>{current.name}</h3>
             <span className="sprint-state">{t(current.state)}</span>
+            {current.state === 'ACTIVE' && (
+              <ReportButton
+                kind="SPRINT"
+                id={current.id}
+                name={current.name}
+                start={current.started_at}
+                unit={current.estimate_unit}
+              />
+            )}
             {current.starts_at && current.ends_at && (
               <span className="small muted">
                 {date(current.starts_at)} – {date(current.ends_at)}

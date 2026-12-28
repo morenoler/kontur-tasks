@@ -137,3 +137,51 @@ test('T10 P2-02 P2-03 P2-04: активный спринт, пересчёт п�
   await expect(page.locator('.board-card')).toHaveCount(3)
   expect((await call<SprintDetail>(s)).volume.estimate).toBe(8)
 })
+
+test('T10 P5-01 P5-02 P5-03 AC-P5-01: график по спринту и детализация видимого остатка', async ({ page }) => {
+  const { view, p, call, create, dialog } = await setup(page, 'RUN')
+  const a = await create('Смета', 3),
+    b = await create('Расходы', 5),
+    c = await create('Доставка', 2)
+  const first = await call<SprintRef>('/sprints', 'POST', { board_id: p.board_id, name: 'Готовность' })
+  const s = '/sprints/' + first.id
+  await call(s + '/members', 'PUT', { add_ids: [a.id, b.id] }, 1)
+  await call(s + '/start', 'POST', { starts_at: '2027-02-01T09:00:00Z', ends_at: '2027-02-15T09:00:00Z' }, 2)
+  let current = a
+  for (const code of ['DOING', 'REVIEW', 'DONE']) {
+    const path = '/issues/' + a.id + '/transitions'
+    const tr = (await call<{ data: { id: string; to_status: { code: string } }[] }>(path)).data.find(
+      (t) => t.to_status.code === code,
+    )!
+    current = await call<IssueDetail>(
+      path,
+      'POST',
+      { transition_id: tr.id, fields: code === 'DONE' ? { resolution_id: p.resolutions[0]!.id } : {} },
+      current.version,
+    )
+  }
+  await call(s + '/members', 'PUT', { add_ids: [c.id] }, 3)
+  await call('/issues/' + b.id, 'PATCH', { points: 8 }, b.version)
+  await page.goto(view + '?sprint_id=' + first.id)
+  await button(page, 'Отчёт по спринту').click({ timeout: 5500 })
+  await expect(dialog.locator('.report-totals')).toContainText('13')
+  await expect(dialog.locator('.report-totals')).toContainText('10')
+  await button(dialog, 'Осталось · 2').click()
+  await expect(dialog.getByRole('link', { name: new RegExp(b.key) })).toBeVisible()
+  await expect(dialog.getByRole('link', { name: new RegExp(c.key) })).toBeVisible()
+  await dialog.getByLabel('Вид отчёта').selectOption('BURNUP')
+  await button(dialog, 'Рассчитать').click()
+  await expect(dialog.getByRole('img', { name: 'Накопление объёма' })).toBeVisible()
+  await capture(page, 'report-burnup')
+  await dialog.getByLabel('Метки изменений').uncheck()
+  await page.keyboard.press('Escape')
+  await button(page, 'Отчёт по спринту').click()
+  await expect(dialog.getByLabel('Метки изменений')).not.toBeChecked()
+  await page.keyboard.press('Escape')
+  await button(page, 'Отчёт по доске').click()
+  await dialog.getByLabel('Вид отчёта').selectOption('VELOCITY')
+  await button(dialog, 'Рассчитать').click()
+  await expect(dialog.getByRole('img', { name: 'Скорость команды' })).toBeVisible()
+  await expect(dialog.locator('.velocity-row')).toContainText('8')
+  await capture(page, 'report-velocity')
+})
