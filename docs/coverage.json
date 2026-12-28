@@ -2967,6 +2967,22 @@
         {
           "file": "tests/e2e/m6-acceptance.spec.ts",
           "name": "Q3-06 B2-05: автономный отчёт, фильтры, переходы к доказательствам и печать"
+        },
+        {
+          "file": "tests/e2e/m5-portal-accessibility.spec.ts",
+          "name": "Q1-08 B2-05 S1-01 S1-03 S1-05: доступность портала клиента, формы обращения и очередей"
+        },
+        {
+          "file": "tests/e2e/m6-idea-accessibility.spec.ts",
+          "name": "Q1-08 B2-05 S4-01 S4-03: доступность идеи, матрицы, формы создания и доски этапов"
+        },
+        {
+          "file": "tests/e2e/m6-work-accessibility.spec.ts",
+          "name": "Q1-08 B2-05 S4-06: доступность портфеля, блокирующих задач и ответа команды"
+        },
+        {
+          "file": "tests/e2e/m6-work-accessibility.spec.ts",
+          "name": "Q1-08 B2-05 X4-01 X4-02: доступность настройки модели и ручного выбора предложений"
         }
       ],
       "implementation_files": [
@@ -2998,7 +3014,10 @@
         "apps/web/src/IssueParts.tsx",
         "scripts/release/acceptance-view.ts",
         "scripts/release/acceptance-ui.js",
-        "scripts/release/acceptance.css"
+        "scripts/release/acceptance.css",
+        "apps/web/src/Portal.tsx",
+        "apps/web/src/PortalForms.tsx",
+        "apps/web/src/AiEditor.tsx"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -3093,6 +3112,42 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T16:03:36.830Z",
           "note": "Дополнительно на eca22c24162051498b790676f45ac086513cad8a пройдены все 50 проверок M6 на двух ширинах, включая автономную страницу, поиск и фильтры, переходы, печать и проверку доступности."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:03:58.084Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 48 проверок M5, включая клавиатурный путь и контроль доступности портала, формы и очередей."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:09:42.030Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 48 проверок M5, включая клавиатурный путь и контроль доступности портала, формы и очередей."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:20:17.007Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 48 проверок M5, включая клавиатурный путь и контроль доступности портала, формы и очередей."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:25:24.703Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 56 проверок M6, включая доступность идей, портфеля, модели и ручного выбора правок."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:31:23.554Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 56 проверок M6, включая доступность идей, портфеля, модели и ручного выбора правок."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:41:11.580Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 56 проверок M6, включая доступность идей, портфеля, модели и ручного выбора правок."
         }
       ],
       "open_questions": [],
@@ -3930,6 +3985,26 @@
         {
           "file": "tests/e2e/m2-project-accessibility.spec.ts",
           "name": "Q1-08 B2-03 B2-05: доступность каталога, бэклога, меню разделов и отчётов с узким окном"
+        },
+        {
+          "file": "tests/e2e/m5-portal-accessibility.spec.ts",
+          "name": "Q1-08 B2-05 S1-01 S1-03 S1-05: доступность портала клиента, формы обращения и очередей"
+        },
+        {
+          "file": "tests/e2e/m6-discovery.spec.ts",
+          "name": "S4-03 Q1-08: матрица идей сохраняет группы, выбор и клавиатурную навигацию на узком экране"
+        },
+        {
+          "file": "tests/e2e/m6-idea-accessibility.spec.ts",
+          "name": "Q1-08 B2-05 S4-01 S4-03: доступность идеи, матрицы, формы создания и доски этапов"
+        },
+        {
+          "file": "tests/e2e/m6-work-accessibility.spec.ts",
+          "name": "Q1-08 B2-05 S4-06: доступность портфеля, блокирующих задач и ответа команды"
+        },
+        {
+          "file": "tests/e2e/m6-work-accessibility.spec.ts",
+          "name": "Q1-08 B2-05 X4-01 X4-02: доступность настройки модели и ручного выбора предложений"
         }
       ],
       "implementation_files": [
@@ -3941,7 +4016,13 @@
         "apps/web/src/styles/base.css",
         "apps/web/src/Board.tsx",
         "apps/web/src/issue-context.tsx",
-        "apps/web/src/IssueParts.tsx"
+        "apps/web/src/IssueParts.tsx",
+        "apps/web/src/Portal.tsx",
+        "apps/web/src/PortalForms.tsx",
+        "apps/web/src/IdeaLayouts.tsx",
+        "apps/web/src/Portfolio.tsx",
+        "apps/web/src/AiAdmin.tsx",
+        "apps/web/src/AiEditor.tsx"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -3994,6 +4075,42 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T15:58:36.885Z",
           "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 пройден полный набор доступных сценариев M2, 132 проверки на двух ширинах окна. В том числе выполнены возврат фокуса в меню статуса, проверка контраста и восстановление одного из нескольких архивных проектов."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:03:58.084Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 48 проверок M5, включая клавиатурный путь и контроль доступности портала, формы и очередей."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:09:42.030Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 48 проверок M5, включая клавиатурный путь и контроль доступности портала, формы и очередей."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:20:17.007Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 48 проверок M5, включая клавиатурный путь и контроль доступности портала, формы и очередей."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:25:24.703Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 56 проверок M6, включая доступность идей, портфеля, модели и ручного выбора правок."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:31:23.554Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 56 проверок M6, включая доступность идей, портфеля, модели и ручного выбора правок."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M6 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T16:41:11.580Z",
+          "note": "Дополнительно на 002037296f38c7ba286a54c1f812da9b8a07f910 прошли все 56 проверок M6, включая доступность идей, портфеля, модели и ручного выбора правок."
         }
       ],
       "open_questions": [],
