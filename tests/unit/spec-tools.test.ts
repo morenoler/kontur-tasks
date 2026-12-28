@@ -113,6 +113,9 @@ test('Q1-08: CI measures server coverage and exercises each supported browser on
     const command = 'pnpm test:e2e --milestone ' + milestone + ' --browser ${{ matrix.target }} --reuse-build'
     assert.ok(browser.indexOf(command) > build, command)
   }
+  assert.ok(browser.indexOf(
+    'pnpm test:journeys --story AC-Q2-01 --story AC-Q2-03 --story AC-Q2-06 --browser ${{ matrix.target }} --reuse-build'
+  ) > build)
   assert.deepEqual(workflow.jobs.verify.needs, ['checks', 'release'])
   assert.equal(workflow.jobs.verify.if, 'always()')
   assert.equal(workflow.jobs.verify.steps[0].run, 'test "${{ needs.checks.result }}" = success')

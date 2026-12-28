@@ -30,11 +30,15 @@ const engine =
       : 'chromium'
 const step = process.env.KONTUR_MILESTONE ?? 'M0'
 const milestone = /^M[0-6]$/.test(step) ? step.toLowerCase() : 'm0'
+const story = /^AC-Q2-0[1-8]$/.test(process.env.KONTUR_STORY ?? '') ? process.env.KONTUR_STORY : undefined
+const viewport = process.env.KONTUR_STORY_VIEWPORT === 'mobile' ? 'mobile' : 'desktop'
+const shop = story === 'AC-Q2-01' || story === 'AC-Q2-03'
 export default defineConfig({
   testDir: './tests/e2e',
-  testMatch: milestone + '*.spec.ts',
-  outputDir:
-    './test-results/' + milestone + '/' + engine + (process.env.KONTUR_FILTERED === 'yes' ? '-target' : ''),
+  testMatch: shop || story === 'AC-Q2-06' ? 'q2-' + story.slice(-2) + '.spec.ts' : milestone + '*.spec.ts',
+  outputDir: story
+    ? './test-results/journeys/' + engine + '/' + story + (shop ? '/' + viewport : '')
+    : './test-results/' + milestone + '/' + engine + (process.env.KONTUR_FILTERED === 'yes' ? '-target' : ''),
   reporter: [['list'], ['./scripts/playwright-reporter.ts']],
   workers: 1,
   forbidOnly: true,

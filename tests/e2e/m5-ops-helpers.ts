@@ -1,3 +1,6 @@
+import { expect, type APIRequestContext } from '@playwright/test'
+import type { AlertInput, AlertResult, AlertSource } from '../../packages/contracts/src/ops-incidents.js'
+import { signWebhook } from '../../packages/adapters/src/integration-security.js'
 import type { Page } from '@playwright/test'
 import type { Member } from '../../packages/contracts/src/types.js'
 import type { OpsServiceInput, OpsService } from '../../packages/contracts/src/ops-services.js'
@@ -50,4 +53,37 @@ export async function roster(page: Page, prefix: string) {
   const create = (changes: Partial<OpsServiceInput> = {}) =>
     call<OpsService>('/ops/services', 'POST', { ...input, ...changes })
   return { ...f, support, ivan, owner, input, create, route: f.path + '/ops' }
+}
+
+export function alerts(
+  request: APIRequestContext,
+  base: string,
+  source: AlertSource,
+  severity: AlertInput['severity'],
+) {
+  const at = new Date().toISOString()
+  return async (external_event_id: string, kind: AlertInput['kind'] = 'FAILURE') => {
+    const message: AlertInput = {
+      external_event_id,
+      kind,
+      service_id: source.service_id,
+      severity,
+      fingerprint: 'checkout-db',
+      occurred_at: at,
+      summary: 'Недоступен шлюз оплаты',
+    }
+    const data = Buffer.from(JSON.stringify(message))
+    const now = Math.floor(Date.now() / 1000)
+    const response = await request.post(base + '/ops/alerts', {
+      data,
+      headers: {
+        'content-type': 'application/json',
+        'x-connection-id': source.id,
+        'x-timestamp': String(now),
+        'x-signature': signWebhook(source.signing_secret!, data, now),
+      },
+    })
+    expect(response.status()).toBe(200)
+    return (await response.json()) as AlertResult
+  }
 }

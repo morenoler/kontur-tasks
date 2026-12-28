@@ -22,14 +22,16 @@ import { seedSmoke, smoke } from '../../packages/db/src/seed.js'
 import { temporaryDatabase } from '../fixtures/database.js'
 
 /** One real HTTP service, a private database and a mail sink per test run. */
-export async function startM0(
-  staticRoot?: string,
-  files = false,
-  automation = false,
-  identity = false,
-  service = false,
-  assistant = false,
-) {
+type Options = {
+  files: boolean
+  automation: boolean
+  identity: boolean
+  service: boolean
+  assistant: boolean
+  shop: boolean
+}
+export async function startM0(staticRoot: string, options: Options) {
+  const { files, automation, identity, service, assistant, shop } = options
   const cluster = await temporaryDatabase()
   const config = { ...cluster.config, API_HOST: '127.0.0.1', demo: false, MAIL_MODE: 'file' as const }
   // M3 only creates and revokes an outbound subscription. No transport is started here.
@@ -118,6 +120,7 @@ export async function startM0(
       runAi = aiRunner(cluster.db, config)
     }
     await seedSmoke(cluster.db, config, password)
+    if (shop) await (await import('../../packages/db/src/seed-issues.js')).seedIssues(cluster.db, config)
     if (service)
       await (await import('../fixtures/service-customers.js')).provisionCustomers(cluster.db, password)
     // A whole suite shares one administrator and runs at machine speed on a disposable DB.

@@ -1,7 +1,8 @@
-import { mkdir, mkdtemp, cp, rm } from 'node:fs/promises'
-import { dirname, basename } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { checkObservations, selectStories, storyRuns, type Run, type Observation } from './journeys.js'
+import { mkdir, mkdtemp, cp, rm, readFile, writeFile } from 'node:fs/promises'
+import { dirname, basename, resolve } from 'node:path'
 import { existsSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -17,28 +18,62 @@ async function execute(command: string, args: string[], env: NodeJS.ProcessEnv, 
   if (code !== 0) throw new CheckError(`${label} завершился с ошибкой.`)
 }
 
+function runs(
+  milestone: string | undefined,
+  journeys: boolean,
+  stories: string[] | undefined,
+  partial: boolean,
+  grep?: string,
+): Run[] {
+  if (journeys) {
+    if (milestone !== undefined || partial || grep !== undefined)
+      throw new CheckError('Для test:journeys выбирайте истории через --story.')
+    try {
+      return storyRuns(selectStories(stories))
+    } catch {
+      throw new CheckError('Укажите уникальные номера историй от AC-Q2-01 до AC-Q2-08.')
+    }
+  }
+  if (stories) throw new CheckError('Выбор --story доступен в test:journeys.')
+  if (!milestone || !/^M[0-6]$/.test(milestone))
+    throw new CheckError('Укажите этап M0, M1, M2, M3, M4, M5 или M6 после --milestone.')
+  if (!['M0', 'M1'].includes(milestone)) {
+    if (!partial && !grep)
+      throw new CheckError(
+        'Приёмка ' + milestone + ' ещё не готова. Для проверки готовых сценариев добавьте --partial.',
+      )
+    console.log('Проверка доступных сценариев ' + milestone + '. Этап остаётся открытым.')
+  }
+  return [{ milestone, grep }]
+}
+
 async function main() {
   const { values } = parseArgs({
     options: {
       milestone: { type: 'string' },
+      journeys: { type: 'boolean', default: false },
+      story: { type: 'string', multiple: true },
       browser: { type: 'string', default: 'chromium' },
       'reuse-build': { type: 'boolean', default: false },
       partial: { type: 'boolean', default: false },
       grep: { type: 'string' },
     },
   })
-  if (!['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6'].includes(values.milestone ?? '')) {
-    throw new CheckError('Укажите этап M0, M1, M2, M3, M4, M5 или M6 после --milestone.')
-  }
-  if (['M2', 'M3', 'M4', 'M5', 'M6'].includes(values.milestone!)) {
-    if (!values.partial && !values.grep)
-      throw new CheckError(
-        'Приёмка ' + values.milestone + ' ещё не готова. Для проверки готовых сценариев добавьте --partial.',
-      )
-    console.log('Проверка доступных сценариев ' + values.milestone + '. Этап остаётся открытым.')
-  }
+  const plan = runs(values.milestone, values.journeys, values.story, values.partial, values.grep)
+  const started_at = new Date().toISOString()
+  const observed: Observation[] = []
+  const ids = values.journeys ? selectStories(values.story) : []
+  const name = values.story ? '-' + ids.map((x) => x.slice(-2)).join('-') : ''
   if (!['chromium', 'firefox', 'webkit'].includes(values.browser))
     throw new CheckError('Выберите chromium, firefox или webkit.')
+  const report = 'reports/journeys/' + values.browser + name + '.json'
+  if (values.journeys) {
+    await mkdir('reports/journeys', { recursive: true })
+    await writeFile(
+      report,
+      JSON.stringify({ success: false, started_at, browser: values.browser, ids }) + '\n',
+    )
+  }
   if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync('.local/browsers'))
     process.env.PLAYWRIGHT_BROWSERS_PATH = resolve('.local/browsers')
   process.loadEnvFile('.env.test')
@@ -67,43 +102,90 @@ async function main() {
       )
     }
     const { startM0 } = await import('../tests/e2e/setup.js')
-    const run = await startM0(
-      site,
-      ['M2', 'M3', 'M4', 'M5', 'M6'].includes(values.milestone!),
-      ['M3', 'M4', 'M5', 'M6'].includes(values.milestone!),
-      values.milestone === 'M4',
-      values.milestone === 'M5' || values.milestone === 'M6',
-      values.milestone === 'M6',
-    )
-    try {
-      // Error-context accessibility dumps can include the value of a masked password field.
-      const env: NodeJS.ProcessEnv = {
-        ...process.env,
-        ...run.environment,
-        KONTUR_BROWSER: values.browser,
-        KONTUR_FILTERED: values.grep ? 'yes' : 'no',
-        KONTUR_MILESTONE: values.milestone,
-        PLAYWRIGHT_NO_COPY_PROMPT: '1',
-      }
-      delete env.NO_COLOR
-      // Browser tests only need the site, ephemeral mailbox and test credentials.
-      for (const key of Object.keys(env)) {
-        if (
-          /DATABASE|POSTGRES|DB_PASSWORD|SESSION_SECRET|METRICS_TOKEN|IDENTITY_REALMS|AI_OLLAMA_|INTEGRATION_MASTER_KEY|VAPID_PRIVATE_KEY|SMTP_|S3_/.test(
-            key,
+    for (const { milestone, story, viewport, grep } of plan) {
+      const key = story ? randomUUID() : ''
+      const capture = 'test-results/evidence/' + key + '.json'
+      if (story) console.log(story, viewport ?? 'desktop + mobile')
+      const run = await startM0(site, {
+        files: !['M0', 'M1'].includes(milestone),
+        automation: !['M0', 'M1', 'M2'].includes(milestone),
+        identity: milestone === 'M4',
+        service: milestone === 'M5' || milestone === 'M6',
+        assistant: milestone === 'M6',
+        shop: !!viewport,
+      })
+      try {
+        // Error-context accessibility dumps can include the value of a masked password field.
+        const env: NodeJS.ProcessEnv = {
+          ...process.env,
+          ...run.environment,
+          KONTUR_BROWSER: values.browser,
+          KONTUR_FILTERED: grep ? 'yes' : 'no',
+          KONTUR_STORY: story ?? '',
+          KONTUR_STORY_RUN: key,
+          KONTUR_STORY_VIEWPORT: viewport ?? '',
+          KONTUR_MILESTONE: milestone,
+          PLAYWRIGHT_NO_COPY_PROMPT: '1',
+        }
+        delete env.NO_COLOR
+        // Browser tests only need the site, ephemeral mailbox and test credentials.
+        for (const key of Object.keys(env)) {
+          if (
+            /DATABASE|POSTGRES|DB_PASSWORD|SESSION_SECRET|METRICS_TOKEN|IDENTITY_REALMS|AI_OLLAMA_|INTEGRATION_MASTER_KEY|VAPID_PRIVATE_KEY|SMTP_|S3_/.test(
+              key,
+            )
           )
+            delete env[key]
+        }
+        const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
+        await execute(
+          process.execPath,
+          [
+            cli,
+            'test',
+            '--config',
+            'playwright.config.ts',
+            ...(story || grep ? ['--grep', story || grep!] : []),
+            ...(viewport ? ['--project', viewport] : []),
+          ],
+          env,
+          'Playwright',
         )
-          delete env[key]
+        if (story) {
+          const rows = JSON.parse(await readFile(capture, 'utf8')) as Observation[]
+          if (
+            !rows.length ||
+            rows.some((row) => row.story !== story || (viewport && row.viewport !== viewport))
+          )
+            throw new CheckError('Неполный результат ' + story)
+          observed.push(...rows)
+        }
+      } finally {
+        try {
+          await run.close()
+        } finally {
+          if (story) await rm(capture, { force: true })
+        }
       }
-      const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
-      await execute(
-        process.execPath,
-        [cli, 'test', '--config', 'playwright.config.ts', ...(values.grep ? ['--grep', values.grep] : [])],
-        env,
-        'Playwright',
+    }
+    if (values.journeys) {
+      const tests = checkObservations(ids, observed)
+      await writeFile(
+        report,
+        JSON.stringify(
+          {
+            success: true,
+            started_at,
+            finished_at: new Date().toISOString(),
+            browser: values.browser,
+            ids,
+            tests,
+          },
+          null,
+          2,
+        ) + '\n',
       )
-    } finally {
-      await run.close()
+      console.log(report)
     }
   } finally {
     if (dirname(site) === root && /^web-[a-zA-Z0-9]{6}$/.test(basename(site)))

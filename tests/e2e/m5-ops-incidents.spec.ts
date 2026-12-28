@@ -1,47 +1,7 @@
-import { test, expect, type APIRequestContext } from '@playwright/test'
-import type {
-  AlertInput,
-  AlertResult,
-  AlertSource,
-  Incident,
-  OpsWorkspace,
-} from '../../packages/contracts/src/ops-incidents.js'
+import { test, expect } from '@playwright/test'
+import type { AlertSource, Incident, OpsWorkspace } from '../../packages/contracts/src/ops-incidents.js'
 import type { PortalRequest } from '../../packages/contracts/src/service.js'
-import { signWebhook } from '../../packages/adapters/src/integration-security.js'
-import { btn, roster, capture } from './m5-ops-helpers.js'
-
-function alerts(
-  request: APIRequestContext,
-  base: string,
-  source: AlertSource,
-  severity: AlertInput['severity'],
-) {
-  const at = new Date().toISOString()
-  return async (external_event_id: string, kind: AlertInput['kind'] = 'FAILURE') => {
-    const message: AlertInput = {
-      external_event_id,
-      kind,
-      service_id: source.service_id,
-      severity,
-      fingerprint: 'checkout-db',
-      occurred_at: at,
-      summary: 'Недоступен шлюз оплаты',
-    }
-    const data = Buffer.from(JSON.stringify(message))
-    const now = Math.floor(Date.now() / 1000)
-    const response = await request.post(base + '/ops/alerts', {
-      data,
-      headers: {
-        'content-type': 'application/json',
-        'x-connection-id': source.id,
-        'x-timestamp': String(now),
-        'x-signature': signWebhook(source.signing_secret!, data, now),
-      },
-    })
-    expect(response.status()).toBe(200)
-    return (await response.json()) as AlertResult
-  }
-}
+import { btn, roster, capture, alerts } from './m5-ops-helpers.js'
 
 test('S2-02: подключение мониторинга, группировка сигналов, ручное открытие SEV3 и восстановление источника', async ({
   page,

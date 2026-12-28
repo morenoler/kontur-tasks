@@ -5,7 +5,7 @@ import type { Me } from '../../packages/contracts/src/types.js'
 export const origin = process.env.KONTUR_E2E_ORIGIN ?? ''
 const password = process.env.KONTUR_E2E_PASSWORD ?? ''
 
-export async function signIn(page: Page, email = 'anna@north.test') {
+export async function signIn(page: Page, email = 'anna@north.test', tenantSlug = 'north') {
   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) || !password)
     throw new Error('Use pnpm test:e2e --milestone M1')
   // WebKit can delay DOMContentLoaded while resolving the module graph.
@@ -21,7 +21,7 @@ export async function signIn(page: Page, email = 'anna@north.test') {
   const response = await page.request.get('/api/v1/me')
   expect(response.status()).toBe(200)
   const me = (await response.json()) as Me
-  const tenant = me.tenants.find((tenant) => tenant.slug === 'north')!
+  const tenant = me.tenants.find((tenant) => tenant.slug === tenantSlug)!
   const root = '/api/v1/tenants/' + tenant.id
   async function call<T>(path: string, method = 'GET', data?: unknown, version?: number): Promise<T> {
     const response = await page.request.fetch(root + path, {
