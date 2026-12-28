@@ -15,16 +15,13 @@ const access = ({ tx, actor, body }: TenantContext) => configurationAccess(tx, a
 export function registerSandbox(routes: Routes) {
   const { config } = routes.services
   const runtime = { sandbox: config.sandbox, channel: config.RELEASE_CHANNEL }
-  const expectedHost = new URL(config.WEB_ORIGIN).host
+  const origin = new URL(config.WEB_ORIGIN)
+  const strictHost = config.NODE_ENV !== 'test' || origin.hostname === config.RELEASE_CHANNEL + '.localhost'
   // Устанавливается до прочих маршрутов, включая обработчик сырого тела
   // вебхука. Административная выгрузка не отключает изоляцию экземпляра.
   if (config.sandbox)
     routes.router.addHook('onRequest', async (req) => {
-      if (
-        config.NODE_ENV !== 'test' &&
-        !req.url.startsWith('/health/') &&
-        req.headers.host?.toLowerCase() !== expectedHost
-      )
+      if (strictHost && !req.url.startsWith('/health/') && req.headers.host?.toLowerCase() !== origin.host)
         throw new Problem('FORBIDDEN')
       const op = req.routeOptions.config.operationId
       const feature = op && operationFeature(op)

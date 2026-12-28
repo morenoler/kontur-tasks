@@ -8,7 +8,7 @@ import { moduleCodes, sandboxBlocked, type Feature } from '../packages/contracts
 import { readConfig, type Config } from '../packages/adapters/src/config.js'
 import { objectClient, prepareBucket } from '../packages/adapters/src/objects.js'
 import { migrate } from '../packages/db/src/migrate.js'
-import { createDb, type Db } from '../packages/db/src/index.js'
+import { createDb, type Db, withTenant } from '../packages/db/src/index.js'
 import { createFirstOwner } from '../packages/domain/src/bootstrap.js'
 import { asMember } from '../packages/domain/src/context.js'
 import { updateFeatures } from '../packages/domain/src/features.js'
@@ -26,24 +26,56 @@ export async function provisionSandbox(db: Db, config: Config, password: string,
   if (!config.sandbox) throw new Error('Требуется изолированное окружение')
   const slug = 'sandbox'
   const existing = await db.selectFrom('tenants').where('slug', '=', slug).select('id').executeTakeFirst()
-  if (existing) return false
-  const created = await createFirstOwner(db, {
-    slug,
-    tenantName: 'Песочница',
-    email: 'owner@sandbox.invalid',
-    name: 'Администратор',
-    password,
-  })
+  const email = 'owner@sandbox.invalid'
+  const created = existing
+    ? await withTenant(db, existing.id, async (tx) => {
+        // Организация и первый владелец создаются одной транзакцией. Повторный запуск
+        // возобновляет только оставшийся шаг при пустой конфигурации песочницы.
+        if (
+          await tx
+            .selectFrom('tenant_features')
+            .select('id')
+            .where('tenant_id', '=', existing.id)
+            .executeTakeFirst()
+        )
+          return
+        const owner = await tx
+          .selectFrom('memberships as m')
+          .innerJoin('users as u', 'u.id', 'm.user_id')
+          .where('m.tenant_id', '=', existing.id)
+          .where('m.role', '=', 'owner')
+          .where('u.email', '=', email)
+          .select(['m.user_id', 'm.tenant_id'])
+          .executeTakeFirst()
+        if (
+          !owner ||
+          (await tx
+            .selectFrom('projects')
+            .select('id')
+            .where('tenant_id', '=', existing.id)
+            .executeTakeFirst())
+        )
+          throw new Error('Проверьте начальное состояние песочницы')
+        return owner
+      })
+    : await createFirstOwner(db, {
+        slug,
+        tenantName: 'Песочница',
+        email,
+        name: 'Администратор',
+        password,
+      })
+  if (!created) return false
   const who = { ...created, trace_id: randomUUID() }
-  await asMember(db, who, (tx, ctx) => updateFeatures(tx, ctx, { profile: 'SCALE', modules }, 1))
-  await asMember(db, who, (tx, ctx) =>
-    createProject(tx, ctx, {
+  await asMember(db, who, async (tx, ctx) => {
+    await updateFeatures(tx, ctx, { profile: 'SCALE', modules }, 1)
+    await createProject(tx, ctx, {
       key: 'CHECK',
       name: 'Проверка настроек',
       kind: 'SOFTWARE',
       template: 'STANDARD',
-    }),
-  )
+    })
+  })
   return true
 }
 

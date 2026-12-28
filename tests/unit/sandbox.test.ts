@@ -45,6 +45,8 @@ test('X3-04: каналы имеют разные ключи, сетевые п�
     assert.ok(!api.environment.DATABASE_ADMIN_URL && !worker.environment.DATABASE_ADMIN_URL)
     assert.equal(api.secrets, undefined)
     assert.equal(worker.secrets, undefined)
+    assert.equal(init.user, [process.getuid?.() ?? 1000, process.getgid?.() ?? 1000].join(':'))
+    assert.deepEqual(init.cap_drop, ['ALL'])
     const config = readConfig(api.environment)
     assert.equal(config.RELEASE_CHANNEL, channel)
     assert.equal(new URL(config.WEB_ORIGIN).hostname, channel + '.localhost')

@@ -66,6 +66,10 @@ services:
     volumes:
       - signatures:/var/lib/clamav
   init:
+    user: '${KONTUR_SANDBOX_INIT_USER:?configure owner UID and GID}'
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     image: ${KONTUR_SANDBOX_IMAGE:?build the selected release}
     build:
       context: .

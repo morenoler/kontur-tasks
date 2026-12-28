@@ -25,6 +25,8 @@ export function initSandbox(channel: string, version: string, root = process.cwd
   if (channel === 'preview') modules.push('PLANS', 'SERVICE')
   const env = {
     KONTUR_SANDBOX_CHANNEL: channel,
+    // Compose монтирует файл владельца с хостовыми правами 0600.
+    KONTUR_SANDBOX_INIT_USER: [process.getuid?.() ?? 1000, process.getgid?.() ?? 1000].join(':'),
     KONTUR_SANDBOX_IMAGE: 'kontur-tasks-sandbox:' + channel + '-' + version,
     KONTUR_SANDBOX_PORT: channel === 'preview' ? '3211' : '3210',
     KONTUR_SANDBOX_MODULES: modules.join(','),

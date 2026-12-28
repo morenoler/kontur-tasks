@@ -46,7 +46,15 @@ test('X3-02: личная привязка, вход через организа
     destination.searchParams.set('state', params.get('state')!)
     destination.searchParams.set('code', params.get('nonce') + '.' + params.get('code_challenge'))
     destination.searchParams.set('iss', 'https://identity.example.test')
-    await route.fulfill({ status: 302, headers: { location: destination.href } })
+    // WebKit cannot synthesize a 302 from an intercepted request. Visit the
+    // external sign-in origin before navigating back, as in an interactive IdP.
+    await route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body:
+        '<!doctype html><title>Test IdP</title><script>location.replace(' +
+        JSON.stringify(destination.href).replaceAll('<', '\\u003c') +
+        ')</script>',
+    })
   })
   await signIn(page, 'owner@north.test')
   await page.goto('/t/north/profile')

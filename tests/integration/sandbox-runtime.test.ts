@@ -8,11 +8,13 @@ import assert from 'node:assert/strict'
 import { withTenant } from '../../packages/db/src/index.js'
 import { readConfig } from '../../packages/adapters/src/config.js'
 import { Telemetry } from '../../packages/adapters/src/observability.js'
+import { createFirstOwner } from '../../packages/domain/src/bootstrap.js'
 import { emitEvent } from '../../packages/domain/src/events.js'
 import { createServer } from '../../apps/api/src/server.js'
 import { temporaryDatabase } from '../fixtures/database.js'
 import { temporaryObjects } from '../fixtures/objects.js'
 import { Browser } from '../fixtures/api.js'
+import { api } from '../../packages/contracts/src/catalog.js'
 import { prepareSandboxStorage, provisionSandbox, sandboxModules } from '../../scripts/sandbox-start.js'
 
 test('X3-04: независимая БД, хранилище с версиями и запуск обработчика без внешней доставки', async (t) => {
@@ -42,6 +44,29 @@ test('X3-04: независимая БД, хранилище с версиями
     INTEGRATION_ALLOWED_HOSTS: '',
   }
   const config = readConfig(env)
+  const interrupted = await temporaryDatabase()
+  t.after(interrupted.close)
+  const isolatedConfig = readConfig({ ...env, DATABASE_URL: interrupted.config.DATABASE_URL })
+  const created = await createFirstOwner(interrupted.db, {
+    slug: 'sandbox',
+    tenantName: 'Песочница',
+    email: 'owner@sandbox.invalid',
+    name: 'Администратор',
+    password: secret(),
+  })
+  assert.equal(await provisionSandbox(interrupted.db, isolatedConfig, secret(), ['SANDBOX']), true)
+  assert.equal(await provisionSandbox(interrupted.db, isolatedConfig, secret(), ['SANDBOX', 'GOALS']), false)
+  await withTenant(interrupted.db, created.tenant_id, async (tx) => {
+    const projects = await tx.selectFrom('projects').select('key').execute()
+    assert.deepEqual(
+      projects.map((p) => p.key),
+      ['CHECK'],
+    )
+    assert.deepEqual(
+      (await tx.selectFrom('tenant_features').select('modules').executeTakeFirstOrThrow()).modules,
+      ['SANDBOX'],
+    )
+  })
   await prepareSandboxStorage(config)
   const modules = sandboxModules('FILES,FORMS,GOALS,SANDBOX,AUTOMATION,REPORTS')
   const password = secret()
@@ -55,6 +80,29 @@ test('X3-04: независимая БД, хранилище с версиями
   })
   t.after(() => app.close())
   const owner = await new Browser(server, config.WEB_ORIGIN).login('owner@sandbox.invalid', password)
+  const preview = 'http://preview.localhost:3211'
+  const isolated = await createServer({
+    ...f,
+    config: readConfig({ ...env, WEB_ORIGIN: preview }),
+    staticRoot: false,
+    telemetry: new Telemetry(() => {}),
+  })
+  t.after(() => isolated.app.close())
+  const session = new Browser(isolated.server, preview)
+  const credentials = { email: 'owner@sandbox.invalid', password }
+  const login = async (host: string, origin: string) =>
+    session.send(api + '/auth/login', { method: 'POST', headers: { host, origin }, body: credentials })
+  const validHost = new URL(preview).host
+  assert.equal((await login('127.0.0.1:3211', preview)).statusCode, 403)
+  assert.equal((await login('stable.localhost:3210', preview)).statusCode, 403)
+  assert.equal((await login(validHost, 'http://stable.localhost:3210')).statusCode, 403)
+  assert.equal((await login(validHost, preview)).statusCode, 200)
+  assert.equal((await session.send(api + '/me', { headers: { host: validHost } })).statusCode, 200)
+  assert.equal(
+    (await session.send(api + '/me', { headers: { host: 'stable.localhost:3210' } })).statusCode,
+    403,
+  )
+  assert.equal((await session.send('/health/live')).statusCode, 200)
   const tenant = (
     await f.db.selectFrom('tenants').select('id').where('slug', '=', 'sandbox').executeTakeFirstOrThrow()
   ).id

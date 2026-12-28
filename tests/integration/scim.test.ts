@@ -239,3 +239,26 @@ test('X3-02: SCIM filters, paging, discovery, bearer-only credentials and live g
   )
   assert.equal((await f.api(another.token)('Users')).statusCode, 401)
 })
+
+test('X3-02: замена и удаление группы в каталоге не снимают выданный отдельно локальный доступ', async (t) => {
+  const { send, admin } = await directory(t)
+  const data = { displayName: 'Внешняя группа', members: [] }
+  const created = await send('Groups', 'POST', data)
+  assert.equal(created.statusCode, 201)
+  const path = 'Groups/' + created.json<ScimGroup>().id
+  type LocalGroup = { id: string; version: number; name: string; user_ids: string[] }
+  const groups = await admin.send('/groups')
+  const local = groups.json<{ data: LocalGroup[] }>().data.find((g) => g.name === data.displayName)!
+  const groupPath = '/groups/' + local.id
+  const attached = await admin.send(groupPath, {
+    method: 'PATCH',
+    version: local.version,
+    body: { user_ids: [smoke.owner] },
+  })
+  assert.equal(attached.statusCode, 200)
+  assert.equal((await send(path)).json().members.length, 0)
+  assert.equal((await send(path, 'PUT', data)).statusCode, 409)
+  assert.equal((await send(path, 'DELETE')).statusCode, 409)
+  assert.deepEqual((await admin.send(groupPath)).json(), attached.json())
+  assert.equal((await send(path)).statusCode, 200)
+})
