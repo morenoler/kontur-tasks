@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Member } from '../../../packages/contracts/src/types.js'
+import { FilterSharing } from './FilterSharing'
+import { DigestInbox } from './FilterDigests'
 import { Loading } from './frame'
 import {ExportControl} from './Jobs'
 import { ColumnChooser, IssueTable } from './IssueTable'
@@ -212,7 +214,7 @@ function FilterDialog({ source, removing, jql, selected, close, done, reload }: 
   const [name, setName] = useState(source?.name ?? '')
   const [copy, setCopy] = useState(false)
   const save = useCommand<SavedFilter | undefined>(async (response) => {
-    await invalidate('/filters', '/home')
+    await invalidate('/filters', '/home', '/boards/', '/sprints/', '/filter-digests')
     close()
     notify(t(removing ? 'removed' : 'saved'))
     done(response)
@@ -280,18 +282,19 @@ export default function SearchPage() {
     setParams(next)
   }
   return <section className="page search-page">
-    <header className="page-head"><h1>{saved?.name ?? t('search')}</h1><FiltersMenu /></header>
+    <header className="page-head"><h1>{saved?.name ?? t('search')}</h1><div className="search-menus"><DigestInbox /><FiltersMenu /></div></header>
     {id && filter.isPending ? <Loading /> : id && filter.isError ?
       <Problem reason={filter.error} retry={() => void filter.refetch()} /> : <>
       <QueryEditor key={[id, jql, advanced].join(':')} query={jql} advanced={advanced} run={run} />
       <div className="page-toolbar list-toolbar">
         <button type="button" className="button compact" onClick={() => setDialog('save')}>
-          <Bookmark size={15} aria-hidden />{t(saved ? 'filterEdit' : 'newFilter')}
+          <Bookmark size={15} aria-hidden />{t(saved && saved.role !== 'VIEW' ? 'filterEdit' : 'newFilter')}
         </button>
-        {saved && <button type="button" className="icon-button" onClick={() => setDialog('delete')}
+        {saved?.role === 'OWNER' && <button type="button" className="icon-button" onClick={() => setDialog('delete')}
           aria-label={t('filterDelete')} title={t('filterDelete')}><Trash2 size={16} aria-hidden /></button>}
         {saved && <Favorite kind="filter" item={saved} />}
-      {saved && <ReportButton kind="FILTER" id={saved.id} name={saved.name}/>}
+        {saved && <FilterSharing filter={saved} key={saved.id} />}
+        {saved && <ReportButton kind="FILTER" id={saved.id} name={saved.name}/>}
         <ExportControl jql={jql} selected={selected}/>
         <ColumnChooser selected={selected} onChange={(items) => {
           const next = new URLSearchParams(params)
@@ -300,7 +303,7 @@ export default function SearchPage() {
         }} />
       </div>
       <IssueTable query={jql} selected={selected} onSort={run} reset={jql === allIssues ? undefined : () => run(allIssues)} />
-      {dialog && <FilterDialog source={saved} jql={jql} selected={selected} removing={dialog === 'delete'}
+      {dialog && <FilterDialog source={saved?.role === 'VIEW' ? undefined : saved} jql={jql} selected={selected} removing={dialog === 'delete'}
         close={() => setDialog(undefined)} done={(next) => setParams(next?.id ? { filter_id: next.id } : {})}
         reload={() => void filter.refetch()} />}
     </>}

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { asMember } from '../../packages/domain/src/context.js'
 import { setLimits } from '../../packages/domain/src/rate-limits.js'
+import { deliverDigests } from '../../apps/worker/src/digests.js'
 import { drainOnce } from '../../apps/worker/src/delivery.js'
 import { processFiles } from '../../apps/worker/src/files.js'
 import { temporaryObjects } from '../fixtures/objects.js'
@@ -67,6 +68,9 @@ export async function startM0(staticRoot?: string, files = false) {
       })
       if (!stopping) await drainOnce(cluster.db)
       if (!stopping) await runJobBatch(cluster.db)
+      // Advance only the digest scheduler on this disposable host. This
+      // exercises real weekly delivery without waiting for a wall-clock slot.
+      if (!stopping && files) await deliverDigests(cluster.db, new Date(Date.now() + 8 * 86400000))
       // Only this disposable test host supplies a deterministic verdict.
       // Transport failures and the ClamD protocol are exercised separately.
       if (!stopping && store) await processFiles(cluster.db, store, async () => 'CLEAN')

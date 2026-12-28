@@ -10,6 +10,8 @@ export type BoardColumn = Board['columns'][number]
 export type BoardCard = BoardColumn['data'][number]
 
 export interface SavedFilter {
+  owner_id: string
+  role: 'OWNER' | 'EDIT' | 'VIEW'
   id: string
   favorite: boolean
   name: string
