@@ -67,9 +67,13 @@ test('S1-03: профиль, организация клиента и совме
     const organization = reader.getByLabel('Организация клиента')
     await organization.selectOption(org.id)
     await expect(organization).toHaveValue(org.id)
-    const shared = await action(reader, btn(reader, 'Сохранить'), 'PUT', '/share')
+    // Watch the short-lived announcement during the interaction. WebKit can
+    // finish the click or expose the body after the live region has cleared.
+    const [shared] = await Promise.all([
+      action(reader, btn(reader, 'Сохранить'), 'PUT', '/share'),
+      expect(reader.getByRole('status').getByText('Доступ обновлён')).toBeVisible({ timeout: 20000 }),
+    ])
     expect((await shared.json()).shared_org?.id).toBe(org.id)
-    await expect(reader.getByText('Доступ обновлён')).toBeVisible()
     await expect(reader.locator('.svc-line').getByText(org.name, { exact: true })).toBeVisible()
     await peer.bringToFront()
     await peer.reload()
