@@ -88,7 +88,7 @@ CREATE TABLE public.ideas (
   start_date date,
   end_date date,
   mode text NOT NULL DEFAULT 'COUNT' CHECK(mode IN ('COUNT','POINTS')),
-  level smallint NOT NULL DEFAULT 0 CHECK(level BETWEEN -1 AND 10),
+  level smallint NOT NULL DEFAULT 0 CHECK(level BETWEEN -1 AND 1),
   fields jsonb NOT NULL DEFAULT '{}'::jsonb CHECK(jsonb_typeof(fields)='object'),
   CHECK(start_date IS NULL OR end_date IS NULL OR start_date<=end_date),
   CHECK((stage='MEASURED')=(actual IS NOT NULL) AND (actual IS NULL)=(measured_at IS NULL)),
