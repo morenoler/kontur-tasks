@@ -15,7 +15,7 @@ import {
   planOptions,
 } from '../../../packages/domain/src/plan-access.js'
 import { getScenario } from '../../../packages/domain/src/plan-read.js'
-import { applyScenario } from '../../../packages/domain/src/plan-apply.js'
+import { applyScenario, previewApply } from '../../../packages/domain/src/plan-apply.js'
 import { recalculate } from '../../../packages/domain/src/plan-recalculate.js'
 import {
   addInitiative,
@@ -71,6 +71,12 @@ export function registerPlans(routes: Routes) {
     'scenario.import',
     ({ tx, actor, params, body, version }) =>
       importScenarioAllocations(tx, actor, params.id!, body as AllocationImport, version),
+    scenarioWriter,
+  )
+  routes.tenant(
+    'scenario.checkApply',
+    ({ tx, actor, params, body, version }) =>
+      previewApply(tx, actor, params.id!, body as ApplyInput, version),
     scenarioWriter,
   )
   routes.tenant(

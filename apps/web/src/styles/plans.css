@@ -698,3 +698,24 @@
     font-size: 0.875rem;
   }
 }
+
+.plan-apply-status {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.plan-apply-status ul {
+  padding-inline-start: 18px;
+  margin: 0;
+}
+.plan-form .plan-line > input[type='search'] {
+  flex: 1 1 260px;
+}
+.plan-form .plan-actions .button[aria-pressed='true'],
+.plan-form .plan-line .button[aria-pressed='true'] {
+  color: var(--blue-strong);
+  border-color: var(--blue);
+  background: var(--blue-subtle);
+}

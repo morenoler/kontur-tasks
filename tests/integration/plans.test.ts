@@ -12,6 +12,7 @@ import type {
   PlanOptions,
   PlanCapacity,
   Scenario,
+  ApplyPreview,
   ApplyResult,
   AllocationResult,
 } from '../../packages/contracts/src/plans.js'
@@ -88,6 +89,7 @@ async function prepare(t: TestContext) {
 }
 const schedule = (version: number, locked_issue_ids: string[] = []) => post({ locked_issue_ids }, version)
 const apply = (version: number, ...issue_ids: string[]) => post({ issue_ids }, version)
+const checkApply = (version: number, ...ids: string[]) => ({ ...apply(version, ...ids), noKey: true })
 
 test('P3-01 P3-03 P3-04 AC-P3-01: combine visible sources, schedule 6 + 4 then 5, clone and apply only selected dates', async (t) => {
   const { anna, ivan, board, team, capacities, prioritize, add, db } = await prepare(t)
@@ -312,9 +314,35 @@ test('P3-02 P3-03 AC-P3-03: inclusive cycle blocks calculation; stale rows and i
   const result = await call<Scenario>(anna, url + '/schedule', schedule(2))
   assert.equal(result.dependencies[0]!.state, 'OK')
   assert.equal(result.issues.find((i) => i.issue_id === b.id)!.start_date, '2027-02-08')
+  const previewUrl = url + '/apply/preview'
+  const incomplete = await call<{ errors: { field: string; code: string; message: string }[] }>(
+    anna,
+    previewUrl,
+    checkApply(3, b.id),
+    409,
+  )
+  assert.ok(
+    incomplete.errors.some(
+      (e) => e.field === 'issues.' + b.id && e.code === 'INCOMPLETE' && e.message === a.id,
+    ),
+  )
   await call(anna, url + '/apply', apply(3, b.id), 409)
+  await call(anna, previewUrl, checkApply(2, a.id, b.id), 412)
+  const checked = await call<ApplyPreview>(anna, previewUrl, checkApply(3, b.id, a.id))
+  assert.equal(checked.version, 3)
+  assert.deepEqual(
+    checked.changes.map((c) => c.issue_id),
+    [a.id, b.id].sort(),
+  )
+  for (const entry of checked.changes) {
+    assert.equal(entry.version, result.issues.find((i) => i.issue_id === entry.issue_id)!.version)
+    assert.deepEqual(entry.fields, ['start_date', 'due_date'])
+  }
+  assert.deepEqual(await call(anna, previewUrl, checkApply(3, a.id, b.id)), checked)
+  assert.deepEqual(await read(anna, url), result)
   const issue = await call<{ version: number }>(anna, path(a.id))
   await call(anna, path(a.id), patch({ summary: 'Исправлено параллельно' }, issue.version))
+  await call(anna, previewUrl, checkApply(3, a.id, b.id), 412)
   const stale = await call<{ errors: { field: string }[] }>(anna, url + '/apply', apply(3, a.id, b.id), 412)
   assert.ok(stale.errors.some((error) => error.field === 'issues.' + a.id))
   await call(anna, url + '/apply', apply(3, b.id), 412)
@@ -332,6 +360,7 @@ test('P3-02 P3-03 AC-P3-03: inclusive cycle blocks calculation; stale rows and i
     patch({ changes: [{ issue_id: b.id, start_date: '2027-02-07' }] }, 5),
   )
   assert.equal(bad.dependencies[0]!.state, 'VIOLATION')
+  await call(anna, previewUrl, checkApply(6, a.id, b.id), 409)
   await call(anna, url + '/apply', apply(6, a.id, b.id), 409)
   await call(anna, url + '/schedule', schedule(6, [c.id]))
   const saved = await call<ApplyResult>(anna, url + '/apply', apply(7, a.id, b.id))
@@ -514,8 +543,21 @@ test('P3-01: initiative links epics in two projects without moving ordinary pare
     assert.deepEqual(await tx.selectFrom('portfolio_parents').selectAll().execute(), []),
   )
   await allow(anna, [], 2, extra.id)
+  await call(anna, url + '/apply/preview', checkApply(2, primary.id, sibling.id), 403)
   await call(anna, url + '/apply', apply(2, primary.id, sibling.id), 403)
   await allow(anna, [grant(smoke.anna)], 3, extra.id)
+  const parentReview = await call<ApplyPreview>(
+    anna,
+    url + '/apply/preview',
+    checkApply(2, primary.id, sibling.id),
+  )
+  assert.deepEqual(
+    parentReview.changes.map((row) => row.fields),
+    [['initiative_id'], ['initiative_id']],
+  )
+  await withTenant(db, smoke.north, async (tx) =>
+    assert.deepEqual(await tx.selectFrom('portfolio_parents').selectAll().execute(), []),
+  )
   await call(anna, url + '/apply', apply(2, primary.id, sibling.id))
   const live = await read(anna, url)
   const rejectType = await call<{ errors: { code: string }[] }>(
@@ -659,6 +701,8 @@ test('P3-01 P3-02 B1-04: no privilege from team membership, hidden dependency ID
   assert.ok(!JSON.stringify(simulated).includes(secret.id))
   assert.ok(simulated.issues.every((i) => !i.can_edit && !i.can_apply))
   await call(ivan, mine + '/apply', apply(3, independent.id), 403)
+  await call(ivan, mine + '/apply/preview', checkApply(3, independent.id), 403)
+  await call(ivan, mine + '/apply/preview', checkApply(3, secret.id), 404)
   await allow(anna, [grant(smoke.anna), grant(smoke.ivan)], 3)
   await call(ivan, mine + '/apply', apply(3, independent.id))
   await allow(anna, [grant(smoke.anna), grant(smoke.ivan), deny(smoke.ivan, 'plan.manage')], 4)

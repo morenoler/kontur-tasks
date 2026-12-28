@@ -1,6 +1,6 @@
 import { sql } from 'kysely'
 import type { Tx } from '../../db/src/index.js'
-import type { ApplyInput, ApplyResult, PlanIssue } from '../../contracts/src/plan-model.js'
+import type { ApplyInput, ApplyPreview, ApplyResult, PlanIssue } from '../../contracts/src/plan-model.js'
 import type { Context } from './context.js'
 import { Problem, invalid } from './errors.js'
 import { lockProject, prepareEdit, recordIssueChange } from './issues.js'
@@ -65,7 +65,7 @@ function checkResult(graph: PlanGraph, issues: PlanIssue[], ids: string[]) {
     )
 }
 
-async function applyRow(tx: Tx, ctx: Context, state: PlanState, item: PlanIssue) {
+async function prepareRow(tx: Tx, ctx: Context, state: PlanState, item: PlanIssue) {
   const { issue_id: id, base_version, start_date, due_date, initiative_id } = item
   const prior = state.live.visible.get(id)!
   const proposed = state.proposals.get(id)?.changes.initiative_id
@@ -84,6 +84,13 @@ async function applyRow(tx: Tx, ctx: Context, state: PlanState, item: PlanIssue)
   // dates, and optimistic version. A simultaneous date and portfolio change
   // produces one new issue version and one outbox event.
   const { before, after } = await prepareEdit(tx, ctx, id, { start_date, due_date }, base_version)
+  return { before, after, changedParent }
+}
+
+async function applyRow(tx: Tx, ctx: Context, state: PlanState, item: PlanIssue) {
+  const { issue_id: id, start_date, due_date, initiative_id } = item
+  const prior = state.live.visible.get(id)!
+  const { before, after, changedParent } = await prepareRow(tx, ctx, state, item)
   if (changedParent) {
     await tx.deleteFrom('portfolio_parents').where('issue_id', '=', id).execute()
     if (initiative_id)
@@ -120,13 +127,7 @@ async function applyRow(tx: Tx, ctx: Context, state: PlanState, item: PlanIssue)
   return { issue_id: id, version }
 }
 
-export async function applyScenario(
-  tx: Tx,
-  ctx: Context,
-  id: string,
-  input: ApplyInput,
-  version?: number,
-): Promise<ApplyResult> {
+async function checkSelection(tx: Tx, ctx: Context, id: string, input: ApplyInput, version?: number) {
   const prior = await editScenario(tx, ctx, id, version)
   await lockResult(tx, ctx, prior)
   const state = await editScenario(tx, ctx, id, version)
@@ -140,6 +141,39 @@ export async function applyScenario(
   }
   checkResult(graph, issues, ids)
   if (ids.some((id) => !visible.get(id)!.can_apply)) invalid('issue_ids', 'NO_APPLICABLE_CHANGES')
+  return { state, ids, visible }
+}
+
+// The preview is not a reservation. Publication acquires fresh locks and
+// reruns these checks, even when the client has just reviewed this version.
+export async function previewApply(
+  tx: Tx,
+  ctx: Context,
+  id: string,
+  input: ApplyInput,
+  version?: number,
+): Promise<ApplyPreview> {
+  const { state, ids, visible } = await checkSelection(tx, ctx, id, input, version)
+  const changes: ApplyPreview['changes'] = []
+  for (const issue_id of ids) {
+    const item = visible.get(issue_id)!
+    const { after, changedParent } = await prepareRow(tx, ctx, state, item)
+    const fields: ApplyPreview['changes'][number]['fields'] = []
+    if (Object.hasOwn(after, 'start_date')) fields.push('start_date')
+    if (Object.hasOwn(after, 'due_date')) fields.push('due_date')
+    if (changedParent) fields.push('initiative_id')
+    changes.push({ issue_id, version: item.version, fields })
+  }
+  return { version: Number(state.scenario.version), changes }
+}
+export async function applyScenario(
+  tx: Tx,
+  ctx: Context,
+  id: string,
+  input: ApplyInput,
+  version?: number,
+): Promise<ApplyResult> {
+  const { state, ids, visible } = await checkSelection(tx, ctx, id, input, version)
   const applied: ApplyResult['applied'] = []
   for (const issue of ids) applied.push(await applyRow(tx, ctx, state, visible.get(issue)!))
 

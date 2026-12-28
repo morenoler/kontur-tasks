@@ -424,3 +424,71 @@ test('P3-05 B2-05 A3-04: фоновая ошибка не закрывает и�
   await expect(form).toHaveCount(0)
   await expect(page.locator('.plan-people')).toHaveCount(0)
 })
+
+test('P3-02 P3-03 AC-P3-03 B2-05 Q1-08: проверка частичной публикации находит пропущенного предшественника без записи', async ({
+  page,
+}) => {
+  const { a, b, c, call, create, form, issue } = await setup(page, 'PVE')
+  await call('/issues/' + a.id + '/links', 'POST', { kind: 'BLOCKS', target_id: b.id }, a.version)
+  const { route } = await create()
+  const proposed = await call<Scenario>(
+    route,
+    'PATCH',
+    {
+      changes: [
+        { issue_id: a.id, start_date: '2027-01-04', due_date: '2027-01-10' },
+        { issue_id: b.id, start_date: '2027-01-11', due_date: '2027-01-17' },
+        { issue_id: c.id, start_date: '2027-01-11', due_date: '2027-01-17' },
+      ],
+    },
+    1,
+  )
+  await page.reload()
+  await btn(page, 'Применить к задачам').click()
+  const pick = (key: string) => form.getByLabel('Применить · ' + key, { exact: true })
+  await pick(b.key).check()
+  const check = btn(form, 'Проверить выбранные')
+  await expect(check).toBeVisible()
+  await check.click()
+  const problems = form.getByRole('alert')
+  await expect(problems).toContainText(b.key)
+  await expect(problems).toContainText(a.key)
+  await expect(problems).not.toContainText(a.id)
+  await expect(problems).not.toContainText(b.id)
+  await expect(problems).not.toContainText(c.key)
+  const add = btn(form, 'Добавить к выбору · ' + a.key)
+  await add.focus()
+  await checkPage(page)
+  await capture(page, 'plan-apply-conflict')
+  await page.keyboard.press('Enter')
+  await expect(pick(a.key)).toBeChecked()
+  await expect(problems).toHaveCount(0)
+  await btn(form, 'Только выбранные').click()
+  await expect(pick(c.key)).toHaveCount(0)
+  await check.click()
+  const ready = form.getByRole('status').filter({ hasText: 'Проверено задач' })
+  await expect(ready).toContainText('Проверено задач · 2')
+  await expect(ready).toContainText('Изменятся даты · 2')
+  await expect(ready).toContainText('Изменятся инициативы · 0')
+  expect((await issue(a.id)).start_date).toBeNull()
+  expect((await issue(b.id)).start_date).toBeNull()
+  expect((await call<Scenario>(route)).version).toBe(proposed.version)
+  const confirm = form.getByLabel(/Подтверждаю запись/)
+  await confirm.check()
+  await pick(a.key).focus()
+  await page.keyboard.press('Space')
+  await expect(pick(a.key)).toHaveCount(0)
+  await expect(pick(b.key)).toBeFocused()
+  await expect(ready).toHaveCount(0)
+  await expect(confirm).not.toBeChecked()
+  await btn(form, 'Только выбранные').click()
+  await pick(a.key).check()
+  await check.click()
+  await expect(ready).toBeVisible()
+  await confirm.check()
+  await btn(form, 'Применить изменения').click()
+  await expect(form).toHaveCount(0)
+  expect((await issue(a.id)).due_date).toBe('2027-01-10')
+  expect((await issue(b.id)).start_date).toBe('2027-01-11')
+  expect((await issue(c.id)).start_date).toBeNull()
+})

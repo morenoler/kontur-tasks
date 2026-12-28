@@ -7,6 +7,7 @@ import {
   hierarchyFor,
   dependencyCycle,
   selectChanges,
+  publicationProblems,
   weekOf,
   sprintDays,
   duration,
@@ -16,6 +17,26 @@ import {
   moveItem,
   scopeChanges,
 } from '../../apps/web/src/plan-model.js'
+
+test('P3-02 P3-03 B1-04: сообщение о публикации содержит только доступные карточки и никогда не подставляет UUID вместо подписи', () => {
+  const labels = new Map([
+    ['a', 'APP-1'],
+    ['b', 'APP-2'],
+  ])
+  const errors = [
+    { field: 'issues.b', code: 'INCOMPLETE', message: 'private' },
+    { field: 'issues.private', code: 'INCOMPLETE', message: 'a' },
+    { field: 'issues.b', code: 'DEPENDENCY_VIOLATION', message: 'a' },
+    { field: 'issues.a', code: 'RECALCULATE', message: '77' },
+    { field: 'cycle', code: 'DEPENDENCY_CYCLE', message: 'a' },
+  ]
+  assert.deepEqual(publicationProblems({ status: 409, errors }, labels), [
+    { code: 'INCOMPLETE', item: 'APP-2' },
+    { code: 'DEPENDENCY_VIOLATION', item: 'APP-2', previous: 'APP-1' },
+    { code: 'RECALCULATE', item: 'APP-1' },
+  ])
+  assert.deepEqual(publicationProblems({ status: 403, errors }, labels), [])
+})
 
 test('P3-01 B2-03: вид изменения определяется участием в плане, поиск не зависит от регистра и не меняет порядок', () => {
   const current = { included: true, start_date: null, due_date: null, initiative_id: null, team_id: null }

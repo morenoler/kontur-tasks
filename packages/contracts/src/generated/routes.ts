@@ -1040,6 +1040,10 @@ export const routes = {
     "POST",
     "/api/v1/tenants/{tenant_id}/scenarios/{id}/allocations/import"
   ],
+  "scenario.checkApply": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/scenarios/{id}/apply/preview"
+  ],
   "scenario.apply": [
     "POST",
     "/api/v1/tenants/{tenant_id}/scenarios/{id}/apply"

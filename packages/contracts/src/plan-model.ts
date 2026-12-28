@@ -171,6 +171,22 @@ export const allocationResult = z.strictObject({
   errors: z.array(z.strictObject({ row: z.int().positive(), field: z.string(), code: z.string() })),
 })
 export const applyInput = z.strictObject({ issue_ids: ids.refine((value) => value.length > 0) })
+export const applyPreview = z.strictObject({
+  version,
+  changes: z
+    .array(
+      z.strictObject({
+        issue_id: id,
+        version,
+        fields: z
+          .array(z.enum(['start_date', 'due_date', 'initiative_id']))
+          .min(1)
+          .max(3),
+      }),
+    )
+    .min(1)
+    .max(10000),
+})
 export const applyResult = z.strictObject({
   version,
   applied: z.array(z.strictObject({ issue_id: id, version })),
@@ -259,6 +275,7 @@ export type ScheduleInput = z.infer<typeof scheduleInput>
 export type AllocationImport = z.infer<typeof allocationImport>
 export type AllocationResult = z.infer<typeof allocationResult>
 export type ApplyInput = z.infer<typeof applyInput>
+export type ApplyPreview = z.infer<typeof applyPreview>
 export type ApplyResult = z.infer<typeof applyResult>
 export type PlanIssue = z.infer<typeof planIssue>
 export type PlanValues = z.infer<typeof planValues>

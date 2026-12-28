@@ -125,6 +125,27 @@ export const planText = {
     'Choose the issues whose dates and initiative links should be saved. All versions and dependencies will be checked together.',
   ],
   selected: ['Выбрано', 'Selected'],
+  onlySelected: ['Только выбранные', 'Selected only'],
+  clearSelection: ['Снять выбор', 'Clear selection'],
+  checkSelection: ['Проверить выбранные', 'Check selection'],
+  checkedCount: ['Проверено задач', 'Issues checked'],
+  checkedDates: ['Изменятся даты', 'Dates will change'],
+  checkedParents: ['Изменятся инициативы', 'Initiatives will change'],
+  checkedHint: [
+    'Данные не записаны. При применении проверка повторится.',
+    'No data was saved. Applying these changes will repeat the checks.',
+  ],
+  selectRelated: ['Добавить к выбору', 'Add to selection'],
+  checkOrder: [
+    'Срок предшественника должен быть раньше даты начала следующей задачи. Для невыбранных задач берутся текущие даты.',
+    'The predecessor must finish before the next issue starts. Unselected issues keep their current dates.',
+  ],
+  checkIncomplete: [
+    'Для проверки связи не хватает доступных дат. Уточните сроки связанных задач.',
+    'The dependency needs more date information. Check the dates of linked issues.',
+  ],
+  checkStale: ['Изменились данные связанных задач', 'Linked issues have changed'],
+  checkConflict: ['Проверьте зависимости выбранных задач', 'Check the dependencies of selected issues'],
   select: ['Применить', 'Apply'],
   accepted: [
     'Подтверждаю запись выбранных изменений в задачи',

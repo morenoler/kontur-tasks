@@ -9,7 +9,7 @@ import { usePlan, usePlanRefresh, type IssueName } from './plan-data'
 import { planText } from './plan-text'
 import { Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
 
-type Command = { error: unknown; isPending: boolean }
+type Command = { error: unknown; isPending: boolean; details?: ReactNode }
 export function PlanForm({
   title,
   close,
@@ -70,6 +70,7 @@ export function PlanActions({
         <Problem reason={save.error}>
           {stale ? (
             <>
+              {save.details}
               <p>{t('staleHint')}</p>
               <button
                 className="button"
@@ -82,7 +83,9 @@ export function PlanActions({
                 {t('refresh')}
               </button>
             </>
-          ) : null}
+          ) : (
+            save.details
+          )}
         </Problem>
       )}
       <div className="dialog-actions">

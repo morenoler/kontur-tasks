@@ -1,11 +1,13 @@
-import { useState } from 'react'
-import type { ApplyResult, Scenario } from '../../../packages/contracts/src/plans.js'
+import { useMutation } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
+import type { ApplyPreview, ApplyResult, Scenario } from '../../../packages/contracts/src/plans.js'
 import { useText } from './locale'
-import { dependencyCycle, selectChanges } from './plan-model'
+import { dependencyCycle, selectChanges, publicationProblems } from './plan-model'
 import { usePlan, usePlanRefresh } from './plan-data'
 import { planText } from './plan-text'
-import { PlanForm, Proposal, Dates } from './PlanShared'
+import { PlanForm, Dates } from './PlanShared'
 import { useCommand, useInvalidate, useSite } from './work-context'
+import { ApplyConflicts, ApplyReview, PublishValues } from './PlanApplyReview'
 
 function RowSearch({ value, change }: { value: string; change: (text: string) => void }) {
   const t = useText(planText)
@@ -101,13 +103,23 @@ export function ScheduleForm({ close }: { close: () => void }) {
 
 export function ApplyForm({ close }: { close: () => void }) {
   const t = useText(planText)
-  const { scenario } = usePlan()
+  const { plan, scenario, visible } = usePlan()
   const [before] = useState(scenario)
   const [query, filter] = useState('')
   const [limit, more] = useState(50)
   const [ids, set] = useState<string[]>([])
   const [accepted, toggle] = useState(false)
-  const { notify } = useSite()
+  const { notify, api } = useSite()
+  const [only, restrict] = useState(false)
+  const checkButton = useRef<HTMLButtonElement>(null)
+  const check = useMutation({
+    mutationFn: (issue_ids: string[]) =>
+      api.request<ApplyPreview>('/scenarios/' + before.id + '/apply/preview', {
+        method: 'POST',
+        version: before.version,
+        body: { issue_ids },
+      }),
+  })
   const invalidate = useInvalidate()
   const save = useCommand<ApplyResult>(async (result) => {
     await invalidate('/plans', '/scenarios', '/projects', '/issues', '/boards', '/search', '/home', '/audit')
@@ -115,16 +127,45 @@ export function ApplyForm({ close }: { close: () => void }) {
     notify(t('applied') + ' · ' + result.applied.length)
   })
   const eligible = before.issues.filter((item) => item.can_apply && !item.stale)
-  const rows = eligible.filter((item) =>
-    (item.key + ' ' + item.summary).toLowerCase().includes(query.trim().toLowerCase()),
+  const selected = new Set(ids)
+  const rows = eligible.filter(
+    (item) =>
+      (!only || selected.has(item.issue_id)) &&
+      (item.key + ' ' + item.summary).toLowerCase().includes(query.trim().toLowerCase()),
   )
   const selection = selectChanges(before.issues, ids)
+  const busy = check.isPending || save.isPending
+  const error = check.error ?? save.error
+  const problems = publicationProblems(error, visible)
+  const cycle = dependencyCycle(error, visible)
+  const blocked = busy || check.isError || !!problems.length || !!cycle.length
+  function choose(items: string[]) {
+    check.reset()
+    save.reset()
+    toggle(false)
+    set(items)
+    if (!items.length) restrict(false)
+  }
+  const details =
+    problems.length || cycle.length ? (
+      <ApplyConflicts
+        problems={problems}
+        cycle={cycle}
+        remaining={
+          new Set(eligible.filter((item) => !selected.has(item.issue_id)).map((item) => item.issue_id))
+        }
+        add={(id) => {
+          choose([...ids, id])
+          checkButton.current?.focus()
+        }}
+      />
+    ) : undefined
   return (
     <PlanForm
       title={t('apply')}
       close={close}
-      ready={accepted && selection.length > 0}
-      save={save}
+      ready={accepted && selection.length > 0 && !blocked}
+      save={{ isPending: busy, error, details }}
       button={t('confirmApply')}
       size="wide"
       submit={() =>
@@ -136,8 +177,40 @@ export function ApplyForm({ close }: { close: () => void }) {
     >
       {eligible.length ? (
         <>
+          <p>
+            <strong>
+              {plan.name} / {before.name}
+            </strong>{' '}
+            · {t('revision')} {before.version}
+          </p>
           <p>{t('applyHint')}</p>
-          <RowSearch value={query} change={filter} />
+          <div className="plan-line">
+            <RowSearch value={query} change={filter} />
+            <button
+              type="button"
+              className="button compact"
+              aria-pressed={only}
+              disabled={!selection.length}
+              onClick={() => restrict(!only)}
+            >
+              {t('onlySelected')}
+            </button>
+          </div>
+          {!rows.length && (
+            <div className="plan-actions">
+              <p>{t('scopeNone')}</p>
+              <button
+                type="button"
+                className="button compact"
+                onClick={() => {
+                  filter('')
+                  restrict(false)
+                }}
+              >
+                {t('scopeReset')}
+              </button>
+            </div>
+          )}
           <div className="plan-options">
             {rows.slice(0, limit).map((item) => (
               <section key={item.issue_id} className="plan-candidate">
@@ -145,12 +218,22 @@ export function ApplyForm({ close }: { close: () => void }) {
                   <input
                     type="checkbox"
                     aria-label={t('select') + ' · ' + item.key}
-                    checked={ids.includes(item.issue_id)}
+                    disabled={busy}
+                    checked={selected.has(item.issue_id)}
                     onChange={(e) => {
-                      set(
-                        e.target.checked ? [...ids, item.issue_id] : ids.filter((id) => id !== item.issue_id),
+                      if (only && !e.currentTarget.checked && ids.length > 1) {
+                        const row = e.currentTarget.closest('section')
+                        const next =
+                          row?.nextElementSibling?.querySelector('input') ??
+                          row?.previousElementSibling?.querySelector('input') ??
+                          checkButton.current
+                        next?.focus()
+                      }
+                      choose(
+                        e.currentTarget.checked
+                          ? [...ids, item.issue_id]
+                          : ids.filter((id) => id !== item.issue_id),
                       )
-                      toggle(false)
                     }}
                   />
                   <b>
@@ -160,11 +243,11 @@ export function ApplyForm({ close }: { close: () => void }) {
                 <div className="plan-fields">
                   <div>
                     <small>{t('current')}</small>
-                    <Proposal value={item.current_values} />
+                    <PublishValues item={item} before />
                   </div>
                   <div>
                     <small>{t('proposed')}</small>
-                    <Proposal value={item} />
+                    <PublishValues item={item} />
                   </div>
                 </div>
               </section>
@@ -175,14 +258,36 @@ export function ApplyForm({ close }: { close: () => void }) {
               </button>
             )}
           </div>
-          <p className="muted small">
-            {t('selected')} · {selection.length} / {eligible.length}
-          </p>
+          <div className="plan-actions">
+            <span className="muted small">
+              {t('selected')} · {selection.length} / {eligible.length}
+            </span>
+            <button
+              type="button"
+              ref={checkButton}
+              className="button"
+              disabled={!selection.length || busy}
+              onClick={() => {
+                save.reset()
+                toggle(false)
+                check.mutate(selection)
+              }}
+            >
+              {t('checkSelection')}
+            </button>
+            {!!selection.length && (
+              <button type="button" className="button compact" disabled={busy} onClick={() => choose([])}>
+                {t('clearSelection')}
+              </button>
+            )}
+          </div>
+          {check.data && !error && <ApplyReview result={check.data} />}
+
           <label className="plan-check">
             <input
               type="checkbox"
-              disabled={!selection.length}
-              checked={accepted}
+              disabled={!selection.length || blocked}
+              checked={accepted && !blocked}
               onChange={(e) => toggle(e.target.checked)}
             />
             {t('accepted')}

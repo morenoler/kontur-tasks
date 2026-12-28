@@ -106,6 +106,24 @@ export function selectChanges(rows: PlanIssue[], selection: string[]) {
     .filter((item) => item.can_apply && !item.stale && ids.has(item.issue_id))
     .map((item) => item.issue_id)
 }
+
+export function publicationProblems<T>(reason: unknown, visible: Map<string, T>) {
+  const problems: { code: 'INCOMPLETE' | 'DEPENDENCY_VIOLATION' | 'RECALCULATE'; item: T; previous?: T }[] =
+    []
+  const response = failure(reason)
+  if (response.status !== 409 && response.status !== 412) return problems
+  for (const { field, code, message } of response.errors ?? []) {
+    if (!field?.startsWith('issues.')) continue
+    const item = visible.get(field.slice(7))
+    if (!item) continue
+    if (code === 'RECALCULATE') problems.push({ code, item })
+    if (code === 'INCOMPLETE' || code === 'DEPENDENCY_VIOLATION') {
+      const previous = message && visible.get(message)
+      problems.push({ code, item, ...(previous ? { previous } : {}) })
+    }
+  }
+  return problems
+}
 export function sprintDays(sprint: { starts_at: string; ends_at: string }, timezone: string) {
   const day = (at: string) => Temporal.Instant.from(at).toZonedDateTimeISO(timezone).toPlainDate().toString()
   return { period_start: day(sprint.starts_at), period_end: day(sprint.ends_at) }
