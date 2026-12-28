@@ -135,14 +135,35 @@ test('T10 P4-01 P4-02 P4-03 AC-P4-02: готовность, конфликт п�
   await button(page, 'Снимок выпуска').click()
   await expect(page.locator('.release-sheet .release-items a')).toHaveCount(3)
   expect((await call<ReleaseDetail>('/releases/' + next.id)).data[0]?.id).toBe(open.id)
+  async function confirm(action: 'archive' | 'restore') {
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        (r) =>
+          r.request().method() === 'POST' &&
+          new URL(r.url()).pathname.endsWith('/releases/' + first.id + '/' + action),
+      ),
+      button(dialog, 'Подтвердить').click(),
+    ])
+    expect(response.ok()).toBe(true)
+    await expect(dialog).toHaveCount(0)
+    // The phone layout hides the list while a release is open. Verify
+    // navigation and the actual directory before testing absence.
+    await expect(page).toHaveURL(
+      (url) =>
+        !url.searchParams.has('release_id') &&
+        (url.searchParams.get('archived') === 'true') === (action === 'restore'),
+    )
+    await expect(page.locator('.release-list')).toBeVisible()
+    await expect(button(page, 'Открыть 2.2')).toHaveCount(0)
+  }
   await button(page, 'В архив').click()
-  await button(dialog, 'Подтвердить').click()
-  await expect(button(page, 'Открыть 2.2')).toHaveCount(0)
+  await confirm('archive')
+  await expect(button(page, 'Открыть 2.3')).toBeVisible()
   await button(page, 'Архив версий').click()
   await button(page, 'Открыть 2.2').click()
   await button(page, 'Восстановить').click()
-  await button(dialog, 'Подтвердить').click()
-  await expect(button(page, 'Открыть 2.2')).toHaveCount(0)
+  await confirm('restore')
   await button(page, 'Все версии').click()
   await expect(button(page, 'Открыть 2.2')).toBeVisible()
+  expect((await call<ReleaseDetail>('/releases/' + first.id)).release.archived_at).toBeNull()
 })
