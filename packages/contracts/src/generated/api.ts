@@ -1014,7 +1014,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Проверить CSV в UTF-8 и подготовить план с зависимостями */
+        /** Проверить CSV или выгрузку из другой системы, показать сопоставление и зависимости */
         post: operations["import.preview"];
         delete?: never;
         options?: never;
@@ -5241,6 +5241,18 @@ export interface operations {
                         operation: "EDIT" | "TRANSITION" | "ARCHIVE" | "DELETE" | "SECURITY" | "MOVE" | "IMPORT";
                         pending: number;
                         skipped: number;
+                        source_report?: {
+                            existing: number;
+                            origin: string;
+                            /** @enum {string} */
+                            source: "JIRA" | "TRELLO" | "ASANA" | "GITHUB" | "YOUTRACK" | "LINEAR";
+                            unmapped_fields: string[];
+                            unmapped_values: {
+                                /** @enum {string} */
+                                field: "type" | "status" | "assignee";
+                                value: string;
+                            }[];
+                        };
                         /** @enum {string} */
                         state: "PREVIEW" | "EXECUTING" | "FINISHED" | "CANCELLED" | "EXPIRED";
                         succeeded: number;
@@ -5928,6 +5940,18 @@ export interface operations {
                         operation: "EDIT" | "TRANSITION" | "ARCHIVE" | "DELETE" | "SECURITY" | "MOVE" | "IMPORT";
                         pending: number;
                         skipped: number;
+                        source_report?: {
+                            existing: number;
+                            origin: string;
+                            /** @enum {string} */
+                            source: "JIRA" | "TRELLO" | "ASANA" | "GITHUB" | "YOUTRACK" | "LINEAR";
+                            unmapped_fields: string[];
+                            unmapped_values: {
+                                /** @enum {string} */
+                                field: "type" | "status" | "assignee";
+                                value: string;
+                            }[];
+                        };
                         /** @enum {string} */
                         state: "PREVIEW" | "EXECUTING" | "FINISHED" | "CANCELLED" | "EXPIRED";
                         succeeded: number;
@@ -14944,6 +14968,28 @@ export interface operations {
                     mode: "CREATE" | "UPSERT";
                     /** Format: uuid */
                     project_id: string;
+                } | {
+                    /** Format: uuid */
+                    default_type_id: string;
+                    file: string;
+                    mapping?: {
+                        assignees?: {
+                            [key: string]: string | null;
+                        };
+                        statuses?: {
+                            [key: string]: string | null;
+                        };
+                        types?: {
+                            [key: string]: string | null;
+                        };
+                    };
+                    origin?: string;
+                    /** Format: uuid */
+                    project_id: string;
+                    /** @enum {string} */
+                    source: "JIRA" | "TRELLO" | "ASANA" | "GITHUB" | "YOUTRACK" | "LINEAR";
+                    /** Format: uuid */
+                    subtask_type_id?: string;
                 };
             };
         };
@@ -14996,6 +15042,18 @@ export interface operations {
                         operation: "EDIT" | "TRANSITION" | "ARCHIVE" | "DELETE" | "SECURITY" | "MOVE" | "IMPORT";
                         pending: number;
                         skipped: number;
+                        source_report?: {
+                            existing: number;
+                            origin: string;
+                            /** @enum {string} */
+                            source: "JIRA" | "TRELLO" | "ASANA" | "GITHUB" | "YOUTRACK" | "LINEAR";
+                            unmapped_fields: string[];
+                            unmapped_values: {
+                                /** @enum {string} */
+                                field: "type" | "status" | "assignee";
+                                value: string;
+                            }[];
+                        };
                         /** @enum {string} */
                         state: "PREVIEW" | "EXECUTING" | "FINISHED" | "CANCELLED" | "EXPIRED";
                         succeeded: number;

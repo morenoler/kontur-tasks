@@ -1,3 +1,5 @@
+import type { ImportedFile, SourceKind } from '../../contracts/src/source-import.js'
+import { normalizeImport } from './source-import.js'
 import { createHash, randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import type { BatchDiff, ImportCsv } from '../../contracts/src/batches.js'
@@ -35,7 +37,9 @@ type Stage = {
   workflow_version_id: string
   scheme_version_id: string
 }
+type Origin = { source: SourceKind; connection_id: string; external_id: string }
 type Command = {
+  origin?: Origin
   key?: string
   type_id: string
   update?: EditIssue
@@ -178,11 +182,54 @@ async function prepare(
   return stage
 }
 
-export async function previewCsv(tx: Tx, ctx: Context, secret: string, input: ImportCsv) {
-  const records = readFile(input)
+export async function previewCsv(tx: Tx, ctx: Context, secret: string, request: ImportCsv | ImportedFile) {
   await lockAccess(tx, ctx)
-  const info = await getProject(tx, ctx, input.project_id)
+  const info = await getProject(tx, ctx, request.project_id)
   const project = await lockProject(tx, ctx, info.id, true)
+  const imported = 'source' in request ? normalizeImport(request, info) : null
+  const input: ImportCsv =
+    'source' in request
+      ? {
+          project_id: info.id,
+          mode: 'UPSERT',
+          csv: '',
+          delimiter: ',',
+          mapping: {},
+          default_type_id: request.default_type_id,
+        }
+      : request
+  const records = imported?.records ?? readFile(input)
+  let origin: Omit<Origin, 'external_id'> | undefined
+  if (imported) {
+    const { source, origin: name } = imported.report
+    await sql`insert into public.import_origins (tenant_id,project_id,source,name)
+       values(${ctx.tenant_id}::uuid,${info.id}::uuid,${source},${name}) on conflict do nothing`.execute(tx)
+    const {
+      rows: [current],
+    } = await sql<{
+      id: string
+    }>`select id from public.import_origins where project_id=${info.id}::uuid and source=${source} and name=${name}`.execute(
+      tx,
+    )
+    origin = { source, connection_id: current!.id }
+    const mappings = await sql<{
+      external_id: string
+      key: string | null
+    }>`select m.external_id,i.key from public.import_mappings m
+      left join public.issues i on i.tenant_id=m.tenant_id and i.id=m.issue_id and i.project_id=${info.id}::uuid
+      where m.connection_id=${origin.connection_id}::uuid and m.source=${source}
+        and m.external_id=any(${records.map((r) => r.values.external_id!)}::text[])`.execute(tx)
+    const saved = new Map(mappings.rows.map((r) => [r.external_id, r.key]))
+    for (const row of records) {
+      const ext = row.values.external_id!
+      if (!saved.has(ext)) continue
+      const key = saved.get(ext)
+      if (!key) invalid('file.' + row.index, 'KEY_UNAVAILABLE')
+      // Reusing a mapping is read-only. Never overwrite local edits, even
+      // when the same archive is supplied by another operator.
+      row.values = { key, external_id: ext }
+    }
+  }
   const keys = records.flatMap((r) => (r.values.key ? [r.values.key] : []))
   const directory = await tx
     .selectFrom('issue_keys')
@@ -232,7 +279,12 @@ export async function previewCsv(tx: Tx, ctx: Context, secret: string, input: Im
       }
       row.workflow_version_id = stage.workflow_version_id
       row.scheme_version_id = stage.scheme_version_id
-      row.command = { ...stage.command, preview_hash: stamp(stage) }
+      if (imported && source) imported.report.existing++
+      row.command = {
+        ...stage.command,
+        preview_hash: stamp(stage),
+        ...(origin ? { origin: { ...origin, external_id: record.values.external_id } } : {}),
+      }
       row.preview = stage.changes
       parents.set(record.index, stage.parent)
     } catch (error) {
@@ -241,7 +293,11 @@ export async function previewCsv(tx: Tx, ctx: Context, secret: string, input: Im
       row.error_code = error.errors?.[0]?.code ?? error.code
     }
   }
-  return storeBatch(tx, ctx, secret, 'IMPORT', rows, { destination: project.id, mode: input.mode })
+  return storeBatch(tx, ctx, secret, 'IMPORT', rows, {
+    destination: project.id,
+    mode: input.mode,
+    ...(imported ? { source_report: imported.report } : {}),
+  })
 }
 
 async function checkParent(tx: Tx, ctx: Context, row: BatchRow) {
@@ -263,7 +319,18 @@ export async function importRecord(tx: Tx, ctx: Context, row: BatchRow) {
   const project = await lockProject(tx, ctx, row.project_id!, true)
   const parent = await checkParent(tx, ctx, row)
   const command = { ...row.command! } as Command & { preview_hash: string }
-  const parentRef = parent ? { parent_id: parent.id } : {}
+  const origin = command.origin
+  if (origin) {
+    const {
+      rows: [current],
+    } = await sql<{ issue_id: string | null }>`select issue_id from public.import_mappings
+      where source=${origin.source} and connection_id=${origin.connection_id}::uuid and external_id=${origin.external_id}`.execute(
+      tx,
+    )
+    if (current ? !current.issue_id || current.issue_id !== row.issue_id : !!row.issue_id)
+      invalid('external_id', 'MAPPING_CHANGED')
+  }
+  const parentRef = parent && !(origin && row.issue_id) ? { parent_id: parent.id } : {}
   if (command.key) {
     const current = await tx
       .selectFrom('issue_keys')
@@ -298,6 +365,13 @@ export async function importRecord(tx: Tx, ctx: Context, row: BatchRow) {
     : stage.save && !parent && !stage.changes.after.security_level_id
       ? { id: await stage.save(), version: 1 }
       : await createIssue(tx, ctx, project.id, { ...command.create!, ...parentRef })
+  if (origin && !row.issue_id) {
+    const inserted =
+      await sql`insert into public.import_mappings (tenant_id,source,connection_id,external_id,issue_id)
+      values(${ctx.tenant_id}::uuid,${origin.source},${origin.connection_id}::uuid,${origin.external_id},${saved.id}::uuid)
+      on conflict do nothing returning id`.execute(tx)
+    if (!inserted.rows.length) invalid('external_id', 'MAPPING_CHANGED')
+  }
   await tx
     .updateTable('batch_rows')
     .set({ issue_id: saved.id, result_version: String(saved.version) })

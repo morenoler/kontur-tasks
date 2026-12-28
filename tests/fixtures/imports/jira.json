@@ -1,0 +1,38 @@
+{
+  "issues": [
+    {
+      "key": "SHOP-8",
+      "fields": {
+        "summary": "Проверить фильтры",
+        "parent": {
+          "key": "SHOP-7"
+        }
+      }
+    },
+    {
+      "key": "SHOP-7",
+      "fields": {
+        "summary": "Публикация каталога",
+        "description": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Задача июля"
+                }
+              ]
+            }
+          ]
+        },
+        "labels": [
+          "market"
+        ],
+        "duedate": "2027-07-14",
+        "importance": "P1"
+      }
+    }
+  ]
+}

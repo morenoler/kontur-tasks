@@ -1,0 +1,22 @@
+{
+  "cards": [
+    {
+      "id": "card-8",
+      "name": "Проверить фильтры",
+      "desc": "",
+      "parent_external_id": "card-7"
+    },
+    {
+      "id": "card-7",
+      "name": "Публикация каталога",
+      "desc": "Задача июля",
+      "labels": [
+        {
+          "name": "market"
+        }
+      ],
+      "due": "2027-07-14T12:00:00Z",
+      "importance": "P1"
+    }
+  ]
+}

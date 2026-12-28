@@ -1,3 +1,4 @@
+import { sourceReport } from '../../contracts/src/source-import.js'
 import { sql } from 'kysely'
 import type { Plan, PlannedRow } from '../../db/src/batch-schema.js'
 import type { Tx } from '../../db/src/index.js'
@@ -93,6 +94,9 @@ export async function getBatch(
     expires_at: expires_at.toISOString(),
     state,
     ...counts,
+    ...(show && plan.parameters.source_report
+      ? { source_report: sourceReport.parse(plan.parameters.source_report) }
+      : {}),
     ...page.finish(items, (row) => ({ row: row.row_number })),
   }
 }

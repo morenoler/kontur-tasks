@@ -1,3 +1,4 @@
+import { importedFile, sourceReport } from './source-import.js'
 import { z } from 'zod'
 import {
   id,
@@ -131,6 +132,7 @@ const item = z.strictObject({
 })
 export type BatchItem = z.infer<typeof item>
 export const batchPage = pageOf(item).extend({
+  source_report: sourceReport.optional(),
   id,
   version,
   operation: z.enum(['EDIT', 'TRANSITION', 'ARCHIVE', 'DELETE', 'SECURITY', 'MOVE', 'IMPORT']),
@@ -200,8 +202,8 @@ export const batchOperations: Operation[] = [
     scope,
     method: 'POST',
     path: tenant + '/imports/preview',
-    summary: 'Проверить CSV в UTF-8 и подготовить план с зависимостями',
-    request: importCsv,
+    summary: 'Проверить CSV или выгрузку из другой системы, показать сопоставление и зависимости',
+    request: z.union([importCsv, importedFile]),
     response: batchPage,
     examples: [
       {

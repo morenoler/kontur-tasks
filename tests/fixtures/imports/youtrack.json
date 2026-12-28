@@ -1,0 +1,30 @@
+[
+  {
+    "idReadable": "SHOP-8",
+    "summary": "Проверить фильтры",
+    "parent": {
+      "issues": [
+        {
+          "idReadable": "SHOP-7"
+        }
+      ]
+    }
+  },
+  {
+    "idReadable": "SHOP-7",
+    "summary": "Публикация каталога",
+    "description": "Задача июля",
+    "tags": [
+      {
+        "name": "market"
+      }
+    ],
+    "customFields": [
+      {
+        "name": "Due Date",
+        "value": 1815523200000
+      }
+    ],
+    "importance": "P1"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "number": 8,
+    "title": "Проверить фильтры",
+    "parent_issue": {
+      "number": 7
+    }
+  },
+  {
+    "number": 7,
+    "title": "Публикация каталога",
+    "body": "Задача июля",
+    "labels": [
+      {
+        "name": "market"
+      }
+    ],
+    "milestone": {
+      "due_on": "2027-07-14T00:00:00Z"
+    },
+    "importance": "P1"
+  }
+]

@@ -1,3 +1,4 @@
+import type { ImportedFile } from '../../../packages/contracts/src/source-import.js'
 import type { BatchInput } from '../../../packages/contracts/src/batches.js'
 import { authorizeBatch, getBatch, executeBatch } from '../../../packages/domain/src/batch-store.js'
 import { previewBatch, batchOptions } from '../../../packages/domain/src/batch-preview.js'
@@ -13,7 +14,7 @@ export function registerJobs(routes: Routes) {
   const bulk = ({ tx, actor }: TenantContext) => authorizeBatch(tx, actor)
   routes.tenant(
     'import.preview',
-    ({ tx, actor, secret, body }) => previewCsv(tx, actor, secret, body as ImportCsv),
+    ({ tx, actor, secret, body }) => previewCsv(tx, actor, secret, body as ImportCsv | ImportedFile),
     bulk,
   )
   routes.tenant(

@@ -108,11 +108,19 @@ export function arrangeCsv(text: string, delimiter: string, mapping: CsvMapping)
     new Set(fields.map((f) => f.index)).size !== fields.length
   )
     throw new CsvError('INVALID_MAPPING')
+  return arrangeRecords(
+    rows.map((row) => {
+      const values: CsvMapping = {}
+      for (const f of fields) values[f.key] = f.key === 'description' ? row[f.index]! : row[f.index]!.trim()
+      return values
+    }),
+  )
+}
+
+export function arrangeRecords(valuesList: CsvMapping[]) {
   const ids = new Map<string, number>()
   const keys = new Set<string>()
-  const records = rows.map((row, n): CsvRecord => {
-    const values: CsvMapping = {}
-    for (const f of fields) values[f.key] = f.key === 'description' ? row[f.index]! : row[f.index]!.trim()
+  const records = valuesList.map((values, n): CsvRecord => {
     const external = values.external_id
     if (external) {
       if (ids.has(external)) throw new CsvError('DUPLICATE_ID', n + 1)
