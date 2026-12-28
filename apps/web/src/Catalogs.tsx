@@ -1,4 +1,5 @@
 import { Pencil, Plus } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import type { CatalogEntry, CatalogKind } from '../../../packages/contracts/src/dictionaries.js'
 import type { Category } from '../../../packages/contracts/src/types.js'
@@ -61,11 +62,12 @@ const labels = {
 } as const
 const kinds = ['types', 'statuses', 'priorities', 'resolutions'] as const
 const categories = ['TODO', 'IN_PROGRESS', 'DONE'] as const
-type EditorProps = { kind: CatalogKind; entry?: CatalogEntry; close: () => void }
-function CatalogEditor({ kind, entry, close }: EditorProps) {
+type EditorProps = { kind: CatalogKind; listPath: string; entry?: CatalogEntry; close: () => void }
+function CatalogEditor({ kind, listPath, entry, close }: EditorProps) {
   const t = useText(labels)
   const base = useText(common)
-  const { notify } = useSite()
+  const { notify, key } = useSite()
+  const cache = useQueryClient()
   const invalidate = useInvalidate()
   const [code, setCode] = useState(entry?.code ?? '')
   const [name, setName] = useState(entry?.name ?? '')
@@ -76,6 +78,8 @@ function CatalogEditor({ kind, entry, close }: EditorProps) {
   const [parent, setParent] = useState(entry?.parent_levels?.includes(1) ?? true)
   const [category, setCategory] = useState<Category>(entry?.category ?? 'TODO')
   const save = useCommand<CatalogEntry>(async () => {
+    // Invalidation alone can reuse the first pending GET, which predates this write.
+    await cache.cancelQueries({ queryKey: [...key, listPath], exact: true })
     await invalidate('/catalogs/', '/projects', '/issues/', '/boards/', '/search', '/home')
     close()
     notify(t('saved'))
@@ -326,7 +330,12 @@ export default function Catalogs() {
       <More list={items} />
       <FieldSettings />
       {edit && (
-        <CatalogEditor kind={kind} entry={edit === 'new' ? undefined : edit} close={() => setEdit(null)} />
+        <CatalogEditor
+          kind={kind}
+          listPath={path}
+          entry={edit === 'new' ? undefined : edit}
+          close={() => setEdit(null)}
+        />
       )}
     </div>
   )

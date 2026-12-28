@@ -258,11 +258,11 @@ export function ProjectSettings({ project }: { project: ProjectDetail }) {
         <dt>{t('template')}</dt><dd>{t(project.template)} · {project.template_revision}</dd>
       </dl>
     </section>
+    <ProjectTeam project={project} editable />
     <ProjectTabs project={project} />
     <ProjectNotifications project={project} />
     <ComponentSettings project={project} />
     <FormSettings project={project} />
-    <ProjectTeam project={project} editable />
     <PermissionSettings project={project} />
     <LevelSettings project={project} />
     <FieldSettings project={project} />

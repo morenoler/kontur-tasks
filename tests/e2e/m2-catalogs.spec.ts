@@ -17,14 +17,35 @@ test('B3-06: администратор добавляет, переименов
   await page.getByRole('option', { name: 'Справочники' }).click()
   await expect(page.getByRole('heading', { name: 'Справочники' })).toBeVisible()
   const screen = page.locator('.catalog-page')
+  // The first list request can still be pending when the user saves a new entry.
+  // A successful save must be able to refresh the list without waiting for that old read.
+  let resume!: () => void
+  const pending = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  const priorities = (url: URL) => url.pathname.endsWith('/catalogs/priorities')
+  await page.route(
+    priorities,
+    async (route) => {
+      await pending
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  const firstRead = page.waitForRequest((request) => priorities(new URL(request.url())))
   await screen.getByRole('combobox', { name: 'Справочник', exact: true }).selectOption('priorities')
+  await firstRead
   await screen.getByRole('button', { name: 'Добавить значение' }).click()
   const editor = page.getByRole('dialog')
   await editor.getByLabel('Код', { exact: true }).fill(code)
   await editor.getByLabel('Название на русском').fill('Важный партнёр')
   await editor.getByLabel('Название на английском').fill('Key partner')
   await editor.getByRole('button', { name: 'Сохранить' }).press('Enter')
-  await expect(editor).toHaveCount(0)
+  try {
+    await expect(editor).toHaveCount(0)
+  } finally {
+    resume()
+  }
   const entry = screen.getByRole('listitem').filter({ hasText: code })
   await expect(entry).toContainText('Важный партнёр')
   await entry.getByRole('button', { name: /Изменить/ }).click()

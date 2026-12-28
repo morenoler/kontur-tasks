@@ -15,6 +15,32 @@ async function setup(page: Page, code: string) {
   return { ...session, p, base: '/projects/' + p.id, view: '/t/north/p/' + key }
 }
 
+test('B2-05 Q2-04: загрузка компонентов не сдвигает кнопку доступа во время нажатия', async ({ page }) => {
+  const { base, call, view } = await setup(page, 'SHIFT')
+  for (const name of ['Платежи', 'Склад', 'Доставка']) {
+    await call(base + '/components', 'POST', { name })
+  }
+  let resume!: () => void
+  const pending = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  const matches = (url: URL) => url.pathname.endsWith(base + '/components')
+  await page.route(matches, async (route) => {
+    await pending
+    await route.continue()
+  })
+  const query = page.waitForRequest((request) => matches(new URL(request.url())))
+  await page.goto(view + '/settings', { waitUntil: 'domcontentloaded' })
+  await query
+  const manage = button(page, 'Управлять доступом')
+  await manage.hover()
+  await page.mouse.down()
+  resume()
+  await expect(page.getByRole('region', { name: 'Компоненты проекта' })).toContainText('Доставка')
+  await page.mouse.up()
+  await expect(page.getByRole('dialog', { name: 'Управлять доступом' })).toBeVisible()
+})
+
 test('W1-09: настройка компонентов, отключение и назначение по умолчанию', async ({ page }) => {
   const { base, call, view, me } = await setup(page, 'CMP')
   await page.goto(view + '/settings')
