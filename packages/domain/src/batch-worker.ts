@@ -82,12 +82,15 @@ export async function advanceBatch(tx: Tx, ctx: Context, job: StoredJob): Promis
     .forUpdate()
     .executeTakeFirst()
   if (root) {
-    const group = await rows
-      .where('group_id', '=', root.group_id)
-      .selectAll()
-      .orderBy('row_number')
-      .forUpdate()
-      .execute()
+    const group =
+      plan.operation === 'IMPORT'
+        ? [root]
+        : await rows
+            .where('group_id', '=', root.group_id)
+            .selectAll()
+            .orderBy('row_number')
+            .forUpdate()
+            .execute()
     // An unexpected infrastructure error aborts the job checkpoint and leaves
     // this group pending. Domain errors are final and require a fresh preview.
     await sql`SAVEPOINT batch_group`.execute(tx)
@@ -126,14 +129,26 @@ export async function advanceBatch(tx: Tx, ctx: Context, job: StoredJob): Promis
       changes: { operation: plan.operation, row_number: root.row_number, count: group.length, error_code },
     })
   }
-  const { total, left, failures, success } = await rows
-    .select([
-      sql<number>`count(*)::int`.as('total'),
-      sql<number>`count(*) filter(where state='PENDING')::int`.as('left'),
-      sql<number>`count(*) filter(where state in ('FAILED','SKIPPED'))::int`.as('failures'),
-      sql<number>`count(*) filter(where state='SUCCEEDED')::int`.as('success'),
-    ])
-    .executeTakeFirstOrThrow()
+  const { total, left, failures, success } =
+    plan.operation === 'IMPORT'
+      ? await tx
+          .selectFrom('batch_plans')
+          .select([
+            'import_total as total',
+            'import_pending as left',
+            'import_failed as failures',
+            'import_success as success',
+          ])
+          .where('id', '=', plan.id)
+          .executeTakeFirstOrThrow()
+      : await rows
+          .select([
+            sql<number>`count(*)::int`.as('total'),
+            sql<number>`count(*) filter(where state='PENDING')::int`.as('left'),
+            sql<number>`count(*) filter(where state in ('FAILED','SKIPPED'))::int`.as('failures'),
+            sql<number>`count(*) filter(where state='SUCCEEDED')::int`.as('success'),
+          ])
+          .executeTakeFirstOrThrow()
   if (!left)
     await tx
       .updateTable('batch_plans')

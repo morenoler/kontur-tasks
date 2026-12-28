@@ -28,6 +28,7 @@ import { getProject } from './projects.js'
 
 type Parent = { id: string | null; level: number; security_level_id: string | null }
 type Stage = {
+  save?: () => Promise<string>
   command: Command
   parent: Parent
   changes: BatchDiff
@@ -77,7 +78,7 @@ async function creation(
   index?: number | null,
 ): Promise<Stage> {
   if (!permissions.includes('issue.create')) throw new Problem('FORBIDDEN')
-  const { input, priority_id, type, tags, custom } = await prepareCreation(
+  const { input, priority_id, type, tags, custom, save } = await prepareCreation(
     tx,
     ctx,
     project,
@@ -86,13 +87,7 @@ async function creation(
     undefined,
     parent,
   )
-  const { scheme_version_id } = await tx
-    .selectFrom('scheme_bindings')
-    .select('scheme_version_id')
-    .where('project_id', '=', project.id)
-    .where('active', '=', true)
-    .where('type_id', '=', command.type_id)
-    .executeTakeFirstOrThrow()
+  const { scheme_version_id } = type
   const security_level_id =
     type.level === -1 ? (parent?.security_level_id ?? null) : (input.security_level_id ?? null)
   const after = { ...input, priority_id, status_id: type.initial_status_id, security_level_id, ...tags.after }
@@ -100,6 +95,7 @@ async function creation(
   // appear in a preview or be used as column mappings.
   command.fingerprint = createHash('sha256').update(canonicalJson(custom.after)).digest('hex')
   return {
+    save,
     parent: { level: type.level, id: null, security_level_id },
     command,
     workflow_version_id: type.workflow_version_id,
@@ -199,6 +195,8 @@ export async function previewCsv(tx: Tx, ctx: Context, secret: string, input: Im
   const parents = new Map<number, Parent>()
   const seen = new Set<string>()
   const rows: PlannedRow[] = []
+  const titlesOnly = input.default_type_id && Object.keys(input.mapping).length === 1 && input.mapping.summary
+  let template: Stage | undefined
   for (const [n, record] of records.entries()) {
     const key = record.values.key ?? ''
     const source = visible.get(known.get(key) ?? '')
@@ -218,7 +216,20 @@ export async function previewCsv(tx: Tx, ctx: Context, secret: string, input: Im
       continue
     }
     try {
-      const stage = await prepare(tx, ctx, input, project, info, record, source, known.has(key), parent)
+      // Only the title varies. Resolve type, visibility and other defaults once under
+      // the same project lock. Parse each title and revalidate every row on execution.
+      let stage: Stage
+      if (titlesOnly && template) {
+        const create = createValues({ summary: record.values.summary }, input.default_type_id)
+        stage = {
+          ...template,
+          command: { ...template.command, create },
+          changes: { ...template.changes, after: { ...template.changes.after, summary: create.summary } },
+        }
+      } else {
+        stage = await prepare(tx, ctx, input, project, info, record, source, known.has(key), parent)
+        if (titlesOnly) template = stage
+      }
       row.workflow_version_id = stage.workflow_version_id
       row.scheme_version_id = stage.scheme_version_id
       row.command = { ...stage.command, preview_hash: stamp(stage) }
@@ -284,7 +295,9 @@ export async function importRecord(tx: Tx, ctx: Context, row: BatchRow) {
     ? Object.keys(changes).length
       ? await editIssue(tx, ctx, row.issue_id, changes, Number(row.expected_version))
       : await getIssue(tx, ctx, { id: row.issue_id })
-    : await createIssue(tx, ctx, project.id, { ...command.create!, ...parentRef })
+    : stage.save && !parent && !stage.changes.after.security_level_id
+      ? { id: await stage.save(), version: 1 }
+      : await createIssue(tx, ctx, project.id, { ...command.create!, ...parentRef })
   await tx
     .updateTable('batch_rows')
     .set({ issue_id: saved.id, result_version: String(saved.version) })

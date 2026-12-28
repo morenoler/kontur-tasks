@@ -18,6 +18,10 @@ declare module './index.js' {
       expires_at: Generated<Date>
       state: Generated<BatchPage['state']>
       job_id: string | null
+      import_total: Generated<number>
+      import_pending: Generated<number>
+      import_success: Generated<number>
+      import_failed: Generated<number>
     }
     batch_rows: RecordBase & {
       plan_id: string

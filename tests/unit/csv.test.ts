@@ -55,9 +55,9 @@ test('W5-03: UTF-8 BOM, quoting, CRLF, literal newlines, trailing cells and esca
     ],
   })
   assert.deepEqual(readCsv('A\tB\r1\t2', '\t').rows, [['1', '2']])
-  assert.equal(readCsv('Name\n' + 'a\n'.repeat(1000), ',').rows.length, 1000)
+  assert.equal(readCsv('Name\n' + 'a\n'.repeat(10_000), ',').rows.length, 10_000)
   for (const [text, code] of [
-    ['A\n' + 'a\n'.repeat(1001), 'BATCH_SIZE'],
+    ['A\n' + 'a\n'.repeat(10_001), 'BATCH_SIZE'],
     ['A\n"\n', 'QUOTING'],
     ['A\na"b', 'QUOTING'],
     ['A\n"a"b', 'QUOTING'],

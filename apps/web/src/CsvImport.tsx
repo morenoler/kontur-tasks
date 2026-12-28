@@ -20,8 +20,8 @@ const words = {
   title: ['Импорт CSV', 'Import CSV'],
   file: ['Файл CSV в UTF-8', 'UTF-8 CSV file'],
   hint: [
-    'Первая строка содержит названия колонок. До 1 000 записей и 512 КиБ.',
-    'The first row contains column names. Up to 1,000 records and 512 KiB.',
+    'Первая строка содержит названия колонок. До 10 000 записей и 512 КиБ.',
+    'The first row contains column names. Up to 10,000 records and 512 KiB.',
   ],
   mode: ['Режим', 'Mode'],
   create: ['Создать задачи', 'Create issues'],
@@ -57,7 +57,7 @@ const words = {
   PARENT_MISSING: ['ID родителя отсутствует в файле.', 'A parent ID is missing from the file.'],
   DUPLICATE_ID: ['Внешний ID повторяется.', 'Duplicate external ID.'],
   DUPLICATE_KEY: ['Ключ задачи повторяется.', 'Duplicate issue key.'],
-  BATCH_SIZE: ['Допускается до 1 000 записей.', 'Up to 1,000 records are allowed.'],
+  BATCH_SIZE: ['Допускается до 10 000 записей.', 'Up to 10,000 records are allowed.'],
   INVALID_HEADER: [
     'Названия колонок должны быть заполнены и уникальны.',
     'Column names must be present and unique.',

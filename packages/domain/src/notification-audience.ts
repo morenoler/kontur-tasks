@@ -51,6 +51,15 @@ async function recipients(
   if (groups.includes('ASSIGNEE') && issue.assignee_id) direct.add(issue.assignee_id)
   if (groups.includes('CREATOR')) direct.add(issue.creator_id)
   if (groups.includes('REPORTER')) direct.add(issue.reporter_id)
+  // Actor-only messages cannot be delivered. Preserve independent watches,
+  // comment participants and open approval rounds as other possible sources.
+  if (
+    !issue.watched &&
+    !groups.includes('PARTICIPANTS') &&
+    !groups.includes('APPROVERS') &&
+    [...direct].every((id) => id === ctx.user_id)
+  )
+    return []
   const internal = payload.visibility === 'INTERNAL'
   const sources = [
     sql`SELECT unnest(${[...direct]}::uuid[]) AS user_id,NULL::uuid AS watch_id`,

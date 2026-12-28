@@ -86,7 +86,16 @@ export async function resolveType(tx: Tx, projectId: string, typeId: string) {
     .selectFrom('issue_types as it')
     .innerJoin('scheme_bindings as b', 'b.type_id', 'it.id')
     .innerJoin('workflow_versions as w', 'w.id', 'b.workflow_version_id')
-    .select(['it.level', 'it.parent_levels', 'w.initial_status_id', 'b.workflow_version_id'])
+    .select([
+      'it.level',
+      'it.parent_levels',
+      'w.initial_status_id',
+      'b.workflow_version_id',
+      'b.scheme_version_id',
+      sql<boolean>`exists(select from public.approval_rules apr where apr.tenant_id=b.tenant_id and apr.workflow_version_id=w.id and apr.status_id=w.initial_status_id)`.as(
+        'initial_approval',
+      ),
+    ])
     .where('b.project_id', '=', projectId)
     .where('b.active', '=', true)
     .where('it.id', '=', typeId)
@@ -357,7 +366,15 @@ export async function prepareCreation(
     )
     if (fallback) input.assignee_id = fallback
   }
-  return { input, type, priority_id, tags, custom, service }
+  const prepared = { input, type, priority_id, tags, custom, service }
+  // Only a concrete, validated parent can be used for an insert. A planned
+  // parent in an import preview may not exist yet.
+  return {
+    ...prepared,
+    save: plannedParent
+      ? undefined
+      : (): Promise<string> => insertCreation(tx, ctx, project, prepared, fixture),
+  }
 }
 
 async function persistCreation(
@@ -368,15 +385,19 @@ async function persistCreation(
   permissions: string[] | null,
   fixture?: Fixture,
 ) {
+  const prepared = await prepareCreation(tx, ctx, project, request, permissions, fixture)
+  return prepared.save!()
+}
+
+async function insertCreation(
+  tx: Tx,
+  ctx: Context,
+  project: CreationProject,
+  prepared: Omit<Awaited<ReturnType<typeof prepareCreation>>, 'save'>,
+  fixture?: Fixture,
+): Promise<string> {
   const projectId = project.id
-  const { input, type, priority_id, tags, custom, service } = await prepareCreation(
-    tx,
-    ctx,
-    project,
-    request,
-    permissions,
-    fixture,
-  )
+  const { input, type, priority_id, tags, custom, service } = prepared
   const key = project.key + '-' + project.next_number
   await tx
     .updateTable('projects')
@@ -419,7 +440,7 @@ async function persistCreation(
     fixture?.at,
   )
   if (!fixture) {
-    await startApprovals(tx, ctx, { issue: row.id })
+    if (type.initial_approval) await startApprovals(tx, ctx, { issue: row.id })
     if (input.assignee_id) await notifyAssignment(tx, ctx, row.id, eventId, input.assignee_id)
     if (!service && input.description) await notifyMentions(tx, ctx, row.id, eventId, input.description)
   }

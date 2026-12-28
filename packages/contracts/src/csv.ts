@@ -1,3 +1,4 @@
+export const maxCsvRows = 10_000
 export const csvColumns = [
   'key',
   'external_id',
@@ -48,7 +49,7 @@ export function readCsv(text: string, delimiter: string) {
   }
   const finishRow = () => {
     if (!field.length && !record.length && !closed) return
-    if (table.length > 1000) throw new CsvError('BATCH_SIZE')
+    if (table.length > maxCsvRows) throw new CsvError('BATCH_SIZE')
     finishField()
     if (table[0] && record.length !== table[0].length) throw new CsvError('COLUMN_COUNT', table.length)
     table.push(record)

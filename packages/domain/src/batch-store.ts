@@ -3,6 +3,7 @@ import type { Plan, PlannedRow } from '../../db/src/batch-schema.js'
 import type { Tx } from '../../db/src/index.js'
 import type { PageQuery } from '../../contracts/src/access.js'
 import type { BatchItem, BatchPage } from '../../contracts/src/batches.js'
+import { maxCsvRows } from '../../contracts/src/csv.js'
 import { audit } from './audit.js'
 import { lockAccess } from './access.js'
 import type { Context } from './context.js'
@@ -104,7 +105,8 @@ export async function storeBatch(
   rows: PlannedRow[],
   parameters: Record<string, unknown> = {},
 ) {
-  if (!rows.length || rows.length > 1000) invalid('selection', 'BATCH_SIZE')
+  if (!rows.length || rows.length > (operation === 'IMPORT' ? maxCsvRows : 1000))
+    invalid('selection', 'BATCH_SIZE')
   const plan = await tx
     .insertInto('batch_plans')
     .values({
@@ -116,7 +118,7 @@ export async function storeBatch(
     })
     .returning('id')
     .executeTakeFirstOrThrow()
-  // Limit the number of parameters per statement even for a full page of 1,000.
+  // Limit the number of parameters per statement for large imports.
   for (let i = 0; i < rows.length; i += 200)
     await tx
       .insertInto('batch_rows')

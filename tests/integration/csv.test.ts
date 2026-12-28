@@ -1,3 +1,4 @@
+import { runJobBatch } from '../../apps/worker/src/jobs.js'
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
 import type { IssueDetail } from '../../packages/contracts/src/types.js'
@@ -260,4 +261,53 @@ test('W5-03: key-only references preserve the original parent version and permit
   assert.equal(report.succeeded, 2, JSON.stringify(report))
   assert.equal((await issue(report, 0)).parent_id, second.id)
   assert.equal((await issue(report, 1)).version, 1)
+})
+
+test('Q1-04 W5-03: ten thousand records, original line numbers, bounded bursts, on-commit counters, replay and cancellation', async (t) => {
+  const { upload, execute, anna, get, db, issue } = await setup(t)
+  const rows = Array.from({ length: 10000 }, (_, i) => 'Поставка ' + (i + 1))
+  rows[9] = 'a'.repeat(256)
+  const batch = await upload(file('Название\n' + rows.join('\n'), { mapping: { summary: 'Название' } }))
+  assert.equal(batch.total, 10000)
+  assert.equal(batch.failed, 1)
+  assert.equal(batch.pending, 9999)
+  assert.equal(batch.data[9]?.state, 'FAILED')
+  assert.equal(batch.data[1]?.preview?.after.summary, rows[1])
+  const url = await execute(batch)
+  const run = (steps: number, signal?: AbortSignal) =>
+    runJobBatch(db, { tenantId: smoke.north, steps, signal })
+  await assert.rejects(run(0), RangeError)
+  await assert.rejects(run(26), RangeError)
+  assert.equal(await run(25, AbortSignal.abort()), 0)
+  assert.equal(await run(20), 20)
+  const progress = await get(batch)
+  assert.equal(progress.pending, 9979)
+  assert.equal(progress.succeeded, 20)
+  assert.equal(progress.failed, 1)
+  assert.equal((await issue(progress, 10)).summary, rows[10])
+  assert.equal(await execute(batch), url)
+  await withTenant(db, smoke.north, async (tx) => {
+    const counters = await tx
+      .selectFrom('batch_plans')
+      .select(['import_total', 'import_success', 'import_pending', 'import_failed'])
+      .where('id', '=', batch.id)
+      .executeTakeFirstOrThrow()
+    assert.deepEqual(counters, {
+      import_total: 10000,
+      import_success: 20,
+      import_pending: 9979,
+      import_failed: 1,
+    })
+    const last = await tx
+      .selectFrom('batch_rows')
+      .select(['row_number', 'execution_order'])
+      .where('plan_id', '=', batch.id)
+      .orderBy('row_number', 'desc')
+      .executeTakeFirstOrThrow()
+    assert.deepEqual(last, { row_number: 10000, execution_order: 10000 })
+  })
+  const before = (await anna.send(url)).json()
+  assert.equal((await anna.send(url + '/cancel', post({}, before.version))).statusCode, 200)
+  assert.equal(await run(20), 0)
+  assert.equal((await get(batch)).succeeded, 20)
 })

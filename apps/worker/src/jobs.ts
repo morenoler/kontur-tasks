@@ -65,10 +65,12 @@ async function advanceWorkflow(tx: Tx, ctx: Context, job: StoredJob, limit: numb
   }
 }
 
-async function processOne(tx: Tx, tenant_id: string, limit: number) {
-  await expireExports(tx)
-  await expireReports(tx)
-  await expireBatches(tx)
+async function processOne(tx: Tx, tenant_id: string, limit: number, maintain: boolean) {
+  if (maintain) {
+    await expireExports(tx)
+    await expireReports(tx)
+    await expireBatches(tx)
+  }
   const candidate = await tx
     .selectFrom('jobs')
     .select(['id', 'phase', 'version', 'kind'])
@@ -132,15 +134,24 @@ async function processOne(tx: Tx, tenant_id: string, limit: number) {
 
 export async function runJobBatch(
   db: Db,
-  options: { limit?: number; tenantId?: string; signal?: AbortSignal } = {},
+  options: { limit?: number; tenantId?: string; signal?: AbortSignal; steps?: number } = {},
 ) {
   const limit = options.limit ?? 200
   if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new RangeError('Invalid job batch size')
   const tenants = options.tenantId ? [options.tenantId] : await listActiveTenantIds(db)
   let count = 0
-  for (const id of tenants) {
-    if (options.signal?.aborted) break
-    count += await withTenant(db, id, (tx) => processOne(tx, id, limit))
+  const steps = options.steps ?? 1
+  if (!Number.isInteger(steps) || steps < 1 || steps > 25) throw new RangeError('Invalid job step count')
+  // Schedule a short round-robin burst. Every row gets a fresh transaction,
+  // current permissions and a cancellation point, even on a large import.
+  const active = new Set(tenants)
+  for (let order = 0; order < steps && active.size; order++) {
+    for (const id of active) {
+      if (options.signal?.aborted) return count
+      const advanced = await withTenant(db, id, (tx) => processOne(tx, id, limit, order === 0))
+      if (!advanced) active.delete(id)
+      count += advanced
+    }
   }
   return count
 }
