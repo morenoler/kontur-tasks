@@ -1,3 +1,4 @@
+import { identityRealms } from '../../../packages/adapters/src/federation.js'
 import type { z } from 'zod'
 import type * as schemas from '../../../packages/contracts/src/identity.js'
 import { Problem } from '../../../packages/domain/src/errors.js'
@@ -26,7 +27,10 @@ export function registerIdentity(routes: Routes) {
     return profile
   }
   routes.identity('auth.options', async (ctx) => {
-    if (!config.demo || !config.local || !isLoopback(ctx.req.ip)) return { demo_enabled: false }
+    const providers = identityRealms(config.IDENTITY_REALMS).some((realm) => realm.provider)
+      ? { oidc_enabled: true }
+      : {}
+    if (!config.demo || !config.local || !isLoopback(ctx.req.ip)) return { ...providers, demo_enabled: false }
     const user = await db
       .selectFrom('users')
       .select('id')
@@ -34,7 +38,7 @@ export function registerIdentity(routes: Routes) {
       .where('id', '=', '20000000-0000-4000-8000-000000000001')
       .where('state', '=', 'ACTIVE')
       .executeTakeFirst()
-    return { demo_enabled: Boolean(user) }
+    return { ...providers, demo_enabled: Boolean(user) }
   })
   routes.identity('auth.login', async (ctx) => {
     const { email, password } = ctx.body as z.infer<typeof schemas.login>

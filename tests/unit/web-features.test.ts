@@ -16,6 +16,7 @@ test('X3-02 выключенные команды следуют общему к
   const core = accessFor(presets.CORE.modules)
   const team = accessFor(presets.TEAM.modules)
   const all = accessFor(moduleCodes)
+  assert.ok(core('releaseNotes.create') && core('releaseTemplate.list') && !core('releaseNotes.preview'))
   assert.ok(core('attachment.create') && core('export.create'))
   assert.ok(!core('rule.create') && !core('dashboard.list') && !core('filter.subscribe'))
   assert.ok(team('rule.create') && team('goal.update') && team('team.list'))

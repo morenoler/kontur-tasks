@@ -419,4 +419,15 @@ test('P4-05 X2-04: external notes require fresh destination and content confirma
       .executeTakeFirstOrThrow(),
   )
   assert.deepEqual(status, { state: 'FAILED', error_code: 'VALIDATION_ERROR' })
+
+  const core = await anna.send('/organization/features', {
+    method: 'PUT',
+    body: { profile: 'CORE' },
+    version: 1,
+  })
+  assert.equal(core.statusCode, 200, core.body)
+  assert.equal((await anna.send(notes, request)).json().code, 'FEATURE_DISABLED')
+  assert.equal((await anna.send(notes + '/' + queued)).json().code, 'FEATURE_DISABLED')
+  assert.equal((await anna.send(notes, post({ ...input, destination: undefined }))).statusCode, 200)
+  assert.equal((await anna.send(project + '/release-templates')).statusCode, 200)
 })

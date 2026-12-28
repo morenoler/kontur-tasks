@@ -23,11 +23,13 @@ const stop = () => abort.abort()
 process.once('SIGINT', stop)
 process.once('SIGTERM', stop)
 const send = createMailer(config)
-const handlers = {
-  'sheet-write': sheetHandler(db, config),
-  ...integrationHandlers(db, config),
-  ...channelHandlers(db, config.WEB_ORIGIN, send, browserPush(config)),
-}
+const handlers = config.sandbox
+  ? {}
+  : {
+      'sheet-write': sheetHandler(db, config),
+      ...integrationHandlers(db, config),
+      ...channelHandlers(db, config.WEB_ORIGIN, send, browserPush(config)),
+    }
 const store = privateStore(config),
   scan = clamScanner(config)
 
@@ -69,7 +71,7 @@ try {
     async () =>
       (await drainOnce(db, { signal: abort.signal, handlers })) +
       (await drainAccountMail(db, config, send)) +
-      (await deliverDigests(db, new Date(), abort.signal)) +
+      (config.sandbox ? 0 : await deliverDigests(db, new Date(), abort.signal)) +
       (await processRules(db, new Date(), abort.signal)) +
       (await purgeIssues(db, abort.signal)) +
       (await processFiles(db, store, scan, abort.signal)),

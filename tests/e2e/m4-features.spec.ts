@@ -22,6 +22,13 @@ test('X3-02 AC-X3-01: предварительный просмотр огран
     summary: 'Проверка модулей ' + key,
     type_id: project.types.find((t) => t.level === 0)!.id,
   })
+  const release = await call<{ id: string }>('/projects/' + project.id + '/releases', 'POST', { name: 'V1' })
+  await call(
+    '/issues/' + issue.id + '/releases',
+    'PUT',
+    { fix_ids: [release.id], affects_ids: [] },
+    issue.version,
+  )
   const original = await call<ProfileSettings>(path)
   try {
     await page.goto(base + '/summary')
@@ -64,11 +71,21 @@ test('X3-02 AC-X3-01: предварительный просмотр огран
     await page.goto('/t/north/i/' + issue.key)
     await expect(page.getByRole('heading', { name: issue.summary })).toBeVisible()
     await expect(page.locator('input[type=file]')).toHaveCount(0)
+    await page.goto(base + '/releases?release_id=' + release.id)
+    await expect(btn(page, 'Метрики поставки')).toHaveCount(0)
+    await btn(page, 'Заметки к выпуску').click()
+    const notes = page.getByRole('dialog')
+    await expect(notes.getByLabel('Куда отправить заметки')).toHaveCount(0)
+    await btn(notes, 'Предпросмотр').click()
+    await expect(notes.locator('.notes-body')).toContainText(issue.key)
+    const download = page.waitForEvent('download')
+    await btn(notes, 'Скачать Markdown').click()
+    expect((await download).suggestedFilename()).toMatch(/\.md$/)
     await page.goto('/t/north/profile')
     await btn(page, 'Меню и уведомления').click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await expect(page.getByText('Получать уведомления по электронной почте')).toHaveCount(0)
-    for (const url of [dashboard, '/t/north/admin/integrations', base + '/automation']) {
+    for (const url of [dashboard, '/t/north/goals', '/t/north/admin/integrations', base + '/automation']) {
       await page.goto(url)
       await expect(page.getByRole('alert')).toContainText('Модуль отключён')
     }

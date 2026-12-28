@@ -20,6 +20,8 @@ const schema = z.object({
   INTEGRATION_MASTER_KEY: z.string().min(48).optional(),
   INTEGRATION_ALLOWED_HOSTS: z.string().max(8192).default(''),
   DEMO_ENABLED: z.enum(['true', 'false']).default('false'),
+  SANDBOX_ENABLED: z.enum(['true', 'false']).default('false'),
+  RELEASE_CHANNEL: z.enum(['stable', 'preview']).default('stable'),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).refine((v) => {
     const url = new URL(v)
     return Boolean(
@@ -61,6 +63,32 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   const config = result.data
   const local = ['development', 'test'].includes(config.NODE_ENV)
   const demo = config.DEMO_ENABLED === 'true'
+  const sandbox = config.SANDBOX_ENABLED === 'true'
+  if (sandbox) {
+    if (
+      config.IDENTITY_REALMS !== undefined ||
+      config.INTEGRATION_MASTER_KEY ||
+      config.INTEGRATION_ALLOWED_HOSTS ||
+      config.VAPID_PRIVATE_KEY ||
+      config.VAPID_PUBLIC_KEY ||
+      config.SMTP_USER ||
+      config.SMTP_PASSWORD ||
+      config.MAIL_MODE !== 'file'
+    )
+      throw new Error('В песочнице запрещены внешние подключения и SMTP')
+    const database = new URL(config.DATABASE_URL),
+      objects = new URL(config.S3_ENDPOINT)
+    if (
+      !local ||
+      !isLoopback(new URL(config.WEB_ORIGIN).hostname) ||
+      (!isLoopback(database.hostname) && database.hostname !== 'db') ||
+      (!isLoopback(objects.hostname) && objects.hostname !== 'objects') ||
+      (!isLoopback(config.CLAMAV_HOST) && config.CLAMAV_HOST !== 'antivirus') ||
+      (config.NODE_ENV !== 'test' &&
+        (!database.pathname.endsWith('_sandbox') || !config.S3_BUCKET.startsWith('sandbox-')))
+    )
+      throw new Error('Песочница требует изолированных локальных данных')
+  }
   if (Boolean(config.VAPID_PRIVATE_KEY) !== Boolean(config.VAPID_PUBLIC_KEY))
     throw new Error('Set both VAPID keys')
   if (Boolean(config.SMTP_USER) !== Boolean(config.SMTP_PASSWORD))
@@ -86,7 +114,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
     throw new Error('Test profile requires an isolated test database')
   if (new URL(config.DATABASE_URL).username === 'postgres')
     throw new Error('Do not start services as the database administrator')
-  return { ...config, local, demo }
+  return { ...config, local, demo, sandbox }
 }
 
 export function acceptsOrigin(config: Config, origin: string | undefined) {

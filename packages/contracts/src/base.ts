@@ -102,7 +102,7 @@ export const common: Operation[] = [
     path: api + '/auth/options',
     summary: 'Получить доступные способы входа',
     scope: 'public',
-    response: z.strictObject({ demo_enabled: z.boolean() }),
+    response: z.strictObject({ demo_enabled: z.boolean(), oidc_enabled: z.boolean().optional() }),
     examples: [{ result: { demo_enabled: false } }, { result: { demo_enabled: true } }],
   },
 ]

@@ -127,6 +127,7 @@ export async function confirmInvitation(
   body: z.infer<typeof acceptInvitation>,
   trace_id: string,
 ) {
+  if (session?.identity_org) throw new Problem('FORBIDDEN')
   const hash = digest(body.token)
   const tenant_id = await findInvitationTenant(db, hash)
   if (!tenant_id) throw new Problem('LINK_EXPIRED')

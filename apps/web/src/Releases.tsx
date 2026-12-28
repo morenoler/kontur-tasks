@@ -178,12 +178,10 @@ function Sheet({
             review && <Progress review={review} />
           )}
           <div className="release-actions">
-            <FeatureGate module="INTEGRATIONS">
-              <button type="button" className="button compact" onClick={() => openNotes(true)}>
-                <FileText size={15} aria-hidden />
-                {td('notes')}
-              </button>
-            </FeatureGate>
+            <button type="button" className="button compact" onClick={() => openNotes(true)}>
+              <FileText size={15} aria-hidden />
+              {td('notes')}
+            </button>
             {manage &&
               (r.archived_at ? (
                 action('restore')
@@ -198,11 +196,9 @@ function Sheet({
               ))}
           </div>
           {notes && (
-            <FeatureGate module="INTEGRATIONS">
-              <Suspense fallback={<Loading />}>
-                <Notes release={r} manage={manage} close={() => openNotes(false)} />
-              </Suspense>
-            </FeatureGate>
+            <Suspense fallback={<Loading />}>
+              <Notes release={r} manage={manage} close={() => openNotes(false)} />
+            </Suspense>
           )}
           {review && (
             <>

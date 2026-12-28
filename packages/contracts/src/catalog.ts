@@ -1,8 +1,10 @@
+import { federationOperations } from './federation.js'
 import { dashboardOperations } from './dashboards.js'
 import { sheetOperations } from './sheets.js'
 import { ruleOperations } from './rules.js'
 import { featureOperations } from './features.js'
 import { goalOperations } from './goals.js'
+import { sandboxOperations } from './sandbox.js'
 import { integrationOperations } from './integrations.js'
 import { channelOperations } from './channels.js'
 import { viewOperations } from './views.js'
@@ -37,6 +39,7 @@ export const operations: Operation[] = [
   ...ruleOperations,
   ...featureOperations,
   ...goalOperations,
+  ...sandboxOperations,
   ...integrationOperations,
   ...channelOperations,
   ...accessOperations,
@@ -49,6 +52,7 @@ export const operations: Operation[] = [
   ...searchOperations,
   ...common,
   ...identityOperations,
+  ...federationOperations,
   ...projectOperations,
   ...workflowOperations,
   ...approvalOperations,

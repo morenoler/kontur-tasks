@@ -1,6 +1,7 @@
 import { integrationVault } from '../../../packages/adapters/src/integration-security.js'
 import type { NotesInput, ReleaseTemplateInput } from '../../../packages/contracts/src/development.js'
 import { asMember } from '../../../packages/domain/src/context.js'
+import { requireFeature } from '../../../packages/domain/src/features.js'
 import { Problem } from '../../../packages/domain/src/errors.js'
 import { runCommand } from '../../../packages/domain/src/commands.js'
 import {
@@ -51,6 +52,7 @@ export function registerDevelopment(routes: Routes) {
       options = ctx.body as NotesInput
     return asMember(db, { tenant_id, user_id, trace_id: ctx.req.id }, async (tx, actor) => {
       if (actor.role === 'customer') throw new Problem('FORBIDDEN')
+      if (options.destination || options.confirmed_preview_id) await requireFeature(tx, actor, 'INTEGRATIONS')
       await readRelease(tx, actor, id, !!options.destination)
       const response = await runCommand(
         tx,

@@ -10,11 +10,15 @@ export interface Message {
 }
 export type Mailer = (message: Message) => Promise<void>
 export function createMailer(config: Config): Mailer {
-  if (config.MAIL_MODE === 'file') {
+  if (config.sandbox || config.MAIL_MODE === 'file') {
     if (!config.local) throw new Error('File mail is restricted to local profiles')
     return async (message) => {
       if (!/^[a-z0-9-]+$/.test(message.id)) throw new Error('Invalid local mail id')
-      const dir = config.NODE_ENV === 'test' ? '.local/test-mail' : '.local/mail'
+      const dir = config.sandbox
+        ? '.local/sandbox/mail'
+        : config.NODE_ENV === 'test'
+          ? '.local/test-mail'
+          : '.local/mail'
       await mkdir(dir, { recursive: true, mode: 0o700 })
       await writeFile(dir + '/' + message.id + '.json', JSON.stringify(message, null, 2), {
         flag: 'wx',

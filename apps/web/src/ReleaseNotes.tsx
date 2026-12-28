@@ -1,3 +1,4 @@
+import { useFeature } from './features'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Check, Download, ExternalLink, Eye, FileText, Save } from 'lucide-react'
@@ -90,11 +91,14 @@ export default function ReleaseNotes({ release, manage, close }: Props) {
   const base = '/projects/' + release.project_id,
     path = '/releases/' + release.id + '/notes'
   const list = usePages<ReleaseTemplate>(base + '/release-templates?limit=100')
+  const integrations = useFeature('INTEGRATIONS')
   const services = usePages<ServiceOption>(
     base + '/service-options?limit=100',
-    manage && !release.archived_at,
+    integrations && manage && !release.archived_at,
   )
-  const available = services.items.filter((row) => row.provider === 'CONFLUENCE' && row.can_write)
+  const available = (integrations && !services.isError ? services.items : []).filter(
+    (row) => row.provider === 'CONFLUENCE' && row.can_write,
+  )
   const [template, pick] = useState('')
   const [title, rename] = useState('')
   const [selected, select] = useState<NotesInput['fields']>(['key', 'summary'])
@@ -252,7 +256,9 @@ export default function ReleaseNotes({ release, manage, close }: Props) {
                 {save.isError && <Problem reason={save.error} />}
               </>
             )}
-            {services.isError && <Problem reason={services.error} retry={() => void services.refetch()} />}
+            {integrations && services.isError && (
+              <Problem reason={services.error} retry={() => void services.refetch()} />
+            )}
             {manage && available.length > 0 && (
               <div className="grid-pair">
                 <label className="field">
@@ -287,7 +293,7 @@ export default function ReleaseNotes({ release, manage, close }: Props) {
                 )}
               </div>
             )}
-            <More list={services} />
+            {integrations && <More list={services} />}
           </>
         ) : (
           <>

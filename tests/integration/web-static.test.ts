@@ -26,6 +26,7 @@ test('X2-05 Q1-08 Q2-01: application deep links, native panel permissions and pr
   const read = (url: string) => server.inject({ method: 'GET', url })
   for (const path of [
     '/login',
+    '/auth/oidc/callback?code=not-in-logs',
     '/reset',
     '/invite',
     '/t/north/dashboards?project_id=example',
@@ -65,5 +66,5 @@ test('X2-05 Q1-08 Q2-01: application deep links, native panel permissions and pr
     assert.equal(response.statusCode, 404)
     assert.equal(response.json().code, 'NOT_FOUND')
   }
-  assert.ok(!records.join('').includes('SHOP-42'))
+  assert.doesNotMatch(records.join(''), /SHOP-42|not-in-logs/)
 })

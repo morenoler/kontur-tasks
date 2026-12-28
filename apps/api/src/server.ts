@@ -131,7 +131,7 @@ export async function createServer(opts: ServerOptions = {}) {
       if (
         serve &&
         req.method === 'GET' &&
-        /^(?:\/(?:login|reset|invite)?|\/forms\/[\da-f-]{36}\/[\da-f-]{36}|\/t\/[\w-]+(?:\/.*)?)$/i.test(
+        /^(?:\/(?:login|reset|invite|auth\/oidc\/callback)?|\/forms\/[\da-f-]{36}\/[\da-f-]{36}|\/t\/[\w-]+(?:\/.*)?)$/i.test(
           req.url.split('?')[0]!,
         )
       )

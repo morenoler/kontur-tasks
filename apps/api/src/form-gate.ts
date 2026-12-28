@@ -24,6 +24,8 @@ export async function prepareForm(req: FastifyRequest, { db, config }: Services)
     operation === 'form.submit' ? req.ip : undefined,
   )
   const session = await authenticate(db, req.cookies[sessionCookie], config.SESSION_SECRET)
+  if (session?.identity_org && session.identity_org !== tenant_id?.toLowerCase())
+    throw new Problem('NOT_FOUND')
   if (token === undefined) {
     if (!session) throw new Problem('NOT_FOUND')
     const reader = { user_id: session.user_id, trace_id: req.id }

@@ -1,8 +1,10 @@
+import { registerFederation } from './federation.js'
 import { registerDashboards } from './dashboards.js'
 import { registerSheets } from './sheets.js'
 import { registerRules } from './rules.js'
 import { registerFeatures } from './features.js'
 import { registerGoals } from './goals.js'
+import { registerSandbox } from './sandbox.js'
 import { registerIntegrations } from './integrations.js'
 import { registerChannels } from './channels.js'
 import { registerForms } from './forms.js'
@@ -32,7 +34,9 @@ import type { Services } from './services.js'
 
 export async function registerRoutes(router: FastifyInstance, services: Services) {
   const routes = new Routes(router, services)
+  registerSandbox(routes)
   registerIdentity(routes)
+  registerFederation(routes)
   registerAccess(routes)
   registerProjects(routes)
   registerDashboards(routes)

@@ -16,6 +16,7 @@ export const moduleCodes = [
 ] as const
 export const resources = ['ACTIVE_USERS', 'STORAGE_BYTES', 'JOBS', 'AI_REQUESTS'] as const
 export type Feature = (typeof moduleCodes)[number]
+export const sandboxBlocked: ReadonlySet<Feature> = new Set(['INTEGRATIONS', 'IDENTITY', 'CHANNELS', 'AI'])
 export type Resource = (typeof resources)[number]
 export const presets: Record<
   Exclude<FeatureProfile['profile'], 'CUSTOM'>,
@@ -51,6 +52,7 @@ const modulesByGroup = new Map<string, Feature>([
   ['scenario', 'PLANS'],
   ['sandbox', 'SANDBOX'],
   ['oidc', 'IDENTITY'],
+  ['directory', 'IDENTITY'],
   ['scim', 'IDENTITY'],
   ['service', 'SERVICE'],
   ['ai', 'AI'],
@@ -62,8 +64,6 @@ for (const section of [
   'integrationLink',
   'chat',
   'dev',
-  'releaseTemplate',
-  'releaseNotes',
   'token',
   'connection',
   'webhook',
@@ -73,6 +73,8 @@ for (const section of [
   modulesByGroup.set(section, 'INTEGRATIONS')
 
 export function operationFeature(operation: string): Feature | undefined {
+  // Local templates and downloads also work without an external provider.
+  if (operation === 'releaseNotes.preview') return 'INTEGRATIONS'
   if (['filter.subscriptions', 'filter.subscribe', 'filter.unsubscribe'].includes(operation))
     return 'CHANNELS'
   return modulesByGroup.get(operation.split('.')[0]!)

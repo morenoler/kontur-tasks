@@ -1,6 +1,7 @@
 import { holdPersonalToken, personalIdentity } from '../../../packages/domain/src/integration-tokens.js'
 import { formGrants } from './form-gate.js'
 import { operationFeature } from '../../../packages/contracts/src/features.js'
+import type { RuleDraft } from '../../../packages/contracts/src/rules.js'
 import { hasFeature, requireFeature } from '../../../packages/domain/src/features.js'
 import { audit } from '../../../packages/domain/src/audit.js'
 import { consumeLimit } from '../../../packages/domain/src/rate-limits.js'
@@ -108,6 +109,8 @@ async function prepare(
       params[name] = value.toLowerCase()
     }
   }
+  if (logged?.identity_org && params.tenant_id && logged.identity_org !== params.tenant_id)
+    throw new Problem('NOT_FOUND')
   if (logged && params.tenant_id && op.scope !== 'form') {
     const kind = op.id === 'search.issues' ? 'search' : op.method === 'GET' || op.read ? 'read' : 'write'
     await consumeLimit(db, { tenant_id: params.tenant_id, user_id: logged.user_id, trace_id: req.id }, kind)
@@ -141,6 +144,23 @@ async function prepare(
   )
     throw new Problem('VALIDATION_ERROR')
   const body = op.requestFormat ? req.body : op.request ? validate(op.request, req.body) : undefined
+  if (config.sandbox) {
+    if (op.id === 'releaseNotes.create') {
+      const request = body as { destination?: unknown; confirmed_preview_id?: string }
+      if (request.destination || request.confirmed_preview_id) throw new Problem('FEATURE_DISABLED')
+    }
+    if (op.id === 'report.query' && (body as { report: string }).report === 'DELIVERY')
+      throw new Problem('FEATURE_DISABLED')
+    if (op.id === 'rule.create' || op.id === 'rule.update') {
+      const rule = body as Partial<RuleDraft>
+      if (
+        rule.nodes?.some((n) => n.kind === 'http') ||
+        rule.trigger?.event === 'webhook.received' ||
+        rule.trigger?.event === 'delivery.received'
+      )
+        throw new Problem('FEATURE_DISABLED')
+    }
+  }
   const query = op.query ? validate(op.query, req.query) : req.query
   return { req, reply, params, session: logged, body, query, key, version }
 }
@@ -259,7 +279,7 @@ export class Routes {
             access_revision: actor.access_revision,
             onlyAccepted: !!op.read && !!op.accepted,
             omitFromReplay:
-              op.id === 'token.create'
+              op.id === 'token.create' || op.id === 'directory.create'
                 ? ['token']
                 : op.id === 'connection.create'
                   ? ['signing_secret']

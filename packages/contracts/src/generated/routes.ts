@@ -100,6 +100,82 @@ export const routes = {
     "PUT",
     "/api/v1/tenants/{tenant_id}/organization/features"
   ],
+  "team.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/teams"
+  ],
+  "team.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/teams"
+  ],
+  "team.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/teams/{id}"
+  ],
+  "team.update": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/teams/{id}"
+  ],
+  "goal.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/goals"
+  ],
+  "goal.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/goals"
+  ],
+  "goal.get": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/goals/{id}"
+  ],
+  "goal.update": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/goals/{id}"
+  ],
+  "goal.links": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/goals/{id}/links"
+  ],
+  "goal.updates": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/goals/{id}/updates"
+  ],
+  "goal.post": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/goals/{id}/updates"
+  ],
+  "goal.entry": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/goals/{id}/updates/{update_id}"
+  ],
+  "goal.subscription": [
+    "PUT",
+    "/api/v1/tenants/{tenant_id}/goals/{id}/subscription"
+  ],
+  "goal.inbox": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/goal-updates"
+  ],
+  "goal.read": [
+    "PATCH",
+    "/api/v1/tenants/{tenant_id}/goal-updates/{id}"
+  ],
+  "sandbox.options": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/sandbox/options"
+  ],
+  "sandbox.export": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/sandbox/export"
+  ],
+  "sandbox.preview": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/sandbox/preview"
+  ],
+  "sandbox.publish": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/sandbox/{id}/publish"
+  ],
   "provider.manifests": [
     "GET",
     "/api/v1/tenants/{tenant_id}/providers"
@@ -231,6 +307,10 @@ export const routes = {
   "extension.revoke": [
     "DELETE",
     "/api/v1/tenants/{tenant_id}/extensions/{id}"
+  ],
+  "extension.command": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/issues/{id}/extensions/{extension_id}/blockers"
   ],
   "extension.panels": [
     "GET",
@@ -531,6 +611,34 @@ export const routes = {
   "organization.audit": [
     "GET",
     "/api/v1/tenants/{tenant_id}/audit"
+  ],
+  "oidc.start": [
+    "POST",
+    "/api/v1/auth/oidc/start"
+  ],
+  "oidc.complete": [
+    "POST",
+    "/api/v1/auth/oidc/complete"
+  ],
+  "oidc.status": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/oidc"
+  ],
+  "oidc.unlink": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/oidc"
+  ],
+  "directory.list": [
+    "GET",
+    "/api/v1/tenants/{tenant_id}/directory"
+  ],
+  "directory.create": [
+    "POST",
+    "/api/v1/tenants/{tenant_id}/directory/tokens"
+  ],
+  "directory.revoke": [
+    "DELETE",
+    "/api/v1/tenants/{tenant_id}/directory/tokens/{id}"
   ],
   "scheme.list": [
     "GET",
