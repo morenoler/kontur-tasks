@@ -60,6 +60,8 @@ jobs:
           curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-all-errors --retry-max-time 90 --max-time 5 http://127.0.0.1:9000/health -o /dev/null
       - run: pnpm db:migrate
       - if: matrix.target == 'server'
+        run: pnpm docs:schema --check
+      - if: matrix.target == 'server'
         run: pnpm lint
       - if: matrix.target == 'server'
         run: pnpm typecheck
