@@ -138,7 +138,9 @@ test('S3-05 AC-S3-03: brand-specific customer history, products, private terms a
   const base = '/service/projects/' + f.project_id + '/portals'
   assert.equal((await agent.send(base)).json().can_manage, false)
   assert.equal((await admin.send(base)).json().can_manage, true)
-  const { slug: _slug, project_id: _project, ...edit } = f.settings
+  const { slug, project_id, ...edit } = f.settings
+  assert.equal(slug, f.portal.slug)
+  assert.equal(project_id, f.project_id)
   assert.equal((await agent.send(portal, put(edit, f.portal.version))).statusCode, 403)
   const updated = await admin.send(
     portal,

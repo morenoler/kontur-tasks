@@ -76,7 +76,8 @@ export async function activeOffering(
   return { portal, found, actor }
 }
 export async function customerCatalog(tx: Tx, ctx: Context, slug: string): Promise<PortalCatalog> {
-  const { channels, project_id: _project, ...portal } = await requirePortal(tx, ctx, slug)
+  const { channels, id, name, brand_id, theme, locale } = await requirePortal(tx, ctx, slug)
+  const portal = { id, slug, name, brand_id, theme, locale }
   const can_upload = await hasFeature(tx, ctx, 'FILES')
   const can_create = channels.includes('PORTAL') && (await hasFeature(tx, ctx, 'FORMS'))
   const services: PortalCatalog['services'] = []
