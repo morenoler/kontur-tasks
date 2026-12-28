@@ -154,6 +154,9 @@ export async function writeGroup(tx: Tx, ctx: Context, c: Change) {
   if (previous) checkStamp(previous.data.meta.version, c.stamp)
   const group = previous ? await getGroup(tx, ctx, previous.localId) : undefined
   const change = group ? { id: group.id, version: group.version } : undefined
+  // Never remove a separately granted, non-directory membership by accident.
+  if (group && previous && group.user_ids.length !== previous.data.members.length)
+    throw new Problem('CONFLICT')
   if (c.method === 'DELETE') {
     await saveGroup(tx, ctx, { name: 'deleted-' + randomUUID(), user_ids: [], active: false }, change)
     await tx
@@ -176,9 +179,6 @@ export async function writeGroup(tx: Tx, ctx: Context, c: Change) {
         .execute()
     : []
   if (people.length !== ids.length) throw new ScimProblem('invalidValue')
-  // Never remove a separately granted, non-directory membership by accident.
-  if (group && previous && group.user_ids.length !== previous.data.members.length)
-    throw new Problem('CONFLICT')
   const local = await saveGroup(
     tx,
     ctx,

@@ -101,6 +101,8 @@ jobs:
         run: pnpm test:e2e --milestone M2 --partial --browser ${{ matrix.target }} --reuse-build
       - if: matrix.target != 'server'
         run: pnpm test:e2e --milestone M3 --partial --browser ${{ matrix.target }} --reuse-build
+      - if: matrix.target != 'server'
+        run: pnpm test:e2e --milestone M4 --partial --browser ${{ matrix.target }} --reuse-build
       - if: matrix.target == 'server'
         run: pnpm coverage:spec --check
       - if: matrix.target == 'server'

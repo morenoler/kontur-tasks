@@ -6,7 +6,7 @@ import type { SignInResponse } from '../../contracts/src/federation.js'
 import { activeContext, type Context } from './context.js'
 import { audit } from './audit.js'
 import { Problem } from './errors.js'
-import { createSession, digest, keyed, type SignedIn } from './session.js'
+import { createSession, digest, keyed, lockKey, type SignedIn } from './session.js'
 import { requireFeature } from './features.js'
 import { consumeLimit } from './rate-limits.js'
 
@@ -143,6 +143,7 @@ export async function completeSignIn(
       throw new Problem('UNAUTHENTICATED')
     const user_id = person.id
     const ctx = await activeContext(tx, { tenant_id, user_id, trace_id })
+    await lockKey(tx, 'oidc-link:' + tenant_id + ':' + user_id)
     const binding = await tx
       .selectFrom('oidc_links')
       .select(['id', 'issuer', 'subject'])
@@ -207,6 +208,7 @@ export async function connectionStatus(tx: Tx, ctx: Context, session: SignedIn, 
 export async function disconnectIdentity(tx: Tx, ctx: Context, session: SignedIn) {
   if (session.identity_org) throw new Problem('FORBIDDEN')
   await ensureLocalSession(tx, session)
+  await lockKey(tx, 'oidc-link:' + ctx.tenant_id + ':' + ctx.user_id)
   const link = await tx
     .deleteFrom('oidc_links')
     .where('user_id', '=', ctx.user_id)
