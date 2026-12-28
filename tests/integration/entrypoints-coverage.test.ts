@@ -10,6 +10,7 @@ import { createInterface } from 'node:readline'
 import { test } from 'node:test'
 import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import pg from 'pg'
 import { createMailer } from '../../packages/adapters/src/mail.js'
 import { withTenant } from '../../packages/db/src/index.js'
 import { seedSmoke, smoke } from '../../packages/db/src/seed.js'
@@ -26,7 +27,12 @@ async function listen(server: Server) {
   return address.port
 }
 
-async function start(target: 'api' | 'worker', url: string, port: number) {
+async function start(
+  target: 'api' | 'worker',
+  url: string,
+  port: number,
+  worker?: { expected: boolean; readiness: boolean[]; errors: string[] },
+) {
   const child = fork(fileURLToPath(import.meta.url), [target], {
     execArgv: ['--import', 'tsx'],
     env: { ...process.env, DATABASE_URL: url, API_HOST: host, API_PORT: String(port), MAIL_MODE: 'file' },
@@ -34,13 +40,19 @@ async function start(target: 'api' | 'worker', url: string, port: number) {
   })
   const exited = once(child, 'exit')
   const lines = createInterface({ input: child.stdout! })
-  child.stderr!.resume()
+  const warnings = createInterface({ input: child.stderr! })
+  warnings.on('line', (line: string) => {
+    if (worker && line.startsWith('{')) worker.errors.push(line)
+  })
   const ready = new Promise<void>((resolve, reject) => {
     lines.on('line', (line: string) => {
       if (!line.startsWith('{')) return
       const record = JSON.parse(line)
       if (target === 'api' && record.operation === 'api.started' && record.port === port) resolve()
-      if (target === 'worker' && record.operation === 'worker.readiness' && record.ready === true) resolve()
+      if (target === 'worker' && record.operation === 'worker.readiness') {
+        worker?.readiness.push(record.ready)
+        if (record.ready === (worker?.expected ?? true)) resolve()
+      }
     })
     lines.on('close', () => reject(new Error('Service stopped before startup: ' + target)))
   })
@@ -74,6 +86,61 @@ if (process.send && process.argv[2] === 'worker') {
   process.once('message', () => process.exit(0))
   await import('../../apps/api/src/main.js')
 } else {
+  test('Q1-01 Q1-07: both worker loops wait for pending migrations and recover in the same process', async (t) => {
+    const cluster = await temporaryDatabase(false)
+    t.after(cluster.close)
+    const worker = { expected: false, readiness: [] as boolean[], errors: [] as string[] }
+    const stop = await start('worker', cluster.config.DATABASE_URL, cluster.config.API_PORT, worker)
+    try {
+      assert.deepEqual(worker.readiness, [false])
+      await cluster.upgrade()
+      const until = Date.now() + 10000
+      while (!worker.readiness.includes(true) && Date.now() < until) await wait(50)
+      assert.deepEqual(worker.readiness, [false, true])
+    } finally {
+      await stop()
+    }
+    assert.deepEqual(worker.errors, [])
+  })
+
+  test('Q1-01 Q1-05: a failed job poll emits a redacted error and does not block the event journal', async (t) => {
+    const cluster = await temporaryDatabase()
+    t.after(cluster.close)
+    await seedSmoke(cluster.db, cluster.config, randomUUID())
+    await seedProjects(cluster.db, cluster.config)
+    // Only this disposable database is affected. Outbox delivery must stay available.
+    const admin = new pg.Client({ connectionString: cluster.adminUrl })
+    await admin.connect()
+    try {
+      await admin.query('ALTER TABLE public.jobs RENAME TO jobs_unavailable')
+    } finally {
+      await admin.end()
+    }
+    const worker = { expected: true, readiness: [] as boolean[], errors: [] as string[] }
+    const stop = await start('worker', cluster.config.DATABASE_URL, cluster.config.API_PORT, worker)
+    const delivered = () =>
+      withTenant(cluster.db, smoke.north, (tx) =>
+        tx
+          .selectFrom('event_journal')
+          .select('event_id')
+          .where('aggregate_type', '=', 'project')
+          .executeTakeFirst(),
+      )
+    try {
+      const until = Date.now() + 8000
+      while ((!worker.errors.length || !(await delivered())) && Date.now() < until) await wait(50)
+      assert.ok(await delivered())
+      assert.ok(worker.errors.length)
+      for (const line of worker.errors) {
+        const { time, ...event } = JSON.parse(line)
+        assert.ok(Number.isFinite(Date.parse(time)))
+        assert.deepEqual(event, { severity: 'ERROR', operation: 'worker.jobs', result: 'ERROR' })
+      }
+    } finally {
+      await stop()
+    }
+  })
+
   test('A2-01 Q1-01 Q1-05: production entry points serve readiness and process committed events', async (t) => {
     const cluster = await temporaryDatabase()
     t.after(cluster.close)

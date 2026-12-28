@@ -19,34 +19,20 @@ process.once('SIGTERM', stop)
 const send = createMailer(config)
 const store = privateStore(config),
   scan = clamScanner(config)
-// Job rows commit independently. Run them alongside event delivery so the idle
-// delay of the file and mail queues does not apply to every imported row.
-async function jobs() {
-  while (!abort.signal.aborted) {
-    let delay = 750
-    try {
-      if (await runJobBatch(db, { signal: abort.signal, steps: 20 })) continue
-    } catch {
-      delay = 3000
-      if (!abort.signal.aborted)
-        console.warn(
-          JSON.stringify({
-            time: new Date().toISOString(),
-            severity: 'ERROR',
-            operation: 'worker.jobs',
-            result: 'ERROR',
-          }),
-        )
-    }
-    await wait(delay, undefined, { signal: abort.signal }).catch(() => undefined)
-  }
-}
-const jobPump = jobs()
-let ready: boolean | undefined
-try {
-  while (!abort.signal.aborted) {
+
+// Both loops check the migration catalogue before starting a batch. A busy
+// import must not delay mail or event delivery, and vice versa.
+async function poll(
+  operation: 'worker.jobs' | 'worker.cycle',
+  run: () => Promise<number>,
+  activeDelay: number,
+) {
+  const { signal } = abort
+  let ready: boolean | undefined
+  while (!signal.aborted) {
     const healthy = await isDbReady(db)
-    if (ready !== healthy) {
+    if (signal.aborted) break
+    if (operation === 'worker.cycle' && ready !== healthy) {
       ready = healthy
       console.log(
         JSON.stringify({
@@ -57,33 +43,36 @@ try {
         }),
       )
     }
-    let pause = 3000
+    let delay = 3000
     if (healthy) {
       try {
-        const done =
-          (await drainOnce(db, { signal: abort.signal })) +
-          (await drainAccountMail(db, config, send)) +
-          (await deliverDigests(db, new Date(), abort.signal)) +
-          (await purgeIssues(db, abort.signal)) +
-          (await processFiles(db, store, scan, abort.signal))
-        pause = done > 0 ? 50 : 750
+        delay = (await run()) > 0 ? activeDelay : 750
       } catch {
-        if (!abort.signal.aborted)
+        if (!signal.aborted)
           console.warn(
-            JSON.stringify({
-              time: new Date().toISOString(),
-              severity: 'ERROR',
-              operation: 'worker.cycle',
-              result: 'ERROR',
-            }),
+            JSON.stringify({ time: new Date().toISOString(), severity: 'ERROR', operation, result: 'ERROR' }),
           )
       }
     }
-    await wait(pause, undefined, { signal: abort.signal }).catch(() => undefined)
+    if (delay) await wait(delay, undefined, { signal }).catch(() => undefined)
   }
+}
+
+const jobs = poll('worker.jobs', () => runJobBatch(db, { signal: abort.signal, steps: 20 }), 0)
+try {
+  await poll(
+    'worker.cycle',
+    async () =>
+      (await drainOnce(db, { signal: abort.signal })) +
+      (await drainAccountMail(db, config, send)) +
+      (await deliverDigests(db, new Date(), abort.signal)) +
+      (await purgeIssues(db, abort.signal)) +
+      (await processFiles(db, store, scan, abort.signal)),
+    50,
+  )
 } finally {
   abort.abort()
-  await jobPump
+  await jobs
   store.close()
   await db.destroy()
 }
