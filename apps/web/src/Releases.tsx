@@ -9,6 +9,7 @@ import type {
   ReleaseDetail,
   ReleaseIssue,
   ReleaseReadiness,
+  ReleaseSnapshot,
 } from '../../../packages/contracts/src/releases.js'
 import { FeatureGate } from './features'
 import { Loading } from './frame'
@@ -16,6 +17,7 @@ import { IssueLink } from './issue-context'
 import { useLocale, useText } from './locale'
 import { hasProjectPermission } from './projects'
 import { ReleaseForms, type Editor } from './ReleaseForms'
+import { releaseLocation, releaseParams, snapshotTotals, type ReleaseTab } from './release-route'
 import { releaseText } from './release-text'
 import { Blank, More, Problem } from './ui'
 import { useInvalidate, usePages, useSite } from './work-context'
@@ -86,14 +88,87 @@ function Items({ issues }: { issues: ReleaseIssue[] }) {
     </div>
   )
 }
+function SnapshotSummary({
+  data,
+  when,
+  go,
+}: {
+  data: ReleaseSnapshot
+  when: (date: string) => string
+  go: (id: string) => void
+}) {
+  const t = useText(releaseText)
+  const format = new Intl.NumberFormat(useLocale().locale).format
+  const { decision, created_at } = data
+  const { byType, open, visible } = snapshotTotals(data)
+  return (
+    <section className="snapshot-summary" aria-label={t('decision')}>
+      <div>
+        <strong>{t('decision')}</strong>{' '}
+        <time className="small muted" dateTime={created_at}>
+          {when(created_at)}
+        </time>
+      </div>
+      <strong>
+        {t('visibleInSnapshot')} · {format(visible)}
+      </strong>
+      {!!open && (
+        <span>
+          {t(decision.open_policy === 'MOVE' ? 'didMove' : 'didKeep')} · {format(open)}
+        </span>
+      )}
+      {decision.reason && (
+        <p className="release-description">
+          <b>{t('reason')}</b> · {decision.reason}
+        </p>
+      )}
+      {!!byType.size && (
+        <div className="snapshot-risks">
+          <span>{t('acknowledged')}</span>
+          {[...byType].map(([kind, n]) => (
+            <span key={kind}>
+              {t(kind)} · {format(n)}
+            </span>
+          ))}
+        </div>
+      )}
+      {decision.target_id && (
+        <button type="button" className="button compact" onClick={() => go(decision.target_id!)}>
+          {t('openMoved')}
+        </button>
+      )}
+    </section>
+  )
+}
+
+function MissingRelease({ back, reason, retry }: { back: () => void; reason?: unknown; retry?: () => void }) {
+  const t = useText(releaseText)
+  return (
+    <div className="release-sheet">
+      {reason ? <Problem reason={reason} retry={retry} /> : <p role="alert">{t('badLink')}</p>}
+      <div>
+        <button type="button" className="button" onClick={back}>
+          <ArrowLeft size={15} aria-hidden />
+          {t('backToVersions')}
+        </button>
+      </div>
+    </div>
+  )
+}
 function Sheet({
   id,
+  projectId,
+  tab,
+  select,
   manage,
   edit,
   back,
   go,
 }: {
   id: string
+  projectId: string
+  tab: ReleaseTab
+  select: (tab: ReleaseTab) => void
   manage: boolean
   edit: (state: Editor) => void
   back: () => void
@@ -105,16 +180,17 @@ function Sheet({
   const td = useText(deliveryText),
     [notes, openNotes] = useState(false)
   const url = '/releases/' + id
-  const [tab, select] = useState<'FIX' | 'AFFECTS' | 'snapshot'>('FIX')
   const list = usePages<ReleaseIssue>(url + '?kind=' + (tab === 'AFFECTS' ? 'AFFECTS' : 'FIX'))
   const info = list.data?.pages[0] as ReleaseDetail | undefined
   const ready = useQuery({
     queryKey: [...key, url + '/readiness'],
-    enabled: !!info && !info.release.merged_into_id,
+    enabled: info?.release.project_id === projectId && !info.release.merged_into_id,
     queryFn: ({ signal }) => api.request<ReleaseReadiness>(url + '/readiness', { signal }),
   })
   const review = ready.isSuccess ? ready.data : undefined
-  if (list.isError) return <Problem reason={list.error} retry={() => void list.refetch()} />
+  if (list.isError)
+    return <MissingRelease back={back} reason={list.error} retry={() => void list.refetch()} />
+  if (info && info.release.project_id !== projectId) return <MissingRelease back={back} />
   // Avoid moving the tabs under the pointer as the progress summary arrives.
   if (!info || (!info.release.merged_into_id && ready.isPending)) return <Loading />
   const r = info.release
@@ -262,12 +338,15 @@ function Sheet({
                 ),
             )}
           </div>
-          {tab === 'snapshot' && snapshot ? (
-            <>
-              <p className="small muted">{when(snapshot.created_at)}</p>
-              {snapshot.decision.reason && <p className="release-description">{snapshot.decision.reason}</p>}
-              <Items issues={snapshot.items} />
-            </>
+          {tab === 'snapshot' ? (
+            snapshot ? (
+              <>
+                <SnapshotSummary data={snapshot} when={when} go={go} />
+                <Items issues={snapshot.items} />
+              </>
+            ) : (
+              <p role="alert">{t('noSnapshot')}</p>
+            )
           ) : (
             <>
               <Items issues={list.items} />
@@ -285,18 +364,14 @@ export default function Releases({ project }: { project: ProjectDetail }) {
   const [params, setParams] = useSearchParams()
   const td = useText(deliveryText),
     [metrics, showMetrics] = useState(false)
-  const archived = params.get('archived') === 'true'
-  const id = params.get('release_id')
+  const { archived, id, tab, invalid } = releaseLocation(params)
   const [editor, edit] = useState<Editor | null>(null)
   const { notify } = useSite()
   const manage = !project.archived_at && hasProjectPermission(project, 'release.manage')
   const directory = usePages<Release>('/projects/' + project.id + '/releases?archived=' + archived)
   const invalidate = useInvalidate()
-  function go(id?: string, showArchive = archived) {
-    const next = new URLSearchParams()
-    if (showArchive) next.set('archived', 'true')
-    if (id) next.set('release_id', id)
-    setParams(next)
+  function go(id?: string, showArchive = archived, next: ReleaseTab = 'FIX') {
+    setParams(releaseParams(id, showArchive, next))
   }
   async function saved(selected?: string) {
     await invalidate('/projects/', '/releases/', '/issues/', '/boards/', '/search', '/home', '/audit')
@@ -305,7 +380,7 @@ export default function Releases({ project }: { project: ProjectDetail }) {
     go(selected)
   }
   return (
-    <div className={'release-view' + (id ? ' has-release' : '')}>
+    <div className={'release-view' + (id || invalid ? ' has-release' : '')}>
       <div className="release-toolbar">
         <h2>{t(archived ? 'archived' : 'title')}</h2>
         <button type="button" className="button" onClick={() => go(undefined, !archived)}>
@@ -334,25 +409,40 @@ export default function Releases({ project }: { project: ProjectDetail }) {
           ) : (
             !directory.items.length && <p className="muted">{t('empty')}</p>
           )}
-          {directory.items.map((r) => (
-            <button
-              type="button"
-              key={r.id}
-              aria-label={t('open') + ' ' + r.name}
-              aria-pressed={r.id === id}
-              onClick={() => go(r.id)}
-            >
-              <strong>{r.name}</strong>
-              <span>
-                <State release={r} />
-                <small>{r.target_date && <DayStamp day={r.target_date} />}</small>
-              </span>
-            </button>
-          ))}
+          {directory.isSuccess &&
+            directory.items.map((r) => (
+              <div key={r.id} className="release-choice">
+                <button
+                  type="button"
+                  aria-label={t('open') + ' ' + r.name}
+                  aria-describedby={'release-meta-' + r.id}
+                  aria-pressed={r.id === id}
+                  onClick={() => go(r.id)}
+                >
+                  <strong>{r.name}</strong>
+                </button>
+                <span id={'release-meta-' + r.id}>
+                  <State release={r} />
+                  <small>{r.target_date && <DayStamp day={r.target_date} />}</small>
+                </span>
+              </div>
+            ))}
           <More list={directory} />
         </div>
-        {id ? (
-          <Sheet key={id} id={id} back={() => go()} go={go} manage={manage} edit={edit} />
+        {invalid ? (
+          <MissingRelease back={() => go(undefined, false)} />
+        ) : id ? (
+          <Sheet
+            key={id}
+            id={id}
+            projectId={project.id}
+            tab={tab}
+            select={(next) => go(id, archived, next)}
+            back={() => go()}
+            go={go}
+            manage={manage}
+            edit={edit}
+          />
         ) : (
           <Blank icon={Package} title={t('title')} hint={t('newHint')} />
         )}
@@ -364,9 +454,13 @@ export default function Releases({ project }: { project: ProjectDetail }) {
           </Suspense>
         </FeatureGate>
       )}
-      {editor && manage && (
-        <ReleaseForms editor={editor} close={() => edit(null)} project={project.id} saved={saved} />
-      )}
+      {editor &&
+        manage &&
+        !invalid &&
+        (editor.action === 'create' ||
+          (editor.release.id === id && editor.release.project_id === project.id)) && (
+          <ReleaseForms editor={editor} close={() => edit(null)} project={project.id} saved={saved} />
+        )}
     </div>
   )
 }

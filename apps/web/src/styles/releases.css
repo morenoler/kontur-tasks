@@ -7,10 +7,12 @@
 .release-body .blank { min-height:310px }
 .release-list { display:grid; gap:7px; overflow:auto; max-height:66dvh; padding:3px }
 .release-list>p { padding:12px }
-.release-list>button { display:grid; gap:9px; text-align:left; background:var(--surface); padding:14px; border-radius:10px; border:1px solid var(--line); cursor:pointer; color:var(--text); min-width:0 }
-.release-list>button:hover { background:#f7f9fc }
-.release-list>button[aria-pressed=true] { background:#f3f6ff; border-color:#839fe9; color:var(--blue-strong) }
-.release-list>button>span { display:flex; align-items:center; gap:6px; justify-content:space-between; color:var(--muted); flex-wrap:wrap; font-size:.9rem }
+.release-choice { display:grid; gap:9px; position:relative; background:var(--surface); padding:14px; border-radius:10px; border:1px solid var(--line); color:var(--text); min-width:0 }
+.release-choice:hover { background:#f7f9fc }
+.release-choice:has(button[aria-pressed=true]) { background:#f3f6ff; border-color:#839fe9; color:var(--blue-strong) }
+.release-choice>button { background:none; border:0; padding:0; color:inherit; text-align:left; overflow-wrap:anywhere; cursor:pointer }
+.release-choice>button::after { content:""; position:absolute; inset:0; border-radius:10px }
+.release-choice>span { display:flex; align-items:center; gap:6px; justify-content:space-between; color:var(--muted); flex-wrap:wrap; font-size:.9rem }
 .release-state,.release-tag { background:#ebeff6; color:#435777; font-size:.81rem; padding:4px 8px; border-radius:6px; display:inline-flex; gap:5px; align-items:center; font-weight:550 }
 .release-state.state-RELEASED { background:#e3f6ed; color:#086749 }
 .release-sheet { display:flex; flex-direction:column; gap:16px; border:1px solid var(--line); padding:22px 25px; border-radius:12px; background:var(--surface); margin-top:3px }
@@ -95,3 +97,9 @@
 .release-edits label>span { min-width:0 }
 .release-edits label b { display:block }
 .release-edits .button { justify-self:start }
+.snapshot-summary { min-width:0; padding:14px; display:grid; grid-template-columns:minmax(0,1fr); justify-items:start; gap:8px; border:1px solid var(--line); border-radius:10px; background:#f6f8fb; font-size:.93rem }
+.snapshot-summary>div,.snapshot-risks { display:flex; align-items:baseline; flex-wrap:wrap; gap:5px 12px; width:100% }
+.snapshot-summary>div:first-child { justify-content:space-between }
+.snapshot-risks { border-top:1px solid var(--line); padding-top:8px; font-size:.88rem; color:var(--text-secondary) }
+.snapshot-risks>span:first-child { flex-basis:100%; font-weight:600 }
+.snapshot-summary .button { margin-top:4px; max-width:100%; white-space:normal }
