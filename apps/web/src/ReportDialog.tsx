@@ -17,10 +17,12 @@ import { ReportFields } from './AnalyticsForm'
 import { defaultsFor, readyToQuery, reportKinds } from './analytics-model'
 import { analyticsText } from './analytics-text'
 import { BurnChart, Velocity } from './ReportCharts'
+import { DateSpan } from './DayStamp'
 import { Loading } from './frame'
 import { failure } from './identity'
 import { IssueLink } from './issue-context'
 import { useLocale, useText } from './locale'
+import { validReportDates } from './report-location'
 import { reportText } from './report-text'
 import { Dialog, More, Problem } from './ui'
 import { usePages, useSite } from './work-context'
@@ -127,7 +129,7 @@ function Detail({
   )
 }
 
-function defaults(source: ReportSource, timezone: string): ReportQuery {
+export function reportDefaults(source: ReportSource, timezone: string): ReportQuery {
   const today = Temporal.Now.plainDateISO(timezone)
   const date = (instant: string) => Temporal.Instant.from(instant).toZonedDateTimeISO(timezone).toPlainDate()
   return {
@@ -164,7 +166,7 @@ function Result({
   return (
     <div className="report-result">
       <p className="small muted">
-        {t(data.basis)} · {data.from} – {data.to} · {data.timezone} · {t('asOf')}{' '}
+        {t(data.basis)} · <DateSpan start={data.from} end={data.to} /> · {data.timezone} · {t('asOf')}{' '}
         {new Date(data.as_of).toLocaleString(locale, { timeZone: data.timezone })}
         <br />
         {data.filters?.quick_filter_ids?.length
@@ -259,13 +261,32 @@ function Progress({ id, ...display }: Presentation & { id: string }) {
   )
 }
 
-export default function ReportDialog({ source, close }: { source: ReportSource; close: () => void }) {
+type ReportProps = { source: ReportSource; close: () => void }
+
+export default function ReportDialog({ source, close }: ReportProps) {
+  const t = useText(reportText)
+  return (
+    <Dialog size="full" className="report-view" title={t(source.kind) + ' · ' + source.name} onClose={close}>
+      <ReportContent source={source} close={close} />
+    </Dialog>
+  )
+}
+
+export function ReportContent({
+  source,
+  close,
+  initial,
+  navigate,
+}: ReportProps & {
+  initial?: ReportQuery
+  navigate?: (input: ReportQuery) => boolean
+}) {
   const t = useText(reportText)
   const { session, tenant, key, api } = useSite()
   const zone = session.user.timezone
   const pref = `report:markers:${tenant.id}:${session.user.id}:${source.kind}:${source.id}`
   const [marks, setMarks] = useState(() => readMarkers(pref))
-  const [draft, set] = useState(() => defaults(source, zone))
+  const [draft, set] = useState(() => initial ?? reportDefaults(source, zone))
   const [{ input, idempotencyKey }, apply] = useState(() => ({
     input: draft,
     idempotencyKey: crypto.randomUUID(),
@@ -290,7 +311,8 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
   const unitChoice =
     source.kind !== 'SPRINT' && ['BURNUP', 'BURNDOWN', 'RELEASE', 'EPIC'].includes(draft.report)
   const marksChoice = ['SPRINT', 'BURNUP', 'BURNDOWN', 'RELEASE', 'EPIC'].includes(draft.report)
-  const valid = readyToQuery(draft.report, draft.settings)
+  const datesValid = validReportDates(draft.from, draft.to)
+  const valid = datesValid && readyToQuery(draft.report, draft.settings)
   const jql = draft.filters?.jql?.trim() || undefined
   const quick_filter_ids = draft.filters?.quick_filter_ids
   const filters =
@@ -306,12 +328,13 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
   const changed = JSON.stringify(next) !== JSON.stringify(input)
   const refresh = () => apply({ input, idempotencyKey: crypto.randomUUID() })
   return (
-    <Dialog size="full" className="report-view" title={t(source.kind) + ' · ' + source.name} onClose={close}>
+    <>
       <form
         className="report-input"
         onSubmit={(e) => {
           e.preventDefault()
-          if (valid && !graph.isFetching) apply({ input: next, idempotencyKey: crypto.randomUUID() })
+          if (!valid || graph.isFetching || navigate?.(next)) return
+          apply({ input: next, idempotencyKey: crypto.randomUUID() })
         }}
       >
         <label className="field">
@@ -374,6 +397,11 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
           {t('calculate')}
         </button>
       </form>
+      {!datesValid && (
+        <p role="alert" className="note warning">
+          {t('invalidPeriod')}
+        </p>
+      )}
       <div className="report-options">
         {marksChoice && (
           <label>
@@ -417,15 +445,17 @@ export default function ReportDialog({ source, close }: { source: ReportSource; 
           {a('changed')}
         </p>
       )}
-      {graph.isError ? (
-        <Problem reason={graph.error} retry={() => void graph.refetch()} />
-      ) : !data ? (
-        <Loading />
-      ) : 'job_id' in data ? (
-        <Progress key={data.job_id} id={data.job_id} quick={source.quick} close={close} marks={marks} />
-      ) : (
-        <Result data={data} quick={source.quick} close={close} refresh={refresh} marks={marks} />
-      )}
-    </Dialog>
+      <div className="report-output" role="group" aria-label={t('results')} tabIndex={-1}>
+        {graph.isError ? (
+          <Problem reason={graph.error} retry={() => void graph.refetch()} />
+        ) : !data ? (
+          <Loading />
+        ) : 'job_id' in data ? (
+          <Progress key={data.job_id} id={data.job_id} quick={source.quick} close={close} marks={marks} />
+        ) : (
+          <Result data={data} quick={source.quick} close={close} refresh={refresh} marks={marks} />
+        )}
+      </div>
+    </>
   )
 }

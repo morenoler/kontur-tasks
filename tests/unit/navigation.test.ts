@@ -4,6 +4,8 @@ import {
   safeOrder,
   sections,
   projectOrder,
+  reorderVisible,
+  viewEnabled,
   projectViews,
   safeView,
   validProjectOrder,
@@ -37,6 +39,8 @@ test('B2-04 P4-01: release tab completes legacy project preferences without losi
     'releases',
     'calendar',
     'timeline',
+    'backlog',
+    'reports',
   ])
   assert.deepEqual(projectOrder(['releases', 'board', 'summary', 'list']), [
     'releases',
@@ -45,6 +49,8 @@ test('B2-04 P4-01: release tab completes legacy project preferences without losi
     'list',
     'calendar',
     'timeline',
+    'backlog',
+    'reports',
   ])
   for (const stale of [
     ['list', 'board'],
@@ -58,4 +64,33 @@ test('B2-04 P4-01: release tab completes legacy project preferences without losi
   }
   assert.equal(safeView('releases'), 'releases')
   assert.equal(safeView('outside'), 'summary')
+})
+
+test('B2-03 B2-04: optional project tabs retain their slots while a board or a profile is disabled', () => {
+  const older = ['timeline', 'list', 'board', 'calendar', 'summary', 'releases'] as const
+  assert.deepEqual(projectOrder(older), [...older, 'backlog', 'reports'])
+  assert.deepEqual(projectOrder([...older, 'reports']), [...older, 'reports', 'backlog'])
+  assert.equal(validProjectOrder([...older, 'backlog', 'backlog']), false)
+  assert.equal(validProjectOrder([...older, 'other']), false)
+  const saved = projectOrder(['reports', ...older.slice(0, 2), 'backlog', ...older.slice(2)])
+  const availability = { backlog: false, reports: false }
+  const visible = saved.filter((v) => viewEnabled(v, availability))
+  assert.deepEqual(visible, older)
+  assert.deepEqual(reorderVisible(saved, visible.slice(1), availability), saved)
+  assert.deepEqual(reorderVisible(saved, visible.toReversed(), availability), [
+    'reports',
+    'releases',
+    'summary',
+    'backlog',
+    'calendar',
+    'board',
+    'list',
+    'timeline',
+  ])
+  assert.deepEqual(
+    saved.filter((v) => viewEnabled(v, { reports: true, backlog: false })),
+    ['reports', ...older],
+  )
+  assert.equal(safeView('backlog'), 'backlog')
+  assert.equal(safeView('reports'), 'reports')
 })

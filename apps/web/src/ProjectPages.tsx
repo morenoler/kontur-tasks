@@ -1,8 +1,9 @@
 import { Lightbulb, Boxes, Activity, LayoutDashboard, LifeBuoy, ListFilter, Zap, Archive, CalendarDays, GanttChart, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
-import { lazy, useLayoutEffect, useRef, useState } from 'react'
-import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom'
+import { lazy, useState } from 'react'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { ChartNoAxesCombined, ListTree } from 'lucide-react'
 import type { Project, ProjectDetail } from '../../../packages/contracts/src/types.js'
-import { projectOrder } from '../../../packages/contracts/src/navigation'
+import { projectOrder, viewEnabled } from '../../../packages/contracts/src/navigation'
 import { Loading } from './frame'
 import { useText, useTitle } from './locale'
 import { ChatInbox } from './ChatInbox'
@@ -14,7 +15,8 @@ import { ReportButton } from './ReportButton'
 import { Favorite, ProjectMark, templateHints, useCatalogLabel, useProjectByKey, useProjects } from './project-context'
 import { ruleText } from './rule-text'
 import { projectText } from './project-text'
-import { hasProjectPermission, projectRoute } from './projects'
+import { boardRoute, hasProjectPermission, projectRoute } from './projects'
+import { ProjectSections } from './ProjectSections'
 import { ProjectSettings, ProjectTeam } from './ProjectSettings'
 import { Avatar, Blank, More, Problem, SearchBox } from './ui'
 import { ArchiveAction, ArchivedList } from './ProjectArchive'
@@ -29,6 +31,7 @@ const ProjectViews = lazy(() => import('./ProjectViews'))
 const Rules = lazy(() => import('./Rules'))
 const Releases = lazy(() => import('./Releases'))
 const Board = lazy(() => import('./Board'))
+const ProjectReports = lazy(() => import('./ProjectReports'))
 
 export function CreateProjectButton() {
   const { create } = useProjects()
@@ -147,24 +150,33 @@ export function ProjectPage() {
   const rulesEnabled = useFeature('AUTOMATION')
   const assetsEnabled = useFeature('ASSETS')
   const serviceEnabled = useFeature('SERVICE')
+  const discovery = useFeature('DISCOVERY')
+  const reports = useFeature('REPORTS')
+  const [selection, setSelection] = useState<{ id: string; backlog: boolean }>()
   const { session, tenant } = useSite()
   const { key = '', view = 'summary' } = useParams()
   const [params] = useSearchParams()
   const focus = view === 'calendar' || view === 'timeline' ? scheduleDay(params.get('date')) : null
   const { path } = useSite()
   const { project, reason, retry } = useProjectByKey(key)
-  const tabs = useRef<HTMLElement>(null)
-  useLayoutEffect(() => {
-    const nav = tabs.current
-    const selected = nav?.querySelector<HTMLElement>('[aria-current="page"]')
-    if (!nav || !selected) return
-    const item = selected.getBoundingClientRect(), box = nav.getBoundingClientRect()
-    if (item.right > box.right || item.left < box.left)
-      nav.scrollLeft += item.left - box.left - (box.width - item.width) / 2
-  }, [project?.id, view])
   useTitle(project ? project.name + ' · ' + project.key : t('project'))
   if (reason) return <div className="page"><Problem reason={reason} retry={retry} /></div>
   if (!project) return <div className="page"><Loading /></div>
+  const inBoard = view === 'board' || view === 'backlog'
+  const boardId = (inBoard && params.get('board_id')) || project.board_id
+  const primary = boardId === project.board_id
+  const backlog = !project.archived_at && (primary
+    ? !!(project.backlog_enabled ?? project.board_kind === 'SCRUM')
+    : selection?.id === boardId && selection.backlog)
+  if (view === 'board' && params.get('view') === 'BACKLOG') {
+    return <Navigate replace to={path(boardRoute(project, params, 'backlog'))} />
+  }
+  const destination = (name: string) => {
+    if (inBoard && (name === 'board' || name === 'backlog')) {
+      return path(boardRoute(project, params, name, view === 'board' ? params.get('sprint_id') ?? undefined : undefined))
+    }
+    return path(projectRoute(project, name) + (focus && (name === 'calendar' || name === 'timeline') ? '?date=' + focus : ''))
+  }
   const viewKey = project.id + view + (params.get('view_id') ?? '')
   const configure = hasProjectPermission(project, 'project.configure')
   const automation = rulesEnabled && hasProjectPermission(project,'automation.manage')
@@ -172,16 +184,19 @@ export function ProjectPage() {
   const registry = !project.archived_at && canReadTeam(tenant.role)
   const operations = project.kind === 'SERVICE' && !project.archived_at && canReadTeam(tenant.role)
   const support = project.kind === 'SERVICE' && !project.archived_at && (role === 'agent' || role === 'project_admin')
-  const icons = { summary: PanelsTopLeft, board: Columns3, list: List, releases: Package, calendar: CalendarDays, timeline: GanttChart }
+  const icons = { summary: PanelsTopLeft, board: Columns3, list: List, releases: Package, calendar: CalendarDays, timeline: GanttChart, backlog: ListTree, reports: ChartNoAxesCombined }
   const sections = [
-    ...projectOrder(project.settings.tabs).filter(v=>!project.archived_at || (v!=='timeline'&&v!=='calendar')).map(view => ({ view, icon: icons[view] })),
+    ...projectOrder(project.settings.tabs)
+      .filter(v => viewEnabled(v, { backlog, reports: reports && !project.archived_at }))
+      .filter(v => !project.archived_at || (v !== 'timeline' && v !== 'calendar'))
+      .map(view => ({ view, icon: icons[view] })),
     ...(support && serviceEnabled ? [{ view: 'queues', icon: ListFilter }, { view: 'service', icon: LifeBuoy }] as const : []),
     ...(registry && assetsEnabled ? [{ view: 'assets', icon: Boxes }] as const : []),
     ...(operations && serviceEnabled ? [{ view: 'ops', icon: Activity }] as const : []),
     ...(automation ? [{ view: 'automation', icon: Zap } as const] : []),
     ...(configure ? [{ view: 'settings', icon: Settings2 } as const] : []),
   ] as const
-  return <div className={'page project-page view-' + view}>
+  return <div className={'page project-page view-' + view + (view === 'backlog' ? ' view-board' : '')}>
     <header className="page-head project-head">
       <div className="project-title"><ProjectMark project={project} size="large" />
         <h1>{project.name}</h1>{!project.archived_at && <Favorite item={project} kind="project" />}
@@ -198,24 +213,23 @@ export function ProjectPage() {
       <span><Archive size={16} aria-hidden />{t('readOnly')}</span>
       {project.can_restore && <ArchiveAction project={project} />}
     </div>}
-    <nav ref={tabs} className="view-tabs" aria-label={t('sections')}>
-      {project.kind === 'DISCOVERY' && registry && <FeatureGate module="DISCOVERY">
-        <NavLink className="view-tab" to={path('/discovery/' + project.key + '/list')} title={t('ideas')}>
-          <Lightbulb size={16} aria-hidden /><span>{t('ideas')}</span>
-        </NavLink>
-      </FeatureGate>}
-      {sections.map(({ view: name, icon: Icon }) => (
-        <NavLink key={name} className={'view-tab project-tab-' + name} to={path(projectRoute(project, name) +
-          (focus && (name === 'calendar' || name === 'timeline') ? '?date=' + focus : ''))}
-          title={name==='automation'?flow(name):t(name)} aria-label={name==='automation'?flow(name):t(name)}>
-          <Icon size={16} aria-hidden /><span>{name==='automation'?flow(name):t(name)}</span>
-        </NavLink>
-      ))}
-    </nav>
+    <ProjectSections key={project.id} active={view} items={[
+      ...(project.kind === 'DISCOVERY' && registry && discovery
+        ? [{ id: 'ideas', icon: Lightbulb, label: t('ideas'), to: path('/discovery/' + project.key + '/list') }]
+        : []),
+      ...sections.map(({ view: name, icon }) => ({
+        id: name, icon, to: destination(name), label: name === 'automation' ? flow(name) : t(name),
+      })),
+    ]} />
     {project.archived_at && (view === 'summary' || view === 'settings') ? <Summary project={project} />
       : view === 'summary' ? <ProjectViews key={viewKey} project={project} kind="SUMMARY"><Summary project={project} /></ProjectViews>
       : view === 'releases' ? <Releases key={project.id} project={project} />
-      : view === 'board' ? <Board project={project} />
+      : view === 'backlog' && (project.archived_at || (primary && !backlog)) ? <section className="project-section">
+          <h2>{t('noBacklog')}</h2>
+          <Link className="button" to={destination('board')}>{t('openBoard')}</Link>
+        </section>
+      : inBoard ? <Board project={project} backlog={view === 'backlog'} onLayout={setSelection} />
+      : view === 'reports' && !project.archived_at ? <FeatureGate module="REPORTS" route><ProjectReports key={project.id} project={project} /></FeatureGate>
       : view === 'list' && project.archived_at ? <ArchivedList project={project} />
       : view === 'list' ? <ProjectViews key={viewKey} project={project} kind="LIST"><ProjectList project={project} /></ProjectViews>
       : (view === 'calendar'||view === 'timeline') && !project.archived_at ? <ProjectViews key={viewKey} project={project} kind={view === 'calendar'?'CALENDAR':'TIMELINE'} />

@@ -90,6 +90,7 @@ export const project = access.extend({
   kind,
   management_mode: z.enum(['TEAM', 'COMPANY']),
   board_id: id,
+  backlog_enabled: z.boolean().optional(),
   start_view: projectView.optional(),
   version,
   favorite: z.boolean(),

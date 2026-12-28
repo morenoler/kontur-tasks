@@ -54,10 +54,12 @@ test('B2-02 B2-01: six project templates seed independent schemes, types, workfl
     assert.ok(type)
     assert.equal(p.start_view, start)
     assert.deepEqual((p.settings.tabs as string[]).slice().sort(), [
+      'backlog',
       'board',
       'calendar',
       'list',
       'releases',
+      'reports',
       'summary',
       'timeline',
     ])

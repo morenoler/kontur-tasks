@@ -6,6 +6,7 @@ import type {
   ReportSegment,
   ReportTotals,
 } from '../../contracts/src/reports.js'
+import { maxReportDays } from '../../contracts/src/reports.js'
 import { invalid } from './errors.js'
 import { dateAt, dateRange } from './time.js'
 
@@ -31,7 +32,7 @@ export function reportPeriod(query: ReportQuery, asOf: Date) {
     const first = Temporal.PlainDate.from(query.from)
     const last = Temporal.PlainDate.from(query.to)
     // Bound the number of plotted dates, including leap years.
-    if (last.since(first).days > 3660) invalid('to', 'PERIOD_TOO_LONG')
+    if (last.since(first).days > maxReportDays) invalid('to', 'PERIOD_TOO_LONG')
     const endExclusive = Math.min(asOf.getTime() + 1, Date.parse(end))
     const days: { day: string; end: number }[] = []
     for (let d = first; Temporal.PlainDate.compare(d, last) <= 0; d = d.add({ days: 1 })) {

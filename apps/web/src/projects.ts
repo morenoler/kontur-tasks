@@ -74,7 +74,26 @@ export function membershipBody(members: ProjectUser[], preview = false) {
 
 export function projectRoute(project: Pick<Project, 'key' | 'board_id' | 'start_view'>, view: string = project.start_view ?? 'summary') {
   const path = '/p/' + encodeURIComponent(project.key) + '/' + view
-  return view === 'board' ? path + '?board_id=' + encodeURIComponent(project.board_id) : path
+  return view === 'board' || view === 'backlog' ? path + '?board_id=' + encodeURIComponent(project.board_id) : path
+}
+
+// Board and backlog share the same filters. A sprint cannot be combined with
+// a backlog, and grouping by release is only valid in the backlog.
+export function boardRoute(
+  project: Pick<Project, 'key' | 'board_id'>,
+  params: URLSearchParams,
+  view: 'board' | 'backlog',
+  sprint?: string,
+) {
+  const next = new URLSearchParams(params)
+  next.set('board_id', next.get('board_id') ?? project.board_id)
+  next.delete('view')
+  next.delete('sprint_id')
+  if (view === 'board') {
+    if (sprint) next.set('sprint_id', sprint)
+    if (next.get('group_by') === 'VERSION') next.delete('group_by')
+  }
+  return '/p/' + encodeURIComponent(project.key) + '/' + view + '?' + next.toString()
 }
 
 export function formatDate(value: string, locale: string, zona: string, time = false) {

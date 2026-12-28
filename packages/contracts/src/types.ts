@@ -67,6 +67,7 @@ export interface Project {
   kind: import('./templates.js').ProjectKind
   management_mode: 'TEAM' | 'COMPANY'
   start_view?: import('./navigation.js').ProjectView
+  backlog_enabled?: boolean
   board_id: string
   version: number
   permissions: string[]

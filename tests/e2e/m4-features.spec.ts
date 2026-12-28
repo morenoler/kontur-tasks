@@ -64,6 +64,7 @@ test('X3-02 AC-X3-01: предварительный просмотр огран
     await expect(page.getByRole('link', { name: 'Автоматизация', exact: true })).toHaveCount(0)
     await expect(btn(page, 'Отчёт по проекту')).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Панель проекта' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Отчёты', exact: true })).toHaveCount(0)
     const blocked: string[] = []
     page.on('response', (response) => {
       if (response.status() === 403) blocked.push(new URL(response.url()).pathname)
@@ -85,7 +86,13 @@ test('X3-02 AC-X3-01: предварительный просмотр огран
     await btn(page, 'Меню и уведомления').click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await expect(page.getByText('Получать уведомления по электронной почте')).toHaveCount(0)
-    for (const url of [dashboard, '/t/north/goals', '/t/north/admin/integrations', base + '/automation']) {
+    for (const url of [
+      dashboard,
+      base + '/reports',
+      '/t/north/goals',
+      '/t/north/admin/integrations',
+      base + '/automation',
+    ]) {
       await page.goto(url)
       await expect(page.getByRole('alert')).toContainText('Модуль отключён')
     }
@@ -99,6 +106,8 @@ test('X3-02 AC-X3-01: предварительный просмотр огран
     await expect(page.locator('.dashboard-widget')).toHaveCount(3)
     await page.goto(base + '/summary')
     await expect(btn(page, 'Отчёт по проекту')).toBeVisible()
+    await page.getByRole('link', { name: 'Отчёты', exact: true }).click()
+    await expect(page.locator('.project-reports .report-result')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Автоматизация', exact: true })).toBeVisible()
   } finally {
     const current = await call<ProfileSettings>(path)

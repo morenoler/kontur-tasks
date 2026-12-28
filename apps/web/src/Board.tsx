@@ -7,7 +7,7 @@ import {
   CalendarDays, Check, ChevronDown, Ellipsis, Filter, Flag, LoaderCircle, UserRound, X, Settings2, Plus, TriangleAlert,
 } from 'lucide-react'
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { BoardRef, BoardLayout } from '../../../packages/contracts/src/boards.js'
 import type { ProjectDetail, Transition } from '../../../packages/contracts/src/types.js'
 import { BoardActions, Order, useCardActions } from './BoardActions'
@@ -21,7 +21,7 @@ import { Due, Priority, QuickCreate, StatusBadge, TypeIcon } from './IssueParts'
 import { useLocale, useText } from './locale'
 import { ReportButton } from './ReportButton'
 import { Favorite, useCatalogLabel } from './project-context'
-import { hasProjectPermission } from './projects'
+import { boardRoute, hasProjectPermission } from './projects'
 import type { Board as BoardData, BoardColumn as ColumnData, BoardCard as Issue } from './read-models'
 import { searchText } from './search-text'
 import { Avatar, Dropdown, More, Problem, SearchBox } from './ui'
@@ -264,8 +264,13 @@ function BoardGrid({ board, project, filter, resource }: {
   </DndContext>
 }
 
-export default function Board({ project }: { project: ProjectDetail }) {
-  const { session, key, api } = useSite()
+export default function Board({ project, backlog, onLayout }: {
+  project: ProjectDetail
+  backlog: boolean
+  onLayout: (state: { id: string; backlog: boolean }) => void
+}) {
+  const { session, key, api, path: sitePath } = useSite()
+  const navigate = useNavigate()
   const t = useText(boardText)
   const search = useText(searchText)
   const label = useCatalogLabel()
@@ -275,8 +280,7 @@ export default function Board({ project }: { project: ProjectDetail }) {
   const choices = usePages<BoardRef>('/projects/'+project.id+'/boards')
   const [editor,setEditor] = useState<{board:BoardData;create:boolean}|null>(null)
   const manage = hasProjectPermission(project,'board.manage')
-  const backlog = params.get('view')==='BACKLOG'
-  const sprintId=params.get('sprint_id')
+  const sprintId=backlog ? null : params.get('sprint_id')
   const [placement,setPlacement]=useState<Issue|null>(null)
   const searchTerm = useDebounced(params.get('q')?.trim()??'')
   const quick = params.get('quick_filter_ids')?.split(',').filter(Boolean)??[]
@@ -298,7 +302,7 @@ export default function Board({ project }: { project: ProjectDetail }) {
     setEditor(null)
     setPlacement(null)
     order.reset()
-    setParams({board_id:id})
+    navigate(sitePath(boardRoute(project, new URLSearchParams({ board_id: id }), 'board')))
   }
   const board = useQuery({
     queryKey: [...key, resource], queryFn: ({ signal }) => api.request<BoardData>(resource, { signal }), enabled: allowed,
@@ -308,25 +312,21 @@ export default function Board({ project }: { project: ProjectDetail }) {
   }
   const mine = filter.assignee === session.user.id
   const data = board.data?.home_project_id===project.id ? board.data : undefined
+  const supportsBacklog = data?.kind === 'SCRUM' || !!data?.layout.backlog
+  useEffect(() => {
+    if (data?.id && data.id !== project.board_id) onLayout({ id: data.id, backlog: supportsBacklog })
+  }, [data?.id, project.board_id, supportsBacklog, onLayout])
   const filtered = !!(filter.text || filter.assignee || filter.priority || quick.length || group || ((backlog || sprintId) && board.isError))
   function change(field: string, value: string) {
     const next = new URLSearchParams(params)
-    if (field==='view' && !value && group==='VERSION') next.delete('group_by')
     if (value) next.set(field, value)
     else next.delete(field)
     setParams(next, { replace: true })
   }
   function chooseSprint(value:string) {
-    const next=new URLSearchParams(params)
-    next.set('board_id',boardId)
-    next.delete('view')
-    next.delete('sprint_id')
-    if(value!=='BACKLOG' && group==='VERSION') next.delete('group_by')
-    if(value==='BACKLOG') next.set('view','BACKLOG')
-    else if(value) next.set('sprint_id',value)
     setPlacement(null)
     order.reset()
-    setParams(next)
+    navigate(sitePath(boardRoute(project, params, value === 'BACKLOG' ? 'backlog' : 'board', value)))
   }
   if (!allowed || (board.isSuccess && !data)) return <Problem reason={{ status: 404 }} />
 
@@ -340,8 +340,8 @@ export default function Board({ project }: { project: ProjectDetail }) {
       {data && !project.archived_at && <Favorite kind="board" item={data} />}
       {data && <ReportButton kind="BOARD" id={data.id} name={data.name} columns={data.columns.map(c=>({id:c.id,name:label(c)}))} unit={data.estimate_unit} velocity={data.kind==='SCRUM'} quick={data.quick_filters.filter(f=>quick.includes(f.id))}/>}
       {data?.layout.backlog && <div className="board-switch">
-        <button className="button" type="button" aria-pressed={!backlog} onClick={()=>change('view','')}>{t('live')}</button>
-        <button className="button" type="button" aria-pressed={backlog} onClick={()=>change('view','BACKLOG')}>{t('backlog')}</button>
+        <button className="button" type="button" aria-pressed={!backlog} onClick={()=>chooseSprint('')}>{t('live')}</button>
+        <button className="button" type="button" aria-pressed={backlog} onClick={()=>chooseSprint('BACKLOG')}>{t('backlog')}</button>
       </div>}
       {manage && data && <div className="board-manage">
         <button type="button" className="icon-button" title={t('configure')} aria-label={t('configure')} onClick={()=>setEditor({board:data,create:false})}><Settings2 size={18}/></button>
@@ -385,7 +385,8 @@ export default function Board({ project }: { project: ProjectDetail }) {
           {quick.includes(f.id)&&<Check size={15}/>} {f.name}
       </button>)}
       {filtered && <button type="button" className="icon-button" title={t('reset')} aria-label={t('reset')}
-        onClick={() => setParams({ board_id: boardId, ...(backlog && board.isSuccess ? {view:'BACKLOG'}:{}), ...(sprintId && board.isSuccess ? {sprint_id:sprintId}:{}) }, { replace: true })}><X size={16} aria-hidden /></button>}
+        onClick={() => navigate(sitePath(boardRoute(project, new URLSearchParams({board_id:boardId}),
+          backlog && board.isSuccess ? 'backlog' : 'board', board.isSuccess ? sprintId ?? undefined : undefined)), { replace: true })}><X size={16} aria-hidden /></button>}
     </div>
     {board.isPending && <Loading />}
     {board.isError && <Problem reason={board.error} retry={() => void board.refetch()} />}

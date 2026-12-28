@@ -30199,6 +30199,7 @@ export interface operations {
                             }[];
                             projects: {
                                 archived_at: string | null;
+                                backlog_enabled?: boolean;
                                 /** Format: uuid */
                                 board_id: string;
                                 favorite: boolean;
@@ -30212,7 +30213,7 @@ export interface operations {
                                 name: string;
                                 permissions: string[];
                                 /** @enum {string} */
-                                start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
+                                start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
                                 version: number;
                             }[];
                         };
@@ -30276,6 +30277,7 @@ export interface operations {
                         }[];
                         recent_projects: {
                             archived_at: string | null;
+                            backlog_enabled?: boolean;
                             /** Format: uuid */
                             board_id: string;
                             favorite: boolean;
@@ -30289,7 +30291,7 @@ export interface operations {
                             name: string;
                             permissions: string[];
                             /** @enum {string} */
-                            start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
+                            start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
                             version: number;
                         }[];
                         recommendations: {
@@ -58064,6 +58066,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             archived_at: string | null;
+                            backlog_enabled?: boolean;
                             /** Format: uuid */
                             board_id: string;
                             favorite: boolean;
@@ -58077,7 +58080,7 @@ export interface operations {
                             name: string;
                             permissions: string[];
                             /** @enum {string} */
-                            start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
+                            start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
                             version: number;
                         }[];
                         has_more: boolean;
@@ -58211,6 +58214,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         archived_at: string | null;
+                        backlog_enabled?: boolean;
                         /** Format: uuid */
                         board_id: string;
                         /** @enum {string} */
@@ -58265,7 +58269,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
+                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -58415,6 +58419,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         archived_at: string | null;
+                        backlog_enabled?: boolean;
                         /** Format: uuid */
                         board_id: string;
                         /** @enum {string} */
@@ -58469,7 +58474,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
+                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -58583,8 +58588,8 @@ export interface operations {
                     name?: string;
                     navigation?: {
                         /** @enum {string} */
-                        start_view: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
-                        tabs: ("summary" | "board" | "list" | "releases" | "calendar" | "timeline")[];
+                        start_view: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
+                        tabs: ("summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports")[];
                     };
                     notifications?: {
                         [key: string]: ("ASSIGNEE" | "REPORTER" | "CREATOR" | "PARTICIPANTS" | "APPROVERS")[];
@@ -58603,6 +58608,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         archived_at: string | null;
+                        backlog_enabled?: boolean;
                         /** Format: uuid */
                         board_id: string;
                         /** @enum {string} */
@@ -58657,7 +58663,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
+                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -58939,6 +58945,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         archived_at: string | null;
+                        backlog_enabled?: boolean;
                         /** Format: uuid */
                         board_id: string;
                         /** @enum {string} */
@@ -58993,7 +59000,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
+                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -63529,6 +63536,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         archived_at: string | null;
+                        backlog_enabled?: boolean;
                         /** Format: uuid */
                         board_id: string;
                         /** @enum {string} */
@@ -63583,7 +63591,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
+                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -64657,6 +64665,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         archived_at: string | null;
+                        backlog_enabled?: boolean;
                         /** Format: uuid */
                         board_id: string;
                         /** @enum {string} */
@@ -64711,7 +64720,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
+                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -65624,6 +65633,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         archived_at: string | null;
+                        backlog_enabled?: boolean;
                         /** Format: uuid */
                         board_id: string;
                         /** @enum {string} */
@@ -65678,7 +65688,7 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @enum {string} */
-                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
+                        start_view?: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
                         statuses: {
                             /** @enum {string} */
                             category: "TODO" | "IN_PROGRESS" | "DONE";
@@ -72300,8 +72310,8 @@ export interface operations {
                         }[];
                         navigation: {
                             /** @enum {string} */
-                            start_view: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
-                            tabs: ("summary" | "board" | "list" | "releases" | "calendar" | "timeline")[];
+                            start_view: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
+                            tabs: ("summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports")[];
                         };
                         /** @enum {string} */
                         project_kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";
@@ -72628,8 +72638,8 @@ export interface operations {
                         }[];
                         navigation: {
                             /** @enum {string} */
-                            start_view: "summary" | "board" | "list" | "releases" | "calendar" | "timeline";
-                            tabs: ("summary" | "board" | "list" | "releases" | "calendar" | "timeline")[];
+                            start_view: "summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports";
+                            tabs: ("summary" | "board" | "list" | "releases" | "calendar" | "timeline" | "backlog" | "reports")[];
                         };
                         /** @enum {string} */
                         project_kind: "SOFTWARE" | "BUSINESS" | "SERVICE" | "DISCOVERY";

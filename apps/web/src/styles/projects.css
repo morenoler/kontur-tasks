@@ -95,6 +95,28 @@
   background: var(--blue); border-radius: 3px 3px 0 0;
 }
 .view-tab:focus-visible { outline-offset: -3px }
+.project-sections {
+  display: flex; align-items: center; gap: 7px; flex: none; min-width: 0;
+  border-bottom: 1px solid var(--line); margin-bottom: 20px;
+}
+.project-sections > .view-tabs {
+  min-width: 0; flex: 1 1 auto; border-bottom: 0; margin: 0; scrollbar-width: none;
+  --fade-start: 0px; --fade-end: 0px;
+  mask-image: linear-gradient(to right, transparent, black var(--fade-start), black calc(100% - var(--fade-end)), transparent);
+}
+.project-sections > .view-tabs::-webkit-scrollbar { display: none }
+.project-sections > .view-tabs[data-left] { --fade-start: 18px }
+.project-sections > .view-tabs[data-right] { --fade-end: 18px }
+.project-sections .view-tab { flex: none }
+.project-sections .sections-open { border: 1px solid var(--line); border-radius: 8px; flex: none }
+.sections-list { display: grid; gap: 3px; text-align: left }
+.sections-list a {
+  display: flex; align-items: center; gap: 12px; padding: 9px 12px; min-height: 42px;
+  color: var(--text-secondary); font-weight: 510; border-radius: 7px;
+}
+.sections-list a:hover { background: var(--subtle); text-decoration: none }
+.sections-list a.active { background: var(--blue-subtle); color: var(--blue-strong); font-weight: 610 }
+.sections-list svg + svg { margin-left: auto }
 .settings-view { max-width: 880px; width: 100%; display: grid; gap: 32px }
 .project-section { min-width: 0 }
 .project-section > header {
@@ -175,13 +197,13 @@
   .audit-header { display: none }
 }
 @media (max-width: 520px) {
-  .project-page > .view-tabs { justify-content: space-between; gap: 14px }
-  .project-page > .view-tabs .view-tab { flex: 0 0 auto; padding-inline: 3px; gap: 5px }
+  .project-sections > .view-tabs { justify-content: space-between; gap: 14px }
+  .project-sections > .view-tabs .view-tab { flex: 0 0 auto; padding-inline: 3px; gap: 5px }
   .project-tab-settings { min-width: 38px }
   .project-tab-settings > span { display: none }
 }
 @media (max-width: 345px) {
-  .project-page > .view-tabs .view-tab:not(.project-tab-settings) > svg { display: none }
+  .project-sections > .view-tabs .view-tab:not(.project-tab-settings) > svg { display: none }
 }
 @media (max-width: 570px) {
   .audit-filters { grid-template-columns: minmax(0,1fr) }

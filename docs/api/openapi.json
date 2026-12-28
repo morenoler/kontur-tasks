@@ -136026,7 +136026,9 @@
                               "list",
                               "releases",
                               "calendar",
-                              "timeline"
+                              "timeline",
+                              "backlog",
+                              "reports"
                             ]
                           }
                         },
@@ -136038,7 +136040,9 @@
                             "list",
                             "releases",
                             "calendar",
-                            "timeline"
+                            "timeline",
+                            "backlog",
+                            "reports"
                           ]
                         }
                       },
@@ -136948,7 +136952,9 @@
                                 "list",
                                 "releases",
                                 "calendar",
-                                "timeline"
+                                "timeline",
+                                "backlog",
+                                "reports"
                               ]
                             }
                           },
@@ -136960,7 +136966,9 @@
                               "list",
                               "releases",
                               "calendar",
-                              "timeline"
+                              "timeline",
+                              "backlog",
+                              "reports"
                             ]
                           }
                         },
@@ -190310,6 +190318,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "backlog_enabled": {
+                      "type": "boolean"
+                    },
                     "start_view": {
                       "type": "string",
                       "enum": [
@@ -190318,7 +190329,9 @@
                         "list",
                         "releases",
                         "calendar",
-                        "timeline"
+                        "timeline",
+                        "backlog",
+                        "reports"
                       ]
                     },
                     "version": {
@@ -191226,6 +191239,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "backlog_enabled": {
+                      "type": "boolean"
+                    },
                     "start_view": {
                       "type": "string",
                       "enum": [
@@ -191234,7 +191250,9 @@
                         "list",
                         "releases",
                         "calendar",
-                        "timeline"
+                        "timeline",
+                        "backlog",
+                        "reports"
                       ]
                     },
                     "version": {
@@ -191983,6 +192001,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "backlog_enabled": {
+                      "type": "boolean"
+                    },
                     "start_view": {
                       "type": "string",
                       "enum": [
@@ -191991,7 +192012,9 @@
                         "list",
                         "releases",
                         "calendar",
-                        "timeline"
+                        "timeline",
+                        "backlog",
+                        "reports"
                       ]
                     },
                     "version": {
@@ -192703,6 +192726,9 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "backlog_enabled": {
+                            "type": "boolean"
+                          },
                           "start_view": {
                             "type": "string",
                             "enum": [
@@ -192711,7 +192737,9 @@
                               "list",
                               "releases",
                               "calendar",
-                              "timeline"
+                              "timeline",
+                              "backlog",
+                              "reports"
                             ]
                           },
                           "version": {
@@ -193184,6 +193212,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "backlog_enabled": {
+                      "type": "boolean"
+                    },
                     "start_view": {
                       "type": "string",
                       "enum": [
@@ -193192,7 +193223,9 @@
                         "list",
                         "releases",
                         "calendar",
-                        "timeline"
+                        "timeline",
+                        "backlog",
+                        "reports"
                       ]
                     },
                     "version": {
@@ -193902,6 +193935,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "backlog_enabled": {
+                      "type": "boolean"
+                    },
                     "start_view": {
                       "type": "string",
                       "enum": [
@@ -193910,7 +193946,9 @@
                         "list",
                         "releases",
                         "calendar",
-                        "timeline"
+                        "timeline",
+                        "backlog",
+                        "reports"
                       ]
                     },
                     "version": {
@@ -194568,7 +194606,9 @@
                             "list",
                             "releases",
                             "calendar",
-                            "timeline"
+                            "timeline",
+                            "backlog",
+                            "reports"
                           ]
                         }
                       },
@@ -194580,7 +194620,9 @@
                           "list",
                           "releases",
                           "calendar",
-                          "timeline"
+                          "timeline",
+                          "backlog",
+                          "reports"
                         ]
                       }
                     },
@@ -194706,6 +194748,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "backlog_enabled": {
+                      "type": "boolean"
+                    },
                     "start_view": {
                       "type": "string",
                       "enum": [
@@ -194714,7 +194759,9 @@
                         "list",
                         "releases",
                         "calendar",
-                        "timeline"
+                        "timeline",
+                        "backlog",
+                        "reports"
                       ]
                     },
                     "version": {
@@ -195546,6 +195593,9 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "backlog_enabled": {
+                          "type": "boolean"
+                        },
                         "start_view": {
                           "type": "string",
                           "enum": [
@@ -195554,7 +195604,9 @@
                             "list",
                             "releases",
                             "calendar",
-                            "timeline"
+                            "timeline",
+                            "backlog",
+                            "reports"
                           ]
                         },
                         "version": {
@@ -219084,6 +219136,9 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "backlog_enabled": {
+                            "type": "boolean"
+                          },
                           "start_view": {
                             "type": "string",
                             "enum": [
@@ -219092,7 +219147,9 @@
                               "list",
                               "releases",
                               "calendar",
-                              "timeline"
+                              "timeline",
+                              "backlog",
+                              "reports"
                             ]
                           },
                           "version": {
@@ -219264,6 +219321,9 @@
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                               },
+                              "backlog_enabled": {
+                                "type": "boolean"
+                              },
                               "start_view": {
                                 "type": "string",
                                 "enum": [
@@ -219272,7 +219332,9 @@
                                   "list",
                                   "releases",
                                   "calendar",
-                                  "timeline"
+                                  "timeline",
+                                  "backlog",
+                                  "reports"
                                 ]
                               },
                               "version": {

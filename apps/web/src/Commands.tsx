@@ -1,11 +1,14 @@
 import {
   BookOpen, CalendarDays, GanttChart, Package, Columns3, FolderOpen, History, House, Keyboard, List, PanelsTopLeft, Plus, Search,
-  Settings2, Star, UserRound, Users, UsersRound, type LucideIcon,
+  Settings2, Star, UserRound, Users, UsersRound, ChartNoAxesCombined, ListTree, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useMatch, useNavigate } from 'react-router-dom'
 import { commandMatch, commandsText, commandTarget, sectionAllowed, type Section } from './command-model'
 import { useIssues } from './issue-context'
+import { useFeature } from './features'
+import type { FeatureProfile } from '../../../packages/contracts/src/features.js'
+import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { issueText } from './issue-text'
 import { useText } from './locale'
 import { useProjects } from './project-context'
@@ -23,7 +26,7 @@ type Entry = {
   label: string
   icon: LucideIcon
   action: () => void
-  scope?: { projectId: string; permission: string } | { section: Section } | { organization: string }
+  scope?: { projectId: string; permission: string; view?: string } | { section: Section } | { organization: string }
   detail?: string
   keys?: string
 }
@@ -35,6 +38,7 @@ export default function Commands({ panel, setPanel, close }: Props) {
   const issues = useText(issueText)
   const search = useText(searchText)
   const { tenant, session, path, api } = useSite()
+  const reports = useFeature('REPORTS')
   const { refresh } = useIdentity()
   const invalidate = useInvalidate()
   const catalog = useProjects()
@@ -74,14 +78,15 @@ export default function Commands({ panel, setPanel, close }: Props) {
     })
   }
   entries.push({ label: t('help'), icon: Keyboard, keys: '?', action: () => setPanel('help') })
-  const views = [['summary', PanelsTopLeft], ['board', Columns3], ['list', List], ['calendar', CalendarDays], ['timeline', GanttChart], ['releases', Package], ['settings', Settings2]] as const
+  const views = [['summary', PanelsTopLeft], ['board', Columns3], ['backlog', ListTree], ['list', List], ['calendar', CalendarDays], ['timeline', GanttChart], ['releases', Package], ['reports', ChartNoAxesCombined], ['settings', Settings2]] as const
   for (const project of catalog.items) {
     for (const [view, icon] of views) {
       const permission = view === 'settings' ? 'project.configure' : 'project.view'
+      if ((view === 'backlog' && !project.backlog_enabled) || (view === 'reports' && !reports)) continue
       if (!hasProjectPermission(project, permission)) continue
       entries.push({
         label: projects(view), detail: project.key + ' · ' + project.name, icon,
-        action: go(projectRoute(project, view)), scope: { projectId: project.id, permission },
+        action: go(projectRoute(project, view)), scope: { projectId: project.id, permission, view },
       })
     }
   }
@@ -105,6 +110,14 @@ export default function Commands({ panel, setPanel, close }: Props) {
         const url = project ? '/permissions?project_id=' + scope.projectId : '/organization/permissions'
         const result = await api.request<{ permissions: string[] }>(url, { signal: request.signal })
         allowed = result.permissions.includes(project ? scope.permission : scope.organization)
+        if (allowed && project && scope.view === 'reports') {
+          const profile = await api.request<FeatureProfile>('/features', { signal: request.signal })
+          allowed = profile.modules.includes('REPORTS')
+        }
+        if (allowed && project && scope.view === 'backlog') {
+          const detail = await api.request<ProjectDetail>('/projects/' + scope.projectId, { signal: request.signal })
+          allowed = !!detail.backlog_enabled
+        }
       } else if (scope) {
         const latest = await refresh()
         const current = latest?.tenants.find(item => item.id === tenant.id)
@@ -112,7 +125,7 @@ export default function Commands({ panel, setPanel, close }: Props) {
       }
       if (request.signal.aborted) return
       if (!allowed) {
-        void invalidate('/projects', '/organization/permissions')
+        void invalidate('/projects', '/organization/permissions', '/features')
         setError({ status: 403 })
         return
       }

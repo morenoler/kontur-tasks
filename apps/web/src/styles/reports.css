@@ -1,4 +1,6 @@
 .report-view { overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+.project-reports > header .actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+.project-reports > .muted { margin-bottom:12px }
 .report-view .dialog-content { color: var(--text); text-align:left; font-size:1rem; font-weight:400 }
 .report-input,.report-options,.report-segments,.report-legend { display:flex; align-items:center; flex-wrap:wrap; gap:10px }
 .report-input { align-items:flex-end }

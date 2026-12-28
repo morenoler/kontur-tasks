@@ -103,5 +103,4 @@
  .schedule-hint { gap: 5px }
  .schedule-nav .schedule-layers { gap: 12px }
  .timeline-wrap { grid-template-columns: 110px minmax(0,1fr); min-width: 982px }
- .project-page>.view-tabs { scrollbar-width: thin }
 }

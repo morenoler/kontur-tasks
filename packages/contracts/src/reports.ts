@@ -13,6 +13,8 @@ import {
 import { issueRef } from './issues.js'
 import { accepted } from './jobs.js'
 
+// This is the distance between the first and last dates, not an inclusive day count.
+export const maxReportDays = 3660
 const unit = z.enum(['POINTS', 'SECONDS', 'COUNT'])
 const filters = z.strictObject({
   quick_filter_ids: z.array(id).max(24).optional(),

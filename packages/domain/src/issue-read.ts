@@ -8,7 +8,7 @@ import type { Tx } from '../../db/src/index.js'
 import type { Context } from './context.js'
 import type { Home, Issue, IssueDetail, IssueLink, IssueRef } from '../../contracts/src/types.js'
 import { commentVisible, issueVisible, permissionsFor, projectVisible } from './permissions.js'
-import { projectRows, projectDTO } from './projects.js'
+import { projectRows, projectCards } from './projects.js'
 import { Problem } from './errors.js'
 
 /** One indexed query per page. Never resolve a reference before checking its current visibility. */
@@ -347,14 +347,15 @@ export async function getHome(tx: Tx, ctx: Context): Promise<Home> {
     .orderBy('i.id')
     .limit(5)
     .execute()
+  const projectLinks = await projectCards(tx, ctx, [...recent, ...projects])
   return {
     issues,
-    recent_projects: recent.map(projectDTO),
+    recent_projects: projectLinks.slice(0, recent.length),
     recent_issues: history,
     recommendations,
     discussions: discussions.map(({ at, ...item }) => ({ ...item, commented_at: at.toISOString() })),
     favorites: {
-      projects: projects.map(projectDTO),
+      projects: projectLinks.slice(recent.length),
       issues: favorites,
       boards: boardStars,
       filters: filterStars,

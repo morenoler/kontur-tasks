@@ -13,6 +13,17 @@ export const reportText = {
   SPRINT: ['Отчёт по спринту', 'Sprint report'],
   BOARD: ['Отчёт по доске', 'Board report'],
   PROJECT: ['Отчёт по проекту', 'Project report'],
+  invalidSelection: [
+    'В ссылке есть недоступные или неверные параметры отчёта.',
+    'The report link contains unavailable or invalid options.',
+  ],
+  invalidPeriod: [
+    'Укажите обе даты по порядку с разницей до 3660 дней.',
+    'Choose both dates in order, up to 3,660 days apart.',
+  ],
+  results: ['Результат расчёта', 'Report result'],
+  resetSelection: ['Сбросить параметры', 'Reset options'],
+  periodZone: ['Часовой пояс отчёта', 'Report time zone'],
   FILTER: ['Отчёт по фильтру', 'Filter report'],
   BURNDOWN: ['Сгорание задач', 'Burndown'],
   BURNUP: ['Накопление объёма', 'Burnup'],

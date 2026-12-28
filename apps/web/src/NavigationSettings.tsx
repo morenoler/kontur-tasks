@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, PanelsTopLeft, SlidersHorizontal } from 'lucide-react'
-import { FeatureGate } from './features'
+import { FeatureGate, useFeature } from './features'
 import { useState } from 'react'
-import { projectOrder, safeOrder, safeView, sections, type ProjectView, type QuietHours } from '../../../packages/contracts/src/navigation'
+import { projectOrder, reorderVisible, safeOrder, safeView, sections, viewEnabled, type ProjectView, type QuietHours } from '../../../packages/contracts/src/navigation'
 import type { Profile, ProjectDetail } from '../../../packages/contracts/src/types.js'
 import { common, useText } from './locale'
 import { errorKey } from './organization'
@@ -36,6 +36,7 @@ const copy = {
   configure: ['Настроить вкладки', 'Configure tabs'],
   opening: ['Начальная вкладка', 'Default tab'],
   hint: ['По ссылке на конкретную вкладку всегда открывается именно она.', 'Direct links always open the requested tab.'],
+  inactive: ['Сохранённая вкладка временно недоступна. Сейчас открывается', 'The saved tab is temporarily unavailable. The project now opens on'],
   changed: ['Настройки изменились. Загрузите свежую версию и проверьте порядок.', 'Settings changed. Load the latest version and review the order.'],
   reload: ['Загрузить изменения', 'Load changes'],
 } as const
@@ -168,9 +169,12 @@ function TabsDialog({ project, close }: { project: ProjectDetail; close: () => v
   const invalidate = useInvalidate()
   const [initial, setInitial] = useState(project)
   const [tabs, setTabs] = useState(() => projectOrder(project.settings.tabs))
-  const [start, setStart] = useState(() => safeView(project.start_view))
+  const [start, setStart] = useState(() => safeView(project.settings.start_view ?? project.start_view))
+  const enabled = { backlog: !!project.backlog_enabled, reports: useFeature('REPORTS') }
+  const visible = tabs.filter(tab => viewEnabled(tab, enabled))
+  const unavailable = !viewEnabled(start, enabled)
   const before = projectOrder(initial.settings.tabs)
-  const dirty = tabs.some((item, index) => item !== before[index]) || start !== safeView(initial.start_view)
+  const dirty = tabs.some((item, index) => item !== before[index]) || start !== safeView(initial.settings.start_view ?? initial.start_view)
   const save = useCommand(async () => {
     await invalidate('/projects', '/home', '/audit')
     close()
@@ -185,7 +189,7 @@ function TabsDialog({ project, close }: { project: ProjectDetail; close: () => v
     }
     setInitial(project)
     setTabs(projectOrder(project.settings.tabs))
-    setStart(safeView(project.start_view))
+    setStart(safeView(project.settings.start_view ?? project.start_view))
     save.reset()
   }
   return <Dialog title={t('configure')} onClose={close} busy={save.isPending}>
@@ -196,12 +200,14 @@ function TabsDialog({ project, close }: { project: ProjectDetail; close: () => v
         options: { method: 'PATCH', version: initial.version, body: { navigation: { tabs, start_view: start } } },
       })
     }}>
-      <Order<ProjectView> items={tabs} label={projects} change={setTabs} title={t('tabs')} />
+      <Order<ProjectView> items={visible} label={projects} change={order => setTabs(reorderVisible(tabs, order, enabled))} title={t('tabs')} />
       <label className="field">{t('opening')}
         <select className="control" value={start} onChange={event => setStart(safeView(event.target.value))}>
-          {tabs.map(tab => <option key={tab} value={tab}>{projects(tab)}</option>)}
+          {unavailable && <option value={start} disabled>{projects(start)}</option>}
+          {visible.map(tab => <option key={tab} value={tab}>{projects(tab)}</option>)}
         </select>
       </label>
+      {unavailable && <p className="note">{t('inactive')} «{projects(safeView(project.start_view))}».</p>}
       <p className="small muted">{t('hint')}</p>
       {stale ? <div role="alert" className="bordered">
         <p>{t('changed')}</p>

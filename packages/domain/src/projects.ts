@@ -17,7 +17,7 @@ import type { Project, ProjectDetail, ProjectRole, ProjectUser } from '../../con
 import { audit } from './audit.js'
 import { installDiscovery } from './discovery-access.js'
 import { compatibleTemplate } from '../../contracts/src/templates.js'
-import { requireFeature } from './features.js'
+import { hasFeature, requireFeature } from './features.js'
 import type { Context } from './context.js'
 import { requireOrganizationAction } from './organization-policy.js'
 import { checkVersion, invalid, Problem } from './errors.js'
@@ -396,6 +396,9 @@ export async function provisionProject(
   return getProject(tx, ctx, project.id)
 }
 
+const primaryBacklog = sql<boolean>`(b.kind='SCRUM' or
+  (b.kind='KANBAN' and b.layout @> '{"backlog":true}'::jsonb))`.as('backlog_enabled')
+
 export function projectRows(tx: Tx, ctx: Context, activeOnly: boolean) {
   return tx
     .selectFrom('projects as p')
@@ -413,6 +416,7 @@ export function projectRows(tx: Tx, ctx: Context, activeOnly: boolean) {
       'p.management_mode',
       'p.settings',
       'b.id as board_id',
+      primaryBacklog,
       'p.version',
       'p.archived_at',
       'pm.role',
@@ -429,20 +433,39 @@ type ProjectRow = Omit<Project, 'permissions' | 'archived_at' | 'version'> &
     archived_at: Date | null
     settings: Record<string, unknown>
   }
-export function projectDTO(row: ProjectRow): Project {
+function projectDTO(row: ProjectRow, reports: boolean): Project {
+  const enabled = !!row.backlog_enabled && !row.archived_at
+  const saved = safeView(row.settings.start_view)
+  const start =
+    row.archived_at && ['calendar', 'timeline', 'reports', 'backlog'].includes(saved)
+      ? 'summary'
+      : saved === 'reports' && !reports
+        ? 'summary'
+        : saved === 'backlog' && !enabled
+          ? 'board'
+          : saved
   return {
     id: row.id,
     key: row.key,
     name: row.name,
     kind: row.kind,
     management_mode: row.management_mode,
-    start_view: safeView(row.settings.start_view),
+    start_view: start,
+    backlog_enabled: enabled,
     board_id: row.board_id,
     favorite: row.favorite,
     version: Number(row.version),
     archived_at: row.archived_at?.toISOString() ?? null,
     permissions: permissionsFor(row, !!row.archived_at),
   }
+}
+
+// Resolve the feature once per page. Keep the original preference in settings
+// so enabling reports again restores the administrator's chosen landing page.
+export async function projectCards(tx: Tx, ctx: Context, rows: ProjectRow[]) {
+  const reports =
+    rows.some((row) => row.settings.start_view === 'reports') && (await hasFeature(tx, ctx, 'REPORTS'))
+  return rows.map((row) => projectDTO(row, reports))
 }
 
 export async function listProjects(
@@ -466,7 +489,7 @@ export async function listProjects(
     .orderBy('p.id')
     .limit(page.size + 1)
     .execute()
-  return page.finish(data.map(projectDTO), (row) => ({ name: row.name, id: row.id }))
+  return page.finish(await projectCards(tx, ctx, data), (row) => ({ name: row.name, id: row.id }))
 }
 
 async function visibleMembers(
@@ -569,7 +592,7 @@ export async function getProject(tx: Tx, ctx: Context, id: string): Promise<Proj
       .orderBy('position')
       .orderBy('id')
       .execute()
-  const project = projectDTO(row)
+  const project = (await projectCards(tx, ctx, [row]))[0]!
   const members = await visibleMembers(tx, ctx, id, !!row.archived_at)
   return {
     ...project,
@@ -623,6 +646,17 @@ export async function editProject(
   const checked = modification.safeParse(input)
   if (!checked.success) throw new Problem('VALIDATION_ERROR')
   const { name: title, navigation, notifications } = checked.data
+  if (navigation?.start_view === 'reports' && current.settings.start_view !== 'reports')
+    await requireFeature(tx, ctx, 'REPORTS')
+  if (navigation?.start_view === 'backlog' && current.settings.start_view !== 'backlog') {
+    const board = await tx
+      .selectFrom('boards as b')
+      .select(primaryBacklog)
+      .where('b.home_project_id', '=', id)
+      .where('b.is_primary', '=', true)
+      .executeTakeFirstOrThrow()
+    if (!board.backlog_enabled) invalid('navigation.start_view', 'UNAVAILABLE')
+  }
   const changes: Record<string, unknown> = {}
   const tabs = projectOrder(current.settings.tabs)
   const start_view = safeView(current.settings.start_view)
