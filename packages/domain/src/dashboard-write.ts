@@ -104,12 +104,9 @@ async function setWidgets(
 
 async function duplicate(tx: Tx, ctx: Context, id: string) {
   const source = await getDashboard(tx, ctx, id)
-  const widgets: DashboardWidget[] = []
-  for (const widget of source.widgets) {
-    if ('restricted' in widget) continue
-    const { id: _id, ...data } = widget
-    widgets.push(data)
-  }
+  const widgets = source.widgets
+    .filter((widget) => !('restricted' in widget))
+    .map(({ id: _id, ...data }) => data)
   return { visibility: 'PRIVATE' as const, project_id: null, widgets, grants: [] }
 }
 export async function createDashboard(tx: Tx, ctx: Context, input: DashboardInput) {
