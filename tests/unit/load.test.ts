@@ -1,6 +1,8 @@
 import { sshArguments } from '../load/transport.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
+import { summarizeLoad } from '../../scripts/release/load-result.js'
 import {
   distribution,
   measurements,
@@ -85,4 +87,54 @@ test('Q1-04: remote mode accepts a host alias only and forwards just the allocat
   assert.ok(args.includes('StrictHostKeyChecking=yes') && args.includes('BatchMode=yes'))
   assert.equal(args.at(-2), 'fixture')
   assert.ok(!args.at(-1)?.includes('fixture'))
+})
+
+test('Q1-04 Q3-06: verify local load measurements and reject unsupported claims in the release summary', () => {
+  const full = JSON.parse(readFileSync('docs/verification/load-full.json', 'utf8')) as {
+    profile: string
+    report: {
+      total: number
+      success: number
+      rps: number
+      seconds: number
+      metrics: { name: string; limit_ms: number; p50_ms: number; p95_ms: number; pass: boolean }[]
+    }
+    host: { revision: string }
+    warm: { confirmed: number }
+    csv: { rows: number; ms: number; replay: boolean; imported: number }
+    verified_total: number
+    loss: number
+    pass: boolean
+  }
+  const result = summarizeLoad(full)
+  assert.equal(result.numeric_targets_met, full.pass)
+  assert.equal(result.revision, full.host.revision)
+  assert.equal(result.seconds, 1800)
+  assert.equal(result.csv.rows, 10000)
+  assert.equal(result.reference_hardware, false)
+  assert.equal(result.success, full.report.success)
+  assert.equal(result.rps, Math.floor((100 * result.success) / result.seconds) / 100)
+  assert.equal(result.p95_ms.card, full.report.metrics.find((m) => m.name === 'card')!.p95_ms)
+  for (const change of [
+    { profile: 'pilot' },
+    { pass: !full.pass },
+    { host: { ...full.host, reference_hardware: true } },
+    { warm: { ...full.warm, confirmed: full.warm.confirmed + 1 } },
+    { report: { ...full.report, success: full.report.success - 1 } },
+    { report: { ...full.report, rps: full.report.rps + 1 } },
+    { report: { ...full.report, errors: { 'edit:429': 1 } } },
+    { report: { ...full.report, metrics: full.report.metrics.filter((m) => m.name !== 'sse') } },
+    {
+      report: {
+        ...full.report,
+        metrics: full.report.metrics.map((m) => ({ ...m, limit_ms: m.limit_ms + 100 })),
+      },
+    },
+    { csv: { ...full.csv, imported: full.csv.rows - 1, replay: true } },
+    { csv: { ...full.csv, pass: true, ms: 300001 } },
+    { verified_total: full.verified_total - 1 },
+  ])
+    assert.throws(() => summarizeLoad({ ...full, ...change }))
+  const slower = { ...full.csv, ms: 300001, pass: false }
+  assert.equal(summarizeLoad({ ...full, csv: slower, pass: false }).numeric_targets_met, false)
 })

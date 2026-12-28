@@ -1,0 +1,87 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { z } from 'zod'
+import { checkObservations, selectStories } from '../journeys.js'
+
+export const engines = ['chromium', 'firefox', 'webkit'] as const
+
+const profile = z.strictObject({
+  success: z.literal(true),
+  revision: z
+    .string()
+    .regex(/^[a-f0-9]{40}$/)
+    .nullable(),
+  dirty: z.boolean().nullable(),
+  web_sha256: z.string().regex(/^[a-f0-9]{64}$/),
+  reuse_build: z.boolean(),
+  started_at: z.iso.datetime(),
+  finished_at: z.iso.datetime(),
+  browser: z.enum(engines),
+  ids: z.array(z.string()),
+  tests: z.array(z.unknown()),
+})
+export function collectJourneys(reports: unknown[]) {
+  const runs = z.array(profile).length(engines.length).parse(reports)
+  const { revision, dirty, web_sha256 } = runs[0]!
+  if (dirty === true || (revision === null) !== (dirty === null)) {
+    throw new Error('Run the complete journey suite on a clean checkout or an extracted release.')
+  }
+  const stories = selectStories()
+  type Times = Record<'desktop' | 'mobile', Partial<Record<(typeof engines)[number], number>>>
+  const results = new Map<string, { story: string; file: string; name: string; duration_ms: Times }>()
+  const summary = engines.map((browser) => {
+    const run = runs.find((r) => r.browser === browser)
+    if (
+      !run ||
+      run.revision !== revision ||
+      run.dirty !== dirty ||
+      run.web_sha256 !== web_sha256 ||
+      run.ids.join(',') !== stories.join(',') ||
+      Date.parse(run.finished_at) <= Date.parse(run.started_at)
+    )
+      throw new Error('Incomplete Q2 evidence or inconsistent browser builds.')
+    const tests = checkObservations(stories, run.tests)
+    for (const { story, file, name, viewport, duration_ms } of tests) {
+      const key = JSON.stringify([story, file, name])
+      if (!results.has(key)) results.set(key, { story, file, name, duration_ms: { desktop: {}, mobile: {} } })
+      results.get(key)!.duration_ms[viewport][browser] = duration_ms
+    }
+    return {
+      browser,
+      command: 'pnpm test:journeys ' + (run.reuse_build ? '--reuse-build ' : '') + '--browser ' + browser,
+      started_at: run.started_at,
+      finished_at: run.finished_at,
+      exit_code: 0,
+      passed: tests.length,
+    }
+  })
+  const tests = [...results.values()]
+  for (const test of tests) {
+    if (Object.values(test.duration_ms).some((row) => engines.some((browser) => row[browser] === undefined)))
+      throw new Error('The browser reports do not cover the same tests.')
+  }
+  const build = runs.every((run) => run.reuse_build) ? 'pnpm build' : null
+  return { revision, dirty, web_sha256, build, runs: summary, tests }
+}
+
+async function collect() {
+  if (process.argv.length > 2) throw new Error('Usage: pnpm report:journeys')
+  const file = 'reports/journeys/summary.json'
+  await mkdir('reports/journeys', { recursive: true })
+  await writeFile(file, JSON.stringify({ success: false }) + '\n')
+  try {
+    const raw = await Promise.all(
+      engines.map(
+        async (engine) =>
+          JSON.parse(await readFile('reports/journeys/' + engine + '.json', 'utf8')) as unknown,
+      ),
+    )
+    await writeFile(file, JSON.stringify(collectJourneys(raw), null, 2) + '\n')
+  } catch {
+    throw new Error('Проверьте полные отчёты трёх движков, набор историй, ревизию и сборку клиента.')
+  }
+  console.log(file)
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) await collect()

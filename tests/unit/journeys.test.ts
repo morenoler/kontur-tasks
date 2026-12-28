@@ -1,5 +1,10 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
+import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { collectJourneys, engines } from '../../scripts/release/journeys.js'
+import { treeChecksum, checkWebBuild } from '../../scripts/web-build.js'
 import { test } from 'node:test'
 import { checkObservations, selectStories, storyRuns } from '../../scripts/journeys.js'
 import { loadSpec } from '../../scripts/spec-index.js'
@@ -62,4 +67,81 @@ test('Q3-06 AC-Q3-02: missing, duplicated or mismatched browser observations can
       ),
     /m6-dialogues/,
   )
+})
+
+test('Q3-06: the published Q2 matrix covers both viewports on one build in every browser', () => {
+  const matrix = JSON.parse(readFileSync('docs/verification/journeys.json', 'utf8')) as {
+    revision: string
+    dirty: boolean
+    web_sha256?: string
+    runs: { command: string; started_at: string; finished_at: string; browser: string; passed: number }[]
+    tests: {
+      story: string
+      file: string
+      name: string
+      duration_ms: Record<string, Record<string, number>>
+    }[]
+  }
+  const web_sha256 = matrix.web_sha256 ?? '3'.repeat(64)
+  const inputs = matrix.runs.map(({ browser, started_at, finished_at }) => ({
+    browser,
+    started_at,
+    finished_at,
+    web_sha256,
+    success: true,
+    reuse_build: true,
+    revision: matrix.revision,
+    dirty: matrix.dirty,
+    ids: selectStories(),
+    tests: matrix.tests.flatMap(({ story, file, name, duration_ms }) =>
+      ['desktop', 'mobile'].map((viewport) => ({
+        story,
+        file,
+        name,
+        viewport,
+        duration_ms: duration_ms[viewport]![browser],
+      })),
+    ),
+  }))
+  assert.equal(matrix.dirty, false)
+  assert.match(matrix.revision, /^[\da-f]{40}$/)
+  assert.deepEqual(collectJourneys(inputs.toReversed()), { ...matrix, web_sha256 })
+  assert.deepEqual(
+    matrix.runs.map((r) => r.browser),
+    engines,
+  )
+  assert.ok(matrix.runs.every((r) => r.passed >= 18))
+  const [first, second, third] = inputs
+  assert.ok(first && second && third)
+  for (const change of [
+    { dirty: true },
+    { revision: 'c'.repeat(40) },
+    { web_sha256: 'd'.repeat(64) },
+    { ids: first.ids.slice(1) },
+    { finished_at: first.started_at },
+    { browser: second.browser },
+    { success: false },
+    { tests: first.tests.slice(1) },
+    { tests: first.tests.map((t) => ({ ...t, name: t.name + ' renamed' })) },
+  ])
+    assert.throws(() => collectJourneys([{ ...first, ...change }, second, third]))
+  assert.throws(() => collectJourneys(inputs.slice(1)))
+  assert.equal(collectJourneys(inputs.map((r) => ({ ...r, revision: null, dirty: null }))).revision, null)
+})
+
+test('Q3-06: reuse of a previous web build detects changes to names, inputs and output bytes', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'kontur-web-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const file = join(root, 'index.html')
+  await writeFile(file, 'first')
+  const original = treeChecksum(root)
+  const actual = { inputs: 'd'.repeat(64), web_sha256: original }
+  checkWebBuild(actual, structuredClone(actual))
+  for (const saved of [null, {}, { ...actual, inputs: 'a'.repeat(64) }])
+    assert.throws(() => checkWebBuild(actual, saved))
+  await writeFile(file, 'other')
+  const next = treeChecksum(root)
+  assert.throws(() => checkWebBuild({ ...actual, web_sha256: next }, actual))
+  await rename(file, file + '.old')
+  assert.notEqual(treeChecksum(root), next)
 })

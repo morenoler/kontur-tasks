@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { checkoutFacts, finishedCheckout } from './checkout.js'
+import { checkWebBuild, recordedBuild, webBuild } from './web-build.js'
 import { checkObservations, selectStories, storyRuns, type Run, type Observation } from './journeys.js'
 import { mkdir, mkdtemp, cp, rm, readFile, writeFile } from 'node:fs/promises'
 import { dirname, basename, resolve } from 'node:path'
@@ -60,6 +62,7 @@ async function main() {
     },
   })
   const plan = runs(values.milestone, values.journeys, values.story, values.partial, values.grep)
+  const checkout = values.journeys ? checkoutFacts() : undefined
   const started_at = new Date().toISOString()
   const observed: Observation[] = []
   const ids = values.journeys ? selectStories(values.story) : []
@@ -71,7 +74,7 @@ async function main() {
     await mkdir('reports/journeys', { recursive: true })
     await writeFile(
       report,
-      JSON.stringify({ success: false, started_at, browser: values.browser, ids }) + '\n',
+      JSON.stringify({ success: false, ...checkout, started_at, browser: values.browser, ids }) + '\n',
     )
   }
   if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync('.local/browsers'))
@@ -100,6 +103,14 @@ async function main() {
         { ...process.env, NODE_ENV: 'production' },
         'Vite',
       )
+    }
+    const current = webBuild(site)
+    if (values['reuse-build']) {
+      try {
+        checkWebBuild(current, recordedBuild())
+      } catch {
+        throw new CheckError('Не удалось подтвердить сборку веб-клиента. Повторите pnpm build.')
+      }
     }
     const { startM0 } = await import('../tests/e2e/setup.js')
     for (const { milestone, story, viewport, grep } of plan) {
@@ -175,6 +186,9 @@ async function main() {
         JSON.stringify(
           {
             success: true,
+            ...finishedCheckout(checkout!),
+            web_sha256: current.web_sha256,
+            reuse_build: values['reuse-build'],
             started_at,
             finished_at: new Date().toISOString(),
             browser: values.browser,

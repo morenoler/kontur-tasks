@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { checkoutFacts } from './checkout.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { availableParallelism, cpus, totalmem, release } from 'node:os'
 import pg from 'pg'
@@ -12,20 +12,7 @@ import { checkAlias } from '../tests/load/transport.js'
 import { RequestFailure } from '../tests/load/client.js'
 
 function environment(alias?: string) {
-  let revision: string | null = null,
-    dirty: boolean | null = null
-  try {
-    revision = execFileSync('git', ['rev-parse', 'HEAD'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim()
-    dirty = !!execFileSync('git', ['status', '--porcelain'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim()
-  } catch {
-    /* A source distribution can lack git metadata. */
-  }
+  const { revision, dirty } = checkoutFacts()
   return {
     revision,
     dirty,
