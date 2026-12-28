@@ -10998,23 +10998,68 @@
       ],
       "tests": [
         {
+          "file": "tests/integration/service-brands.test.ts",
+          "name": "S3-05 · первое совпадение по услуге выбирает проект, резервная очередь обслуживает остальные обращения"
+        },
+        {
+          "file": "tests/integration/service-brands.test.ts",
+          "name": "S3-05 · персональная настройка перекрывает ролевую, запись без чтения не раскрывает состав организации"
+        },
+        {
+          "file": "tests/integration/service-brands.test.ts",
+          "name": "S3-05 AC-S3-03 · два бренда одного клиента сохраняют отдельные истории, настройки и закрытые заметки"
+        },
+        {
           "file": "tests/integration/service-portal.test.ts",
           "name": "S3-05 AC-S3-03: brand-specific customer history, products, private terms and independent read/write grants"
+        },
+        {
+          "file": "tests/unit/web-brands.test.ts",
+          "name": "S3-05 скрытые значения не стираются при сохранении видимого поля"
+        },
+        {
+          "file": "tests/unit/web-brands.test.ts",
+          "name": "S3-05 явное исключение без разрешений перекрывает право роли"
+        },
+        {
+          "file": "tests/e2e/m5-brands.spec.ts",
+          "name": "S3-05: проверка маршрута, запись заметки без чтения и явное персональное исключение"
         }
       ],
       "implementation_files": [
+        "packages/db/migrations/068_service_brands.sql",
+        "packages/contracts/src/service-brands.ts",
+        "packages/domain/src/service-brands.ts",
+        "packages/domain/src/service-brand-match.ts",
         "packages/domain/src/service-profiles.ts",
-        "packages/domain/src/service-admin.ts",
         "packages/domain/src/service-catalog.ts",
+        "apps/api/src/service-brands.ts",
+        "apps/web/src/BrandSettings.tsx",
+        "apps/web/src/CustomerAccess.tsx",
         "apps/web/src/CustomerProfiles.tsx",
-        "apps/web/src/PortalEditor.tsx"
+        "docs/runbooks/service-brands.md"
       ],
-      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "revision": "0d9a17f1082fada1e4d7a349da7279ad96b7c180",
       "evidence": [
         {
-          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd19d-tests.json \"tests/integration/asset-api.test.ts\" \"tests/integration/asset-approval.test.ts\" \"tests/integration/asset-aql.test.ts\" \"tests/integration/asset-imports.test.ts\" \"tests/integration/asset-links.test.ts\" \"tests/integration/asset-loans.test.ts\" \"tests/integration/asset-schema.test.ts\" \"tests/integration/assets.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/templates.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
           "exit_code": 0,
-          "finished_at": "2026-12-28T07:03:06.894Z"
+          "finished_at": "2026-12-28T08:31:24.201Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:33:34.367Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:38:51.976Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:39:13.288Z"
         }
       ],
       "open_questions": [],
@@ -11135,23 +11180,47 @@
       "acceptance": [],
       "tests": [
         {
+          "file": "tests/integration/service-brands.test.ts",
+          "name": "S3-05 AC-S3-03 · два бренда одного клиента сохраняют отдельные истории, настройки и закрытые заметки"
+        },
+        {
           "file": "tests/integration/service-portal.test.ts",
           "name": "S3-05 AC-S3-03: brand-specific customer history, products, private terms and independent read/write grants"
+        },
+        {
+          "file": "tests/e2e/m5-brands.spec.ts",
+          "name": "AC-S3-03: два бренда в одном проекте, общая учётная запись, отдельная история и служебные заметки"
         }
       ],
       "implementation_files": [
         "packages/domain/src/service-profiles.ts",
-        "packages/domain/src/service-admin.ts",
         "packages/domain/src/service-catalog.ts",
+        "packages/domain/src/service-brands.ts",
         "apps/web/src/CustomerProfiles.tsx",
-        "apps/web/src/PortalEditor.tsx"
+        "apps/web/src/PortalEditor.tsx",
+        "apps/web/src/BrandSettings.tsx"
       ],
-      "revision": "3d8b8dce534cc3fd1d274180bc37075b89e560bd",
+      "revision": "0d9a17f1082fada1e4d7a349da7279ad96b7c180",
       "evidence": [
         {
-          "command": "node --env-file=.env.test --import tsx --experimental-test-coverage --test-coverage-include=packages/domain/src/service-*.ts --test-coverage-include=packages/domain/src/sla-*.ts --test-coverage-include=apps/api/src/service*.ts --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m5a3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/service-*.test.ts\" tests/integration/approvals.test.ts tests/integration/workflow.test.ts tests/integration/channels.test.ts",
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd19d-tests.json \"tests/integration/asset-api.test.ts\" \"tests/integration/asset-approval.test.ts\" \"tests/integration/asset-aql.test.ts\" \"tests/integration/asset-imports.test.ts\" \"tests/integration/asset-links.test.ts\" \"tests/integration/asset-loans.test.ts\" \"tests/integration/asset-schema.test.ts\" \"tests/integration/assets.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/templates.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
           "exit_code": 0,
-          "finished_at": "2026-12-28T07:03:06.894Z"
+          "finished_at": "2026-12-28T08:31:24.201Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:33:34.367Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:38:51.976Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:39:13.288Z"
         }
       ],
       "open_questions": [],
@@ -11581,12 +11650,126 @@
       "package": "T18"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/asset-api.test.ts",
+          "name": "S3-01 · HTTP схем и реестра, поиск и курсоры пользователей, актуальные гранты поверх повторяемых команд"
+        },
+        {
+          "file": "tests/integration/asset-api.test.ts",
+          "name": "S3-01 · HTTP явные связи различают исходящие и входящие рёбра, автоматические и скрытые атрибуты"
+        },
+        {
+          "file": "tests/integration/asset-links.test.ts",
+          "name": "S3-01 · граф раскрывает ровно один уровень, объединяет обратные и прямые связи, поддерживает курсор и производные рёбра"
+        },
+        {
+          "file": "tests/integration/asset-links.test.ts",
+          "name": "S3-01 · закрытый атрибут ссылки не выдаётся в обратном направлении и после расширения прав остаётся под контролем схемы"
+        },
+        {
+          "file": "tests/integration/asset-links.test.ts",
+          "name": "S3-01 · сквозная проверка недоступного соседнего проекта в графе, поле OBJECT, истории и предпросмотре"
+        },
+        {
+          "file": "tests/integration/asset-schema.test.ts",
+          "name": "S3-01 · обновление включает модуль только явным стандартным SCALE и сохраняет CUSTOM"
+        },
+        {
+          "file": "tests/integration/asset-schema.test.ts",
+          "name": "S3-01 · ошибка схемы, чужой администратор и повтор ключа получают проверяемые ошибки"
+        },
+        {
+          "file": "tests/integration/asset-schema.test.ts",
+          "name": "S3-01 · публикация схемы конфиденциальных полей не раскрывает прежние значения и не разрешает обход явного запрета на запись"
+        },
+        {
+          "file": "tests/integration/asset-schema.test.ts",
+          "name": "S3-01 · смена типа очищенного поля не переводит старые строки истории в ссылки"
+        },
+        {
+          "file": "tests/integration/asset-schema.test.ts",
+          "name": "S3-01 · смена уникальности перестраивает индекс в одной транзакции, несовместимая схема сохраняет данные"
+        },
+        {
+          "file": "tests/integration/assets.test.ts",
+          "name": "S3-01 · отзыв прав участника скрывает значения USER и владельца во всех исторических строках и защищает от удаления"
+        },
+        {
+          "file": "tests/integration/assets.test.ts",
+          "name": "S3-01 · при гонке за серийный номер индекс сохраняет один актив и одну запись истории"
+        },
+        {
+          "file": "tests/integration/assets.test.ts",
+          "name": "S3-01 · проверка типов, обязательных значений и недопустимых ссылок сохраняет прежнюю версию"
+        },
+        {
+          "file": "tests/integration/assets.test.ts",
+          "name": "S3-01 · семь типов данных и нормализованные уникальные значения применяются атомарно"
+        },
+        {
+          "file": "tests/unit/web-assets.test.ts",
+          "name": "S3-01 граф раскрывает ровно запрошенные уровни и не возвращает вершины циклов и обрывов"
+        },
+        {
+          "file": "tests/unit/web-assets.test.ts",
+          "name": "S3-01 схема сохраняет опции с пробелами и запятыми и не допускает повторных ключей"
+        },
+        {
+          "file": "tests/unit/web-assets.test.ts",
+          "name": "S3-01 типы значений различают false, ноль, пустоту и неверные данные"
+        },
+        {
+          "file": "tests/e2e/m5-assets.spec.ts",
+          "name": "S3-01 S3-03: создание схемы и объекта, проверка типов, правка истории и фильтрация AQL"
+        },
+        {
+          "file": "tests/e2e/m5-assets.spec.ts",
+          "name": "S3-01: ручные связи, раскрытие графа по одному уровню и устранение циклов"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/066_assets.sql",
+        "packages/contracts/src/assets.ts",
+        "packages/domain/src/asset-schema.ts",
+        "packages/domain/src/asset-values.ts",
+        "packages/domain/src/assets.ts",
+        "packages/domain/src/asset-access.ts",
+        "packages/domain/src/asset-read.ts",
+        "packages/domain/src/asset-links.ts",
+        "apps/api/src/assets.ts",
+        "apps/web/src/AssetSchemaEditor.tsx",
+        "apps/web/src/AssetEditor.tsx",
+        "apps/web/src/AssetGraph.tsx",
+        "apps/web/src/AssetRegistry.tsx",
+        "apps/web/src/AssetDetail.tsx",
+        "docs/runbooks/assets.md"
+      ],
+      "revision": "0d9a17f1082fada1e4d7a349da7279ad96b7c180",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd19d-tests.json \"tests/integration/asset-api.test.ts\" \"tests/integration/asset-approval.test.ts\" \"tests/integration/asset-aql.test.ts\" \"tests/integration/asset-imports.test.ts\" \"tests/integration/asset-links.test.ts\" \"tests/integration/asset-loans.test.ts\" \"tests/integration/asset-schema.test.ts\" \"tests/integration/assets.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/templates.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:31:24.201Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:33:34.367Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:38:51.976Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:39:13.288Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S3-01",
       "kind": "requirement",
@@ -11594,12 +11777,78 @@
       "package": "T19"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S3-01",
+        "AC-Q2-05"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/asset-api.test.ts",
+          "name": "S3-02 AC-S3-01 · HTTP поля задачи и выдачи обрабатывают конфликт агента, повтор и независимость прав клиента"
+        },
+        {
+          "file": "tests/integration/asset-approval.test.ts",
+          "name": "AC-Q2-05 S3-02 · руководитель согласует ноутбук, агент выдаёт его и публикует один ответ, оба SLA закрываются"
+        },
+        {
+          "file": "tests/integration/asset-approval.test.ts",
+          "name": "S3-02 · после отклонения выдача остаётся заблокированной, владение и версия не меняются"
+        },
+        {
+          "file": "tests/integration/asset-loans.test.ts",
+          "name": "AC-S3-01 S3-02 · при двух конкурентных выдачах одна открытая ссуда, 412 и отказ 409 после возврата в ремонт"
+        },
+        {
+          "file": "tests/integration/asset-loans.test.ts",
+          "name": "S3-02 · запрещены выдача постороннему, обход через PATCH и назначение списанного объекта"
+        },
+        {
+          "file": "tests/integration/asset-loans.test.ts",
+          "name": "S3-02 · поле задачи не меняет владельца, выдача сохраняет одну связь и блокирует её удаление до возврата"
+        },
+        {
+          "file": "tests/unit/web-assets.test.ts",
+          "name": "S3-02 PATCH не сбрасывает скрытые поля, владельца выданного актива и значения, которых нет в форме"
+        },
+        {
+          "file": "tests/e2e/m5-assets.spec.ts",
+          "name": "S3-02: привязка актива к задаче не назначает его, выдача клиенту и возврат в ремонт"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/066_assets.sql",
+        "packages/domain/src/asset-issues.ts",
+        "packages/domain/src/asset-loans.ts",
+        "apps/api/src/assets.ts",
+        "apps/web/src/IssueAssets.tsx",
+        "apps/web/src/AssetLoan.tsx",
+        "apps/web/src/PortalLoans.tsx",
+        "docs/runbooks/assets.md"
+      ],
+      "revision": "0d9a17f1082fada1e4d7a349da7279ad96b7c180",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd19d-tests.json \"tests/integration/asset-api.test.ts\" \"tests/integration/asset-approval.test.ts\" \"tests/integration/asset-aql.test.ts\" \"tests/integration/asset-imports.test.ts\" \"tests/integration/asset-links.test.ts\" \"tests/integration/asset-loans.test.ts\" \"tests/integration/asset-schema.test.ts\" \"tests/integration/assets.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/templates.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:31:24.201Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:33:34.367Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:38:51.976Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:39:13.288Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S3-02",
       "kind": "requirement",
@@ -11607,12 +11856,65 @@
       "package": "T19"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/asset-aql.test.ts",
+          "name": "S3-03: a hidden edge and OBJECT field match missing, never negative comparison or reference enumeration"
+        },
+        {
+          "file": "tests/integration/asset-aql.test.ts",
+          "name": "S3-03: schema-typed AQL, operator precedence, three-valued predicates, direct neighbours and scoped cursors"
+        },
+        {
+          "file": "tests/unit/asset-aql.test.ts",
+          "name": "S3-03: syntax, escaped text, precedence and parser budgets"
+        },
+        {
+          "file": "tests/unit/asset-aql.test.ts",
+          "name": "S3-03: validate all branches, disambiguate multiple type definitions, enforce value types and bounds"
+        },
+        {
+          "file": "tests/unit/web-assets.test.ts",
+          "name": "S3-03 примеры AQL используют ключи доступной схемы"
+        },
+        {
+          "file": "tests/e2e/m5-assets.spec.ts",
+          "name": "S3-01 S3-03: создание схемы и объекта, проверка типов, правка истории и фильтрация AQL"
+        }
+      ],
+      "implementation_files": [
+        "packages/contracts/src/asset-aql.ts",
+        "packages/domain/src/asset-aql-parser.ts",
+        "packages/domain/src/asset-aql.ts",
+        "apps/api/src/asset-aql.ts",
+        "apps/web/src/AssetRegistry.tsx",
+        "docs/runbooks/asset-aql.md"
+      ],
+      "revision": "0d9a17f1082fada1e4d7a349da7279ad96b7c180",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd19d-tests.json \"tests/integration/asset-api.test.ts\" \"tests/integration/asset-approval.test.ts\" \"tests/integration/asset-aql.test.ts\" \"tests/integration/asset-imports.test.ts\" \"tests/integration/asset-links.test.ts\" \"tests/integration/asset-loans.test.ts\" \"tests/integration/asset-schema.test.ts\" \"tests/integration/assets.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/templates.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:31:24.201Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:33:34.367Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:38:51.976Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:39:13.288Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S3-03",
       "kind": "requirement",
@@ -11620,12 +11922,75 @@
       "package": "T19"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-S3-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/asset-imports.test.ts",
+          "name": "S3-04 W5: bulk selection snapshots versions, rejects expired or hidden plans and isolates failed rows"
+        },
+        {
+          "file": "tests/integration/asset-imports.test.ts",
+          "name": "S3-04 W5: exports use an ordered manifest, current grant, field visibility and spreadsheet-safe file formats"
+        },
+        {
+          "file": "tests/integration/asset-imports.test.ts",
+          "name": "S3-04 X2: scoped token can submit a private snapshot only for its source. Revocation blocks pending confirmations and deliveries"
+        },
+        {
+          "file": "tests/unit/asset-import.test.ts",
+          "name": "S3-04: CSV and JSON normalize units, localized booleans, Unicode and serial numbers consistently"
+        },
+        {
+          "file": "tests/unit/asset-import.test.ts",
+          "name": "S3-04: malformed mappings, values and files do not silently become inventory"
+        },
+        {
+          "file": "tests/e2e/m5-asset-imports.spec.ts",
+          "name": "S3-04: инвентарные снимки, конфликты, повтор, массовое изменение и экспорт"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/067_asset_import.sql",
+        "packages/contracts/src/asset-imports.ts",
+        "packages/domain/src/asset-imports.ts",
+        "packages/domain/src/asset-import-match.ts",
+        "packages/domain/src/asset-import-normalize.ts",
+        "packages/domain/src/asset-import-worker.ts",
+        "packages/domain/src/asset-sources.ts",
+        "packages/domain/src/asset-export.ts",
+        "apps/api/src/asset-imports.ts",
+        "apps/web/src/AssetTransfers.tsx",
+        "apps/web/src/AssetSelection.tsx",
+        "apps/web/src/AssetTransferPlan.tsx",
+        "apps/web/src/AssetIntake.tsx",
+        "docs/runbooks/asset-transfers.md"
+      ],
+      "revision": "0d9a17f1082fada1e4d7a349da7279ad96b7c180",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd19d-tests.json \"tests/integration/asset-api.test.ts\" \"tests/integration/asset-approval.test.ts\" \"tests/integration/asset-aql.test.ts\" \"tests/integration/asset-imports.test.ts\" \"tests/integration/asset-links.test.ts\" \"tests/integration/asset-loans.test.ts\" \"tests/integration/asset-schema.test.ts\" \"tests/integration/assets.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/templates.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:31:24.201Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:33:34.367Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:38:51.976Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:39:13.288Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "S3-04",
       "kind": "requirement",
@@ -11633,12 +11998,32 @@
       "package": "T19"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/asset-api.test.ts",
+          "name": "S3-02 AC-S3-01 · HTTP поля задачи и выдачи обрабатывают конфликт агента, повтор и независимость прав клиента"
+        },
+        {
+          "file": "tests/integration/asset-loans.test.ts",
+          "name": "AC-S3-01 S3-02 · при двух конкурентных выдачах одна открытая ссуда, 412 и отказ 409 после возврата в ремонт"
+        }
+      ],
+      "implementation_files": [
+        "packages/db/migrations/066_assets.sql",
+        "packages/domain/src/asset-loans.ts",
+        "apps/api/src/assets.ts",
+        "apps/web/src/AssetLoan.tsx"
+      ],
+      "revision": "0d9a17f1082fada1e4d7a349da7279ad96b7c180",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd19d-tests.json \"tests/integration/asset-api.test.ts\" \"tests/integration/asset-approval.test.ts\" \"tests/integration/asset-aql.test.ts\" \"tests/integration/asset-imports.test.ts\" \"tests/integration/asset-links.test.ts\" \"tests/integration/asset-loans.test.ts\" \"tests/integration/asset-schema.test.ts\" \"tests/integration/assets.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/templates.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:31:24.201Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S3-01",
       "kind": "check",
@@ -11646,12 +12031,36 @@
       "package": "T19"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/asset-imports.test.ts",
+          "name": "AC-S3-02: conflicting source keys, ambiguous serials and concurrent claims are never silently merged"
+        },
+        {
+          "file": "tests/integration/asset-imports.test.ts",
+          "name": "AC-S3-02: CSV and JSON snapshots match by source, preserve missing devices and repeat without writes"
+        },
+        {
+          "file": "tests/unit/asset-import.test.ts",
+          "name": "AC-S3-02: flag both sides of duplicate serial and external-key conflicts before applying any row"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/asset-imports.ts",
+        "packages/domain/src/asset-import-normalize.ts",
+        "packages/domain/src/asset-import-match.ts",
+        "apps/web/src/AssetTransferPlan.tsx"
+      ],
+      "revision": "0d9a17f1082fada1e4d7a349da7279ad96b7c180",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd19d-tests.json \"tests/integration/asset-api.test.ts\" \"tests/integration/asset-approval.test.ts\" \"tests/integration/asset-aql.test.ts\" \"tests/integration/asset-imports.test.ts\" \"tests/integration/asset-links.test.ts\" \"tests/integration/asset-loans.test.ts\" \"tests/integration/asset-schema.test.ts\" \"tests/integration/assets.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/templates.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:31:24.201Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-S3-02",
       "kind": "check",
@@ -11659,12 +12068,49 @@
       "package": "T19"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/asset-approval.test.ts",
+          "name": "AC-Q2-05 S3-02 · руководитель согласует ноутбук, агент выдаёт его и публикует один ответ, оба SLA закрываются"
+        },
+        {
+          "file": "tests/e2e/m5-assets.spec.ts",
+          "name": "AC-Q2-05: клиент запрашивает ноутбук, руководитель согласует, агент выдаёт и отвечает, другой клиент не видит данные"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/asset-loans.ts",
+        "packages/domain/src/asset-access.ts",
+        "packages/domain/src/asset-issues.ts",
+        "apps/web/src/IssueAssets.tsx",
+        "apps/web/src/AssetLoan.tsx",
+        "apps/web/src/PortalLoans.tsx"
+      ],
+      "revision": "0d9a17f1082fada1e4d7a349da7279ad96b7c180",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sd19d-tests.json \"tests/integration/asset-api.test.ts\" \"tests/integration/asset-approval.test.ts\" \"tests/integration/asset-aql.test.ts\" \"tests/integration/asset-imports.test.ts\" \"tests/integration/asset-links.test.ts\" \"tests/integration/asset-loans.test.ts\" \"tests/integration/asset-schema.test.ts\" \"tests/integration/assets.test.ts\" \"tests/integration/service-brands.test.ts\" \"tests/integration/service-portal.test.ts\" \"tests/integration/discovery.test.ts\" \"tests/integration/templates.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:31:24.201Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:33:34.367Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:38:51.976Z"
+        },
+        {
+          "command": "pnpm test:e2e --milestone M5 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T08:39:13.288Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-Q2-05",
       "kind": "check",
@@ -11672,7 +12118,7 @@
       "package": "T19"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -11685,7 +12131,7 @@
       "package": "T20"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -11698,7 +12144,7 @@
       "package": "T20"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -11711,7 +12157,7 @@
       "package": "T20"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -11724,7 +12170,7 @@
       "package": "T20"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -11737,7 +12183,7 @@
       "package": "T20"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -11750,7 +12196,7 @@
       "package": "T20"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -11763,7 +12209,7 @@
       "package": "T20"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -11776,7 +12222,7 @@
       "package": "T20"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -11789,7 +12235,7 @@
       "package": "T20"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -11802,7 +12248,7 @@
       "package": "T20"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
