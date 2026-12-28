@@ -1,0 +1,110 @@
+name: kontur-sandbox-${KONTUR_SANDBOX_CHANNEL:?choose preview or stable}
+x-runtime: &runtime
+  NODE_ENV: development
+  SANDBOX_ENABLED: 'true'
+  RELEASE_CHANNEL: ${KONTUR_SANDBOX_CHANNEL:?choose preview or stable}
+  API_HOST: '0.0.0.0'
+  API_PORT: '3100'
+  WEB_ORIGIN: http://${KONTUR_SANDBOX_CHANNEL}.localhost:${KONTUR_SANDBOX_PORT:?specify local port}
+  DATABASE_URL: postgresql://kontur_app:${KONTUR_SANDBOX_APP:?generate sandbox keys}@db:5432/kontur_sandbox
+  SESSION_SECRET: ${KONTUR_SANDBOX_SESSION:?generate sandbox keys}
+  METRICS_TOKEN: ${KONTUR_SANDBOX_METRICS:?generate sandbox keys}
+  MAIL_MODE: file
+  MAIL_FROM: noreply@sandbox.invalid
+  SMTP_HOST: 127.0.0.1
+  SMTP_PORT: '1025'
+  S3_BUCKET: sandbox-${KONTUR_SANDBOX_CHANNEL}
+  S3_ENDPOINT: http://objects:9000
+  S3_ACCESS_KEY: ${KONTUR_SANDBOX_S3_KEY:?generate sandbox keys}
+  S3_SECRET_KEY: ${KONTUR_SANDBOX_S3_SECRET:?generate sandbox keys}
+  CLAMAV_HOST: antivirus
+  CLAMAV_PORT: '3310'
+x-application: &application
+  image: ${KONTUR_SANDBOX_IMAGE:?build the selected release}
+  pull_policy: never
+  security_opt:
+    - no-new-privileges:true
+  environment: *runtime
+  networks: [private]
+  depends_on:
+    init:
+      condition: service_completed_successfully
+services:
+  db:
+    image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    networks: [private]
+    environment:
+      POSTGRES_DB: kontur_sandbox
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${KONTUR_SANDBOX_ADMIN:?generate sandbox keys}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C --auth-host=scram-sha-256
+      TZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d kontur_sandbox']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  objects:
+    image: rustfs/rustfs@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
+    command: ['/data']
+    networks: [private]
+    environment:
+      RUSTFS_ACCESS_KEY: ${KONTUR_SANDBOX_S3_KEY:?generate sandbox keys}
+      RUSTFS_SECRET_KEY: ${KONTUR_SANDBOX_S3_SECRET:?generate sandbox keys}
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ENABLE: 'false'
+      RUSTFS_OBS_LOGGER_LEVEL: error
+    volumes:
+      - objects:/data
+  antivirus:
+    image: clamav/clamav@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
+    networks: [private]
+    environment:
+      CLAMAV_NO_FRESHCLAMD: 'true'
+    volumes:
+      - signatures:/var/lib/clamav
+  init:
+    image: ${KONTUR_SANDBOX_IMAGE:?build the selected release}
+    build:
+      context: .
+      dockerfile: infra/Sandbox.Dockerfile
+    networks: [private]
+    environment:
+      <<: *runtime
+      DATABASE_ADMIN_URL: postgresql://postgres:${KONTUR_SANDBOX_ADMIN:?generate sandbox keys}@db:5432/kontur_sandbox
+      SANDBOX_MODULES: ${KONTUR_SANDBOX_MODULES:?specify feature flags}
+    command: ['node', '--import', 'tsx', 'scripts/sandbox-start.ts']
+    depends_on:
+      db:
+        condition: service_healthy
+      objects:
+        condition: service_started
+    secrets: [sandbox_owner]
+  api:
+    <<: *application
+    ports:
+      - '127.0.0.1:${KONTUR_SANDBOX_PORT}:3100'
+    healthcheck:
+      test:
+        ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3100/health/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  worker:
+    <<: *application
+    command: ['node', 'dist/apps/worker/src/main.js']
+    volumes:
+      - mail:/app/.local/sandbox/mail
+networks:
+  private:
+    internal: true
+volumes:
+  pgdata: {}
+  objects: {}
+  signatures: {}
+  mail: {}
+secrets:
+  sandbox_owner:
+    file: ./.local/sandbox/${KONTUR_SANDBOX_CHANNEL}/owner.txt

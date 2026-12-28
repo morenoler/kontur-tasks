@@ -76,11 +76,12 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
       config.MAIL_MODE !== 'file'
     )
       throw new Error('В песочнице запрещены внешние подключения и SMTP')
-    const database = new URL(config.DATABASE_URL),
+    const host = new URL(config.WEB_ORIGIN).hostname,
+      database = new URL(config.DATABASE_URL),
       objects = new URL(config.S3_ENDPOINT)
     if (
       !local ||
-      !isLoopback(new URL(config.WEB_ORIGIN).hostname) ||
+      (host !== config.RELEASE_CHANNEL + '.localhost' && !(config.NODE_ENV === 'test' && isLoopback(host))) ||
       (!isLoopback(database.hostname) && database.hostname !== 'db') ||
       (!isLoopback(objects.hostname) && objects.hostname !== 'objects') ||
       (!isLoopback(config.CLAMAV_HOST) && config.CLAMAV_HOST !== 'antivirus') ||
@@ -120,7 +121,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
 export function acceptsOrigin(config: Config, origin: string | undefined) {
   if (!origin || origin === 'null') return false
   if (origin === config.WEB_ORIGIN) return true
-  if (!config.local) return false
+  if (!config.local || config.sandbox) return false
   const target = new URL(config.WEB_ORIGIN)
   return (
     isLoopback(target.hostname) &&

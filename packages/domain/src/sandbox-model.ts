@@ -217,7 +217,9 @@ function rolePolicy(
   roles: Map<Role, Role>,
 ): PolicyInput {
   const { bindings, grants } = target.policy
+  const selected = new Set(roles.values())
   const personal = grants.filter((g) => !('role' in g.subject))
+  const untouched = grants.filter((g) => 'role' in g.subject && !selected.has(g.subject.role))
   if (bindings.length || personal.length) result.warnings.push('KEEP_LOCAL_IDENTITIES')
   const mapped: PolicyInput['grants'] = []
   for (const [index, { role: source, action, effect }] of input.package.grants.entries()) {
@@ -225,10 +227,10 @@ function rolePolicy(
     if (!role) result.errors.push({ field: 'grants.' + index, code: 'UNKNOWN_ROLE' })
     else mapped.push({ subject: { role }, action, effect })
   }
-  const original = grants.filter((g) => 'role' in g.subject)
+  const original = grants.filter((g) => 'role' in g.subject && selected.has(g.subject.role))
   result.changes.roles = canonicalJson(original) !== canonicalJson(mapped)
   if (result.changes.roles) result.warnings.push('REPLACE_ROLE_GRANTS')
-  return { bindings, grants: [...personal, ...mapped] }
+  return { bindings, grants: [...personal, ...untouched, ...mapped] }
 }
 
 export function buildTransfer(target: Configuration, input: SandboxInput, runtime: SandboxRuntime) {
