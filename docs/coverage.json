@@ -1333,13 +1333,28 @@
         {
           "file": "tests/integration/identity.test.ts",
           "name": "B1-01 A3-03 A3-04: invitation expires in 72 hours, repeat revokes first, only one registration succeeds"
+        },
+        {
+          "file": "tests/integration/permissions.test.ts",
+          "name": "B1-04 B1-05 A3-04: delegated roles add rights without permanent direct membership, DENY wins on every surface"
+        },
+        {
+          "file": "tests/unit/web-projects.test.ts",
+          "name": "B1-03 A3-04 предпросмотр группы и повтор по новой версии сохраняют независимые назначения"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-05 B2-05 A3-04: фоновая ошибка не закрывает импорт, повтор после потери ответа не дублирует замену"
         }
       ],
       "implementation_files": [
         "packages/domain/src/commands.ts",
         "packages/db/migrations/005_command_access_revision.sql",
         "packages/domain/src/session.ts",
-        "apps/api/src/http.ts"
+        "apps/api/src/http.ts",
+        "apps/web/src/Plans.tsx",
+        "apps/web/src/PlanAssignments.tsx",
+        "apps/web/src/assignment-commands.ts"
       ],
       "revision": "35a3d8d01e8c2743a68c30304ac4b2d2f0b7e844",
       "evidence": [
@@ -1347,6 +1362,30 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m0.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
           "exit_code": 0,
           "finished_at": "2026-12-27T16:56:30.594Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/alfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/permissions.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:36:18.755Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли 307 тестов Node.js, включая проверку и атомарную замену назначений из CSV, конфликты изменений и доступ к плану."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:39:16.727Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:42:34.525Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:45:48.757Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
         }
       ],
       "open_questions": [],
@@ -3144,6 +3183,18 @@
         {
           "file": "tests/e2e/m4-plan-links.spec.ts",
           "name": "P3-01 B2-05: неоднозначная ссылка сравнения не подменяет выбранный сценарий, ошибку можно исправить"
+        },
+        {
+          "file": "tests/unit/allocation-review.test.ts",
+          "name": "P3-05 AC-P3-02 B2-05: перестановка строк не меняет назначения, одинаковые учитываются по отдельности"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-05 B2-05 Q1-08: при замене CSV повторы учитываются по отдельности, ошибка чтения и конфликт сохраняют черновик"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-05 B2-05 A3-04: фоновая ошибка не закрывает импорт, повтор после потери ответа не дублирует замену"
         }
       ],
       "implementation_files": [
@@ -3191,7 +3242,10 @@
         "apps/web/src/PlanScope.tsx",
         "apps/web/src/plan-model.ts",
         "packages/domain/src/plan-read.ts",
-        "packages/contracts/src/plan-model.ts"
+        "packages/contracts/src/plan-model.ts",
+        "apps/web/src/PlanAssignments.tsx",
+        "apps/web/src/AllocationReview.tsx",
+        "apps/web/src/assignment-commands.ts"
       ],
       "revision": "7218321b23845e4b60c406520f4383091b6ae26c",
       "evidence": [
@@ -3394,6 +3448,30 @@
           "exit_code": 0,
           "finished_at": "2026-12-28T17:31:07.850Z",
           "note": "Дополнительно на 886ebed883d10fda0619b25176d84f1606e3b7d3 прошли все 28 проверок M4. Проверены неверные и повторные параметры ссылки, выбор сценария за первой страницей каталога, поиск, фокус при возврате из задачи и смена направления сравнения."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/alfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/permissions.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:36:18.755Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли 307 тестов Node.js, включая проверку и атомарную замену назначений из CSV, конфликты изменений и доступ к плану."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:39:16.727Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:42:34.525Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:45:48.757Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
         }
       ],
       "open_questions": [],
@@ -11791,6 +11869,30 @@
         {
           "file": "tests/unit/web-plans.test.ts",
           "name": "P3-05 AC-P3-02 75% и два дня отпуска дают 46 часов. CSV сохраняет пустые связи отпуска"
+        },
+        {
+          "file": "tests/unit/allocation-review.test.ts",
+          "name": "P3-05 AC-P3-02 B2-05: перестановка строк не меняет назначения, одинаковые учитываются по отдельности"
+        },
+        {
+          "file": "tests/unit/allocation-review.test.ts",
+          "name": "P3-05 AC-P3-02: полный объём включает неизменные записи, отпуск и другие работы, перегрузка только свыше 40 часов"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-05 AC-P3-02: недельная загрузка, предварительная проверка и атомарная замена CSV"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-01 P3-02 P3-05 AC-P3-03: цикл блокирует расчёт, общий выпуск сохраняет локальные даты"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-05 B2-05 Q1-08: при замене CSV повторы учитываются по отдельности, ошибка чтения и конфликт сохраняют черновик"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-05 B2-05 A3-04: фоновая ошибка не закрывает импорт, повтор после потери ответа не дублирует замену"
         }
       ],
       "implementation_files": [
@@ -11798,7 +11900,12 @@
         "packages/domain/src/plan-resources.ts",
         "packages/domain/src/issue-relocation.ts",
         "apps/web/src/PlanAssignments.tsx",
-        "apps/web/src/PlanPeople.tsx"
+        "apps/web/src/PlanPeople.tsx",
+        "apps/web/src/AllocationReview.tsx",
+        "apps/web/src/allocation-review.ts",
+        "apps/web/src/assignment-commands.ts",
+        "packages/domain/src/plans.ts",
+        "packages/contracts/src/plan-model.ts"
       ],
       "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
       "evidence": [
@@ -11806,6 +11913,30 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T06:15:46.638Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/alfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/permissions.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:36:18.755Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли 307 тестов Node.js, включая проверку и атомарную замену назначений из CSV, конфликты изменений и доступ к плану."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:39:16.727Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:42:34.525Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:45:48.757Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
         }
       ],
       "open_questions": [],
@@ -11868,6 +11999,18 @@
         {
           "file": "tests/unit/web-plans.test.ts",
           "name": "P3-05 AC-P3-02 75% и два дня отпуска дают 46 часов. CSV сохраняет пустые связи отпуска"
+        },
+        {
+          "file": "tests/unit/allocation-review.test.ts",
+          "name": "P3-05 AC-P3-02 B2-05: перестановка строк не меняет назначения, одинаковые учитываются по отдельности"
+        },
+        {
+          "file": "tests/unit/allocation-review.test.ts",
+          "name": "P3-05 AC-P3-02: полный объём включает неизменные записи, отпуск и другие работы, перегрузка только свыше 40 часов"
+        },
+        {
+          "file": "tests/e2e/m4-plans.spec.ts",
+          "name": "P3-05 AC-P3-02: недельная загрузка, предварительная проверка и атомарная замена CSV"
         }
       ],
       "implementation_files": [
@@ -11875,7 +12018,10 @@
         "packages/domain/src/plan-resources.ts",
         "packages/domain/src/issue-relocation.ts",
         "apps/web/src/PlanAssignments.tsx",
-        "apps/web/src/PlanPeople.tsx"
+        "apps/web/src/PlanPeople.tsx",
+        "apps/web/src/AllocationReview.tsx",
+        "apps/web/src/allocation-review.ts",
+        "apps/web/src/assignment-commands.ts"
       ],
       "revision": "3364ed45d4a1cfd43705e39a554676b83ad2c7c5",
       "evidence": [
@@ -11883,6 +12029,30 @@
           "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m4h1.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/plans.test.ts tests/integration/releases.test.ts tests/integration/convert.test.ts tests/integration/move.test.ts tests/integration/features.test.ts tests/integration/goals.test.ts tests/integration/sandbox.test.ts",
           "exit_code": 0,
           "finished_at": "2026-12-28T06:15:46.638Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/alfull.json \"tests/integration/plans.test.ts\" \"tests/integration/goals.test.ts\" \"tests/integration/features.test.ts\" \"tests/integration/portfolio-access.test.ts\" \"tests/integration/portfolio-work-access.test.ts\" \"tests/integration/portfolio-work.test.ts\" \"tests/integration/permissions.test.ts\" \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:36:18.755Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли 307 тестов Node.js, включая проверку и атомарную замену назначений из CSV, конфликты изменений и доступ к плану."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser chromium --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:39:16.727Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser firefox --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:42:34.525Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
+        },
+        {
+          "command": "pnpm test:e2e --milestone M4 --partial --browser webkit --reuse-build",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T17:45:48.757Z",
+          "note": "Дополнительно на cbaff529f93f9dd02f484cc3d18741b2d5d4ebbd прошли все 32 прогона M4 на двух ширинах. Проверены часы и перегрузка до записи, явное подтверждение очистки, возврат к черновику после конфликта и повтор после потери ответа."
         }
       ],
       "open_questions": [],
