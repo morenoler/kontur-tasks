@@ -430,6 +430,10 @@
         {
           "file": "tests/integration/db.test.ts",
           "name": "Q1-07 migration history, checksums, transactional DDL and required tenant policies"
+        },
+        {
+          "file": "tests/integration/service-upgrade.test.ts",
+          "name": "Q1-07 X3-02 X4-01 S4-01: upgrade from 068 retains tenant isolation, limits, custom choices and queued changes"
         }
       ],
       "implementation_files": [
@@ -438,7 +442,10 @@
         "packages/db/src/role.ts",
         "packages/db/migrations/001_tenant_boundary.sql",
         "packages/db/migrations/002_event_storage.sql",
-        "docs/runbooks/database.md"
+        "docs/runbooks/database.md",
+        "tests/upgrade/previous.ts",
+        "tests/upgrade/worker.ts",
+        "docs/verification/upgrade.json"
       ],
       "revision": "892c6897dbc13b6002ba480cb32474e0a7c6bcee",
       "evidence": [
@@ -446,6 +453,18 @@
           "command": "node --env-file=../../.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=../t00.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" \"tests/integration/*.test.ts\"",
           "exit_code": 0,
           "finished_at": "2026-12-27T16:36:08.376Z"
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/sdupgrade.json \"tests/integration/service-upgrade.test.ts\"",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T13:32:02.082Z",
+          "note": "Дополнительно на 3c556985ccf4b19765ed451ec7f4129ed844b7cc проверено обновление двух организаций с 068, включая квоты, события и ручной профиль."
+        },
+        {
+          "command": "node --env-file=.env.test --import tsx tests/upgrade/previous.ts ../base068",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T13:31:58.587Z",
+          "note": "Переход с f0689e0a2d0c3c093f97c6852e11f49b03f3d206 на 3c556985ccf4b19765ed451ec7f4129ed844b7cc в тестовой базе. Протокол в docs/verification/upgrade.json."
         }
       ],
       "open_questions": [],

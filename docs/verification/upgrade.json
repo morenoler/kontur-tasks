@@ -1,0 +1,33 @@
+{
+  "success": true,
+  "previous": "f0689e0a2d0c3c093f97c6852e11f49b03f3d206",
+  "revision": "3c556985ccf4b19765ed451ec7f4129ed844b7cc",
+  "started_at": "2026-12-28T13:31:46.586Z",
+  "finished_at": "2026-12-28T13:31:58.570Z",
+  "base_migrations": 65,
+  "applied": [
+    "069_discovery.sql",
+    "070_feedback.sql",
+    "071_portfolio.sql",
+    "072_portfolio_work.sql",
+    "073_ai_settings.sql",
+    "074_ai_sessions.sql",
+    "075_portal_dialogues.sql"
+  ],
+  "replay": 0,
+  "old_worker_before": true,
+  "old_worker_after": false,
+  "new_worker_readiness": [
+    false,
+    true
+  ],
+  "queued_schema": 1,
+  "delivery_attempts": 1,
+  "journaled": 3,
+  "repeated_effects": 0,
+  "module_additions": [
+    "DISCOVERY",
+    "PORTFOLIO"
+  ],
+  "provider_enabled": false
+}
