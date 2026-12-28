@@ -14,6 +14,7 @@ import {
   ideaPath,
   layoutFromUrl,
   levelName,
+  matrixGroups,
   timelineExtent,
 } from '../../apps/web/src/discovery-model.js'
 
@@ -119,4 +120,23 @@ test('S4-03 S4-04: границы матрицы, локализация оце�
   assert.equal(discoveryPath('A/B'), '/discovery/A%2FB/list')
   for (const [key, path] of Object.entries(discoveryLayout)) assert.equal(layoutFromUrl(path), key)
   assert.equal(layoutFromUrl('invalid'), undefined)
+})
+
+test('S4-03: compact and wide matrices group the same ideas once and preserve their ordering', () => {
+  const values = [
+    { impact: 2, effort: 1 },
+    { impact: 2, effort: 1.01 },
+    { impact: 2, effort: 3 },
+    { impact: 0.25, effort: 3.01 },
+    { impact: 1, effort: null },
+    { impact: null, effort: 2 },
+    { impact: null, effort: null },
+  ] as const
+  const { placed, groups, missing } = matrixGroups([...values])
+  assert.deepEqual(placed, values.slice(0, 4))
+  assert.deepEqual(missing, values.slice(4))
+  assert.equal(groups.size, 3)
+  assert.deepEqual(groups.get('2/light'), [values[0]])
+  assert.deepEqual(groups.get('2/medium'), [values[1], values[2]])
+  assert.deepEqual(groups.get('0.25/heavy'), [values[3]])
 })

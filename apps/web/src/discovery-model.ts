@@ -22,6 +22,26 @@ export const decimalText = (value: string | null, locale: string) =>
 export const effortBand = (effort: number | null) =>
   effort === null ? null : effort <= 1 ? 'light' : effort <= 3 ? 'medium' : 'heavy'
 
+export const effortBands = ['light', 'medium', 'heavy'] as const
+export function matrixGroups<T extends Pick<Idea, 'effort' | 'impact'>>(items: T[]) {
+  const groups = new Map<string, T[]>()
+  const missing: T[] = []
+  const placed: T[] = []
+  for (const item of items) {
+    const band = effortBand(item.effort)
+    if (band === null || item.impact === null) {
+      missing.push(item)
+      continue
+    }
+    placed.push(item)
+    const key = item.impact + '/' + band
+    const group = groups.get(key)
+    if (group) group.push(item)
+    else groups.set(key, [item])
+  }
+  return { placed, groups, missing }
+}
+
 export function customValues(
   fields: IdeaField[],
   input: Record<string, string>,

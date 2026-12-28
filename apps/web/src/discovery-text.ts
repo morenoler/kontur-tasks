@@ -201,6 +201,16 @@ export const discoveryText = {
   light: ['До 1 чел.-мес.', 'Up to 1 person-month'],
   medium: ['Свыше 1 до 3 чел.-мес.', 'Over 1 to 3 person-months'],
   heavy: ['Больше 3 чел.-мес.', 'Over 3 person-months'],
+  matrixCompact: [
+    'Усилия в человеко-месяцах растут вправо. Выберите число, чтобы увидеть идеи в ячейке.',
+    'Effort in person-months increases to the right. Select a count to see the ideas in that cell.',
+  ],
+  bandLight: ['До 1', 'Up to 1'],
+  bandMedium: ['Свыше 1 до\u00a03', 'Over 1 to\u00a03'],
+  bandHeavy: ['Больше 3', 'Over 3'],
+  matrixCount: ['Идей', 'Ideas'],
+  scoredIdeas: ['Идеи с оценкой', 'Scored ideas'],
+  matrixReset: ['Все ячейки', 'All cells'],
   matrixHint: [
     'По горизонтали растут усилия, по вертикали — эффект.',
     'Effort increases from left to right. Impact increases upwards.',

@@ -302,6 +302,10 @@
 .idea-scroll .idea-tile + .idea-tile {
   margin-top: 8px;
 }
+.idea-matrix-layout {
+  min-width: 0;
+  width: 100%;
+}
 .idea-scroll .idea-matrix {
   border-collapse: collapse;
   width: 100%;
@@ -332,6 +336,47 @@
 }
 .idea-matrix tr:nth-child(n + 4) td:last-child {
   background: #fff9f0;
+}
+.idea-matrix.is-compact {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.idea-matrix.is-compact thead th:first-child {
+  width: 22%;
+}
+.idea-matrix.is-compact th {
+  padding: 7px 3px;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.idea-matrix.is-compact thead th:first-child svg {
+  display: block;
+  margin: auto;
+}
+.idea-matrix.is-compact td {
+  height: 52px;
+  vertical-align: middle;
+  text-align: center;
+  padding: 4px;
+}
+.idea-matrix-count {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 44px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--blue);
+  background: var(--blue-subtle);
+  color: var(--blue-strong);
+  font-weight: 650;
+}
+.idea-matrix-count[aria-pressed='true'] {
+  background: var(--blue-strong);
+  color: white;
 }
 .idea-period,
 .idea-range {

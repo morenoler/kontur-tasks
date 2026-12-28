@@ -1,4 +1,5 @@
-import { ArrowUp, CalendarDays, ThumbsUp } from 'lucide-react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowUp, CalendarDays, Check, ThumbsUp } from 'lucide-react'
 import type { Idea } from '../../../packages/contracts/src/ideas.js'
 import {
   impacts,
@@ -7,7 +8,7 @@ import {
 } from '../../../packages/contracts/src/discovery-options.js'
 import { useLocale, useText } from './locale'
 import { discoveryText } from './discovery-text'
-import { decimalText, effortBand, timelineExtent } from './discovery-model'
+import { decimalText, effortBands, matrixGroups, timelineExtent } from './discovery-model'
 import { StagePill } from './DiscoveryControls'
 
 type ViewProps = { items: Idea[]; open: (item: Idea) => void }
@@ -65,25 +66,50 @@ function Tile({ item, open }: { item: Idea; open: ViewProps['open'] }) {
   )
 }
 
+const shortBand = { light: 'bandLight', medium: 'bandMedium', heavy: 'bandHeavy' } as const
+type Selection = { impact: number; band: (typeof effortBands)[number] }
+
 function Matrix({ items, open }: ViewProps) {
   const t = useText(discoveryText)
   const { locale } = useLocale()
-  const bands = ['light', 'medium', 'heavy'] as const
-  const missing = items.filter((i) => i.effort === null || i.impact === null)
+  const region = useRef<HTMLDivElement>(null)
+  const activeButton = useRef<HTMLButtonElement>(null)
+  const results = useId()
+  const [compact, setCompact] = useState(false)
+  const [choice, choose] = useState<Selection | null>(null)
+  const { missing, placed, groups } = matrixGroups(items)
+  const selected = choice && groups.get(choice.impact + '/' + choice.band)
+  const visible = selected || placed
+  const label = (impact: number, band: Selection['band']) =>
+    t('effect') + ' ' + impact.toLocaleString(locale) + ' · ' + t(band)
+  useLayoutEffect(() => {
+    const element = region.current!
+    const measure = () => setCompact(element.clientWidth < 745)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
   return (
-    <div className="svc-stack">
-      <p className="muted small">{t('matrixHint')}</p>
-      <div className="idea-scroll" tabIndex={0} role="region" aria-label={t('MATRIX')}>
-        <table className="idea-matrix">
+    <div className="svc-stack idea-matrix-layout">
+      <p className="muted small">{t(compact ? 'matrixCompact' : 'matrixHint')}</p>
+      <div
+        ref={region}
+        className="idea-scroll"
+        tabIndex={compact ? undefined : 0}
+        role="region"
+        aria-label={t('MATRIX')}
+      >
+        <table className={'idea-matrix' + (compact ? ' is-compact' : '')}>
           <thead>
             <tr>
               <th scope="col">
                 <ArrowUp aria-hidden size={14} />
                 {t('effect')}
               </th>
-              {bands.map((b) => (
-                <th key={b} scope="col">
-                  {t(b)}
+              {effortBands.map((band) => (
+                <th key={band} scope="col" aria-label={t(band)}>
+                  {t(compact ? shortBand[band] : band)}
                 </th>
               ))}
             </tr>
@@ -92,20 +118,65 @@ function Matrix({ items, open }: ViewProps) {
             {[...impacts].reverse().map((impact) => (
               <tr key={impact}>
                 <th scope="row">{impact.toLocaleString(locale)}</th>
-                {bands.map((b) => (
-                  <td key={b}>
-                    {items
-                      .filter((i) => i.impact === impact && effortBand(i.effort) === b)
-                      .map((item) => (
-                        <Tile key={item.id} item={item} open={open} />
-                      ))}
-                  </td>
-                ))}
+                {effortBands.map((band) => {
+                  const group = groups.get(impact + '/' + band)
+                  const active = choice?.impact === impact && choice.band === band
+                  return (
+                    <td key={band}>
+                      {compact ? (
+                        group ? (
+                          <button
+                            ref={active ? activeButton : undefined}
+                            type="button"
+                            className="idea-matrix-count"
+                            aria-pressed={active}
+                            aria-controls={results}
+                            aria-label={label(impact, band) + ' · ' + t('matrixCount') + ' ' + group.length}
+                            onClick={() => choose(active ? null : { impact, band })}
+                          >
+                            {active && <Check size={14} aria-hidden />}
+                            {group.length}
+                          </button>
+                        ) : (
+                          <span className="muted">0</span>
+                        )
+                      ) : (
+                        group?.map((item) => <Tile key={item.id} item={item} open={open} />)
+                      )}
+                    </td>
+                  )
+                })}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {compact && !!placed.length && (
+        <section className="svc-stack" id={results}>
+          <div className="svc-between">
+            <h2 aria-live="polite" aria-atomic="true">
+              {choice && selected ? label(choice.impact, choice.band) : t('scoredIdeas')} · {visible.length}
+            </h2>
+            {selected && (
+              <button
+                type="button"
+                className="button plain compact"
+                onClick={() => {
+                  activeButton.current?.focus()
+                  choose(null)
+                }}
+              >
+                {t('matrixReset')}
+              </button>
+            )}
+          </div>
+          <div className="idea-cards">
+            {visible.map((item) => (
+              <Tile key={item.id} item={item} open={open} />
+            ))}
+          </div>
+        </section>
+      )}
       {!!missing.length && (
         <section className="svc-stack">
           <h2>{t('unplaced')}</h2>
