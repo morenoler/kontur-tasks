@@ -8787,12 +8787,78 @@
       "package": "T12"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-W5-04"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/export.test.ts",
+          "name": "W5-04 X2-04: JSON, XML, DOCX and XLSX use typed selected values and reject cross-account or invalidated downloads"
+        },
+        {
+          "file": "tests/integration/sheets.test.ts",
+          "name": "W5-04 X2-01: no remote writes after an edit, expired preview, or disconnected authorization"
+        },
+        {
+          "file": "tests/integration/sheets.test.ts",
+          "name": "W5-04 X2-04: disconnect between confirmation and dispatch cancels the queued write before contacting Google"
+        },
+        {
+          "file": "tests/integration/sheets.test.ts",
+          "name": "W5-04 X2-04: Sheets requires explicit confirmation, protects the exact range and cannot duplicate an accepted delivery"
+        },
+        {
+          "file": "tests/integration/source-import.test.ts",
+          "name": "AC-W5-04 W5-04 W5-03: importing each of six archives twice keeps issue and hierarchy IDs and reports unknown fields before approval"
+        },
+        {
+          "file": "tests/integration/source-import.test.ts",
+          "name": "W5-04 AC-W5-04: mapping failures, deliberate omission, revocation and simultaneous independent previews"
+        },
+        {
+          "file": "tests/unit/office.test.ts",
+          "name": "W5-04 X2-04: document formats preserve types, XML escaping and literal spreadsheet formulas"
+        },
+        {
+          "file": "tests/unit/sheets.test.ts",
+          "name": "W5-04 X2-04: Sheets quotes sheet names, includes column headings, bounds the authorized range and uses a single RAW update"
+        },
+        {
+          "file": "tests/unit/source-import.test.ts",
+          "name": "W5-04 AC-W5-04: six portable samples use one intermediate schema with unknown-field reporting"
+        },
+        {
+          "file": "tests/unit/source-import.test.ts",
+          "name": "W5-04: legacy CSV, embedded labels and date handling, invalid documents fail closed"
+        },
+        {
+          "file": "tests/unit/web-exchange.test.ts",
+          "name": "W5-04 импорт различает пропуск, отсутствие выбора и одноимённые значения разных полей"
+        },
+        {
+          "file": "tests/unit/web-exchange.test.ts",
+          "name": "W5-04 таблицы принимают только идентификатор или ссылку на документ Google Sheets, начальная ячейка соответствует контракту"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/source-import.ts",
+        "packages/domain/src/documents.ts",
+        "packages/domain/src/sheets.ts",
+        "packages/adapters/src/sheets.ts",
+        "apps/api/src/sheets.ts",
+        "apps/worker/src/sheets.ts",
+        "apps/web/src/SourceImport.tsx",
+        "apps/web/src/SheetExport.tsx"
+      ],
+      "revision": "820af54fd9969585917dd4aacf901dbc75341fcd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3b3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts tests/integration/development.test.ts tests/integration/sheets.test.ts tests/integration/monitor.test.ts tests/integration/entrypoints-coverage.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:12:33.491Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "W5-04",
       "kind": "requirement",
@@ -8826,12 +8892,30 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-P4-04"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/development.test.ts",
+          "name": "P4-04 P4-06 AC-P4-04: reverse delivery order, scoped services, first deployment, 14 days and a four-hour median"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/development.ts",
+        "packages/domain/src/development-read.ts",
+        "packages/contracts/src/development.ts",
+        "apps/api/src/development.ts"
+      ],
+      "revision": "7e4c484c7b84f8352075b00c1f9e1c4a51997903",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3b2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts tests/integration/development.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:02:37.413Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "P4-06",
       "kind": "requirement",
@@ -8839,12 +8923,49 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-01 X2-06: PAT storage, replay, expiry, scope, tenant, mutation and revocation"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-01 X2-06: service credentials only once, delegated scopes and project ids checked on every use"
+        },
+        {
+          "file": "tests/integration/sheets.test.ts",
+          "name": "W5-04 X2-01: no remote writes after an edit, expired preview, or disconnected authorization"
+        },
+        {
+          "file": "tests/unit/integration-security.test.ts",
+          "name": "X2-01: encrypted service credentials remain scoped to one tenant and connection"
+        },
+        {
+          "file": "tests/unit/web-integrations.test.ts",
+          "name": "X2-01 окончание доступа учитывает местную дату владельца, время отзыва имеет приоритет"
+        },
+        {
+          "file": "tests/unit/web-integrations.test.ts",
+          "name": "X2-01 X2-02 параметры согласия и предварительная проверка HTTPS-получателя"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/integration-tokens.ts",
+        "packages/domain/src/integrations.ts",
+        "packages/adapters/src/integration-security.ts",
+        "apps/web/src/Tokens.tsx",
+        "apps/web/src/Connections.tsx"
+      ],
+      "revision": "7e4c484c7b84f8352075b00c1f9e1c4a51997903",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3b2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts tests/integration/development.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:02:37.413Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X2-01",
       "kind": "requirement",
@@ -8852,12 +8973,55 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X2-01",
+        "AC-X2-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-02 X1-04 X1-05: HTTP rule command retries only after failure or manual reconciliation, revocation blocks pending work"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-02 X2-03 X2-06 AC-X2-01 AC-X2-02: verify exact bytes before parsing, prevent inbound duplicates and cross-project events"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-02 X2-06 AC-X2-01: webhook signed attempts 503,503,204 use the same id, suppress filtered and later deliveries"
+        },
+        {
+          "file": "tests/unit/integration-security.test.ts",
+          "name": "X2-02 X2-03 AC-X2-01: bound signatures use unmodified UTF-8 bytes and the complete timestamp window"
+        },
+        {
+          "file": "tests/unit/integration-security.test.ts",
+          "name": "X2-02: exact HTTPS allowlist, private and mixed DNS records never reach the transport"
+        },
+        {
+          "file": "tests/unit/integration-security.test.ts",
+          "name": "X2-02: the HTTPS adapter pins one address and checks the socket before writing any bytes"
+        },
+        {
+          "file": "tests/unit/web-integrations.test.ts",
+          "name": "X2-01 X2-02 параметры согласия и предварительная проверка HTTPS-получателя"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/integration-hooks.ts",
+        "packages/adapters/src/integration-security.ts",
+        "apps/worker/src/integrations.ts",
+        "apps/web/src/Integrations.tsx"
+      ],
+      "revision": "7e4c484c7b84f8352075b00c1f9e1c4a51997903",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3b2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts tests/integration/development.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:02:37.413Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X2-02",
       "kind": "requirement",
@@ -8904,12 +9068,43 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
-      "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "state": "passed",
+      "acceptance": [
+        "AC-X2-01",
+        "AC-X2-02"
+      ],
+      "tests": [
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-01 X2-06: PAT storage, replay, expiry, scope, tenant, mutation and revocation"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-01 X2-06: service credentials only once, delegated scopes and project ids checked on every use"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-02 X2-03 X2-06 AC-X2-01 AC-X2-02: verify exact bytes before parsing, prevent inbound duplicates and cross-project events"
+        },
+        {
+          "file": "tests/integration/integrations.test.ts",
+          "name": "X2-02 X2-06 AC-X2-01: webhook signed attempts 503,503,204 use the same id, suppress filtered and later deliveries"
+        }
+      ],
+      "implementation_files": [
+        "packages/contracts/src/integrations.ts",
+        "packages/db/migrations/045_integrations.sql",
+        "packages/db/src/integrations-schema.ts",
+        "apps/api/src/integrations.ts"
+      ],
+      "revision": "7e4c484c7b84f8352075b00c1f9e1c4a51997903",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3b2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts tests/integration/development.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:02:37.413Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "X2-06",
       "kind": "requirement",
@@ -8954,12 +9149,28 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/development.test.ts",
+          "name": "P4-04 X2-04 AC-P4-03: exact issue keys, aliases, late revision, replay, repository reader and revocation"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/development.ts",
+        "packages/domain/src/development-read.ts",
+        "packages/contracts/src/development.ts",
+        "apps/api/src/development.ts"
+      ],
+      "revision": "7e4c484c7b84f8352075b00c1f9e1c4a51997903",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3b2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts tests/integration/development.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:02:37.413Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P4-03",
       "kind": "check",
@@ -8967,12 +9178,28 @@
       "package": "T13"
     },
     {
-      "state": "in_progress",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/development.test.ts",
+          "name": "P4-04 P4-06 AC-P4-04: reverse delivery order, scoped services, first deployment, 14 days and a four-hour median"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/development.ts",
+        "packages/domain/src/development-read.ts",
+        "packages/contracts/src/development.ts",
+        "apps/api/src/development.ts"
+      ],
+      "revision": "7e4c484c7b84f8352075b00c1f9e1c4a51997903",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3b2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts tests/integration/development.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:02:37.413Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-P4-04",
       "kind": "check",
@@ -9030,7 +9257,7 @@
       "package": "T13"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9043,7 +9270,7 @@
       "package": "T14"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9056,7 +9283,7 @@
       "package": "T14"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9069,7 +9296,7 @@
       "package": "T14"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9082,7 +9309,7 @@
       "package": "T14"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9095,7 +9322,7 @@
       "package": "T14"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9108,7 +9335,7 @@
       "package": "T14"
     },
     {
-      "state": "todo",
+      "state": "in_progress",
       "acceptance": [],
       "tests": [],
       "implementation_files": [],
@@ -9121,12 +9348,28 @@
       "package": "T14"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/monitor.test.ts",
+          "name": "AC-Q1-03 Q1-05 A2-08: после остановки worker накоплена тысяча событий, очередь разгружается без дублей, тревога снимается"
+        }
+      ],
+      "implementation_files": [
+        "apps/worker/src/delivery.ts",
+        "packages/adapters/src/monitor.ts",
+        "scripts/monitor.ts",
+        "apps/worker/src/worker-log.ts"
+      ],
+      "revision": "820af54fd9969585917dd4aacf901dbc75341fcd",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3b3.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts tests/integration/development.test.ts tests/integration/sheets.test.ts tests/integration/monitor.test.ts tests/integration/entrypoints-coverage.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:12:33.491Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-Q1-03",
       "kind": "check",
@@ -9134,12 +9377,27 @@
       "package": "T14"
     },
     {
-      "state": "todo",
+      "state": "passed",
       "acceptance": [],
-      "tests": [],
-      "implementation_files": [],
-      "revision": null,
-      "evidence": [],
+      "tests": [
+        {
+          "file": "tests/integration/development.test.ts",
+          "name": "P4-04 P4-05 AC-Q2-03: SHOP-42 release, sprint, PR merge, acknowledged change and frozen release notes"
+        }
+      ],
+      "implementation_files": [
+        "packages/domain/src/development-read.ts",
+        "packages/domain/src/release-publish.ts",
+        "packages/domain/src/release-notes.ts"
+      ],
+      "revision": "7e4c484c7b84f8352075b00c1f9e1c4a51997903",
+      "evidence": [
+        {
+          "command": "node --env-file=.env.test --import tsx --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/spec-reporter.ts --test-reporter-destination=.local/m3b2.json \"tests/unit/*.test.ts\" \"tests/contract/*.test.ts\" tests/integration/export.test.ts tests/integration/source-import.test.ts tests/integration/channels.test.ts tests/integration/integrations.test.ts tests/integration/rules.test.ts tests/integration/development.test.ts tests/integration/sheets.test.ts",
+          "exit_code": 0,
+          "finished_at": "2026-12-28T05:02:37.413Z"
+        }
+      ],
       "open_questions": [],
       "requirement": "AC-Q2-03",
       "kind": "check",
