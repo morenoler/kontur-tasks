@@ -1,6 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import type { deliveryIdentity } from './packaged.js'
 import { z } from 'zod'
 import { checkObservations, selectStories } from '../journeys.js'
 
@@ -65,19 +67,50 @@ export function collectJourneys(reports: unknown[]) {
   return { revision, dirty, web_sha256, build, runs: summary, tests }
 }
 
+type Identity = Awaited<ReturnType<typeof deliveryIdentity>>
+const packagedProfile = profile
+  .omit({ revision: true, dirty: true, reuse_build: true })
+  .extend({ delivery: z.unknown() })
+
+export function collectPackaged(raw: unknown[], expected: Identity) {
+  const runs = z.array(packagedProfile).length(engines.length).parse(raw)
+  const profiles = runs.map(({ delivery, ...observation }) => {
+    if (!isDeepStrictEqual(expected, delivery)) throw new Error('Reports do not match the delivery.')
+    // Use the same completeness checks, without claiming a Git checkout or local Vite build.
+    return { ...observation, dirty: null, revision: null, reuse_build: false }
+  })
+  const summary = collectJourneys(profiles)
+  return {
+    delivery: expected,
+    web_sha256: summary.web_sha256,
+    runs: summary.runs.map((r) => ({
+      ...r,
+      command: 'pnpm test:journeys --delivery ' + expected.revision + ' --browser ' + r.browser,
+    })),
+    tests: summary.tests,
+  }
+}
+
 async function collect() {
-  if (process.argv.length > 2) throw new Error('Usage: pnpm report:journeys')
-  const file = 'reports/journeys/summary.json'
-  await mkdir('reports/journeys', { recursive: true })
+  const {
+    values: { delivery },
+  } = parseArgs({ options: { delivery: { type: 'string' } } })
+  if (delivery !== undefined && !/^[0-9a-f]{40}$/.test(delivery))
+    throw new Error('Usage: pnpm report:journeys [--delivery <full-commit-id>]')
+  const root = delivery ? 'reports/delivery/' + delivery + '/journeys' : 'reports/journeys'
+  const file = root + '/summary.json'
+  await mkdir(root, { recursive: true })
   await writeFile(file, JSON.stringify({ success: false }) + '\n')
   try {
     const raw = await Promise.all(
       engines.map(
-        async (engine) =>
-          JSON.parse(await readFile('reports/journeys/' + engine + '.json', 'utf8')) as unknown,
+        async (engine) => JSON.parse(await readFile(root + '/' + engine + '.json', 'utf8')) as unknown,
       ),
     )
-    await writeFile(file, JSON.stringify(collectJourneys(raw), null, 2) + '\n')
+    const summary = delivery
+      ? collectPackaged(raw, await (await import('./packaged.js')).deliveryIdentity(delivery, 'before-load'))
+      : collectJourneys(raw)
+    await writeFile(file, JSON.stringify(summary, null, 2) + '\n')
   } catch {
     throw new Error('Проверьте полные отчёты трёх движков, набор историй, ревизию и сборку клиента.')
   }

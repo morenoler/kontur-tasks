@@ -1,24 +1,12 @@
-import { randomUUID } from 'node:crypto'
+import { CheckError, execute, runBrowser } from './playwright-run.js'
 import { checkoutFacts, finishedCheckout } from './checkout.js'
 import { checkWebBuild, recordedBuild, webBuild } from './web-build.js'
 import { checkObservations, selectStories, storyRuns, type Run, type Observation } from './journeys.js'
-import { mkdir, mkdtemp, cp, rm, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, cp, rm, writeFile } from 'node:fs/promises'
 import { dirname, basename, resolve } from 'node:path'
 import { existsSync } from 'node:fs'
-import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-
-class CheckError extends Error {}
-
-async function execute(command: string, args: string[], env: NodeJS.ProcessEnv, label: string) {
-  const child = spawn(command, args, { env, stdio: 'inherit', windowsHide: true })
-  const code = await new Promise<number | null>((resolve, reject) => {
-    child.once('error', () => reject(new CheckError(`Не удалось запустить ${label}.`)))
-    child.once('exit', resolve)
-  })
-  if (code !== 0) throw new CheckError(`${label} завершился с ошибкой.`)
-}
 
 function runs(
   milestone: string | undefined,
@@ -59,6 +47,7 @@ async function main() {
       'reuse-build': { type: 'boolean', default: false },
       partial: { type: 'boolean', default: false },
       grep: { type: 'string' },
+      delivery: { type: 'string' },
     },
   })
   const plan = runs(values.milestone, values.journeys, values.story, values.partial, values.grep)
@@ -69,6 +58,20 @@ async function main() {
   const name = values.story ? '-' + ids.map((x) => x.slice(-2)).join('-') : ''
   if (!['chromium', 'firefox', 'webkit'].includes(values.browser))
     throw new CheckError('Выберите chromium, firefox или webkit.')
+  if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync('.local/browsers'))
+    process.env.PLAYWRIGHT_BROWSERS_PATH = resolve('.local/browsers')
+  if (values.delivery !== undefined) {
+    if (!values.journeys || values['reuse-build'] || !/^[a-f0-9]{40}$/.test(values.delivery))
+      throw new CheckError('Укажите полный SHA в test:journeys --delivery без --reuse-build.')
+    const { runPackaged } = await import('./release/packaged.js')
+    try {
+      await runPackaged(values.delivery, values.browser, ids, name)
+    } catch (error) {
+      if (error instanceof CheckError) throw error
+      throw new CheckError('Проверьте состав поставки, Docker, образы, OpenSSL и установку браузеров.')
+    }
+    return
+  }
   const report = 'reports/journeys/' + values.browser + name + '.json'
   if (values.journeys) {
     await mkdir('reports/journeys', { recursive: true })
@@ -77,8 +80,6 @@ async function main() {
       JSON.stringify({ success: false, ...checkout, started_at, browser: values.browser, ids }) + '\n',
     )
   }
-  if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync('.local/browsers'))
-    process.env.PLAYWRIGHT_BROWSERS_PATH = resolve('.local/browsers')
   process.loadEnvFile('.env.test')
   if (
     process.env.NODE_ENV !== 'test' ||
@@ -113,9 +114,8 @@ async function main() {
       }
     }
     const { startM0 } = await import('../tests/e2e/setup.js')
-    for (const { milestone, story, viewport, grep } of plan) {
-      const key = story ? randomUUID() : ''
-      const capture = 'test-results/evidence/' + key + '.json'
+    for (const item of plan) {
+      const { milestone, story, viewport } = item
       if (story) console.log(story, viewport ?? 'desktop + mobile')
       const run = await startM0(site, {
         files: !['M0', 'M1'].includes(milestone),
@@ -127,57 +127,9 @@ async function main() {
         shop: !!viewport,
       })
       try {
-        // Error-context accessibility dumps can include the value of a masked password field.
-        const env: NodeJS.ProcessEnv = {
-          ...process.env,
-          ...run.environment,
-          KONTUR_BROWSER: values.browser,
-          KONTUR_FILTERED: grep ? 'yes' : 'no',
-          KONTUR_STORY: story ?? '',
-          KONTUR_STORY_RUN: key,
-          KONTUR_STORY_VIEWPORT: viewport ?? '',
-          KONTUR_MILESTONE: milestone,
-          PLAYWRIGHT_NO_COPY_PROMPT: '1',
-        }
-        delete env.NO_COLOR
-        // Browser tests only need the site, ephemeral mailbox and test credentials.
-        for (const key of Object.keys(env)) {
-          if (
-            /DATABASE|POSTGRES|DB_PASSWORD|SESSION_SECRET|METRICS_TOKEN|IDENTITY_REALMS|AI_OLLAMA_|INTEGRATION_MASTER_KEY|VAPID_PRIVATE_KEY|SMTP_|S3_/.test(
-              key,
-            )
-          )
-            delete env[key]
-        }
-        const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
-        await execute(
-          process.execPath,
-          [
-            cli,
-            'test',
-            '--config',
-            'playwright.config.ts',
-            ...(story || grep ? ['--grep', story || grep!] : []),
-            ...(viewport ? ['--project', viewport] : []),
-          ],
-          env,
-          'Playwright',
-        )
-        if (story) {
-          const rows = JSON.parse(await readFile(capture, 'utf8')) as Observation[]
-          if (
-            !rows.length ||
-            rows.some((row) => row.story !== story || (viewport && row.viewport !== viewport))
-          )
-            throw new CheckError('Неполный результат ' + story)
-          observed.push(...rows)
-        }
+        observed.push(...(await runBrowser(item, run.environment, values.browser)))
       } finally {
-        try {
-          await run.close()
-        } finally {
-          if (story) await rm(capture, { force: true })
-        }
+        await run.close()
       }
     }
     if (values.journeys) {

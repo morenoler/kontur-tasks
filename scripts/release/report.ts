@@ -91,7 +91,7 @@ export async function assembleReport(
 // The operator first checks the ZIP against a trusted SHA-256. After extraction
 // these checks detect mixed files, changed image tags and stale evidence. No
 // release image is loaded and no container is started by this function.
-export async function checkDelivery(
+export async function verifiedDelivery(
   revision: string,
   images: ExpectedImages,
   catalog: Entry[],
@@ -106,5 +106,9 @@ export async function checkDelivery(
     throw new Error('The acceptance page differs from the supplied evidence.')
   if ((await digest(createReadStream(tar))) !== build.archive.sha256)
     throw new Error('The image archive differs from the delivery manifest.')
-  return status
+  return { status, build }
+}
+
+export async function checkDelivery(...args: Parameters<typeof verifiedDelivery>) {
+  return (await verifiedDelivery(...args)).status
 }

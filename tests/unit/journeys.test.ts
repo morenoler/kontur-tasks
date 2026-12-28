@@ -4,7 +4,7 @@ import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { summarizeJourneys } from '../../scripts/release/evidence.js'
-import { collectJourneys, engines } from '../../scripts/release/journeys.js'
+import { collectPackaged, collectJourneys, engines } from '../../scripts/release/journeys.js'
 import { treeChecksum, checkWebBuild } from '../../scripts/web-build.js'
 import { test } from 'node:test'
 import { checkObservations, selectStories, storyRuns } from '../../scripts/journeys.js'
@@ -108,6 +108,51 @@ test('Q3-06: the published Q2 matrix covers both viewports on one build in every
   assert.equal(matrix.dirty, false)
   assert.match(matrix.revision, /^[\da-f]{40}$/)
   assert.deepEqual(collectJourneys(inputs.toReversed()), matrix)
+  const target = {
+    revision: matrix.revision,
+    archive_sha256: 'a'.repeat(64),
+    platform: 'linux/amd64',
+    images: {
+      api: 'sha256:' + 'b'.repeat(64),
+      worker: 'sha256:' + 'c'.repeat(64),
+      tools: 'sha256:' + 'd'.repeat(64),
+    },
+    services: ['postgresql', 'rustfs'],
+    test_peers: ['smtp', 'clamd', 'ollama'],
+  }
+  const deliveries = inputs.map(({ browser, started_at, finished_at, web_sha256, ids, tests }) => ({
+    browser,
+    started_at,
+    finished_at,
+    web_sha256,
+    ids,
+    tests,
+    success: true,
+    delivery: target,
+  }))
+  const delivered = collectPackaged(deliveries.toReversed(), target)
+  assert.deepEqual(delivered.tests, matrix.tests)
+  assert.deepEqual(delivered.delivery, target)
+  for (const run of delivered.runs) {
+    assert.equal(
+      run.command,
+      'pnpm test:journeys --delivery ' + matrix.revision + ' --browser ' + run.browser,
+    )
+    assert.equal(run.passed, matrix.tests.length * 2)
+  }
+  assert.throws(() => collectJourneys(deliveries))
+  assert.throws(() => collectPackaged(inputs, target))
+  for (const patch of [
+    { success: false },
+    { web_sha256: '0'.repeat(64) },
+    { tests: [] },
+    { revision: matrix.revision },
+    { delivery: { ...target, platform: 'linux/arm64' } },
+    { delivery: { ...target, archive_sha256: 'e'.repeat(64) } },
+    { delivery: { ...target, test_peers: [] } },
+    { delivery: { ...target, images: { ...target.images, api: target.images.tools } } },
+  ])
+    assert.throws(() => collectPackaged([{ ...deliveries[0], ...patch }, ...deliveries.slice(1)], target))
   const summary = summarizeJourneys(matrix)
   assert.equal(summary.stories, 8)
   assert.equal(summary.web_sha256, web_sha256)

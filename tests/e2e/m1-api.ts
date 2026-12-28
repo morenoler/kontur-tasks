@@ -6,8 +6,11 @@ export const origin = process.env.KONTUR_E2E_ORIGIN ?? ''
 const password = process.env.KONTUR_E2E_PASSWORD ?? ''
 
 export async function signIn(page: Page, email = 'anna@north.test', tenantSlug = 'north') {
-  if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) || !password)
-    throw new Error('Use pnpm test:e2e --milestone M1')
+  const local =
+    process.env.KONTUR_PACKAGED === 'yes' && process.env.KONTUR_STORY
+      ? /^https:\/\/127\.0\.0\.1:\d+$/
+      : /^http:\/\/127\.0\.0\.1:\d+$/
+  if (!local.test(origin) || !password) throw new Error('Use pnpm test:e2e --milestone M1')
   // WebKit can delay DOMContentLoaded while resolving the module graph.
   // Wait for the actual login form after the HTTP response is committed.
   const navigation = await page.goto('/login', { waitUntil: 'commit', timeout: 25000 })

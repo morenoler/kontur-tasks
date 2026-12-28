@@ -1,0 +1,61 @@
+# Extra test-only processes for the packaged Q2 scenarios. The seed runs
+# in the temporary DB's network namespace, using just the application role.
+configs:
+  journey_seed:
+    file: ./infra/journey-seed.mjs
+  journey_customers:
+    file: ${VERIFY_CUSTOMERS:?run the delivery journey suite}
+  journey_peers:
+    file: ./infra/journey-peers.mjs
+  journey_chat:
+    file: ${VERIFY_CHAT:?run the delivery journey suite}
+  journey_ollama:
+    file: ${VERIFY_OLLAMA:?run the delivery journey suite}
+
+x-journey: &journey
+  image: kontur-tasks-tools:${KONTUR_REVISION:?select build revision}
+  pull_policy: never
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  seed:
+    <<: *journey
+    network_mode: service:db
+    env_file:
+      - path: ${VERIFY_SEED_FILE:?run the delivery journey suite}
+        format: raw
+    configs:
+      - source: journey_seed
+        target: /app/dist/journey-seed.mjs
+      - source: journey_customers
+        target: /app/dist/tests/fixtures/service-customers.js
+    command: ["node", "dist/journey-seed.mjs"]
+  peers:
+    <<: *journey
+    networks:
+      default:
+        aliases: [fixtures.release.test]
+    env_file:
+      - path: ${VERIFY_PEERS_FILE:?run the delivery journey suite}
+        format: raw
+    configs:
+      - source: verify_certificate
+        target: /verify.crt
+      - source: journey_peers
+        target: /app/journey-peers.mjs
+      - source: journey_chat
+        target: /app/browser-chat.js
+      - source: journey_ollama
+        target: /app/ollama.js
+    command: ["node", "journey-peers.mjs"]
+    environment:
+      NODE_EXTRA_CA_CERTS: /verify.crt
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('https://fixtures.release.test:9444/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 1s
+      timeout: 3s
+      retries: 20

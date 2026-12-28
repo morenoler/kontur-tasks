@@ -29,7 +29,7 @@ export async function localCertificate(directory: string) {
       '-subj',
       '/CN=app.release.test',
       '-addext',
-      'subjectAltName=DNS:app.release.test,DNS:objects.release.test',
+      'subjectAltName=DNS:app.release.test,DNS:objects.release.test,DNS:fixtures.release.test,IP:127.0.0.1',
       '-keyout',
       key,
       '-out',

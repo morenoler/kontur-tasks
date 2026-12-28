@@ -33,6 +33,10 @@ const milestone = /^M[0-6]$/.test(step) ? step.toLowerCase() : 'm0'
 const story = /^AC-Q2-0[1-8]$/.test(process.env.KONTUR_STORY ?? '') ? process.env.KONTUR_STORY : undefined
 const viewport = process.env.KONTUR_STORY_VIEWPORT === 'mobile' ? 'mobile' : 'desktop'
 const shop = story === 'AC-Q2-01' || story === 'AC-Q2-03'
+const packaged =
+  !!story &&
+  process.env.KONTUR_PACKAGED === 'yes' &&
+  /^https:\/\/127\.0\.0\.1:\d{1,5}$/.test(process.env.KONTUR_E2E_ORIGIN ?? '')
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: shop || story === 'AC-Q2-06' ? 'q2-' + story.slice(-2) + '.spec.ts' : milestone + '*.spec.ts',
@@ -47,6 +51,8 @@ export default defineConfig({
   expect: { timeout: 8_000 },
   use: {
     baseURL: process.env.KONTUR_E2E_ORIGIN,
+    // The harness verifies its ephemeral certificate before the browser connects.
+    ignoreHTTPSErrors: packaged,
     browserName: engine,
     launchOptions: engine === 'chromium' ? { executablePath: browserPath() } : {},
     headless: true,
