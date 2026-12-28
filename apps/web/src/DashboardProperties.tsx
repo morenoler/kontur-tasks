@@ -11,7 +11,7 @@ import type { Member, Project } from '../../../packages/contracts/src/types.js'
 import { layouts } from './analytics-model'
 import { dashboardText } from './dashboard-text'
 import { failure } from './identity'
-import { useText } from './locale'
+import { useLocale, useText } from './locale'
 import { hasProjectPermission } from './projects'
 import { canReadTeam } from './organization'
 import { Cancel, Dialog, More, Problem, Submit, requireConfirmation } from './ui'
@@ -279,6 +279,7 @@ export function DashboardProperties({
 export function RemoveDashboard({ current, close }: { current: Dashboard; close: () => void }) {
   const [initial] = useState(current)
   const t = useText(dashboardText)
+  const { locale } = useLocale()
   const { notify, path } = useSite()
   const navigate = useNavigate()
   const refreshAccess = useRefreshAccess()
@@ -305,6 +306,16 @@ export function RemoveDashboard({ current, close }: { current: Dashboard; close:
       >
         <strong>{initial.name}</strong>
         <p>{t('removeHint')}</p>
+        <ul>
+          <li>
+            {t('removeWidgets')} · {initial.widgets.length.toLocaleString(locale)}
+          </li>
+          {initial.visibility === 'SHARED' && initial.grants && (
+            <li>
+              {t('removeShares')} · {initial.grants.length.toLocaleString(locale)}
+            </li>
+          )}
+        </ul>
         {stale ? (
           <p role="alert" className="field-error">
             {t('stale')}

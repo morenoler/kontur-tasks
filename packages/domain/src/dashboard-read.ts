@@ -43,13 +43,20 @@ declare module '../../db/src/index.js' {
 export type Widget = Selectable<DB['dashboard_widgets']>
 type Role = DashboardSummary['role']
 function accessible(tx: Tx, ctx: Context) {
+  // Being the original owner must not keep a project layout writable after
+  // an archive or a change to the project's permission scheme.
   const role = sql<Role>`case
   when d.visibility='PROJECT' and pm.user_id is null then null
+  when d.visibility='PROJECT' and (
+    p.archived_at is not null or pm.role='guest' or 'project.configure'=any(pm.denies)
+    or (pm.role<>'project_admin' and not ('project.configure'=any(pm.allows)))
+  ) then 'VIEW'
   when d.owner_id=${ctx.user_id}::uuid then 'OWNER'
-  when d.visibility='PROJECT' then case when pm.role='project_admin' and not ('project.configure'=any(pm.denies)) then 'EDIT' else 'VIEW' end
+  when d.visibility='PROJECT' then 'EDIT'
   when d.visibility='SHARED' then g.role end`
   return tx
     .selectFrom('dashboards as d')
+    .leftJoin('projects as p', 'p.id', 'd.project_id')
     .leftJoin('dashboard_grants as g', (j) =>
       j.onRef('g.dashboard_id', '=', 'd.id').on('g.subject_id', '=', ctx.user_id),
     )
@@ -79,7 +86,7 @@ export async function visibleDashboard(tx: Tx, ctx: Context, id: string, lock = 
 export async function listDashboards(tx: Tx, ctx: Context, secret: string, query: DashboardList) {
   const page = paging(ctx, secret, 'dashboards', query)
   const after = page.position<{ id: string; name: string }>()
-  let rows = accessible(tx, ctx)
+  let rows = accessible(tx, ctx).where('p.archived_at', 'is', null)
   if (query.project_id) rows = rows.where('d.project_id', '=', query.project_id)
   if (after) rows = rows.where(sql<boolean>`(d.name,d.id)>(${after.name},${after.id}::uuid)`)
   const found = await rows
@@ -116,7 +123,7 @@ export async function checkWidgetSource(tx: Tx, ctx: Context, widget: LayoutRevi
   await sourceAccess(tx, ctx, widget)
   if (widget.filter_jql) await matchQuery(tx, ctx, widget.filter_jql, new Date().toISOString())
 }
-async function canReadSource(tx: Tx, ctx: Context, source: LayoutReview['sources'][number]) {
+export async function canReadSource(tx: Tx, ctx: Context, source: LayoutReview['sources'][number]) {
   try {
     await checkWidgetSource(tx, ctx, source)
     return true

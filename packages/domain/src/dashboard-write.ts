@@ -19,6 +19,7 @@ import {
   visibleDashboard,
   widgetData,
   checkWidgetSource,
+  canReadSource,
   getDashboard,
 } from './dashboard-read.js'
 
@@ -93,7 +94,8 @@ async function setWidgets(
     } else {
       const { existing_id, ...values } = widget
       previous = existing_id
-      if (previous) await checkWidgetSource(tx, ctx, widgetData(take(previous)))
+      if (previous && !(await canReadSource(tx, ctx, widgetData(take(previous)))))
+        invalid('widgets', 'INVALID_REFERENCE')
       const n = widget.type === 'MATRIX' ? 2 : ['BAR', 'LINE', 'PIE'].includes(widget.type) ? 1 : 0
       if (widget.group_fields.length !== n) invalid('group_fields', 'INVALID_DIMENSION')
       await checkWidgetSource(tx, ctx, widget)
@@ -151,6 +153,7 @@ export async function updateDashboard(
     input.grants !== undefined || input.visibility !== undefined || input.project_id !== undefined
   if (sharing) await lockAccess(tx, ctx)
   const row = await visibleDashboard(tx, ctx, id, true)
+  if (row.project_id) await requireProject(tx, ctx, row.project_id, 'project.configure')
   if (row.role === 'VIEW' || (sharing && row.role !== 'OWNER')) throw new Problem('FORBIDDEN')
   checkVersion(row.version, version)
   const visibility = input.visibility ?? row.visibility
@@ -183,7 +186,8 @@ export async function updateDashboard(
 export async function deleteDashboard(tx: Tx, ctx: Context, id: string, version?: number) {
   await lockAccess(tx, ctx)
   const row = await visibleDashboard(tx, ctx, id, true)
-  if (row.role !== 'OWNER') throw new Problem('FORBIDDEN')
+  if (row.project_id) await requireProject(tx, ctx, row.project_id, 'project.configure')
+  if (row.role !== 'OWNER' || row.is_default) throw new Problem('FORBIDDEN')
   checkVersion(row.version, version)
   await tx.deleteFrom('dashboards').where('id', '=', id).execute()
   await invalidateAccess(tx, ctx)

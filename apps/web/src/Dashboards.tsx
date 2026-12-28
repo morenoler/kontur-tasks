@@ -13,7 +13,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import type {
   Dashboard,
@@ -21,9 +21,17 @@ import type {
   DashboardWidget as Widget,
 } from '../../../packages/contracts/src/dashboards.js'
 import { DashboardProperties, RemoveDashboard } from './DashboardProperties'
+import { DashboardReview } from './DashboardReview'
 import { DashboardWidget } from './DashboardWidget'
 import { DashboardWidgetForm } from './DashboardWidgetForm'
-import { moveWidget, widgetLayout, type Slot } from './analytics-model'
+import { moveWidget } from './analytics-model'
+import {
+  layoutChanged,
+  layoutDraft,
+  widgetsToSave,
+  type LayoutDraft,
+  type LayoutRow,
+} from './dashboard-layout'
 import { dashboardText } from './dashboard-text'
 import { Loading } from './frame'
 import { failure } from './identity'
@@ -121,22 +129,16 @@ function Directory() {
   )
 }
 
-interface Row {
-  key: string
-  slot: Slot
-}
-interface Draft {
-  version: number
-  rows: Row[]
-}
 type Action = 'copy' | 'settings' | 'remove' | 'discard'
-function DashboardPage({ dashboard: data }: { dashboard: Dashboard }) {
+function DashboardPage({ dashboard: data, syncProblem }: { dashboard: Dashboard; syncProblem?: ReactNode }) {
   const { path, key, notify, session, tenant } = useSite()
   const cache = useQueryClient()
   const t = useText(dashboardText)
   const text = useText(common)
   const reload = useInvalidate()
-  const [draft, setDraft] = useState<Draft>()
+  const [draft, setDraft] = useState<LayoutDraft>()
+  const saveButton = useRef<HTMLButtonElement>(null)
+  const editButton = useRef<HTMLButtonElement>(null)
   const [action, show] = useState<Action>()
   const [editor, edit] = useState<number>()
   const [filter, input] = useState('')
@@ -145,22 +147,27 @@ function DashboardPage({ dashboard: data }: { dashboard: Dashboard }) {
   const resource = '/dashboards/' + data.id
   const today = Temporal.Now.plainDateISO(session.user.timezone).toString()
   useTitle(data.name)
-  const original = widgetLayout(data.widgets)
-  const rows = draft?.rows ?? original.map((slot, i) => ({ slot, key: data.widgets[i]!.id }))
-  const dirty = !!draft && JSON.stringify(rows.map((r) => r.slot)) !== JSON.stringify(original)
+  const rows = draft?.rows ?? layoutDraft(data).rows
+  const dirty = !!draft && layoutChanged(draft)
   const save = useCommand<Dashboard>(async (next) => {
     cache.setQueryData([...key, resource], next)
     setDraft(undefined)
     await reload('/dashboards?')
     notify(t('saved'))
   })
-  const conflict = !!draft && (draft.version !== data.version || failure(save.error).status === 412)
+  const status = failure(save.error).status
+  const newlyHidden =
+    draft &&
+    data.widgets.some(
+      (w) => 'restricted' in w && draft.base.some((row) => row.key === w.id && !('restricted' in row.slot)),
+    )
+  const conflict = !!draft && (draft.version !== data.version || status === 412 || newlyHidden)
   const editGranted = data.role !== 'VIEW'
   const owner = data.role === 'OWNER'
   const editLabel = owner && !data.is_default ? 'settings' : 'rename'
   const editing = editor !== undefined ? rows[editor]?.slot : undefined
-  function change(next: Row[]) {
-    if (!draft || save.isPending || conflict) return
+  function change(next: LayoutRow[]) {
+    if (!draft || save.isPending || (conflict && editor === undefined)) return
     save.reset()
     setDraft({ ...draft, rows: next })
   }
@@ -185,30 +192,49 @@ function DashboardPage({ dashboard: data }: { dashboard: Dashboard }) {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
-  // When visibility changes, never render a prior editor's unredacted draft.
-  if (conflict || (draft && !editGranted))
+  // Never render the editor's prior layout after a permission change.
+  if (draft && (!editGranted || status === 403 || status === 404))
     return (
       <section className="page">
-        <h1>{data.name}</h1>
-        <p role="alert">{t('conflict')}</p>
+        <h1>{t('dashboards')}</h1>
+        <p role="alert">{t('restrict')}</p>
         <button
           type="button"
           className="button"
           onClick={() => {
-            discard()
-            void reload(resource)
+            void cache.resetQueries({ queryKey: [...key, resource], exact: true })
           }}
         >
           {t('reload')}
         </button>
       </section>
     )
+  // A background read may finish while the widget dialog is open. Let the
+  // editor finish the local form before comparing versions, unless redacted.
+  if (draft && conflict && (editor === undefined || newlyHidden)) {
+    return (
+      <DashboardReview
+        dashboard={data}
+        draft={draft}
+        onMerge={(latest, next) => {
+          cache.setQueryData([...key, resource], latest)
+          discard()
+          if (next) {
+            setDraft(next)
+            notify(t('draftKept'))
+          }
+          requestAnimationFrame(() => (next ? saveButton : editButton).current?.focus())
+        }}
+      />
+    )
+  }
   return (
     <section className="page dashboard-page">
       <Link className="dashboard-back" to={path('/dashboards')}>
         <ArrowLeft size={15} aria-hidden />
         {t('all')}
       </Link>
+      {syncProblem}
       <div className="dashboard-heading">
         <div>
           <h1>{data.name}</h1>
@@ -237,16 +263,17 @@ function DashboardPage({ dashboard: data }: { dashboard: Dashboard }) {
                 {text('cancel')}
               </button>
               <button
+                ref={saveButton}
                 className="button primary"
                 type="button"
-                disabled={!dirty || save.isPending}
+                disabled={!dirty || save.isPending || conflict}
                 onClick={() =>
                   save.mutate({
                     path: resource,
                     options: {
                       method: 'PUT',
                       version: draft.version,
-                      body: { widgets: rows.map((r) => r.slot) },
+                      body: { widgets: widgetsToSave(draft) },
                     },
                   })
                 }
@@ -284,7 +311,8 @@ function DashboardPage({ dashboard: data }: { dashboard: Dashboard }) {
                 <button
                   type="button"
                   className="button primary"
-                  onClick={() => setDraft({ version: data.version, rows })}
+                  ref={editButton}
+                  onClick={() => setDraft(layoutDraft(data))}
                 >
                   <SlidersHorizontal size={16} aria-hidden />
                   {t('edit')}
@@ -416,9 +444,11 @@ function OpenDashboard({ id }: { id: string }) {
     queryFn: ({ signal }) => api.request<Dashboard>(resource, { signal }),
   })
   if (!uuid.test(id)) return <Problem reason={{ status: 404 }} />
-  if (data.isError) return <Problem reason={data.error} retry={() => void data.refetch()} />
+  const problem = data.isError && <Problem reason={data.error} retry={() => void data.refetch()} />
+  const status = failure(data.error).status
+  if (data.isError && (!data.data || (status && status < 500 && status !== 429))) return problem
   if (!data.data) return <Loading />
-  return <DashboardPage key={id} dashboard={data.data} />
+  return <DashboardPage key={id} dashboard={data.data} syncProblem={problem} />
 }
 export default function Dashboards() {
   const { id } = useParams()

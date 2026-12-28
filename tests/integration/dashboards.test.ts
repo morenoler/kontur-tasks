@@ -298,7 +298,8 @@ test('P5-07 AC-P5-04: compare a draft only as a current editor, never reveal hid
   assert.equal(unchanged.version, 1)
   const blind = { ...number, existing_id: widgets[0]!.id }
   const rejected = await ivan.send(path, put(1, { widgets: [blind] }))
-  assert.ok([403, 404, 422].includes(rejected.statusCode))
+  assert.equal(rejected.statusCode, 422)
+  assert.ok(!rejected.body.includes('Приватный фильтр'))
   assert.deepEqual((await get(anna, path)).widgets, unchanged.widgets)
   assert.equal(
     (await ivan.send(path + '/review', post({ sources: Array(25).fill(visible) }))).statusCode,

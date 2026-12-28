@@ -19,6 +19,8 @@ export const dashboardText = {
     'Your copy will be private. It includes only widgets you can access.',
   ],
   remove: ['Удалить панель', 'Delete dashboard'],
+  removeWidgets: ['Будет удалено виджетов', 'Widgets to be removed'],
+  removeShares: ['Будет отозвано персональных разрешений', 'Individual grants to be revoked'],
   removeHint: [
     'Вы удалите панель для всех участников. Задачи и сохранённые фильтры останутся.',
     'The dashboard will be deleted for everyone. Issues and saved filters will be kept.',
@@ -36,8 +38,8 @@ export const dashboardText = {
   revoke: ['Убрать доступ', 'Revoke access'],
   choose: ['Выберите участника', 'Choose a member'],
   readProject: [
-    'Участники смогут просматривать панель в пределах своих прав. Администраторы проекта смогут менять раскладку.',
-    'Project members will only see data within their permissions. Project admins can edit this layout.',
+    'Участники увидят данные в пределах своих прав. Менять раскладку смогут пользователи с правом настройки проекта.',
+    'Members can see data within their permissions. People who can configure the project may edit this layout.',
   ],
   accessHint: [
     'Панель не расширяет доступ к задачам. Каждый увидит статистику по доступным ему данным.',
@@ -59,10 +61,56 @@ export const dashboardText = {
     'After saving, everyone with access to the dashboard will see the new layout.',
   ],
   conflict: [
-    'Раскладка изменилась в другом окне. Сохраните нужные параметры и загрузите актуальную версию.',
-    'Someone changed this dashboard. Note your changes before loading the current version.',
+    'Раскладка изменилась в другом окне. Сравните правки перед сохранением.',
+    'This layout changed in another window. Review the changes before saving.',
   ],
   reload: ['Загрузить актуальную версию', 'Load latest version'],
+  review: ['Сравнение правок', 'Compare changes'],
+  reviewHint: [
+    'Независимые правки объединены. Если менялся один и тот же виджет, выбран сохранённый вариант. Вы можете изменить выбор.',
+    'Independent edits have been combined. If both editors changed the same widget, the saved version is selected. You can change this choice.',
+  ],
+  noChange: ['Выбрана сохранённая раскладка.', 'The saved layout is selected.'],
+  outdated: [
+    'Есть новая версия панели. Обновите сравнение.',
+    'A newer version is available. Refresh this comparison.',
+  ],
+  previewChanges: ['Итоговый порядок', 'Resulting order'],
+  draftAction: ['Перенести в черновик', 'Apply to draft'],
+  draftReview: [
+    'Перенос обновит только ваш черновик. Чтобы изменить панель для всех, сохраните раскладку отдельно.',
+    'Applying changes only updates your draft. Save the layout separately to update the dashboard for everyone.',
+  ],
+  draftKept: [
+    'Правки перенесены. Проверьте и сохраните раскладку.',
+    'Changes merged. Review and save your layout.',
+  ],
+  replaceHint: [
+    'Загрузка сохранённой версии удалит несохранённые правки.',
+    'Loading the saved version discards unsaved edits.',
+  ],
+  redacted: [
+    'Некоторые источники недоступны. Правки этих виджетов скрыты и не переносятся.',
+    'Some sources are unavailable. Edits to those widgets are hidden and excluded.',
+  ],
+  tooMany: [
+    'В раскладке больше 24 виджетов. Снимите выбор с лишних добавлений.',
+    'The layout exceeds 24 widgets. Deselect some additions.',
+  ],
+  order: ['Порядок виджетов', 'Widget order'],
+  take: ['Версия виджета', 'Widget version'],
+  include: ['Добавить в раскладку', 'Include in layout'],
+  keepDeletion: ['Удалить из раскладки', 'Remove from layout'],
+  keepEdit: ['Перенести мою правку', 'Apply my edit'],
+  mine: ['Мой вариант', 'My version'],
+  current: ['Сохранённый вариант', 'Saved version'],
+  missingSlot: ['Нет в раскладке', 'Not in this layout'],
+  version: ['Версия', 'Version'],
+  compareSettings: ['Параметры виджета', 'Widget settings'],
+  restrict: [
+    'Доступ к редактированию изменился. Закрытые данные скрыты.',
+    'Editing access has changed. Private details are hidden.',
+  ],
   filter: ['Временный фильтр JQL', 'Temporary JQL filter'],
   apply: ['Применить фильтр', 'Apply filter'],
   clear: ['Сбросить фильтр', 'Reset filter'],
