@@ -80,8 +80,8 @@ async function layers(tx: Tx, ctx: Context, source: Source, q: ViewQuery) {
     coalesce(r.target_date,r.start_date) as last_day from public.releases r
     where r.project_id=${project_id}::uuid and r.archived_at is null and r.deleted_at is null`)
   if (q.sprints === undefined ? layout.sprints : q.sprints === 'true')
-    parts.push(sql`select s.id,s.name,'SPRINT' as kind,(s.starts_at at time zone ${ctx.timezone})::date,
-    ((s.ends_at-interval '1 microsecond') at time zone ${ctx.timezone})::date from public.sprints s
+    parts.push(sql`select s.id,s.name,'SPRINT' as kind,(s.starts_at at time zone ${ctx.timezone})::date as first_day,
+    ((s.ends_at-interval '1 microsecond') at time zone ${ctx.timezone})::date as last_day from public.sprints s
     join public.boards b on b.id=s.board_id and b.tenant_id=s.tenant_id
     where b.home_project_id=${project_id}::uuid and s.starts_at is not null and ${boardFilterVisible(ctx)}`)
   if (!parts.length) return []
