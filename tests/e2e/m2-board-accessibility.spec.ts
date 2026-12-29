@@ -24,6 +24,8 @@ test('Q1-08 B2-05 P1-02: доступность доски, управления
   await page.setViewportSize({ width: mobile ? 360 : 720, height: mobile ? 800 : 450 })
   await page.goto('/t/north/p/' + key + '/board')
   const card = page.locator('[data-card-key="' + task.key + '"]')
+  const board = page.getByRole('region', { name: 'Доска проекта', exact: true })
+  await expect(board.getByRole('region', { name: 'Колонки доски', exact: true })).toBeVisible()
   await expect(card).toBeVisible()
   await checkPage(page)
   const action = card.locator('.card-options')

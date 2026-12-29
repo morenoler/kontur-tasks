@@ -151,40 +151,51 @@ export function ProfilePage() {
   useTitle(t('profile'))
   return <section className="page profile-page">
     <header className="page-head"><h1>{t('profile')}</h1></header>
-    <div className="profile-card bordered">
-      <div className="person">
-        <Avatar name={user.name} id={user.id} size="huge" />
-        <div className="person-copy">
-          <h2>{user.name}</h2>
-          <p className="muted">{user.email}</p>
+    <div className="profile-layout">
+      <div className="profile-group">
+        <div className="profile-card bordered">
+          <div className="person">
+            <Avatar name={user.name} id={user.id} size="huge" />
+            <div className="person-copy">
+              <h2>{user.name}</h2>
+              <p className="muted">{user.email}</p>
+            </div>
+          </div>
+          <button type="button" className="button" onClick={() => setEdit(true)}>
+            <Pencil size={15} aria-hidden />{t('profileEdit')}
+          </button>
+          <dl className="profile-data">
+            <dt>{t('language')}</dt><dd>{user.locale === 'ru' ? 'Русский' : 'English'}</dd>
+            <dt>{t('timezone')}</dt><dd>{user.timezone}</dd>
+          </dl>
+          <div className="profile-tools">
+            <PersonalPreferences />
+            <FeatureGate module="INTEGRATIONS">
+              <Link to={tenantUrl(tenant.slug, '/profile/tokens')} className="button">
+                <KeyRound size={16} aria-hidden />{external('tokens')}
+              </Link>
+            </FeatureGate>
+          </div>
         </div>
+        <FeatureGate module="CHANNELS"><PushSettings /></FeatureGate>
       </div>
-      <button type="button" className="button" onClick={() => setEdit(true)}>
-        <Pencil size={15} aria-hidden />{t('profileEdit')}
-      </button>
-      <dl className="profile-data">
-        <dt>{t('language')}</dt><dd>{user.locale === 'ru' ? 'Русский' : 'English'}</dd>
-        <dt>{t('timezone')}</dt><dd>{user.timezone}</dd>
-      </dl>
+      <div className="profile-group">
+        <section className="profile-organizations">
+          <h2>{t('organization')}</h2>
+          {tenants.map((org) => <Link className="org-row" to={tenantUrl(org.slug)} key={org.id}
+            aria-current={org.id === tenant.id ? 'true' : undefined}>
+            <Building2 size={19} aria-hidden />
+            <div className="person-copy">
+              <span className="person-name">{org.name}</span>
+              <span className="person-extra">{t(org.role)}</span>
+            </div>
+            {org.id === tenant.id ? <Check size={17} aria-label={t('current')} /> : <ChevronRight size={17} aria-hidden />}
+          </Link>)}
+        </section>
+        <FeatureGate module="IDENTITY"><CompanyProfile /></FeatureGate>
+      </div>
     </div>
-    <PersonalPreferences />
-    <FeatureGate module="IDENTITY"><CompanyProfile /></FeatureGate>
-    <FeatureGate module="CHANNELS"><PushSettings /></FeatureGate>
-    <FeatureGate module="INTEGRATIONS"><div className="page-toolbar">
-      <Link to={tenantUrl(tenant.slug,'/profile/tokens')} className="button"><KeyRound size={16} aria-hidden />{external('tokens')}</Link>
-    </div></FeatureGate>
-    <section className="profile-organizations">
-      <h2>{t('organization')}</h2>
-      {tenants.map((org) => <Link className="org-row" to={tenantUrl(org.slug)} key={org.id}>
-        <Building2 size={19} aria-hidden />
-        <div className="person-copy">
-          <span className="person-name">{org.name}</span>
-          <span className="person-extra">{t(org.role)}</span>
-        </div>
-        {org.id === tenant.id ? <Check size={17} aria-label={t('current')} /> : <ChevronRight size={17} aria-hidden />}
-      </Link>)}
-    </section>
-    <div className="page-toolbar">
+    <div className="profile-exit">
       <button className="button" type="button" disabled={leave.isPending} onClick={() => leave.mutate()}>
         <LogOut size={15} aria-hidden />{t('logout')}
       </button>

@@ -1,5 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ChevronRight, RefreshCw, Settings2, Trash2 } from 'lucide-react'
+import {
+  Activity as ActivityIcon,
+  ArrowDown,
+  ArrowUp,
+  CalendarClock,
+  ChartBar,
+  ChartLine,
+  ChartPie,
+  ChevronRight,
+  Database,
+  Grid2X2,
+  Hash,
+  LockKeyhole,
+  RefreshCw,
+  Settings2,
+  Table2,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { DashboardWidget as Widget } from '../../../packages/contracts/src/dashboards.js'
 import type { Accepted, Job } from '../../../packages/contracts/src/jobs.js'
@@ -17,6 +35,16 @@ import { formatDate } from './projects'
 import { reportText } from './report-text'
 import { Problem } from './ui'
 import { useSite } from './work-context'
+
+const widgetIcons = {
+  ACTIVITY: ActivityIcon,
+  TABLE: Table2,
+  MATRIX: Grid2X2,
+  NUMBER: Hash,
+  BAR: ChartBar,
+  LINE: ChartLine,
+  PIE: ChartPie,
+} satisfies Record<Widget['type'], LucideIcon>
 
 function Activity({ data }: { data: ReportResponse }) {
   const t = useText(analyticsText)
@@ -64,17 +92,41 @@ function Content({ widget, data, refresh }: { widget: Widget; data: ReportRespon
     )
   return (
     <>
-      <div className="dashboard-widget-body">
+      <div
+        className="dashboard-widget-body"
+        data-shape={widget.type}
+        data-overdue={widget.overdue && custom.count > 0}
+      >
         {widget.type === 'TABLE' ? (
           <SnapshotIssues data={data} segment="ALL" refresh={refresh} />
         ) : widget.type === 'ACTIVITY' ? (
           <Activity data={data} />
-        ) : (
+        ) : widget.type === 'NUMBER' || widget.type === 'MATRIX' ? (
           <CustomChart compact type={widget.type} custom={custom} choose={choose} />
+        ) : (
+          <figure data-picture="" className="dashboard-plot" aria-label={widget.title}>
+            <figcaption className={custom.metric === 'COUNT' ? 'sr-only' : 'small muted'}>
+              {t(custom.metric)} · {custom.total.toLocaleString(locale)}
+            </figcaption>
+            <CustomChart compact type={widget.type} custom={custom} choose={choose} />
+            {widget.type === 'PIE' &&
+              custom.metric === 'COUNT' &&
+              !custom.multivalued &&
+              custom.count > 0 &&
+              custom.count < 10000 &&
+              custom.segments.length > 0 && (
+                <strong className="dashboard-ring-total" aria-hidden>
+                  {custom.count.toLocaleString(locale)}
+                </strong>
+              )}
+          </figure>
         )}
       </div>
       <div className="dashboard-widget-bottom">
-        <span title={data.source_name}>{data.source_name}</span>
+        <div className="dashboard-widget-source">
+          <Database size={14} aria-hidden />
+          <span title={data.source_name}>{data.source_name}</span>
+        </div>
         <button
           type="button"
           disabled={!custom.count}
@@ -94,20 +146,30 @@ type Tools = { up?: () => void; down?: () => void; edit?: () => void; remove?: (
 function Card({
   slot,
   title,
+  icon: Icon = LockKeyhole,
   actions,
   children,
 }: {
   slot: Slot
   title: string
+  icon?: LucideIcon
   actions?: Tools
   children: ReactNode
 }) {
   const t = useText(dashboardText)
   const style = { '--cols': slot.width, '--rows': slot.height } as CSSProperties
   return (
-    <article aria-label={title} className={'dashboard-widget' + (actions ? ' editable' : '')} style={style}>
+    <article
+      aria-label={title}
+      className={'dashboard-widget' + (actions ? ' editable' : '')}
+      data-rows={slot.height}
+      style={style}
+    >
       <div className="dashboard-widget-top">
-        <h2 title={title}>{title}</h2>
+        <h2 title={title}>
+          <Icon size={17} aria-hidden />
+          <span>{title}</span>
+        </h2>
         {actions && (
           <div className="dashboard-tools">
             <button
@@ -219,7 +281,12 @@ function Calculation({
   if ((error && [403, 404].includes(failure(error).status ?? 0)) || job.data?.error_code === 'FORBIDDEN')
     return <Blocked slot={widget} actions={actions} />
   return (
-    <Card title={widget.title} slot={widget} actions={actions}>
+    <Card
+      title={widget.title}
+      slot={widget}
+      actions={actions}
+      icon={widget.overdue ? CalendarClock : widgetIcons[widget.type]}
+    >
       {tooLong ? (
         <p className="field-error" role="alert">
           {t('tooLong')}

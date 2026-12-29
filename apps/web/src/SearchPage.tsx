@@ -1,6 +1,6 @@
-import { Bookmark, ChevronDown, Filter, Plus, Search, Trash2, X } from 'lucide-react'
+import { Bookmark, ChevronDown, Code2, Filter, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Member } from '../../../packages/contracts/src/types.js'
 import { FilterSharing } from './FilterSharing'
@@ -46,7 +46,7 @@ function ClauseValue({ clause, change, projectKey }: {
   const entries = detail.data
   const dict = field === 'type' ? entries?.types : field === 'status' ? entries?.statuses
     : field === 'priority' ? entries?.priorities : entries?.resolutions
-  if (operator.endsWith('EMPTY')) return <span />
+  if (operator.endsWith('EMPTY')) return null
   function setValue(next: string) { change({ ...clause, value: next }) }
   const name = t('value') + ' · ' + t(field)
   if (field === 'statusCategory') return <select className="control" aria-label={name}
@@ -60,7 +60,7 @@ function ClauseValue({ clause, change, projectKey }: {
   if (field === 'project') return <select className="control" aria-label={name}
     value={value} onChange={(event) => setValue(event.target.value)}>
     <option value="">{t('all')}</option>
-    {catalog.items.map((item) => <option key={item.id} value={item.key}>{item.name} · {item.key}</option>)}
+    {catalog.items.map((item) => <option key={item.id} value={item.key}>{item.name}{item.name !== item.key && ' · ' + item.key}</option>)}
     {value && !catalog.items.some((item) => item.key === value) && <option value={value}>{value}</option>}
   </select>
   if (isPerson) return <select className="control" aria-label={name} value={value} onChange={(event) => setValue(event.target.value)}>
@@ -99,6 +99,15 @@ function QueryEditor({ query, advanced, run }: {
   })
   const [order, setOrder] = useState(splitOrder(query).order)
   const [changed, setChanged] = useState(false)
+  const builder = useRef<HTMLDivElement>(null)
+  function focusClause(index: number) {
+    requestAnimationFrame(() => builder.current?.querySelectorAll<HTMLSelectElement>('.query-row > select:first-child')[index]?.focus())
+  }
+  function removeClause(index: number) {
+    setClauses(clauses.filter((_, position) => index !== position))
+    setChanged(true)
+    focusClause(Math.min(index, clauses.length - 2))
+  }
   const projectKey = clauses.find((item) => item.field === 'project' && item.operator === '=')?.value
   function activeQuery() {
     if (!basic || !changed) return text.trim() || allIssues
@@ -128,15 +137,23 @@ function QueryEditor({ query, advanced, run }: {
     run(activeQuery(), !basic)
   }
   const convertible = basic || parseBasic(text) !== null
+  const pending = activeQuery() !== query
   return <form className="query-form" onSubmit={submit}>
-    <div className="query-controls">
-      <div className="switch-mode">
-        <button type="button" aria-pressed={basic} disabled={!convertible} onClick={() => switchEditor(true)}>{t('basic')}</button>
-        <button type="button" aria-pressed={!basic} onClick={() => switchEditor(false)}>{t('advanced')}</button>
-      </div>
-      {!convertible && <span className="field-hint">{t('onlyAdvanced')}</span>}
+    <div className="switch-mode">
+      <button type="button" aria-pressed={basic} disabled={!convertible} onClick={() => switchEditor(true)}>
+        <SlidersHorizontal size={15} aria-hidden />{t('basic')}
+      </button>
+      <button type="button" aria-pressed={!basic} onClick={() => switchEditor(false)}>
+        <Code2 size={16} aria-hidden />{t('advanced')}
+      </button>
     </div>
-    {basic ? <div className="query-builder">
+    {!convertible && <span className="field-hint query-help">{t('onlyAdvanced')}</span>}
+    {!basic && convertible && <span className="query-shortcut" aria-hidden><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>}
+    <button type="button" className="button plain compact query-reset" onClick={() => {
+      setText(allIssues); setOrder(''); setClauses([emptyClause()]); setChanged(false)
+      run(allIssues, !basic)
+    }}>{t('reset')}</button>
+    {basic ? <div className="query-builder" ref={builder}>
       {clauses.map((clause, index) => <div key={index} className="query-row" role="group"
         aria-label={t('condition') + ' ' + (index + 1)}>
         <select className="control" aria-label={t('field')} value={clause.field}
@@ -153,24 +170,24 @@ function QueryEditor({ query, advanced, run }: {
         </select>
         <ClauseValue clause={clause} projectKey={projectKey} change={(next) => change(index, next)} />
         {clauses.length > 1 && <button className="icon-button" type="button" aria-label={t('remove')} title={t('remove')}
-          onClick={() => { setClauses(clauses.filter((_, position) => index !== position)); setChanged(true) }}>
+          onClick={() => removeClause(index)}>
           <X size={17} aria-hidden />
         </button>}
       </div>)}
     </div> : <textarea className="control jql-editor" value={text} aria-label={t('query')} spellCheck={false}
+      aria-keyshortcuts="Control+Enter Meta+Enter"
       rows={3} onChange={(event) => setText(event.target.value)} placeholder={t('queryHint')}
       onKeyDown={(event) => {
         if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); run(activeQuery(), true) }
       }} />}
-    <div className="query-buttons">
-      {basic && <button type="button" className="button plain compact" disabled={clauses.length >= 100}
-        onClick={() => setClauses([...clauses, emptyClause()])}><Plus size={16} aria-hidden />{t('add')}</button>}
-      <button type="button" className="button plain compact" onClick={() => {
-        setText(allIssues); setOrder(''); setClauses([emptyClause()]); setChanged(false)
-        run(allIssues, !basic)
-      }}>{t('reset')}</button>
-      <button className="button primary" type="submit"><Search size={16} aria-hidden />{t('run')}</button>
-    </div>
+    {basic && <button type="button" className="button plain compact query-add" disabled={clauses.length >= 100}
+      onClick={() => { setClauses([...clauses, emptyClause()]); focusClause(clauses.length) }}>
+      <Plus size={16} aria-hidden />{t('add')}
+    </button>}
+    <button className="button primary query-run ts-button" type="submit">
+      <Search size={16} aria-hidden />{t('run')}
+    </button>
+    {pending && <span className="field-hint query-draft" role="status">{t('draftHint')}</span>}
   </form>
 }
 
@@ -179,7 +196,7 @@ function FiltersMenu() {
   const { path } = useSite()
   const feed = usePages<SavedFilter>('/filters')
   return <Dropdown label={t('filters')} className="filter-menu" trigger={<>
-    <Filter size={16} aria-hidden />{t('filters')}<ChevronDown size={14} aria-hidden />
+    <Filter size={16} aria-hidden /><span>{t('filters')}</span><ChevronDown size={14} aria-hidden />
   </>}>
     {(close) => <>
       {feed.isPending && <Loading />}
@@ -274,6 +291,7 @@ export default function SearchPage() {
   const jql = params.get('jql')?.trim() || saved?.jql || allIssues
   const advanced = params.get('mode') === 'jql'
   const selected = visibleColumns(params.get('columns')?.split(',') ?? saved?.columns ?? null)
+  const saveFilterLabel = t(saved && saved.role !== 'VIEW' ? 'filterEdit' : 'newFilter')
   useTitle(saved?.name ?? t('search'))
   function run(query: string, mode = advanced) {
     const next = new URLSearchParams(params)
@@ -287,9 +305,10 @@ export default function SearchPage() {
     {id && filter.isPending ? <Loading /> : id && filter.isError ?
       <Problem reason={filter.error} retry={() => void filter.refetch()} /> : <>
       <QueryEditor key={[id, jql, advanced].join(':')} query={jql} advanced={advanced} run={run} />
-      <div className="page-toolbar list-toolbar">
-        <button type="button" className="button compact" onClick={() => setDialog('save')}>
-          <Bookmark size={15} aria-hidden />{t(saved && saved.role !== 'VIEW' ? 'filterEdit' : 'newFilter')}
+      <IssueTable query={jql} selected={selected} onSort={run} reset={jql === allIssues ? undefined : () => run(allIssues)}>
+        <button type="button" className="button compact save-filter" title={saveFilterLabel} aria-label={saveFilterLabel}
+          onClick={() => setDialog('save')}>
+          <Bookmark size={15} aria-hidden /><span>{saveFilterLabel}</span>
         </button>
         {saved?.role === 'OWNER' && <button type="button" className="icon-button" onClick={() => setDialog('delete')}
           aria-label={t('filterDelete')} title={t('filterDelete')}><Trash2 size={16} aria-hidden /></button>}
@@ -302,8 +321,7 @@ export default function SearchPage() {
           next.set('columns', items.join(','))
           setParams(next, { replace: true })
         }} />
-      </div>
-      <IssueTable query={jql} selected={selected} onSort={run} reset={jql === allIssues ? undefined : () => run(allIssues)} />
+      </IssueTable>
       {dialog && <FilterDialog source={saved?.role === 'VIEW' ? undefined : saved} jql={jql} selected={selected} removing={dialog === 'delete'}
         close={() => setDialog(undefined)} done={(next) => setParams(next?.id ? { filter_id: next.id } : {})}
         reload={() => void filter.refetch()} />}

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="118" height="90" viewBox="0 0 118 90" fill="none" data-drawn="" role="img">
+  <title>Папка с задачами</title>
+  <path fill="#e1edff" d="M5 77Q8 73 38 72L103 74L115 78L88 81L25 80Z"/>
+  <path fill="#c6d9fc" d="M19 78Q27 75 82 75L102 78L76 79Z"/>
+  <path fill="#2543a3" d="M22 30C22 26 23 25 27 25H48L56 33H91Q96 33 96 37V72Q96 77 91 77H27Q22 77 22 71Z"/>
+  <path fill="#90b3fe" d="M29 34L34 16L74 21L72 43L63 57L29 55Z"/>
+  <g transform="rotate(10 68 33)">
+    <path d="M39 61V11Q39 7 43 7H83L94 18V61Z" fill="#fff" stroke="#afcafc" stroke-width="1.5"/>
+    <path d="M83 7V18H94Z" fill="#c9dbff"/>
+    <g stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M46 20L49 23L54 16M46 31L49 34L54 27" stroke="#2851c7"/>
+      <path d="M61 20H76M61 31H85" stroke="#94b7fc"/>
+    </g>
+  </g>
+  <path fill="#4678e6" d="M22 45L15 34Q14 31 16 31H38L48 39H90Q95 39 94 44L92 53L85 72L31 74Z"/>
+  <path fill="#6c9bf2" d="M22 73L13 43Q12 39 17 39H86Q91 39 92 44L98 69Q100 77 94 77H28Q23 77 22 73Z"/>
+  <path fill="#375edd" d="M22 73L14 47Q13 42 17 42H86Q90 42 91 47L98 71Q100 77 94 77H28Q23 77 22 73Z"/>
+  <path fill="#163fae" d="M24 76L96 62L98 71Q100 77 94 77H29Z"/>
+  <circle cx="92" cy="61" r="15" fill="#ffb365" stroke="#fff" stroke-width="3"/>
+  <path d="M92 54V68M85 61H99" stroke="#903b11" stroke-width="3" stroke-linecap="round"/>
+  <path d="M17 14V22M13 18H21M106 26V34M102 30H110" stroke="#799ddd" stroke-width="2" stroke-linecap="round"/>
+</svg>

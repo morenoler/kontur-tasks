@@ -1,4 +1,4 @@
-import { Lightbulb, Boxes, Activity, LayoutDashboard, LifeBuoy, ListFilter, Zap, Archive, CalendarDays, GanttChart, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
+import { Lightbulb, LayoutGrid, Rows3, Boxes, Activity, LayoutDashboard, LifeBuoy, ListFilter, Zap, Archive, CalendarDays, GanttChart, ArrowRight, Columns3, FolderOpen, List, PanelsTopLeft, Plus, Search, Settings2, Package } from 'lucide-react'
 import { lazy, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChartNoAxesCombined, ListTree } from 'lucide-react'
@@ -41,19 +41,24 @@ export function CreateProjectButton() {
   </button>
 }
 
-export function ProjectCard({ project }: { project: Project }) {
+export function ProjectCard({ project, directory = false }: { project: Project; directory?: boolean }) {
   const { path } = useSite()
   const t = useText(projectText)
+  const Heading = directory ? 'h2' : 'h3'
   return <article className="project-card" aria-label={project.name + ' · ' + project.key}>
     <div className="project-card-head">
       <ProjectMark project={project} />
       <div className="project-card-info">
-        <h3><Link className="truncate" to={path(projectRoute(project))} title={project.name}>{project.name}</Link></h3>
+        <Heading><Link className="truncate" to={path(projectRoute(project))} title={project.name}>{project.name}</Link></Heading>
         <span className="project-short">{project.key} · {t(project.kind)}</span>
       </div>
-      {!project.archived_at && <Favorite item={project} kind="project" />}
+      {!directory && !project.archived_at && <Favorite item={project} kind="project" />}
     </div>
+    {directory && <div className="directory-mode">{t(project.management_mode)}</div>}
     <div className="project-card-links">
+      {directory && <Link to={path(projectRoute(project, 'summary'))} aria-label={t('summary') + ' · ' + project.key}>
+        <PanelsTopLeft size={15} aria-hidden />{t('summary')}
+      </Link>}
       {project.kind === 'DISCOVERY' && !project.archived_at && <FeatureGate module="DISCOVERY">
         <Link to={path('/discovery/' + project.key + '/list')} aria-label={t('ideas') + ' · ' + project.key}><Lightbulb size={15} aria-hidden />{t('ideas')}</Link>
       </FeatureGate>}
@@ -62,6 +67,7 @@ export function ProjectCard({ project }: { project: Project }) {
         <List size={15} aria-hidden />{t('list')}
       </Link>
     </div>
+    {directory && !project.archived_at && <Favorite item={project} kind="project" />}
   </article>
 }
 
@@ -79,6 +85,13 @@ export function Projects() {
   const term = query.trim()
   const debounced = useDebounced(term)
   const archived = params.get('archived') === 'true'
+  const [cards, setCards] = useState(() => {
+    try { return localStorage.getItem('kontur.projectLayout') === 'cards' } catch { return false }
+  })
+  function changeLayout(grid: boolean) {
+    setCards(grid)
+    try { localStorage.setItem('kontur.projectLayout', grid ? 'cards' : 'rows') } catch { /* Per-tab fallback. */ }
+  }
   const waiting = !!term && term !== debounced
   const catalog = useProjectSearch(waiting ? '' : term, { archived, enabled: !waiting })
   const items = catalog.items
@@ -92,14 +105,23 @@ export function Projects() {
   useTitle(title)
   return <section className="page projects-page">
     <header className="page-head"><h1>{title}</h1><CreateProjectButton /></header>
-    <nav className="view-tabs" aria-label={t('projects')}>
-      <Link className={'view-tab' + (!archived ? ' active' : '')} aria-current={!archived ? 'page' : undefined}
-        to="?"><FolderOpen size={16} aria-hidden />{t('activeProjects')}</Link>
-      <Link className={'view-tab' + (archived ? ' active' : '')} aria-current={archived ? 'page' : undefined}
-        to="?archived=true"><Archive size={16} aria-hidden />{t('archivedProjects')}</Link>
-    </nav>
-    <div className="page-toolbar">
-      <SearchBox value={query} maxLength={160} onChange={setQuery} label={t('projectSearch')} clear={t('clearSearch')} />
+    <div className="directory-tools">
+      <nav className="view-tabs" aria-label={t('projects')}>
+        <Link className={'view-tab' + (!archived ? ' active' : '')} aria-current={!archived ? 'page' : undefined}
+          to="?"><FolderOpen size={16} aria-hidden />{t('activeProjects')}</Link>
+        <Link className={'view-tab' + (archived ? ' active' : '')} aria-current={archived ? 'page' : undefined}
+          to="?archived=true"><Archive size={16} aria-hidden />{t('archivedProjects')}</Link>
+      </nav>
+      <div className="directory-options">
+        <SearchBox value={query} maxLength={160} onChange={setQuery} label={t('projectSearch')}
+          placeholder={t('nameOrKey')} clear={t('clearSearch')} />
+        <div role="group" className="directory-display" aria-label={t('projectLayout')}>
+          <button type="button" className="icon-button" aria-label={t('rows')} title={t('rows')}
+            aria-pressed={!cards} onClick={() => changeLayout(false)}><Rows3 size={17} aria-hidden /></button>
+          <button type="button" className="icon-button" aria-label={t('cards')} title={t('cards')}
+            aria-pressed={cards} onClick={() => changeLayout(true)}><LayoutGrid size={17} aria-hidden /></button>
+        </div>
+      </div>
     </div>
     {(waiting || catalog.isPending) && <Loading />}
     {!waiting && catalog.isError && <Problem reason={catalog.error} retry={() => void catalog.refetch()} />}
@@ -108,7 +130,9 @@ export function Projects() {
         ? <Blank title={t('matches')} icon={Search} hint={t('matchesHint')}>
           <button type="button" className="button" onClick={() => setQuery('')}>{t('clearSearch')}</button>
         </Blank> : archived ? <Blank title={t('archiveEmpty')} icon={Archive} /> : <NoProjects />)}
-      <div className="project-cards">{items.map((item) => <ProjectCard key={item.id} project={item} />)}</div>
+      <div className={'project-cards ' + (cards ? 'directory-grid' : 'directory-rows')}>
+        {items.map(item => <ProjectCard key={item.id} project={item} directory />)}
+      </div>
       <More list={catalog} />
     </>}
   </section>
@@ -119,7 +143,7 @@ function Summary({ project }: { project: ProjectDetail }) {
   const panel = useText(dashboardText)
   const { path, tenant } = useSite()
   const label = useCatalogLabel()
-  return <div className="settings-view">
+  return <div className="settings-view summary-details">
     <section className="project-section">
       <header><h2>{t('workflow')}</h2><span className="badge">{t(project.template)}</span></header>
       <p className="small muted">{t(project.management_mode)} · {t('revision')} {project.scheme_revision}</p>

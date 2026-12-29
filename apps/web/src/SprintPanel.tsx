@@ -1,6 +1,8 @@
 import { ReportButton } from './ReportButton'
 import { useState } from 'react'
-import { CalendarPlus, ChevronRight, Flag, Pencil, Play, CheckCheck } from 'lucide-react'
+import {
+  CalendarDays, CalendarPlus, CheckCheck, ChevronRight, Columns3, Flag, ListTodo, Pencil, Play,
+} from 'lucide-react'
 import type { SprintSummary, SprintDetail } from '../../../packages/contracts/src/sprints.js'
 import type { Board, BoardCard } from './read-models'
 import { useLocale, useText } from './locale'
@@ -28,7 +30,7 @@ function SprintSection({ sprint, select }: { sprint: SprintSummary; select: (id:
   return (
     <details className="sprint-section" onToggle={(e) => setExpanded(e.currentTarget.open)}>
       <summary>
-        <ChevronRight size={16} />
+        <ChevronRight size={16} aria-hidden />
         <strong>{sprint.name}</strong>
         <span>
           {sprint.volume.count} · {measure(sprint)}
@@ -122,6 +124,7 @@ export default function SprintPanel({
           aria-pressed={backlog}
           onClick={() => select(backlog ? '' : 'BACKLOG')}
         >
+          {backlog ? <Columns3 size={16} aria-hidden /> : <ListTodo size={16} aria-hidden />}
           {backlog ? t('board') : t('backlog')}
         </button>
         <select
@@ -152,9 +155,10 @@ export default function SprintPanel({
           )}
         </select>
         {canManage && (
-          <button type="button" className="button sprint-plan" onClick={() => setEditor({ action: 'plan' })}>
-            <CalendarPlus size={16} />
-            {t('plan')}
+          <button type="button" className="button sprint-plan" title={t('plan')} aria-label={t('plan')}
+            onClick={() => setEditor({ action: 'plan' })}>
+            <CalendarPlus size={16} aria-hidden />
+            <span>{t('plan')}</span>
           </button>
         )}
       </div>
@@ -167,7 +171,13 @@ export default function SprintPanel({
         <div className="sprint-summary">
           <div className="sprint-head">
             <h3>{current.name}</h3>
-            <span className="sprint-state">{t(current.state)}</span>
+            <span className="sprint-state" data-state={current.state}>{t(current.state)}</span>
+            {current.starts_at && current.ends_at && (
+              <span className="sprint-period small muted">
+                <CalendarDays size={15} aria-hidden />
+                {date(current.starts_at)} – {date(current.ends_at)}
+              </span>
+            )}
             {current.state === 'ACTIVE' && (
               <ReportButton
                 kind="SPRINT"
@@ -176,11 +186,6 @@ export default function SprintPanel({
                 start={current.started_at}
                 unit={current.estimate_unit}
               />
-            )}
-            {current.starts_at && current.ends_at && (
-              <span className="small muted">
-                {date(current.starts_at)} – {date(current.ends_at)}
-              </span>
             )}
             {canManage && (
               <div className="sprint-buttons">
@@ -224,6 +229,14 @@ export default function SprintPanel({
             </span>
             <span>
               {t('done')} · {current.volume.done}
+              {current.volume.count > 0 && (
+                <progress
+                  className="sprint-progress"
+                  aria-label={t('done')}
+                  value={current.volume.done}
+                  max={current.volume.count}
+                />
+              )}
             </span>
             <span>
               {t('unknown')} · {current.volume.unestimated}
@@ -231,8 +244,8 @@ export default function SprintPanel({
             <span>
               {t('time')} · {secondsText(current.volume.remaining_seconds, locale)}
             </span>
-            <span>
-              <Flag size={13} /> {t('flagged')} · {current.volume.flagged}
+            <span className={current.volume.flagged ? 'sprint-flagged' : undefined}>
+              <Flag size={13} aria-hidden /> {t('flagged')} · {current.volume.flagged}
             </span>
           </div>
           {current.state === 'PLANNED' && (blocked || !current.volume.count) && (
@@ -248,7 +261,7 @@ export default function SprintPanel({
           ))}
           {!!closed.items.length && (
             <details className="sprint-archive">
-              <summary>{t('archive')}</summary>
+              <summary><ChevronRight size={16} aria-hidden /> {t('archive')}</summary>
               {closed.items.map((s) => (
                 <SprintSection key={s.id} sprint={s} select={select} />
               ))}

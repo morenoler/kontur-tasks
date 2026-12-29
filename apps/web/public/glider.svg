@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="166" height="92" viewBox="0 0 166 92" fill="none" data-drawn="" role="img">
+  <title>Бумажный самолёт</title>
+  <path fill="#edf4ff" d="M16 62c0-11 11-22 26-21 2-17 16-29 34-29 14 0 27 9 32 22 17-9 37 2 37 17 9 2 13 9 13 16H13Z"/>
+  <path fill="#dbeaff" d="M7 68 45 64l80 1 36 4-43 2L8 70Z"/>
+  <circle fill="#ffb365" cx="57" cy="27" r="13"/>
+  <path fill="#fff" d="M13 44c0-4 4-8 9-8 3-10 18-12 22 0 6 0 12 3 12 8Z"/>
+  <path stroke="#4671c6" stroke-width="1.45" stroke-linecap="round" stroke-dasharray="3 4"
+    d="M9 61c9 12 32 19 44 5 7-10-11-15-11-2 0 15 33 16 51-13"/>
+  <path fill="#22408d" d="m88 45 3 19 31-37 12-15Z"/>
+  <path fill="#70aaf8" d="m91 64 5-15 38-37-23 39Z"/>
+  <path fill="#3464df" d="m96 49 27 10 11-47Z"/>
+  <path fill="#4a84ef" d="m70 38 18 7 46-33Z"/>
+  <path fill="#f3f9ff" d="m88 45 46-33-38 37-5 15Z"/>
+  <path fill="#294eae" d="M90 50 134 12 96 49 91 64Z"/>
+  <path stroke="#4971c1" stroke-width="1.5" stroke-linecap="round" d="M74 51l6-3m-12 1 10-5m25 15 5-4"/>
+</svg>

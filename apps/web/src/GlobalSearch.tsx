@@ -1,5 +1,5 @@
-import { ArrowRight, Search, X } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { ArrowRight, List, Search, SearchX, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Loading } from './frame'
 import { commandKey } from './command-model'
@@ -20,6 +20,7 @@ function SearchField({ mobile, close }: { mobile?: boolean; close?: () => void }
   const t = useText(searchText)
   const { path } = useSite()
   const navigate = useNavigate()
+  const resultId = useId()
   const root = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -78,13 +79,18 @@ function SearchField({ mobile, close }: { mobile?: boolean; close?: () => void }
       <Search size={17} aria-hidden />
       <input className="control" type="search" ref={input} autoFocus={mobile} data-focus={mobile}
         aria-label={t('quickSearch')} placeholder={t('searchPlaceholder')} aria-keyshortcuts="/"
+        aria-controls={open ? resultId : undefined}
         value={query} autoComplete="off" onFocus={() => setFocused(true)}
         onChange={(event) => { setFocused(true); setQuery(event.target.value) }} />
-      {!query && !mobile && <kbd>/</kbd>}
+      {!query && !mobile && <kbd aria-hidden>/</kbd>}
       {query && <button className="icon-button" type="button" aria-label={t('clearSearch')}
         onClick={() => { setQuery(''); input.current?.focus() }}><X size={15} aria-hidden /></button>}
     </form>
-    {open && <div className="quick-results" onMouseDown={(event) => {
+    {mobile && !value && <Link className="menu-item quick-browse" to={path('/search')} onClick={finish}>
+      <List size={17} aria-hidden />{t('allIssues')}<ArrowRight size={16} aria-hidden />
+    </Link>}
+    {open && <div className="quick-results" id={resultId} role="region" aria-label={t('results')}
+      aria-busy={!ready || issues.isPending || (findProjects && projects.isPending)} onMouseDown={(event) => {
       // Keep input focus until the result's click. WebKit can dismiss the list on blur.
       if (event.button === 0 && event.target instanceof Element && event.target.closest('a')) event.preventDefault()
     }}>
@@ -92,9 +98,11 @@ function SearchField({ mobile, close }: { mobile?: boolean; close?: () => void }
         <Problem reason={projects.error} retry={() => void projects.refetch()} />}
       {findProjects && projects.isSuccess && projects.items.length > 0 && <>
         <div className="menu-caption">{t('projects')}</div>
-        {projects.items.map((project) => <Link className="menu-item" key={project.id} to={path(projectRoute(project))} onClick={finish}>
+        {projects.items.map((project) => <Link className="menu-item quick-project" key={project.id}
+          to={path(projectRoute(project))} title={project.name} onClick={finish}>
           <ProjectMark project={project} size="small" />
-          <span className="truncate">{project.name}</span><span className="issue-key">{project.key}</span>
+          <span className="truncate">{project.name}</span>
+          {project.name !== project.key && <span className="issue-key">{project.key}</span>}
         </Link>)}
         {projects.hasNextPage && <Link to={path('/projects?q=' + encodeURIComponent(value))}
           className="menu-item all-results" onClick={finish}>{t('projectMatches')}<ArrowRight size={15} aria-hidden /></Link>}
@@ -102,11 +110,11 @@ function SearchField({ mobile, close }: { mobile?: boolean; close?: () => void }
       <div className="menu-caption">{t('issues')}</div>
       {value !== debounced || issues.isPending ? <Loading /> : issues.isError ?
         <Problem reason={issues.error} retry={() => void issues.refetch()} /> : !issues.items.length ?
-        <p className="menu-caption">{t('noMatches')}</p> : issues.items.map((row) =>
-        <IssueLink className="menu-item" key={row.id} issueKey={row.key} onClick={finish}>
-          {row.type && <TypeIcon type={row.type} />}
+        <p className="quick-none" role="status"><SearchX size={16} aria-hidden />{t('noMatches')}</p> : issues.items.map((row) =>
+        <IssueLink className="menu-item quick-issue" key={row.id} issueKey={row.key} onClick={finish} title={row.summary}>
+          <span className="quick-symbol">{row.type && <TypeIcon type={row.type} />}</span>
           <span className="issue-key">{row.key}</span>
-          <span className="truncate">{row.summary}</span>
+          <span className="quick-summary">{row.summary}</span>
         </IssueLink>)}
       <Link to={results} className="menu-item all-results" onClick={finish}>
         {t('allMatches')}<ArrowRight size={15} aria-hidden />

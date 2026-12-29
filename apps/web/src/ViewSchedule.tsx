@@ -1,5 +1,8 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
-import { ArrowRight, Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
+import {
+  ArrowUpRight, CalendarRange, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Package,
+} from 'lucide-react'
 import type { ProjectDetail } from '../../../packages/contracts/src/types.js'
 import type { ViewIssue, ViewLayer, ViewLayout } from '../../../packages/contracts/src/views.js'
 import { useCommand, useInvalidate, useSite } from './work-context'
@@ -7,6 +10,8 @@ import { useLocale, useText } from './locale'
 import { viewText } from './view-text'
 import { Cancel, Dialog, Problem, Submit, requireConfirmation } from './ui'
 import { IssueLink } from './issue-context'
+import { StatusIcon, TypeIcon } from './IssueParts'
+import { statusTone } from './issue-model'
 import {
   adjust,
   interval,
@@ -40,6 +45,35 @@ type Drag = {
   active: boolean
 }
 type Bar = { id: string; first: string; last: string; issue?: ViewIssue; layer?: ViewLayer }
+
+function ScheduleLabel({ bar }: { bar: Bar }) {
+  const { locale } = useLocale()
+  const { issue, layer, first, last } = bar
+  const short = (day: string) => dayLabel(day, locale, { day: 'numeric', month: 'short' })
+  const dates = first === last ? short(first) : short(first) + ' – ' + short(last)
+  if (issue)
+    return (
+      <IssueLink issueKey={issue.key} className="schedule-label" title={issue.summary + ' · ' + dates}>
+        <span className="schedule-label-meta">
+          <TypeIcon type={issue.type} />
+          <span className="truncate">{issue.key}</span>
+          <span className="schedule-label-date truncate">{dates}</span>
+        </span>
+        <span className="schedule-label-name truncate">{issue.summary}</span>
+      </IssueLink>
+    )
+  if (!layer) return null
+  const Icon = layer.kind === 'RELEASE' ? Package : CalendarRange
+  return (
+    <div className="schedule-label" title={layer.name + ' · ' + dates}>
+      <span className="schedule-label-meta">
+        <Icon size={15} aria-hidden />
+        <span className="truncate">{dates}</span>
+      </span>
+      <span className="schedule-label-name truncate">{layer.name}</span>
+    </div>
+  )
+}
 const position = (start: number, span: number, row = 0): CSSProperties => ({
   gridColumn: start + 1 + ' / span ' + span,
   gridRow: row + 1,
@@ -76,7 +110,7 @@ function DateForm({
   return (
     <Dialog title={t('dates') + ' · ' + draft.issue.key} size="small" busy={busy} onClose={close}>
       <form
-        className="dialog-form"
+        className="dialog-form schedule-edit"
         onKeyDown={requireConfirmation}
         onSubmit={(e) => {
           e.preventDefault()
@@ -140,19 +174,22 @@ export default function ViewSchedule({ project, kind, days, date, today, rows, l
   const [draft, edit] = useState<Draft | null>(null)
   const [hover, highlight] = useState<string>()
   const root = useRef<HTMLDivElement>(null)
+  const { key: locationKey } = useLocation()
   useLayoutEffect(() => {
     const scroll = root.current?.querySelector<HTMLElement>('.date-scroll')
     const selected = scroll?.querySelector<HTMLElement>('[data-day="' + date + '"]')
     if (!scroll || !selected) return
-    const sticky = scroll.querySelector('.timeline-labels')?.clientWidth ?? 0
+    const sticky = scroll.querySelector('.timeline-labels')?.getBoundingClientRect().width ?? 0
     const pane = scroll.getBoundingClientRect(),
       target = selected.getBoundingClientRect()
-    const width = pane.width - sticky
-    const center = target.left - pane.left - sticky + target.width / 2
-    if (target.right > pane.right || target.left < pane.left + sticky || (sticky && width < 350)) {
-      scroll.scrollLeft += center - width / 2
+    const inset = parseFloat(getComputedStyle(scroll).getPropertyValue('--grip-room')) || 0
+    const start = pane.left + scroll.clientLeft + sticky + inset
+    const width = scroll.clientWidth - sticky - 2 * inset
+    const availableDays = Math.max(1, Math.floor(width / target.width))
+    if (target.right > start + width || target.left < start || (sticky && width < 350)) {
+      scroll.scrollLeft += target.left - start - target.width * Math.floor((availableDays - 1) / 2)
     }
-  }, [date])
+  }, [date, locationKey])
   const gesture = useRef<Drag | null>(null)
   const suppress = useRef(false)
   const save = useCommand(async () => {
@@ -228,11 +265,14 @@ export default function ViewSchedule({ project, kind, days, date, today, rows, l
   const dayClass = (d: string) =>
     'date-cell' +
     (d === today ? ' date-current' : '') +
+    (d === date ? ' date-focus' : '') +
+    (calendar && d.slice(0, 7) !== date.slice(0, 7) ? ' date-outside' : '') +
     (d === hover ? ' date-hover' : '') +
     ([0, 6].includes(new Date(d).getUTCDay()) ? ' date-weekend' : '')
   function show(bar: Bar, style: CSSProperties, edges = false) {
     const { id, layer, issue, first, last } = bar
-    if (layer)
+    if (layer) {
+      const Icon = layer.kind === 'RELEASE' ? Package : CalendarRange
       return (
         <div
           className={'date-strip date-layer layer-' + layer.kind}
@@ -240,11 +280,13 @@ export default function ViewSchedule({ project, kind, days, date, today, rows, l
           style={style}
           title={layer.name + ' · ' + first + ' – ' + last}
         >
-          <span className="truncate">
+          <Icon size={14} aria-hidden />
+          <span className="layer-caption truncate">
             {t(layer.kind === 'RELEASE' ? 'releases' : 'sprints')} · {layer.name}
           </span>
         </div>
       )
+    }
     if (!issue) return null
     const title = issue.key + ' · ' + issue.summary + ' · ' + first + (first === last ? '' : ' – ' + last)
     return (
@@ -261,12 +303,14 @@ export default function ViewSchedule({ project, kind, days, date, today, rows, l
           <button className="date-grip" title={t('start')} {...handle(issue, 'start')} />
         )}
         <button className="strip-body truncate" {...handle(issue, 'shift')}>
-          {issue.key}
-          {calendar ? ' · ' + issue.summary : ''}
+          <span className="strip-caption">{issue.key}{calendar ? ' · ' + issue.summary : ''}</span>
+          {calendar
+            ? <span className="strip-number" aria-hidden>#{issue.key.split('-').at(-1)}</span>
+            : <span className="strip-marker"><StatusIcon tone={statusTone(issue.status)} size={14} /></span>}
         </button>
         {calendar && (
           <IssueLink issueKey={issue.key} label={issue.key} className="date-link">
-            <ArrowRight size={13} />
+            <ArrowUpRight size={14} aria-hidden />
           </IssueLink>
         )}
         {edges && writable && last <= days.at(-1)! && (
@@ -286,20 +330,20 @@ export default function ViewSchedule({ project, kind, days, date, today, rows, l
       }}
       className="schedule-work"
     >
-      <div className="schedule-hint small muted">
-        <span>
-          {t('all')} · {rows.length}
-          {rows.length < total ? ' / ' + total : ''}
+      <div className="schedule-hint small">
+        <span className="schedule-total">
+          {t('all')} <strong>{rows.length}{rows.length < total ? ' / ' + total : ''}</strong>
         </span>
         {writable && (
-          <span>
-            {t('tip')} {!calendar && t('resize')}
-          </span>
+          <details className="schedule-guide">
+            <summary><CircleHelp size={15} aria-hidden />{t('dates')}<ChevronDown size={14} aria-hidden /></summary>
+            <p>{t('tip')} {!calendar && t('resize')}</p>
+          </details>
         )}
       </div>
       {save.isError && !draft && <Problem reason={save.error} />}
       <div className={'schedule-layout' + (free.length ? ' with-backlog' : '')}>
-        <div className="date-scroll" tabIndex={0}>
+        <div className="date-scroll" tabIndex={0} role="region" aria-label={t('dates')}>
           {calendar ? (
             <div className="calendar-grid">
               <div className="calendar-labels">
@@ -315,7 +359,7 @@ export default function ViewSchedule({ project, kind, days, date, today, rows, l
                   <div
                     key={week[0]}
                     className="date-week"
-                    style={{ gridTemplateRows: '28px repeat(' + lines + ', 26px)' }}
+                    style={{ gridTemplateRows: 'var(--day-height) repeat(' + lines + ', var(--bar-height))' }}
                     data-track={n * 7}
                     data-count={7}
                   >
@@ -326,12 +370,10 @@ export default function ViewSchedule({ project, kind, days, date, today, rows, l
                         className={dayClass(d)}
                         style={{ gridColumn: i + 1, gridRow: '1 / -1' }}
                       >
-                        <time dateTime={d}>
-                          {dayLabel(
-                            d,
-                            locale,
-                            d.endsWith('-01') ? { day: 'numeric', month: 'short' } : { day: 'numeric' },
-                          )}
+                        <time dateTime={d} aria-current={d === today ? 'date' : undefined}
+                          title={dayLabel(d, locale, { dateStyle: 'full' })}>
+                          {dayLabel(d, locale, { day: 'numeric' })}
+                          {d.endsWith('-01') && <span> {dayLabel(d, locale, { month: 'short' })}</span>}
                         </time>
                       </div>
                     ))}
@@ -341,9 +383,16 @@ export default function ViewSchedule({ project, kind, days, date, today, rows, l
               })}
             </div>
           ) : (
-            <Timeline days={days} bars={bars} dayClass={dayClass} show={show} />
+            <Timeline days={days} today={today} bars={bars} dayClass={dayClass} show={show} />
           )}
         </div>
+        {calendar && bars.length > 0 && (
+          <div className="calendar-agenda">
+            {bars.slice().sort((a, b) => a.first.localeCompare(b.first)).map((bar) => (
+              <ScheduleLabel key={bar.id} bar={bar} />
+            ))}
+          </div>
+        )}
         {!!free.length && (
           <aside className="date-unscheduled">
             <h3>
@@ -352,7 +401,7 @@ export default function ViewSchedule({ project, kind, days, date, today, rows, l
             {writable && <p className="muted small">{t('drop')}</p>}
             {free.map((r) => (
               <div key={r.id}>
-                <IssueLink issueKey={r.key}>{r.key}</IssueLink>
+                <IssueLink issueKey={r.key} label={r.key}><TypeIcon type={r.type} />{r.key}</IssueLink>
                 <button {...handle(r, 'schedule')}>{r.summary}</button>
               </div>
             ))}
@@ -377,11 +426,13 @@ export default function ViewSchedule({ project, kind, days, date, today, rows, l
 
 function Timeline({
   days,
+  today,
   bars,
   dayClass,
   show,
 }: {
   days: string[]
+  today: string
   bars: Bar[]
   dayClass: (d: string) => string
   show: (bar: Bar, style: CSSProperties, edges: boolean) => React.ReactNode
@@ -402,20 +453,15 @@ function Timeline({
       }) ?? [],
   )
   const grid = { gridTemplateColumns: 'repeat(' + count + ', minmax(0,1fr))' }
-  const height = records.length * 44
+  const rowHeight = 54
+  const height = records.length * rowHeight
   return (
-    <div className="timeline-wrap">
+    <div className="timeline-wrap" style={{ '--timeline-row': rowHeight + 'px' } as CSSProperties}>
       <div className="timeline-labels">
         <strong>{t('summary')}</strong>
         {records.map(({ bar }) => (
-          <div key={bar.id} className="truncate">
-            {bar.issue ? (
-              <IssueLink issueKey={bar.issue.key} title={bar.issue.summary}>
-                {bar.issue.key} · {bar.issue.summary}
-              </IssueLink>
-            ) : (
-              bar.layer?.name
-            )}
+          <div key={bar.id}>
+            <ScheduleLabel bar={bar} />
           </div>
         ))}
       </div>
@@ -423,7 +469,10 @@ function Timeline({
         <div className="timeline-header" style={grid}>
           {days.map((d) => (
             <div key={d} className={dayClass(d)} data-day={d}>
-              <time dateTime={d}>{dayLabel(d, locale, { day: 'numeric' })}</time>
+              <time dateTime={d} aria-current={d === today ? 'date' : undefined}
+                title={dayLabel(d, locale, { dateStyle: 'full' })}>
+                {dayLabel(d, locale, { day: 'numeric' })}
+              </time>
               <small>{dayLabel(d, locale, { month: 'short' }).replace('.', '')}</small>
             </div>
           ))}
@@ -436,6 +485,10 @@ function Timeline({
               style={{ gridColumn: i + 1, gridRow: '1 / span ' + Math.max(1, records.length) }}
             />
           ))}
+          {records.map(({ bar }, index) => (
+            <div key={bar.id} className="timeline-row-line" aria-hidden
+              style={{ gridColumn: '1 / -1', gridRow: index + 1 }} />
+          ))}
           {records.map(({ bar, start, span }, index) => show(bar, position(start, span, index), true))}
           {edges.length > 0 && (
             <svg
@@ -447,10 +500,10 @@ function Timeline({
             >
               {edges.map(({ from, to, i }) => {
                 const x = (from.end + 1) * 40 - 4,
-                  y = i * 44 + 22,
+                  y = (i + 0.5) * rowHeight,
                   end = to.start * 40 + 4,
-                  dy = to.i * 44 + 22
-                const mid = y + (dy > y ? 21 : -21)
+                  dy = (to.i + 0.5) * rowHeight
+                const mid = y + (dy > y ? 1 : -1) * (rowHeight / 2 - 1)
                 return (
                   <g key={from.bar.id + to.bar.id}>
                     <title>{from.bar.issue!.key + ' ' + t('blocks') + ' ' + to.bar.issue!.key}</title>
@@ -463,7 +516,7 @@ function Timeline({
           )}
         </div>
       </div>
-      {!records.length && <span className="muted">{t('empty')}</span>}
+      {!records.length && <span className="schedule-empty muted">{t('empty')}</span>}
       {edges.length > 0 && (
         <div className="date-relations small">
           {edges.map(({ from, to }) => (

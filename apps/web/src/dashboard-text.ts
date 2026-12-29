@@ -33,6 +33,7 @@ export const dashboardText = {
   OWNER: ['Владелец', 'Owner'],
   owner: ['Владелец', 'Owner'],
   access: ['Доступ', 'Access'],
+  myRole: ['Ваша роль', 'Your role'],
   grants: ['Участники панели', 'Dashboard members'],
   add: ['Добавить участника', 'Add member'],
   revoke: ['Убрать доступ', 'Revoke access'],

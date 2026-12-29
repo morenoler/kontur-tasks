@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { LocaleProvider } from './locale'
 import { RootErrorBoundary } from './frame'
 import '@fontsource-variable/inter'
+import './styles/font.css'
 import './styles/base.css'
 import { App } from './App'
 

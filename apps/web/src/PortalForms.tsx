@@ -20,6 +20,12 @@ import { History, KeepUntil } from './DialogueHistory'
 import { dialogueText } from './dialogue-text'
 
 type OnEdit = (key: string, value: FieldValue) => void
+
+// Wait for React to render the next step or mark invalid fields before moving keyboard focus.
+function focusAfterRender(form: HTMLFormElement | null, selector: string) {
+  requestAnimationFrame(() => form?.querySelector<HTMLElement>(selector)?.focus())
+}
+
 function useQuestions(form: FormSchema, initial: Values = {}, edited?: OnEdit) {
   const { session } = useSite()
   const zone = session.user.timezone
@@ -84,7 +90,7 @@ function RequestEditor({
     failure(submit.error).code === 'FORM_CHANGED' || (!!dialogue && failure(submit.error).status === 412)
   const subject = service.summary_key && fields.answers[service.summary_key]
   return (
-    <section className="svc-panel svc-stack">
+    <section className={'svc-panel svc-stack' + (dialogue ? '' : ' portal-create')}>
       {dialogue ? (
         <>
           <h2>{chat('prepare')}</h2>
@@ -92,7 +98,9 @@ function RequestEditor({
         </>
       ) : (
         <>
-          <Link to={path(route)}>← {t('catalog')}</Link>
+          <Link className="portal-return" to={path(route)}>
+            ← {t('catalog')}
+          </Link>
           <h1>{service.name}</h1>
         </>
       )}
@@ -103,11 +111,12 @@ function RequestEditor({
           event.preventDefault()
           fields.check(true)
           if (submit.isPending || !files.ready || !fields.valid || stale) {
-            event.currentTarget.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+            focusAfterRender(event.currentTarget, '[aria-invalid="true"]')
             return
           }
           if (!review) {
             setReview(true)
+            focusAfterRender(event.currentTarget, '.portal-review-hint')
             return
           }
           const body: PortalCreation = {
@@ -130,7 +139,9 @@ function RequestEditor({
       >
         {review ? (
           <>
-            <p>{t('reviewHint')}</p>
+            <p className="portal-review-hint" tabIndex={-1}>
+              {t('reviewHint')}
+            </p>
             <Answers form={form} answers={fields.answers} />
           </>
         ) : (
@@ -189,7 +200,13 @@ function RequestEditor({
               type="button"
               className="button"
               disabled={submit.isPending}
-              onClick={() => setReview(false)}
+              onClick={(event) => {
+                setReview(false)
+                focusAfterRender(
+                  event.currentTarget.form,
+                  '.custom-fields :is(input, textarea, select):enabled',
+                )
+              }}
             >
               {base('edit')}
             </button>

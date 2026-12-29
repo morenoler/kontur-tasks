@@ -2,7 +2,7 @@ import { ArrowRight, CircleAlert, Pencil, ShieldCheck, Trash2, UserPlus, Users }
 import { lazy, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Member, ProjectDetail, ProjectRole, ProjectUser } from '../../../packages/contracts/src/types.js'
-import { FeatureGate } from './features'
+import { SettingsIndex } from './SettingsIndex'
 import { Loading } from './frame'
 import { common, useText } from './locale'
 import { errorKey } from './organization'
@@ -246,34 +246,41 @@ const PermissionSettings = lazy(() => import('./PermissionSettings'))
 export function ProjectSettings({ project }: { project: ProjectDetail }) {
   const [editing, setEditing] = useState(false)
   const t = useText(projectText)
-  return <div className="settings-view">
-    <section className="project-section">
-      <header>
-        <h2>{t('projectDetails')}</h2>
-        <button className="button compact" type="button" onClick={() => setEditing(true)}>
-          <Pencil size={15} aria-hidden />{t('editProject')}
-        </button>
-      </header>
-      <dl className="profile-data">
-        <dt>{t('projectName')}</dt><dd>{project.name}</dd>
-        <dt>{t('projectKey')}</dt><dd>{project.key}</dd>
-        <dt>{t('kind')}</dt><dd>{t(project.kind)}</dd>
-        <dt>{t('template')}</dt><dd>{t(project.template)} · {project.template_revision}</dd>
-      </dl>
-    </section>
-    <ProjectTeam project={project} editable />
-    <ProjectTabs project={project} />
-    <ProjectNotifications project={project} />
-    <ComponentSettings project={project} />
-    <FeatureGate module="FORMS"><FormSettings project={project} /></FeatureGate>
-    <PermissionSettings project={project} />
-    <LevelSettings project={project} />
-    <FieldSettings project={project} />
-    <WorkflowEditor project={project} />
-    <section className="project-section">
-      <header><h2>{t('archivedProjects')}</h2><ArchiveAction project={project} /></header>
-      <p className="small muted">{t('archiveHint')}</p>
-    </section>
+  const forms = useFeature('FORMS')
+  return <>
+    <SettingsIndex sections={{
+      general: (
+        <section className="project-section">
+          <header>
+            <h2>{t('projectDetails')}</h2>
+            <button className="button compact" type="button" onClick={() => setEditing(true)}>
+              <Pencil size={15} aria-hidden />{t('editProject')}
+            </button>
+          </header>
+          <dl className="profile-data">
+            <dt>{t('projectName')}</dt><dd>{project.name}</dd>
+            <dt>{t('projectKey')}</dt><dd>{project.key}</dd>
+            <dt>{t('kind')}</dt><dd>{t(project.kind)}</dd>
+            <dt>{t('template')}</dt><dd>{t(project.template)} · {project.template_revision}</dd>
+          </dl>
+        </section>
+      ),
+      people: <ProjectTeam project={project} editable />,
+      tabs: <ProjectTabs project={project} />,
+      notifications: <ProjectNotifications project={project} />,
+      components: <ComponentSettings project={project} />,
+      forms: forms ? <FormSettings project={project} /> : null,
+      permissions: <PermissionSettings project={project} />,
+      levels: <LevelSettings project={project} />,
+      fields: <FieldSettings project={project} />,
+      process: <WorkflowEditor project={project} />,
+      archive: (
+        <section className="project-section">
+          <header><h2>{t('archivedProjects')}</h2><ArchiveAction project={project} /></header>
+          <p className="small muted">{t('archiveHint')}</p>
+        </section>
+      ),
+    }} />
     {editing && <RenameProject project={project} close={() => setEditing(false)} />}
-  </div>
+  </>
 }

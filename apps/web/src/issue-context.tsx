@@ -131,7 +131,7 @@ export function CreateButton() {
   const p = useText(projectText)
   if (!create && !projects.create) return null
   const label = create ? t('newIssue') : p('newProject')
-  return <button type="button" className="button primary create-global"
+  return <button type="button" className="button primary create-global ts-button"
     aria-label={label} title={label + (create ? ' (C)' : '')}
     onClick={() => create ? create() : projects.create?.()}>
     <Plus size={18} aria-hidden /><span>{base('create')}</span>

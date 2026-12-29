@@ -1,20 +1,99 @@
+/* Keep the search field in place as filtering changes the dialog height. */
+.dialog.command-dialog {
+  --d-width: 594px;
+  --command-top: clamp(18px,12dvh,118px);
+  margin: var(--command-top) auto auto;
+  max-height: calc(100dvh - var(--command-top) - 16px);
+}
+.command-dialog .dialog-head, .shortcuts-dialog .dialog-head { padding-bottom: 12px }
 .command-dialog .searchbox { width: 100% }
+.command-dialog .searchbox > svg { left: 13px }
+.command-dialog .searchbox .control { min-height: 43px; padding: 8px 41px; font-size: .99rem }
 .command-dialog .problem { margin: 12px 0 }
-.command-options { margin: 12px -5px; max-height: min(360px, 48dvh); overflow-y: auto; overscroll-behavior: contain }
+.command-options {
+  position: relative; margin: 13px -6px 12px; padding-inline: 5px;
+  max-height: min(396px,50dvh); overflow-y: auto; overscroll-behavior: contain;
+  scroll-padding-block: 4px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+}
+.command-options:empty { margin-block: 0 }
 .command-options > button {
-  border: none; background: none; display: flex; align-items: center; gap: 11px; width: 100%;
-  padding: 10px 12px; text-align: left; color: var(--text); border-radius: 8px; font-size: .94rem;
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px;
+  padding: 8px 12px; text-align: left; color: var(--text); border-radius: var(--radius-sm);
+  font-size: .95rem; font-weight: 480; transition: background-color .12s, color .12s;
 }
 .command-options > button svg { flex: none; color: var(--muted) }
-.command-options .truncate { margin-left: auto; font-size: .86rem; max-width: 50% }
-.command-options > button:hover { background: var(--aside) }
-.command-options > button[aria-selected="true"] { background: var(--blue-subtle); color: var(--blue-strong) }
-.command-options > button[aria-selected="true"] svg { color: inherit }
+.command-label { overflow-wrap: anywhere }
+.command-options .command-detail { margin-left: auto; font-size: .88rem; max-width: 48%; font-weight: 440 }
+.command-options > button:enabled:hover { background: var(--subtle) }
+.command-options > button[aria-selected=true] { background: var(--blue-subtle); color: var(--blue-strong) }
+.command-options > button[aria-selected=true] :is(svg,.command-detail) { color: inherit }
+.command-options > button[aria-selected=true] .command-label { font-weight: 580 }
+.command-options > button:focus-visible { outline-offset: -3px }
 .command-options kbd { margin-left: auto }
-.command-hints { display: flex; gap: 22px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 14px }
-.command-hints kbd, .shortcut-list kbd, .command-options kbd {
-  font-family: inherit; font-size: .83rem; font-weight: 500; white-space: nowrap; border-radius: 5px; border: 1px solid var(--line);
-  background: var(--aside); padding: 2px 6px; color: var(--text-secondary);
+.command-hints {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px;
+  margin: 0 calc(-1 * var(--d-pad)) calc(-1 * var(--d-pad)); padding: 10px var(--d-pad);
+  border-top: 1px solid var(--line); background: var(--aside);
 }
-.shortcut-list > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line) }
-.shortcut-list > button { margin-top: 18px }
+.command-hints > span, .command-help, .command-loading { display: inline-flex; gap: 6px; align-items: center }
+.command-help {
+  font-size: inherit; margin-left: auto; min-height: 32px; font-weight: 530; color: var(--text-secondary);
+  padding: 5px 7px; margin-right: -6px; border-radius: 6px;
+}
+.command-help:enabled:hover { color: var(--blue-strong); background: var(--blue-subtle) }
+.command-hints kbd, .shortcut-list kbd, .command-options kbd {
+  display: inline-grid; place-items: center; min-width: 23px; min-height: 23px;
+  font-family: var(--sans); font-size: .83rem; font-weight: 550; white-space: nowrap;
+  border-radius: 5px; background: var(--surface); color: var(--text-secondary);
+  border: 1px solid var(--line-strong); box-shadow: 0 1px 0 var(--line); padding: 2px 6px;
+}
+.command-hints kbd + kbd { margin-left: -3px }
+.command-none {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  padding: 38px 0; color: var(--text-secondary); font-size: .96rem;
+}
+.command-none svg { color: var(--muted) }
+.command-loading { padding-block: 14px }
+.shortcut-list { margin: 12px 0 0 }
+.shortcut-list > div, .shortcut-list dd, .shortcut-list dd span {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.shortcut-list > div { gap: 12px; padding: 13px 0; font-size: .96rem; font-weight: 490 }
+.shortcut-list > div + div { border-top: 1px solid var(--line) }
+.shortcut-list dd { margin: 0; gap: 7px; color: var(--muted); font-size: .84rem; font-weight: 430 }
+.shortcut-list dd span { gap: 5px; white-space: nowrap }
+.shortcut-list dd span + span::before { content: '/'; margin-right: 3px }
+.shortcut-list kbd { min-height: 27px; min-width: 27px; padding-inline: 8px; font-size: .885rem }
+.shortcuts-dialog .dialog-actions { margin-top: 7px }
+@media (max-width: 640px) {
+  .dialog.command-dialog { --command-top: 12px; --d-pad: 15px }
+  .command-dialog .searchbox .control { min-height: 46px; font-size: max(16px,1rem) }
+  .command-options { max-height: min(460px,100dvh - 222px); margin-block: 10px }
+  .command-options > button { padding: 9px; gap: 9px; min-height: 46px }
+  .command-help { width: 37px; min-height: 37px; justify-content: center }
+  .command-help span { display: none }
+  .command-hints { gap: 8px 12px; padding-block: 7px }
+  .command-hints > span { gap: 5px }
+  .command-options .command-detail { max-width: 40% }
+}
+@media (max-width: 430px) {
+  .shortcut-list dd { flex-direction: column; align-items: flex-end; gap: 4px }
+  .shortcut-list dd span + span::before { content: none }
+  .command-options > button:has(.command-detail[data-short=false]) {
+    display: grid; grid-template-columns: 17px minmax(0,1fr); gap: 3px 10px;
+  }
+  .command-options .command-detail[data-short=false] { grid-column: 2; margin-left: 0; max-width: 100%; justify-self: start }
+}
+@media (max-width: 355px) {
+  .command-hints { gap: 5px 8px; font-size: .8rem }
+  .command-dialog .searchbox .control { padding-left: 33px }
+  .command-dialog .searchbox > svg { left: 9px }
+}
+@media (max-height: 480px) {
+  .dialog.command-dialog { --command-top: 8px }
+  .command-dialog .dialog-head { padding-block: 7px }
+  .command-options { max-height: max(96px,100dvh - 202px) }
+}
+@media (forced-colors: active) {
+  .command-options > button[aria-selected=true] { outline: 2px solid Highlight; outline-offset: -2px }
+}

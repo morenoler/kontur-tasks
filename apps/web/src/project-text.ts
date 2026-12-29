@@ -1,6 +1,9 @@
 export const projectText = {
   projects: ['Проекты', 'Projects'],
   allProjects: ['Все проекты', 'All projects'],
+  projectLayout: ['Вид каталога проектов', 'Project directory layout'],
+  rows: ['Проекты списком', 'Show projects as a list'],
+  cards: ['Проекты карточками', 'Show projects as cards'],
   activeProjects: ['Активные', 'Active'],
   archivedProjects: ['Архив проектов', 'Archived projects'],
   archiveEmpty: ['Архив проектов пуст', 'No archived projects'],
@@ -31,6 +34,7 @@ export const projectText = {
   recommendations: ['Рекомендации', 'Recommendations'],
   recommendedFrom: ['Недавно изменённые задачи за последние 30 дней', 'Recently updated issues from the last 30 days'],
   noActivity: ['Пока нет записей', 'No activity yet'],
+  nameOrKey: ['Название или ключ', 'Name or key'],
   projectSearch: ['Название или ключ проекта', 'Project name or key'],
   empty: ['Пока нет доступных проектов', 'No projects available'],
   emptyHint: ['Попросите администратора предоставить вам доступ к проекту.', 'Ask your administrator for access to a project.'],

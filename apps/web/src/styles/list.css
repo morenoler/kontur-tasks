@@ -1,80 +1,178 @@
 .list-view { min-width: 0 }
-.list-toolbar { gap: 9px }
-.list-toolbar .column-chooser { margin-left: auto }
-.list-search { width: min(295px,100%); position: relative }
-.list-search .control { padding: 7px 38px 7px 12px; font-size: .923rem; min-height: 37px }
+.page-toolbar.list-toolbar { gap: 8px }
+.list-view .column-chooser { margin-left: auto }
+.list-search { width: min(302px,100%); min-width: 0; position: relative }
+.list-search .control { padding: 7px 40px 7px 12px; font-size: .933rem; min-height: 37px }
 .list-search .icon-button { position: absolute; top: 50%; right: 2px; transform: translateY(-50%) }
+.list-search .icon-button:hover { color: var(--blue) }
 .list-filter-menu .dropdown-body { width: 265px; padding: 15px; gap: 12px }
 .filter-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue) }
 .column-chooser .dropdown-body { width: 226px }
+.list-view .list-filter-menu:has(.filter-dot) > .button { color: var(--blue-strong); background: var(--blue-subtle) }
+.applied-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: -4px 0 14px }
+.applied-filters > button:not(.button) {
+  display: inline-flex; gap: 7px; align-items: center; min-height: 31px; padding: 5px 8px;
+  max-width: min(100%,360px); background: var(--blue-subtle); color: var(--blue-strong);
+  border-radius: 7px; font-size: .865rem; font-weight: 525;
+}
+.applied-filters > button:not(.button):hover { background: #dfe7ff }
 .column-chooser .check:focus-within { background: var(--blue-subtle) }
+
+/* Keep positioned labels inside the scroller even when the table has extra columns. */
 .table-scroll {
-  overflow: auto; min-width: 0; max-width: 100%; margin-top: 6px;
-  max-height: max(360px,100dvh - 345px); scrollbar-width: thin; scroll-padding-block: 50px;
+  position: relative; container: issue-rows / inline-size;
+  min-width: 0; max-width: 100%; max-height: max(360px,100dvh - 322px);
+  overflow: auto; scrollbar-width: thin; scroll-padding: 50px 12px 12px 11rem;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
 }
 .table-scroll:focus-visible { outline-offset: -2px }
 .issue-table {
-  width: 100%; font-size: .891rem; line-height: 1.4; border-collapse: separate; border-spacing: 0;
-  text-align: left; color: var(--text-secondary);
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  text-align: left; font-size: .927rem; line-height: 1.4; color: var(--text-secondary);
 }
 .issue-table th {
-  position: sticky; top: 0; z-index: 1; background: var(--aside); font-size: .812rem;
-  font-weight: 560; padding: 0; border-bottom: 1px solid var(--line); white-space: nowrap;
+  position: sticky; top: 0; z-index: 1; background: var(--aside);
+  font-size: .855rem; font-weight: 570; white-space: nowrap;
+  padding: 0; border-bottom: 1px solid var(--line);
 }
-.issue-table th:first-child { border-top-left-radius: var(--radius-sm) }
-.issue-table th:last-child { border-top-right-radius: var(--radius-sm) }
 .issue-table th > button {
-  display: inline-flex; gap: 5px; align-items: center; padding: 10px 11px; width: 100%; font-weight: inherit;
+  display: inline-flex; gap: 5px; align-items: center; padding: 10px 12px;
+  width: 100%; min-height: 40px; font-weight: inherit;
+  transition: color .14s, background-color .14s;
 }
 .issue-table th > button:focus-visible { outline-offset: -3px }
-.issue-table th > button:hover { color: var(--blue) }
-.issue-table td { border-bottom: 1px solid var(--line); padding: 10px 11px; height: 52px; min-width: 120px }
+.issue-table th:is([aria-sort=ascending],[aria-sort=descending]) { color: var(--blue-strong) }
+.issue-table th > button:hover { color: var(--blue-strong); background: var(--subtle) }
+.issue-table td { min-width: 118px; height: 54px; padding: 9px 12px; overflow-wrap: anywhere }
+.issue-table .batch-select { min-width: 38px; width: 38px; padding: 0 0 0 6px; text-align: center }
 .issue-table .col-key { min-width: 106px; width: 1% }
-.issue-table .col-summary { min-width: 245px; width: 100%; overflow-wrap: anywhere }
-.issue-table .col-assignee, .issue-table .col-reporter { min-width: 156px }
-.issue-table .col-priority { min-width: 137px }
-.issue-table .col-due { min-width: 114px }
-.issue-table .col-assignee .person, .issue-table .col-reporter .person { gap: 7px; max-width: 196px }
-.issue-table tr:hover td { background: #f9fbfe }
-.issue-table tr:focus-within td { background: #f4f7ff }
+.issue-table .col-summary { min-width: 212px; width: 100% }
+.issue-table .col-status { min-width: 154px }
+.issue-table .col-status :is(.status-badge,.status-action) { width: max-content; max-width: 190px }
+.issue-table .col-assignee, .issue-table .col-reporter { min-width: 154px }
+.issue-table .col-priority { min-width: 138px }
+.issue-table .col-due { min-width: 124px }
+.issue-table .person { gap: 7px; max-width: 196px }
+.issue-table tbody tr:not(:last-child) td { border-bottom: 1px solid var(--line) }
+.issue-table tbody tr { transition: background-color .12s }
+.issue-table tbody tr:hover { background: var(--aside) }
+.issue-table tbody tr:focus-within { background: #f5f7ff }
+.issue-table tbody tr:has(.batch-select input:checked) { background: var(--blue-subtle) }
+.compact-cell-caption { display: none }
 .row-key { display: flex; gap: 8px; align-items: center }
-.row-summary { color: var(--text); font-weight: 500; text-decoration: none }
+.row-key .issue-key { font-size: .86rem; font-weight: 560; color: var(--text-secondary) }
+.row-summary { min-width: 0; color: var(--text); font-weight: 505; text-decoration: none }
 .row-key a:hover, .row-summary:hover { color: var(--blue) }
 .cell-view {
-  display: flex; gap: 6px; justify-content: space-between; align-items: center;
-  min-height: 29px; margin-right: -6px;
+  display: flex; align-items: center; justify-content: space-between;
+  min-width: 0; min-height: 30px; gap: 5px; margin-right: -6px;
 }
 .cell-view .priority { white-space: nowrap }
-.cell-editor { display: grid; min-width: 165px; gap: 6px }
-.cell-editor .control { font-size: .89rem; min-height: 34px; padding: 7px }
-.cell-editor .problem { font-size: .825rem }
+.cell-editor { display: grid; min-width: 165px; grid-template-columns: minmax(0,1fr); gap: 6px }
+.cell-editor .control { font-size: .925rem; min-height: 34px; padding: 7px }
+.cell-editor .problem { font-size: .84rem }
 .cell-edit.icon-button, .cell-buttons .icon-button {
-  height: 27px; width: 27px; min-width: 27px; min-height: 27px;
+  height: 28px; width: 28px; min-width: 28px; min-height: 28px;
 }
 .cell-edit.icon-button { color: var(--muted) }
-.cell-edit:hover { color: var(--blue); background: var(--blue-subtle) }
-.cell-buttons { display: flex; gap: 4px; justify-content: flex-end; align-items: center }
-.cell-buttons .button.compact { min-height: 27px; padding: 5px 7px }
+.cell-edit:enabled:hover { color: var(--blue); background: var(--blue-subtle) }
+.cell-buttons { display: flex; gap: 5px; justify-content: flex-end; align-items: center }
+.cell-buttons .button.compact { min-height: 28px; padding: 5px 7px; overflow-wrap: anywhere }
 .inline-conflict {
   display: grid; gap: 4px; border-radius: var(--radius-sm); color: var(--amber); background: var(--amber-bg);
-  padding: 8px; font-size: .797rem; overflow-wrap: anywhere;
+  padding: 9px; font-size: .86rem; overflow-wrap: anywhere;
 }
 .list-view .quick-trigger { margin-top: 10px }
 .list-view .quick-form { width: min(600px,100%); margin-top: 12px }
-@media (hover: hover) {
-  .cell-edit { opacity: 0 }
-  .issue-table tr:focus-within .cell-edit, .issue-table tr:hover .cell-edit { opacity: 1 }
+@media (hover: hover) and (pointer: fine) {
+  .cell-edit, .issue-table .sort-hint { opacity: 0 }
+  .issue-table tr:focus-within .cell-edit, .issue-table tr:hover .cell-edit,
+  .issue-table th > button:is(:hover,:focus-visible) .sort-hint { opacity: 1 }
 }
 @media (max-width: 700px) {
   .list-search { width: 100% }
-  .list-search .control, .cell-editor .control { font-size: 16px; min-height: 42px }
-  .list-toolbar { gap: 8px }
-  .list-toolbar .button { font-size: .865rem; padding-inline: 9px }
-  .issue-table .col-summary { min-width: 190px }
-  .issue-table td { padding-inline: 8px }
-  .table-scroll { max-height: max(300px,100dvh - 338px) }
+  .list-search .control, .cell-editor .control { font-size: max(16px,1rem); min-height: 42px }
+  .list-toolbar .button { font-size: .89rem; padding-inline: 9px; min-height: 39px }
+  .list-view .column-chooser { margin-left: 0 }
+  .applied-filters > button:not(.button), .applied-filters .button { min-height: 39px }
+  .table-scroll { max-height: none }
   .column-chooser .dropdown-body, .list-filter-menu .dropdown-body {
     position: fixed; top: auto; bottom: 8px; inset-inline: 8px; width: auto; max-width: none;
     max-height: 72dvh; padding: 12px;
   }
+}
+
+@media (max-width: 530px), (min-width: 701px) and (max-width: 848px), (min-width: 941px) and (max-width: 1130px) {
+  .list-view .list-filter-menu > .button > span:not(.filter-dot) { display: none }
+  .list-view .list-filter-menu > .button { width: 40px; position: relative }
+  .list-view .list-filter-menu .filter-dot { position: absolute; top: 5px; right: 4px }
+}
+@media (max-width: 350px) {
+  .list-view .column-chooser > .button { width: 40px }
+  .list-view .column-chooser > .button span { display: none }
+}
+
+/* Keep the issue key visible when extra fields extend beyond the right edge. */
+@container issue-rows (width > 60rem) {
+  .issue-table tbody tr { background-color: var(--surface) }
+  .issue-table th { z-index: 2 }
+  .issue-table th.col-key { left: 0; z-index: 3 }
+  .issue-table td.col-key { position: sticky; left: 0; z-index: 1; background-color: inherit }
+}
+
+/* Preserve the native table and its sortable headers. Wrap values into grouped rows when space is tight. */
+@container issue-rows (max-width: 60rem) {
+  .issue-table, .issue-table thead, .issue-table tbody { display: block }
+  .issue-table thead { position: sticky; top: 0; z-index: 1; background: var(--aside); border-bottom: 1px solid var(--line) }
+  .issue-table tr { display: flex; align-items: center; flex-wrap: wrap }
+  .issue-table thead tr { padding: 3px 6px }
+  .issue-table th, .issue-table td, .issue-table :is(th,td)[class] {
+    display: block; min-width: 0; max-width: 100%; width: auto; height: auto; padding: 0;
+  }
+  .issue-table th { position: static; border: 0 }
+  .issue-table th > button { border-radius: 6px; min-height: 35px; padding: 6px 8px; gap: 3px }
+  .issue-table th:is([aria-sort=ascending],[aria-sort=descending]) button { background: var(--blue-subtle) }
+  .issue-table th .sort-hint { display: block; opacity: 1; width: 12px; color: var(--muted) }
+  .issue-table tbody tr { gap: 4px 16px; padding: 12px 14px }
+  .issue-table tbody tr:not(:last-child) { border-bottom: 1px solid var(--line) }
+  .issue-table tbody tr:not(:last-child) td { border: 0 }
+  .issue-table .batch-select { order: -4 }
+  .issue-table .batch-select input { margin: 4px 0 }
+  .issue-table thead .batch-select { margin-inline: 8px }
+  .issue-table td.col-key { order: -3 }
+  .issue-table td.col-status { order: -2; margin-left: auto }
+  .issue-table td.col-status :is(.status-badge,.status-action) { max-width: 100% }
+  .issue-table td.col-summary { order: -1; flex-basis: 100%; font-size: 1rem; line-height: 1.35 }
+  .issue-table .row-summary { font-weight: 570 }
+  .issue-table .cell-view { min-height: 35px; margin-right: 0 }
+  .issue-table td:not(.col-summary) .cell-view { position: relative }
+  .issue-table td:not(.col-summary) .cell-edit {
+    position: absolute; inset: 0; width: 100%; height: 100%; min-width: 32px;
+    background: transparent; opacity: 1;
+  }
+  .issue-table td:not(.col-summary) .cell-edit svg { display: none }
+  .issue-table td:not(.col-summary) .cell-edit:enabled:hover { background: rgb(40 81 199 / 7%) }
+  .issue-table td:has(.cell-editor) { flex-basis: 100% }
+  .issue-table .cell-editor { min-width: 0 }
+  .issue-table .cell-buttons .button { min-height: 36px }
+  .cell-edit.icon-button, .cell-buttons .icon-button { min-width: 35px; min-height: 35px; height: 35px; width: 35px }
+  .compact-cell-caption { display: block; font-size: .835rem; color: var(--muted); margin-bottom: 2px }
+  .issue-table td:has(.compact-cell-caption) { order: 1; flex: 1 1 44%; align-self: flex-start; margin-top: 4px }
+}
+@container issue-rows (min-width: 35rem) and (max-width: 60rem) {
+  .issue-table tbody tr { gap: 0 12px; padding-block: 9px }
+  .issue-table tbody tr::before { content: ''; order: -1; flex-basis: 100% }
+  .issue-table td.batch-select { order: -5 }
+  .issue-table td.col-key { order: -4 }
+  .issue-table td.col-summary { order: -3; flex: 1 1 42%; font-size: .98rem }
+  .issue-table .cell-view { min-height: 32px }
+  .issue-table .cell-edit { min-height: 32px; height: 32px }
+  .issue-table td:has(.compact-cell-caption) { flex: 1 1 23% }
+}
+@container issue-rows (max-width: 29rem) {
+  .issue-table thead tr { padding-inline: 6px }
+  .issue-table th > button { padding-inline: 4px; gap: 2px; justify-content: center }
+  .issue-table tbody tr { gap: 3px 16px; padding: 10px 12px }
+  .issue-table thead th:not(.batch-select) { min-width: max-content; flex: 1 0 25.2% }
+  .issue-table :is(.col-assignee,.col-priority,.col-due), .issue-table .cell-view :is(.priority,.due) { font-size: .883rem }
 }

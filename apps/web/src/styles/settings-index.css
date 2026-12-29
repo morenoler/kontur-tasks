@@ -1,0 +1,46 @@
+.view-settings { container: project-settings / inline-size }
+.view-settings .settings-index {
+  max-width: 1260px; grid-template-columns: minmax(197px, 20%) minmax(0, 1fr);
+  align-items: start; gap: clamp(24px, 3cqw, 40px);
+}
+.settings-jump {
+  position: sticky; inset-block-start: 16px; max-height: calc(100dvh - var(--bar-height) - 32px);
+  overflow-y: auto; scrollbar-width: thin; scroll-padding-block: 12px;
+}
+.settings-jump > select { display: none }
+.settings-jump > div { display: grid; gap: 3px; border-right: 1px solid var(--line); padding-right: 13px }
+.settings-jump button {
+  display: flex; padding: 9px 10px; align-items: center; gap: 10px; text-align: left;
+  border-radius: var(--radius-sm); color: var(--text-secondary);
+  font-size: .923rem; font-weight: 490; min-height: 39px;
+}
+.settings-jump button svg { color: var(--muted) }
+.settings-jump button:hover { background: var(--subtle) }
+.settings-jump button:focus-visible { outline-offset: -2px }
+.settings-jump button[aria-current] { color: var(--blue); background: var(--blue-subtle); font-weight: 590 }
+.settings-jump button[aria-current] svg { color: inherit; stroke-width: 2 }
+.settings-chapters { display: grid; grid-template-columns: minmax(0,1fr); gap: 28px }
+.settings-chapters > div { min-width: 0; border-radius: 9px; scroll-margin-block: 4px }
+.settings-chapters > div:focus-visible { outline-offset: 7px }
+.settings-chapters .project-section > header { margin-bottom: 12px; min-height: 38px }
+.settings-chapters .project-section > header h2 { font-size: 1.15rem }
+.settings-chapters .project-team-row { flex-wrap: wrap; gap: 5px 12px }
+.settings-chapters .project-team-row .person { max-width: 100% }
+.settings-chapters .project-team-row > span { text-align: left }
+.settings-chapters .project-team-row:last-child { padding-bottom: 0 }
+.settings-chapters .profile-data { grid-template-columns: minmax(125px,30%) minmax(0,1fr); padding: 17px 0 0; gap: 13px }
+.settings-chapters [data-setting="archive"] { background: var(--aside); padding: 16px 18px; border: 1px solid var(--line) }
+@container project-settings (max-width: 835px) {
+  .view-settings .settings-index { grid-template-columns: minmax(0,1fr); gap: 12px }
+  .settings-jump { top: 0; z-index: 3; background: var(--surface); padding: 7px 0; margin-top: -7px }
+  .settings-jump > div { display: none }
+  .settings-jump > select { display: block; width: 100%; font-weight: 550; background-color: var(--aside) }
+  .settings-chapters { gap: 23px }
+  .settings-chapters > div { scroll-margin-block-start: 55px }
+  .settings-chapters .project-section > header { gap: 8px; margin-bottom: 12px; flex-wrap: wrap }
+  .settings-chapters .project-section > header h2 { font-size: 1.08rem }
+  .settings-chapters .profile-data { grid-template-columns: minmax(0, 41%) minmax(0,1fr) }
+}
+@media (forced-colors: active) {
+  .settings-jump button[aria-current] { outline: 1px solid Highlight; outline-offset: -2px }
+}

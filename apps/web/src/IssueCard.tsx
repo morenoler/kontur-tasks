@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ChevronRight, Copy, Maximize2, Pencil, Plus, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronRight, Copy, Maximize2, Pencil, Plus, UserRound } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CustomDetails, FieldText } from './CustomFields'
@@ -55,8 +55,8 @@ function Details({ issue, project }: { issue: IssueDetail; project?: ProjectDeta
       {issue.creator.id !== issue.reporter_id && <><dt>{t('creator')}</dt><dd><PersonName person={issue.creator} /></dd></>}
       <dt>{t('priority_id')}</dt><dd><Priority priority={issue.priority} /></dd>
       {issue.security_level && <><dt>{t('security_level_id')}</dt><dd>{issue.security_level.name}</dd></>}
-      <dt>{t('start_date')}</dt><dd><Due value={issue.start_date} done /></dd>
-      <dt>{t('due_date')}</dt><dd><Due value={issue.due_date} done={issue.status.category === 'DONE'} /></dd>
+      <dt>{t('start_date')}</dt><dd><Due icon={CalendarDays} value={issue.start_date} done /></dd>
+      <dt>{t('due_date')}</dt><dd><Due icon={CalendarDays} value={issue.due_date} done={issue.status.category === 'DONE'} /></dd>
       {issue.resolution && <><dt>{t('resolution_id')}</dt><dd>{label(issue.resolution)}</dd></>}
       {issue.points != null && <><dt>{t('points')}</dt><dd>{issue.points.toLocaleString(locale)}</dd></>}
       {issue.original_seconds != null && <><dt>{t('original_seconds')}</dt><dd>{secondsText(issue.original_seconds, locale)}</dd></>}
@@ -161,7 +161,7 @@ function RelatedIssues({ issue }: { issue: IssueDetail }) {
 function Activity({ issue, project }: { issue: IssueDetail; project?: ProjectDetail }) {
   const t = useText(discussionText)
   const [tab, setTab] = useState<'comments' | 'history' | 'worklogs'>('comments')
-  return <section>
+  return <section className="issue-activity">
     <div className="view-tabs">
       {(['comments', 'history', 'worklogs'] as const).map(item =>
         <button type="button" key={item} className={'view-tab' + (tab === item ? ' active' : '')}
@@ -193,6 +193,7 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
         </IssueLink><ChevronRight size={14} aria-hidden />
       </>}
       <span>{label(issue.type)}</span>
+      {editable && project.data && <ConvertIssue key={'type-'+issue.id} issue={issue} project={project.data} />}
     </div>
     <h1 className="issue-title">{issue.summary}</h1>
     <div className="issue-actions">
@@ -200,25 +201,31 @@ function IssueBody({ issue }: { issue: IssueDetail }) {
       {editable && <button type="button" className="button compact" onClick={() => edit(issue)}>
         <Pencil size={15} aria-hidden />{t('editIssue')}
       </button>}
-      {editable && project.data && <ConvertIssue key={'type-'+issue.id} issue={issue} project={project.data} />}
-      <CloneButton key={'clone-'+issue.id} issue={issue} />
-      <IssueParticipation key={issue.id} issue={issue} />
-      {project.data && <LifecycleActions issue={issue} project={project.data} key={'lifecycle-'+issue.id} />}
-      {project.data && !issue.archived_at && !project.data.archived_at && <FeatureGate module="AUTOMATION">
-        <RepeatAction key={'repeat-'+issue.id} issue={issue} canChange={editable && project.data.permissions.includes('issue.create')} />
-        {project.data.permissions.includes('automation.manage') && <ManualRules key={'rules-'+issue.id} projectId={project.data.id} issue={issue} />}
-      </FeatureGate>}
       {issue.flagged && <FlagMark text />}
+      <div className="issue-participation"><IssueParticipation key={issue.id} issue={issue} /></div>
+      {project.data && <div className="issue-lifecycle">
+        <LifecycleActions issue={issue} project={project.data} key={'lifecycle-'+issue.id} />
+      </div>}
     </div>
-    <div className="issue-layout">
-      <Details issue={issue} project={project.data} />
-      <div className="issue-main">
-        <section>
-          <h3>{t('description')}</h3>
-          {issue.description ? <Markdown>{issue.description}</Markdown> : <p className="muted small">{t('noDescription')}</p>}
-        </section>
+    <h2 className="sr-only">{t('contents')}</h2>
+    <div className="issue-layout issue-main">
+      <section className="issue-description">
+        <h3>{t('description')}</h3>
+        {issue.description ? <Markdown>{issue.description}</Markdown> : <p className="muted small">{t('noDescription')}</p>}
         <IssueTags issue={issue} />
+      </section>
+      <div className="issue-inspector">
+        <Details issue={issue} project={project.data} />
         <IssueReleases key={'releases-'+issue.id} issue={issue} />
+        <div className="issue-tools">
+          <CloneButton key={'clone-'+issue.id} issue={issue} />
+          {project.data && !issue.archived_at && !project.data.archived_at && <FeatureGate module="AUTOMATION">
+            <RepeatAction key={'repeat-'+issue.id} issue={issue} canChange={editable && project.data.permissions.includes('issue.create')} />
+            {project.data.permissions.includes('automation.manage') && <ManualRules key={'rules-'+issue.id} projectId={project.data.id} issue={issue} />}
+          </FeatureGate>}
+        </div>
+      </div>
+      <div className="issue-content">
         <FeatureGate module="FILES"><Attachments issue={issue} key={'files-'+issue.id} /></FeatureGate>
         <ApprovalPanel issue={issue} key={'approvals-' + issue.id} />
         <RelatedIssues issue={issue} />

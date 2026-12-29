@@ -1,32 +1,36 @@
 :root {
   color-scheme: light;
-  --text: #192339;
-  --text-secondary: #4a5871;
-  --muted: #5d6880;
-  --line: #e2e7ef;
-  --line-strong: #cbd3df;
+  --text: #182034;
+  --text-secondary: #414e65;
+  --muted: #606b7e;
+  --line: #e2e6ef;
+  --line-strong: #cbd2df;
   --surface: #fff;
-  --aside: #f7f9fc;
-  --subtle: #f2f5f9;
-  --blue: #2f4dce;
-  --blue-strong: #203db2;
-  --blue-subtle: #eaf0ff;
-  --green: #147253;
-  --green-bg: #e1f6ef;
-  --amber: #975407;
+  --aside: #f7f8fb;
+  --subtle: #f0f3f8;
+  --blue: #2851c7;
+  --blue-strong: #193ea9;
+  --blue-subtle: #edf2ff;
+  --green: #0c7158;
+  --green-bg: #ddf5ec;
+  --amber: #90500d;
   --amber-bg: #fff2d6;
   --red: #b12c36;
   --red-bg: #fff0ef;
-  --focus: #365ee1;
-  --shadow-sm: 0 1px 3px #1623440b;
-  --shadow-lg: 0 20px 60px #13254d1c, 0 3px 14px #13254d10;
-  --radius-sm: 7px;
-  --radius: 10px;
+  --focus: #335cd5;
+  --shadow-sm: 0 1px 2px rgb(24 39 76 / 5%);
+  --shadow-panel: 0 1px 3px rgb(24 39 76 / 4%), 0 5px 16px rgb(24 39 76 / 2%);
+  --shadow-lg: 0 1px 3px rgb(16 28 54 / 10%), 0 18px 56px rgb(16 28 54 / 16%);
+  --radius-sm: 8px;
+  --radius: 12px;
   --radius-lg: 16px;
   --mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
-  font-family: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-  font-size: 15px;
+  --sans: Figtree, 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--sans);
+  font-size: 93.75%;
   font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  font-optical-sizing: auto;
   font-synthesis: none;
   line-height: 1.5;
   color: var(--text);
@@ -40,9 +44,9 @@
 body, h1, h2, h3, h4, p { margin: 0 }
 body { min-width: 0 }
 h1, h2, h3, h4 { line-height: 1.26; font-weight: 650; color: var(--text); text-wrap: balance }
-h1 { font-size: 1.85rem; letter-spacing: -.042em }
-h2 { font-size: 1.32rem; letter-spacing: -.03em }
-h3 { font-size: 1.06rem; letter-spacing: -.018em }
+h1 { font-size: 1.88rem; font-weight: 630; letter-spacing: -.028em }
+h2 { font-size: 1.32rem; font-weight: 610; letter-spacing: -.018em }
+h3 { font-size: 1.06rem; font-weight: 610; letter-spacing: -.008em }
 button, input, select, textarea { font: inherit; color: inherit; min-width: 0; max-width: 100% }
 button, a, input[type="checkbox"], input[type="radio"], select { -webkit-tap-highlight-color: transparent; cursor: pointer }
 button {
@@ -84,25 +88,58 @@ kbd {
 .button, .icon-button {
   --btn-bg: var(--surface);
   --btn-hover: var(--subtle);
-  --btn-text: #31415b;
+  --btn-text: #314057;
   --btn-border: var(--line-strong);
   border-radius: var(--radius-sm);
   display: inline-flex; gap: 7px; align-items: center; justify-content: center;
-  font-size: .925rem; font-weight: 550; line-height: 1.35;
+  font-size: .943rem; font-weight: 520; line-height: 1.35;
   min-height: 37px;
   border: 1px solid var(--btn-border);
   padding: 7px 13px;
   color: var(--btn-text);
   background: var(--btn-bg);
-  transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s;
+  transition: background-color .14s, border-color .14s, color .14s, box-shadow .14s; touch-action: manipulation;
 }
 .button:not(:disabled):hover, .icon-button:not(:disabled):hover { background: var(--btn-hover); text-decoration: none }
 .button.primary {
   --btn-bg: var(--blue);
   --btn-text: #fff;
   --btn-hover: var(--blue-strong);
-  --btn-border: #172f9e30;
-  box-shadow: inset 0 1px #ffffff18, 0 2px 3px #13279f1a;
+  --btn-border: #0b267533;
+  font-weight: 560;
+  box-shadow: inset 0 1px #ffffff1f, 0 2px 3px #13279f16;
+}
+.ts-button {
+  isolation: isolate;
+  position: relative;
+  min-inline-size: 2.75rem;
+  font-weight: 590;
+  letter-spacing: normal;
+  text-align: center;
+}
+.ts-button::before, .ts-button::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: -1px;
+  border-radius: inherit;
+}
+.ts-button::before { box-shadow: inset 0 0 0 1px #11296024 }
+.ts-button::after { background: currentColor; opacity: 0 }
+.ts-button:enabled:active::before { transform: scale(.984) }
+.ts-button:enabled:active::after { opacity: .13 }
+@media (hover: hover) and (pointer: fine) {
+  .ts-button:enabled:hover::before { box-shadow: inset 0 0 0 2px #11296031 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ts-button::before, .ts-button::after {
+    transition: transform 230ms cubic-bezier(.23,1,.32,1), opacity 180ms ease-out, box-shadow 180ms ease-out;
+  }
+  .ts-button:enabled:active::before, .ts-button:enabled:active::after { transition-duration: 90ms }
+}
+@media (forced-colors: active) {
+  .ts-button::before, .ts-button::after { display: none }
 }
 .button.danger {
   --btn-bg: var(--red); --btn-border: var(--red);
@@ -124,12 +161,12 @@ kbd {
 .control {
   display: block; width: 100%; min-height: 38px; padding: 8px 11px;
   background: var(--surface); border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
-  font-size: .95rem; line-height: 1.45; color: var(--text); font-weight: 400;
+  font-size: .96rem; line-height: 1.45; color: var(--text); font-weight: 400;
   transition: border-color .15s, box-shadow .15s;
 }
 .control:disabled { background: var(--subtle); color: var(--text-secondary) }
 .control:hover:not(:disabled) { border-color: #9eacbf }
-.control:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px #365ee122 }
+.control:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px #305bdd20 }
 .control[aria-invalid="true"] { border-color: var(--red) }
 .control[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px #b12c361f }
 .field-hint, .field-error { font-size: .84rem; color: var(--muted); font-weight: 400 }
@@ -151,7 +188,7 @@ kbd {
 }
 .brand {
   display: inline-flex; flex: none; align-items: center; gap: 10px; white-space: nowrap;
-  font-size: 1.24rem; line-height: 1.3; letter-spacing: -.04em; font-weight: 700;
+  font-size: 1.24rem; line-height: 1.3; letter-spacing: -.027em; font-weight: 670;
   color: var(--text);
 }
 .loading { display: inline-flex; align-items: center; gap: 9px; font-size: .925rem; color: var(--muted) }

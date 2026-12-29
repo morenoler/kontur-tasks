@@ -71,6 +71,12 @@ export const viewText = {
   soon: ['Срок в ближайшие 7 дней', 'Due in the next 7 days'],
   recent: ['Последние события', 'Recent activity'],
   noIssues: ['Нет задач', 'No issues'],
+  issueCount: ['Всего задач', 'Total issues'],
+  noDue: ['На эти дни нет задач со сроком.', 'No issues are due in the next 7 days.'],
+  summaryHint: [
+    'Здесь появятся сроки задач и их распределение по участникам команды.',
+    'Due dates and team workload will appear here as you add issues.',
+  ],
   empty: ['Нет задач в этом периоде', 'No issues in this period'],
   noEvents: ['Событий пока нет', 'No activity yet'],
   'issue.created': ['Создана', 'Created'],

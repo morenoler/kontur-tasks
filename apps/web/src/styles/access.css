@@ -36,3 +36,105 @@
   .policy-line > .field { flex-basis: 100% }
   .policy-line > .button { width: 100% }
 }
+
+/* Organization groups share form controls with project settings. Keep the two layouts independent. */
+.access-page.groups-page { max-width: 1160px }
+.group-layout {
+  display: grid; grid-template-columns: minmax(0,1fr) 320px;
+  align-items: start; gap: clamp(18px,2vw,30px);
+}
+.group-directory { min-width: 0; container: group-index / inline-size }
+.group-directory > .muted { font-size: .94rem; margin-bottom: 16px }
+.group-directory > .blank {
+  min-height: 238px; padding: 38px 21px; border: 1px solid var(--line); border-radius: var(--radius);
+}
+.group-directory .blank p { max-width: 43ch; text-wrap: pretty }
+.group-directory .blank h2 { font-size: 1.15rem }
+@media (min-width: 1191px) {
+  .group-layout:has(.group-directory > .blank) { align-items: stretch }
+  .group-directory > .blank { height: 100% }
+  .groups-page .group-layout:has(.group-directory > .blank) .organization-policy { grid-template-rows: auto 1fr auto }
+}
+.group-table {
+  width: 100%; position: relative; border-spacing: 0; text-align: left;
+  border: 1px solid var(--line); border-radius: var(--radius); font-size: .93rem;
+}
+.group-table th, .group-table td { padding: 11px 13px; overflow-wrap: anywhere; color: var(--text-secondary) }
+.group-table th { background: var(--aside); font-size: .855rem; font-weight: 570; white-space: nowrap }
+.group-table :is(th,td):not(:first-child) { width: 1% }
+.group-table th:first-child { border-top-left-radius: var(--radius) }
+.group-table th:last-child { border-top-right-radius: var(--radius) }
+.group-table td { border-top: 1px solid var(--line) }
+.group-table tbody tr:last-child td:first-child { border-bottom-left-radius: var(--radius) }
+.group-table tbody tr:last-child td:last-child { border-bottom-right-radius: var(--radius) }
+.group-table tbody tr:hover td { background: var(--aside) }
+.group-table tbody tr:focus-within td { background: #f5f7ff }
+.group-table .badge { font-size: .825rem }
+.group-name { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 570 }
+.group-name > svg { color: var(--muted) }
+.group-count-label { display: none }
+.group-table .icon-button:is(:hover,:focus-visible) { color: var(--blue); background: var(--blue-subtle) }
+.groups-page .organization-policy {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 13px; margin: 0; padding: 19px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--aside);
+}
+.groups-page .organization-policy > header { display: contents }
+.groups-page .organization-policy > header h2 {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 1.13rem;
+}
+.groups-page .organization-policy h2 .badge { background: var(--surface); border: 1px solid var(--line) }
+.groups-page .organization-policy > header > .button {
+  order: 1; min-height: 37px; font-size: .89rem; justify-self: start;
+}
+.groups-page .organization-policy > p { font-size: .922rem; line-height: 1.55 }
+.groups-page .organization-policy .dialog-form > p.muted { font-size: .93rem }
+.groups-page .organization-policy .policy-line + .policy-line { margin-top: 0 }
+.groups-page .organization-policy .policy-entries:empty { display: none }
+.groups-page .organization-policy .policy-entries li { padding-inline: 5px; font-size: .925rem }
+.groups-page .organization-policy .policy-entries li:focus-within { background: var(--aside) }
+.groups-page .organization-policy .policy-entries .icon-button:hover { background: var(--red-bg); color: var(--red) }
+.group-editor .access-list {
+  border-color: var(--line); padding: 5px 7px 7px; max-height: min(310px,43dvh);
+  scrollbar-width: thin; scroll-padding-block: 8px; overscroll-behavior: contain;
+}
+.group-editor .access-list legend { font-size: .9rem; font-weight: 560; color: var(--text-secondary) }
+.group-editor .access-choice input { accent-color: var(--blue) }
+.group-editor .access-list .access-choice { min-height: 44px; padding: 7px 10px; font-size: .94rem }
+.group-editor .access-list .access-choice > span:not(.avatar) { min-width: 0 }
+.group-editor .access-list .access-choice input { order: 1; margin-left: auto }
+.group-editor .access-list .access-choice:is(:hover,:focus-within) { background: var(--aside) }
+.group-editor .access-list .access-choice:has(:checked) { background: var(--blue-subtle); color: var(--blue-strong) }
+.group-editor .access-list .access-choice + .access-choice { margin-top: 2px }
+.group-editor .dialog-form > .access-choice { padding-inline: 0; font-weight: 530; font-size: .95rem }
+.group-editor .dialog-form > .field-hint { margin-top: -13px }
+.group-editor .access-total { font-weight: 530 }
+@container group-index (max-width: 540px) {
+  .group-table, .group-table tbody { display: block }
+  .group-table thead {
+    position: absolute; width: 1px; height: 1px; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap;
+  }
+  .group-table tbody tr {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 7px 9px;
+    align-items: center; padding: 9px 13px 13px;
+  }
+  .group-table tbody tr + tr { border-top: 1px solid var(--line) }
+  .group-table tbody tr:focus-within { background: #f5f7ff }
+  .group-table tbody tr:is(:hover,:focus-within) td { background: transparent }
+  .group-table td, .group-table td:not(:first-child) { display: block; width: auto; min-width: 0; border: 0; padding: 0 }
+  .group-table td:first-child { grid-column: 1/-1; grid-row: 1; padding-right: 45px }
+  .group-table td:nth-child(2) { grid-row: 2; font-size: .88rem }
+  .group-table td:nth-child(3) { grid-row: 2; justify-self: end }
+  .group-table td:nth-child(4) { grid-column: 2; grid-row: 1; justify-self: end }
+  .group-count-label { display: inline }
+}
+@media (max-width: 1190px) {
+  .group-layout { grid-template-columns: minmax(0,1fr); gap: 20px }
+  .group-directory > .blank { min-height: 208px; padding-block: 25px }
+}
+@media (max-width: 600px) {
+  .groups-page .page-head > .button { font-size: .9rem; padding-inline: 10px }
+  .groups-page .organization-policy { padding: 15px; gap: 10px }
+  .groups-page .organization-policy > header > .button { min-height: 40px; justify-self: stretch }
+  .groups-page .organization-policy > p { font-size: .9rem }
+}

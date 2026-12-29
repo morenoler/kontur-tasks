@@ -1,44 +1,140 @@
-.view-board:has(.sprint-panel) { min-height: 815px }
-.sprint-panel { display:flex; flex-direction:column; gap:11px; margin:0 0 16px; flex:none }
-.sprint-controls, .sprint-head, .sprint-buttons, .sprint-metrics, .sprint-section summary {
-  display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0;
+.sprint-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 16px;
+  min-width: 0;
+  flex: none;
 }
-.sprint-panel .button, .sprint-panel .control { font-size:.89rem; min-height:35px }
-.sprint-controls .control { width:min(245px,100%) }
-.sprint-controls .sprint-plan, .sprint-buttons { margin-left:auto }
+.sprint-controls, .sprint-head, .sprint-buttons, .sprint-metrics, .sprint-section summary, .sprint-archive > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.sprint-panel .button, .sprint-panel .control { font-size: .9rem; min-height: 36px }
+.sprint-controls .control { width: min(250px, 100%); text-overflow: ellipsis }
+.sprint-controls .sprint-plan, .sprint-buttons, .sprint-head > .button { margin-left: auto }
+.sprint-head > .button + .sprint-buttons { margin-left: 0 }
+.sprint-controls .sprint-plan { color: var(--blue-strong) }
 .sprint-summary, .sprint-sections {
-  min-width:0; background:var(--surface); border-radius:11px; border:1px solid var(--line); padding:12px 15px;
+  min-width: 0;
+  background: var(--surface);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
 }
-.sprint-summary { display:flex; flex-direction:column; gap:8px; overflow-wrap:anywhere }
-.sprint-state { padding:4px 8px; color:var(--blue-strong); background:var(--blue-subtle); font-size:.79rem; font-weight:570; border-radius:6px }
-.sprint-goal { font-size:.912rem; color:var(--text-secondary); white-space:pre-line; max-height:4rem; overflow:auto }
-.sprint-head h3 { font-size:1rem; font-weight:620 }
-.sprint-metrics { font-size:.85rem; gap:8px 18px; color:var(--muted) }
-.sprint-metrics strong { color:var(--text) }
-.sprint-metrics span { display:inline-flex; align-items:center; gap:4px }
-.sprint-sections { max-height:220px; overflow:auto; scrollbar-width:thin; padding-block:8px }
-.sprint-sections h3 { font-size:.9rem; margin:4px 0 8px }
-.sprint-section { font-size:.9rem; margin-bottom:4px; overflow-wrap:anywhere }
-.sprint-section summary { border-radius:7px; background:#f4f7fb; padding:8px 11px; cursor:pointer; flex-wrap:nowrap }
-.sprint-section summary span { margin-left:auto; color:var(--text-secondary); flex:none }
-.sprint-section summary strong { font-weight:550 }
-.sprint-section summary svg { flex:none }
-.sprint-section[open] summary svg { transform:rotate(90deg) }
-.sprint-section > div { display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:10px 14px }
-.sprint-archive > summary { cursor:pointer; color:var(--muted); font-size:.9rem; padding:7px 0 }
-.sprint-review h3 { font-size:.945rem; margin-bottom:6px }
-.sprint-review ul { max-height:130px; overflow:auto; margin:0; padding:8px 12px; list-style:none; background:#f4f7fb;
- border-radius:8px; font-size:.89rem; color:var(--text-secondary); overflow-wrap:anywhere }
-.sprint-review li+li { margin-top:5px }
-.sprint-dates .field,.sprint-dates input { min-width:0 }
-@media (max-width:700px) {
-  .view-board:has(.sprint-panel) { min-height:1050px }
-  .sprint-controls .control { min-width:0; flex:1 1 140px }
-  .sprint-controls .sprint-plan { width:100% }
-  .sprint-summary, .sprint-sections { padding:10px }
-  .sprint-buttons { flex:1 0 100%; justify-content:flex-end }
-  .sprint-dates { grid-template-columns:minmax(0,1fr) }
-  .sprint-metrics { gap:8px 12px }
-  .board-card-head:has(.board-card-actions > :nth-child(3)) { gap:3px }
-  .board-card-actions:has(> :nth-child(3)) .icon-button { width:30px; min-width:30px }
+.sprint-summary { display: flex; flex-direction: column; gap: 9px }
+.sprint-state {
+  padding: 4px 8px;
+  color: var(--text-secondary);
+  background: var(--subtle);
+  font-size: .84rem;
+  font-weight: 560;
+  border-radius: 6px;
+}
+.sprint-state[data-state=ACTIVE] { color: var(--blue-strong); background: var(--blue-subtle) }
+.sprint-goal {
+  font-size: .93rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  white-space: pre-line;
+  max-height: 4.3rem;
+  overflow: auto;
+}
+.sprint-head h3 { font-size: 1.04rem; line-height: 1.35; font-weight: 620 }
+.sprint-period, .sprint-metrics span { display: inline-flex; align-items: center; gap: 6px }
+.sprint-period { font-size: .86rem }
+.sprint-metrics {
+  font-size: .87rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.46;
+  gap: 8px 18px;
+  color: var(--text-secondary);
+}
+.sprint-metrics strong { color: var(--text); font-weight: 630 }
+.sprint-flagged { color: var(--amber) }
+.sprint-progress {
+  appearance: none;
+  border: none;
+  height: 6px;
+  width: 66px;
+  background: var(--subtle);
+  color: var(--blue);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.sprint-progress::-webkit-progress-bar { background: var(--subtle) }
+.sprint-progress::-webkit-progress-value { background: var(--blue); border-radius: 4px }
+.sprint-progress::-moz-progress-bar { background: var(--blue); border-radius: 4px }
+.sprint-sections { max-height: 240px; overflow: auto; scrollbar-width: thin; padding-block: 8px }
+.sprint-sections h3 { font-size: .94rem; font-weight: 590; margin: 4px 0 7px }
+.sprint-section { font-size: .91rem }
+.sprint-section + .sprint-section, .sprint-archive { border-top: 1px solid var(--line) }
+.sprint-archive:only-child { border: none }
+.sprint-section summary, .sprint-archive > summary {
+  border-radius: 7px;
+  padding: 10px 6px;
+  cursor: pointer;
+  flex-wrap: nowrap;
+  list-style: none;
+  color: var(--text-secondary);
+}
+.sprint-sections summary::-webkit-details-marker { display: none }
+.sprint-sections summary:hover, .sprint-sections summary:focus-visible { background: var(--aside); color: var(--blue) }
+.sprint-section summary span { margin-left: auto; max-width: 46%; text-align: right; flex: none; font-variant-numeric: tabular-nums }
+.sprint-section summary strong { font-weight: 570 }
+.sprint-sections summary svg { color: var(--muted); flex: none; transition: transform .16s }
+.sprint-sections details[open] > summary svg { transform: rotate(90deg) }
+.sprint-section > div { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; padding: 4px 8px 14px 30px }
+.sprint-archive > summary { font-size: .91rem; font-weight: 540 }
+.sprint-archive > .sprint-section { margin-left: 15px }
+.sprint-review h3 { font-size: .95rem; margin-bottom: 6px }
+.sprint-review ul {
+  max-height: 145px;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 12px;
+  list-style: none;
+  background: var(--aside);
+  border-radius: 8px;
+  font-size: .9rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.sprint-review li + li { margin-top: 6px }
+.sprint-dates .field, .sprint-dates input { min-width: 0 }
+
+@container kanban (max-width: 700px) {
+  .sprint-controls .control { min-width: 0; flex: 1 1 136px; font-size: max(1rem, 16px); min-height: 42px }
+  .sprint-controls > .button { min-height: 42px }
+  .sprint-summary, .sprint-sections { padding: 10px 12px }
+  .sprint-buttons { justify-content: flex-end }
+  .sprint-metrics { gap: 7px 12px }
+}
+@container kanban (max-width: 560px) {
+  .sprint-controls .sprint-plan { width: 42px; padding-inline: 0 }
+  .sprint-controls .sprint-plan span { display: none }
+  .sprint-controls .control { flex-basis: 110px }
+  .sprint-head { gap: 6px }
+  .sprint-head > .button { font-size: 0; gap: 0; width: 36px; padding-inline: 0 }
+  .sprint-buttons { flex: 1 0 auto }
+  .sprint-buttons .button { padding-inline: 10px }
+  .sprint-period { flex: 1 0 100% }
+  .sprint-section > div { padding-left: 16px }
+  .sprint-summary { gap: 8px }
+  .sprint-panel { margin-bottom: 13px; gap: 9px }
+}
+@container kanban (max-width: 325px) {
+  .sprint-controls > button:first-child svg { display: none }
+  .sprint-controls > button:first-child { padding-inline: 9px }
+}
+@media (max-width: 700px) {
+  .sprint-dates { grid-template-columns: minmax(0, 1fr) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sprint-sections summary svg { transition: none }
 }

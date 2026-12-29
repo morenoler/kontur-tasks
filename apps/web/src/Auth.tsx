@@ -4,12 +4,13 @@ import {
   AlarmClockOff,
   AlertCircle,
   ArrowLeft,
-  ArrowRight,
   CircleCheckBig,
   Eye,
   EyeOff,
   LayoutDashboard,
   LoaderCircle,
+  LockKeyhole,
+  Mail,
   MailCheck,
   UserRound,
 } from 'lucide-react'
@@ -44,7 +45,7 @@ const emptyFields = { email: '', name: '', password: '', repeat: '' }
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <main className="auth-root">
+    <main className="auth-root" data-drawn="">
       <section className="auth-identity">
         <header className="auth-bar">
           <Logo />
@@ -55,9 +56,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
       </section>
       <aside className="auth-art" aria-hidden>
-        <div className="auth-scene">
-          <img src="/workflow.svg" width="710" height="760" alt="" />
-        </div>
+        <picture className="auth-scene">
+          <source media="(max-width: 880px)" srcSet="/horizon.svg" />
+          <img src="/summit.svg" width="1000" height="1160" alt="" />
+        </picture>
       </aside>
     </main>
   )
@@ -222,7 +224,7 @@ export function Auth() {
         <span className="auth-status-icon">
           <Icon aria-hidden size={27} />
         </span>
-        <h1 className="auth-title" ref={heading} tabIndex={-1}>
+        <h1 className="auth-title ts-title" ref={heading} tabIndex={-1}>
           {t(status)}
         </h1>
         <p className="auth-description">{t(note)}</p>
@@ -238,22 +240,25 @@ export function Auth() {
 
   return (
     <AuthShell>
-      <h1 className="auth-title">{t(title)}</h1>
+      <h1 className="auth-title ts-title">{t(title)}</h1>
       {mode === 'recover' && <p className="auth-description">{t('recoverHint')}</p>}
       {mode === 'join' && <p className="auth-description">{t('welcomeHint')}</p>}
       <form className="auth-form" onSubmit={submit} method="post" noValidate aria-busy={!!busy}>
         {(mode === 'login' || mode === 'recover') && (
           <label className="field" htmlFor="auth-email">
             {t('email')}
-            <input
-              {...bind('email')}
-              className="control"
-              type="email"
-              placeholder="name@company.ru"
-              autoComplete="username"
-              spellCheck={false}
-              inputMode="email"
-            />
+            <span className="auth-control">
+              <Mail size={18} aria-hidden />
+              <input
+                {...bind('email')}
+                className="control"
+                type="email"
+                placeholder="name@company.ru"
+                autoComplete="username"
+                spellCheck={false}
+                inputMode="email"
+              />
+            </span>
             {issue('email')}
           </label>
         )}
@@ -289,10 +294,12 @@ export function Auth() {
                 </Link>
               )}
             </div>
-            <span className="auth-password">
+            <span className="auth-control auth-password">
+              <LockKeyhole size={18} aria-hidden />
               <input
                 {...bind('password')}
                 className="control password"
+                placeholder={mode === 'login' ? t('passwordPrompt') : undefined}
                 type={show ? 'text' : 'password'}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               />
@@ -332,10 +339,9 @@ export function Auth() {
             {t(error)}
           </p>
         )}
-        <button type="submit" className="button primary wide auth-go" disabled={!!busy}>
+        <button type="submit" className="button primary ts-button wide auth-go" disabled={!!busy}>
           {busy === 'submit' && <LoaderCircle aria-hidden size={17} className="spin" />}
           {t(submitLabel)}
-          {busy !== 'submit' && <ArrowRight aria-hidden size={17} />}
         </button>
         {mode === 'confirm' && (
           <button className="text-action" type="button" disabled={!!busy} onClick={() => void send('logout')}>

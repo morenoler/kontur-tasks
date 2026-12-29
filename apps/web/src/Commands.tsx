@@ -1,5 +1,6 @@
 import {
-  BookOpen, CalendarDays, GanttChart, Package, Columns3, FolderOpen, History, House, Keyboard, List, PanelsTopLeft, Plus, Search,
+  ArrowRight, BookOpen, CalendarDays, GanttChart, Package, Columns3, FolderOpen, FolderPlus, History, House, Keyboard, List,
+  LoaderCircle, PanelsTopLeft, Plus, Search, SearchX, X,
   Settings2, Star, UserRound, Users, UsersRound, ChartNoAxesCombined, ListTree, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
@@ -28,6 +29,7 @@ type Entry = {
   action: () => void
   scope?: { projectId: string; permission: string; view?: string } | { section: Section } | { organization: string }
   detail?: string
+  shortDetail?: string
   keys?: string
 }
 
@@ -50,6 +52,7 @@ export default function Commands({ panel, setPanel, close }: Props) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<unknown>()
   const active = useRef<AbortController | null>(null)
+  const field = useRef<HTMLInputElement>(null)
   const id = useId()
   const go = (route: string) => () => navigate(path(route))
   const entries: Entry[] = []
@@ -58,7 +61,7 @@ export default function Commands({ panel, setPanel, close }: Props) {
     scope: { projectId: target.id, permission: 'issue.create' },
   })
   if (catalog.create) entries.push({
-    label: projects('newProject'), icon: Plus, action: catalog.create, scope: { organization: 'project.create' },
+    label: projects('newProject'), icon: FolderPlus, action: catalog.create, scope: { organization: 'project.create' },
   })
   entries.push(
     { label: team('greeting'), icon: House, action: go('/home') },
@@ -93,6 +96,7 @@ export default function Commands({ panel, setPanel, close }: Props) {
       if (!hasProjectPermission(project, permission)) continue
       entries.push({
         label: projects(view), detail: project.key + ' · ' + project.name, icon,
+        shortDetail: project.key === project.name ? project.key : undefined,
         action: go(projectRoute(project, view)), scope: { projectId: project.id, permission, view },
       })
     }
@@ -157,41 +161,73 @@ export default function Commands({ panel, setPanel, close }: Props) {
     }
   }
 
-  if (panel === 'help') return <Dialog key="help" title={t('help')} onClose={close}>
-    <div className="shortcut-list">
-      <p className="small muted">{t('use')}</p>
-      {[[t('palette'), 'Ctrl + K / ⌘ K'], [search('quickSearch'), '/'], [t('help'), '?'],
+  if (panel === 'help') return <Dialog key="help" className="shortcuts-dialog" title={t('help')} onClose={close}>
+    <p className="small muted">{t('use')}</p>
+    <dl className="shortcut-list">
+      <div>
+        <dt>{t('palette')}</dt>
+        <dd>
+          <span><kbd>Ctrl</kbd> + <kbd>K</kbd></span>
+          <span><kbd>⌘</kbd> + <kbd>K</kbd></span>
+        </dd>
+      </div>
+      {[[search('quickSearch'), '/'], [t('help'), '?'],
         ...(create ? [[issues('newIssue'), 'C']] : []), [t('dismiss'), 'Esc']].map(([label, key]) =>
-          <div key={key}><span>{label}</span><kbd>{key}</kbd></div>)}
-      <button className="button" type="button" onClick={() => setPanel('palette')}>{t('palette')}</button>
+          <div key={key}><dt>{label}</dt><dd><kbd>{key}</kbd></dd></div>)}
+    </dl>
+    <div className="dialog-actions">
+      <button className="button primary ts-button" type="button" onClick={() => setPanel('palette')}>
+        {t('palette')}<ArrowRight size={16} aria-hidden />
+      </button>
     </div>
   </Dialog>
 
+  function edit(value: string) {
+    setQuery(value)
+    setIndex(0)
+    setError(undefined)
+  }
   return <Dialog key="palette" title={t('palette')} onClose={close} className="command-dialog">
     <div className="searchbox">
-      <Search size={17} aria-hidden />
-      <input type="text" role="combobox" autoComplete="off" data-focus className="control"
+      <Search size={18} aria-hidden />
+      <input type="text" ref={field} role="combobox" autoComplete="off" data-focus className="control"
         placeholder={t('find')} aria-label={t('find')} aria-expanded aria-controls={id}
         aria-autocomplete="list" aria-activedescendant={choices.length ? optionId : undefined}
-        onKeyDown={keys} value={query} onChange={event => { setQuery(event.target.value); setIndex(0); setError(undefined) }} />
+        onKeyDown={keys} value={query} onChange={event => edit(event.target.value)} />
+      {query && <button className="icon-button" type="button" aria-label={search('clearSearch')}
+        title={search('clearSearch')} disabled={pending} onClick={() => { edit(''); field.current?.focus() }}>
+        <X size={16} aria-hidden />
+      </button>}
     </div>
     {!!error && <Problem reason={error} />}
     <div className="command-options" id={id} role="listbox" aria-label={t('palette')} aria-busy={pending || searching}>
-      {choices.map(({ label, detail, icon: Icon, keys }, i) => <button type="button" role="option"
+      {choices.map(({ label, detail, shortDetail, icon: Icon, keys }, i) => <button type="button" role="option"
         key={label + (detail ?? '')} id={id + '-' + i} aria-selected={i === selected} tabIndex={-1} disabled={pending}
-        onMouseDown={event => event.preventDefault()} onClick={() => void execute(choices[i])}>
-        <Icon aria-hidden size={17} /><span>{label}</span>
-        {detail && <span className="truncate muted" title={detail}>{detail}</span>}
+        onMouseDown={event => event.preventDefault()} onClick={() => { setIndex(i); void execute(choices[i]) }}>
+        {pending && i === selected ? <LoaderCircle aria-hidden size={17} className="spin" /> : <Icon aria-hidden size={17} />}
+        <span className="command-label">{label}</span>
+        {detail && <span className="command-detail truncate muted" title={shortDetail ?? detail} data-short={!!shortDetail}>
+          {shortDetail ?? detail}
+        </span>}
         {keys && <kbd>{keys}</kbd>}
       </button>)}
     </div>
-    {searching && <p className="muted small" role="status">{t('finding')}</p>}
+    {searching && <p className="command-loading muted small" role="status">
+      <LoaderCircle size={16} className="spin" aria-hidden />{t('finding')}
+    </p>}
     {enabled && found.isError && <Problem reason={found.error} retry={() => void found.refetch()} />}
-    {!searching && !choices.length && !(enabled && found.isError) && <p className="muted small" role="status">{t('none')}</p>}
+    {!searching && !choices.length && !(enabled && found.isError) && <p className="command-none" role="status">
+      <SearchX size={23} aria-hidden />{t('none')}
+    </p>}
     {catalog.isError && <Problem reason={catalog.error} retry={() => void catalog.refetch()} />}
     {!remote ? <More list={catalog} /> : enabled && <More list={found} />}
     <div className="command-hints small muted">
-      <span><kbd>↑ ↓</kbd> {t('choose')}</span><span><kbd>Enter</kbd> {t('run')}</span>
+      <span><kbd>↑</kbd><kbd>↓</kbd> {t('choose')}</span>
+      <span><kbd>Enter</kbd> {t('run')}</span>
+      <button type="button" className="command-help" title={t('help')} aria-label={t('help')} disabled={pending}
+        onClick={() => setPanel('help')}>
+        <Keyboard size={17} aria-hidden /><span>{t('help')}</span>
+      </button>
     </div>
   </Dialog>
 }

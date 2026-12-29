@@ -1,33 +1,54 @@
+.board-settings { container: board-settings / inline-size }
+.board-settings .field { min-width: 0; overflow-wrap: anywhere }
+.board-settings .muted { font-size: .9rem; color: var(--muted) }
 .board-options {
   border-top: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
+  gap: 13px;
   padding-top: 18px;
 }
+.board-options > h3 { font-size: 1.01rem; font-weight: 610; line-height: 1.35 }
 .board-options > button { align-self: flex-start }
-.board-settings .field { min-width: 0; overflow-wrap: anywhere }
-.board-settings .muted { font-size: .9rem; color: var(--muted) }
-.board-checks, .board-order { display: flex; align-items: center }
-.board-checks { flex-wrap: wrap; gap: 14px 20px; margin: 3px 0 8px }
-.board-order { align-self: end; justify-content: end; padding-bottom: 2px }
-.board-limit, .board-rule { display: grid; gap: 8px; align-items: end }
-.board-limit { grid-template-columns: minmax(140px,1fr) 104px 115px 124px auto }
-.board-limit .check { min-height: 37px; font-size: .84rem }
-.board-limit .field { font-size: .82rem }
-.board-rule { grid-template-columns: minmax(0,1fr) minmax(0,1.75fr) auto }
-.board-limit .control { padding-inline: 8px }
-@media (max-width: 755px) {
+.board-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 11px 16px;
+  margin-block: 3px 7px;
+}
+.board-checks .check { font-size: .9rem; line-height: 1.4 }
+.board-order { display: flex; align-items: center; justify-content: flex-end; padding-bottom: 2px }
+.board-order .icon-button:last-child:enabled:is(:hover, :focus-visible) {
+  color: var(--red);
+  background: var(--red-bg);
+}
+.board-limit, .board-rule { display: grid; gap: 10px; align-items: end }
+.board-limit { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(102px, .5fr)) minmax(125px, auto) auto }
+.board-limit .check { min-height: 37px; font-size: .85rem }
+.board-limit .field { font-size: .85rem }
+.board-rule { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) auto }
+.board-limit .control { padding-inline: 9px }
+
+@container board-settings (max-width: 649px) {
   .board-limit, .board-rule {
-    grid-template-columns: repeat(2,minmax(0,1fr));
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     border-radius: 10px;
     padding: 12px;
-    background: #f5f7fb;
+    background: var(--aside);
   }
-  .board-limit > :first-child, .board-rule > * { grid-column: 1/-1 }
-  .board-limit .field { font-size:.86rem }
-  .board-limit .check { font-size:.82rem }
-  .board-settings .grid-pair { grid-template-columns: 1fr }
+  .board-limit > :first-child, .board-rule > * { grid-column: 1 / -1 }
+  .board-limit .field { font-size: .86rem }
+  .board-limit .check { font-size: .84rem }
+}
+@container board-settings (max-width: 490px) {
+  .board-settings .grid-pair { grid-template-columns: minmax(0, 1fr) }
+  .board-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 9px }
+  .board-checks .check { overflow-wrap: anywhere }
+}
+@container board-settings (max-width: 285px) {
+  .board-limit, .board-rule { padding-inline: 9px; gap: 8px }
+  .board-limit .check { gap: 6px }
+  .board-order .icon-button { min-width: 32px; width: 32px }
+  .board-checks .check { font-size: .85rem; gap: 6px }
 }

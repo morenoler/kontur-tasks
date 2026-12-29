@@ -7,9 +7,9 @@ import { aiText } from './ai-text'
 import {WandSparkles,BriefcaseBusiness,LifeBuoy,Cable,CalendarRange,LayoutDashboard,ListChecks,SlidersHorizontal,Target} from 'lucide-react'
 import { goalText } from './goal-text'
 import {
-  BookOpen, Building2, Check, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
+  BookOpen, Building2, Check, ChevronDown, ChevronsUpDown, Command, Folders, History, House, Keyboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Star, UserRound, Users, UsersRound,
 } from 'lucide-react'
-import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { sections, safeOrder } from '../../../packages/contracts/src/navigation'
 import { dashboardText } from './dashboard-text'
 import { integrationText } from './integration-text'
@@ -81,26 +81,20 @@ function OrganizationSwitch({ onNavigate }: { onNavigate?: () => void }) {
   </Dropdown>
 }
 
-function AccountMenu() {
+type CommandPanel = 'palette' | 'help'
+
+function AccountMenu({ setPanel }: { setPanel: (panel: CommandPanel) => void }) {
   const { session: { user }, path } = useSite()
   const { logout } = useIdentity()
   const t = useText(teamText)
   const leave = useMutation({ mutationFn: logout })
   const text = useText(commandsText)
-  const [panel, setPanel] = useState<'palette' | 'help'>()
-  useEffect(() => {
-    function keyboard(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat || editableTarget(event.target) || document.querySelector('dialog[open]')) return
-      const key = commandKey(event)
-      if (key !== 'palette' && key !== 'help') return
-      event.preventDefault()
-      setPanel(key)
-    }
-    window.addEventListener('keydown', keyboard)
-    return () => window.removeEventListener('keydown', keyboard)
-  }, [])
-  return <><Dropdown buttonClass="account-toggle" label={t('profile') + ' · ' + user.name}
-    className="account-menu" trigger={<Avatar name={user.name} id={user.id} />}>
+  return <Dropdown buttonClass="account-toggle" label={t('profile') + ' · ' + user.name}
+    className="account-menu" trigger={<>
+      <Avatar name={user.name} id={user.id} />
+      <span className="account-name truncate">{user.name}</span>
+      <ChevronDown size={15} aria-hidden />
+    </>}>
     {(close) => <>
       <div className="person-copy account-details">
         <strong className="truncate">{user.name}</strong>
@@ -122,9 +116,18 @@ function AccountMenu() {
       {leave.isError && <Problem reason={leave.error} />}
     </>}
   </Dropdown>
-  {panel && <Suspense fallback={<Dialog title={text(panel)} onClose={() => setPanel(undefined)}><Loading /></Dialog>}>
-    <Commands panel={panel} setPanel={setPanel} close={() => setPanel(undefined)} />
-  </Suspense>}</>
+}
+
+function NavigationGroup({ label, children }: { label: string; children: ReactNode }) {
+  const id = useId()
+  const [open, setOpen] = useState(true)
+  return <div className="nav-block nav-group">
+    <button className="nav-group-toggle" type="button" aria-expanded={open}
+      aria-controls={id} onClick={() => setOpen(value => !value)}>
+      {label}<ChevronDown size={15} aria-hidden />
+    </button>
+    <div className="nav-block nav-group-items" id={id} data-open={open}>{children}</div>
+  </div>
 }
 
 function ProjectNav({ onNavigate }: { onNavigate?: () => void }) {
@@ -165,6 +168,27 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation()
   const home = location.pathname === path('/home')
   const favorites = home && new URLSearchParams(location.search).get('tab') === 'favorites'
+  const pane = useRef<HTMLElement>(null)
+
+  useLayoutEffect(() => {
+    const nav = pane.current
+    if (!nav) return
+    // Feature gates and the project directory can populate the menu after a deep link opens.
+    function revealCurrent() {
+      const current = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+      if (!nav || !current?.offsetHeight) return
+      const { top, bottom } = nav.getBoundingClientRect()
+      const item = current.getBoundingClientRect()
+      if (item.top < top + 8) nav.scrollTop -= top - item.top + 8
+      else if (item.bottom > bottom - 8) nav.scrollTop += item.bottom - bottom + 8
+    }
+    const observer = new MutationObserver(revealCurrent)
+    observer.observe(nav, { subtree: true, childList: true })
+    const size = new ResizeObserver(revealCurrent)
+    size.observe(nav)
+    revealCurrent()
+    return () => { observer.disconnect(); size.disconnect() }
+  }, [location.pathname, favorites])
   const order = safeOrder(user.preferences.sections, sections)
   const navigation = {
     home: <Link className="nav-link" aria-current={home && !favorites ? 'page' : undefined}
@@ -182,11 +206,11 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   }
   return <>
     <OrganizationSwitch onNavigate={onNavigate} />
-    <nav className="side-nav" aria-label={t('nav')}>
+    <nav className="side-nav" ref={pane} aria-label={t('nav')}>
       <div className="nav-block">
         {order.map(section => <Fragment key={section}>{navigation[section]}</Fragment>)}
       </div>
-      <div className="nav-block nav-footer">
+      <NavigationGroup label={t('tools')}>
         {canReadTeam(tenant.role) && <FeatureGate module="SERVICE"><NavLink className="nav-link" title={p('portal')}
           to={path('/portal')} onClick={onNavigate}>
           <LifeBuoy size={18} aria-hidden /><span>{p('portal')}</span>
@@ -211,6 +235,8 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           to={path('/goals')} onClick={onNavigate}>
           <Target size={18} aria-hidden /><span>{goals('nav')}</span>
         </NavLink></FeatureGate>}
+      </NavigationGroup>
+      <NavigationGroup label={t('management')}>
         {canReadTeam(tenant.role) && <NavLink className="nav-link" title={t('jobs')}
           to={path('/admin/jobs')} onClick={onNavigate}>
           <ListChecks size={18} aria-hidden /><span>{t('jobs')}</span>
@@ -239,7 +265,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           to={path('/admin/audit')} onClick={onNavigate}>
           <History size={18} aria-hidden /><span>{t('audit')}</span>
         </NavLink>}
-      </div>
+      </NavigationGroup>
     </nav>
   </>
 }
@@ -260,11 +286,31 @@ function ServiceArea() {
 }
 
 function Shell() {
+  const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
   const t = useText(teamText)
   const { path } = useSite()
   const location = useLocation()
   const background = issueBackground(location, path(''))
-  const [collapsed, setCollapsed] = useState(false)
+  const text = useText(commandsText)
+  const [panel, setPanel] = useState<CommandPanel>()
+  useEffect(() => {
+    function keyboard(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || editableTarget(event.target) || document.querySelector('dialog[open]')) return
+      const key = commandKey(event)
+      if (key !== 'palette' && key !== 'help') return
+      event.preventDefault()
+      setPanel(key)
+    }
+    window.addEventListener('keydown', keyboard)
+    return () => window.removeEventListener('keydown', keyboard)
+  }, [])
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('kontur.sidebar') === 'compact' } catch { return false }
+  })
+  function toggleSidebar() {
+    try { localStorage.setItem('kontur.sidebar', collapsed ? 'expanded' : 'compact') } catch { /* Per-tab fallback. */ }
+    setCollapsed(!collapsed)
+  }
   const [drawer, setDrawer] = useState(false)
   return <div className={'workspace' + (collapsed ? ' is-collapsed' : '')}>
     <a className="skip-link" href="#content">{t('skip')}</a>
@@ -272,11 +318,18 @@ function Shell() {
       <div className="side-head">
         <Link className="brand-link" to={path('/home')}><Logo /></Link>
         <button type="button" className="icon-button" aria-label={t(collapsed ? 'expand' : 'collapse')}
-          title={t(collapsed ? 'expand' : 'collapse')} onClick={() => setCollapsed(!collapsed)}>
+          title={t(collapsed ? 'expand' : 'collapse')} aria-expanded={!collapsed} onClick={toggleSidebar}>
           {collapsed ? <PanelLeftOpen size={17} aria-hidden /> : <PanelLeftClose size={17} aria-hidden />}
         </button>
       </div>
       <Navigation />
+      <div className="side-commands">
+        <button type="button" onClick={() => setPanel('palette')} aria-label={t('quickActions') + ' ' + shortcut}
+          title={t('quickActions')} aria-keyshortcuts="Control+k Meta+k">
+          <Command size={17} aria-hidden /><span>{t('quickActions')}</span>{' '}
+          <kbd aria-hidden>{shortcut}</kbd>
+        </button>
+      </div>
     </aside>
     {drawer && <Dialog title={<Logo />} onClose={() => setDrawer(false)} className="mobile-drawer" size="drawer">
       <Navigation onNavigate={() => setDrawer(false)} />
@@ -287,8 +340,11 @@ function Shell() {
           <Menu aria-hidden size={21} />
         </button>
         <GlobalSearch />
-        <div className="topbar-tools"><CreateButton /><Notifications /><LanguageSwitch /><AccountMenu /></div>
+        <div className="topbar-tools"><CreateButton /><Notifications /><LanguageSwitch /><AccountMenu setPanel={setPanel} /></div>
       </header>
+      {panel && <Suspense fallback={<Dialog title={text(panel)} onClose={() => setPanel(undefined)}><Loading /></Dialog>}>
+        <Commands panel={panel} setPanel={setPanel} close={() => setPanel(undefined)} />
+      </Suspense>}
       <main className="main-content" id="content" tabIndex={-1}>
         <Suspense fallback={<div className="page"><Loading /></div>}>
         <Routes location={background ?? location}>

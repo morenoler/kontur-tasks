@@ -1,6 +1,7 @@
 export const authText = {
   email: ['Рабочая почта', 'Work email'],
   password: ['Пароль', 'Password'],
+  passwordPrompt: ['Введите пароль', 'Enter your password'],
   enter: ['Войти', 'Sign in'],
   login: ['Вход в рабочее пространство', 'Sign in to your workspace'],
   forgot: ['Забыли пароль?', 'Forgot your password?'],

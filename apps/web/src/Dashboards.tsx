@@ -2,8 +2,11 @@ import { Temporal } from '@js-temporal/polyfill'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
+  ArrowRight,
+  ChevronRight,
   Copy,
   LayoutDashboard,
+  ListFilter,
   LockKeyhole,
   Plus,
   RefreshCw,
@@ -12,6 +15,7 @@ import {
   SlidersHorizontal,
   Trash2,
   Users,
+  X,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
@@ -37,7 +41,7 @@ import { Loading } from './frame'
 import { failure } from './identity'
 import { common, useText, useTitle } from './locale'
 import { canReadTeam } from './organization'
-import { useProjects } from './project-context'
+import { ProjectMark, useProjects } from './project-context'
 import { Blank, Cancel, Dialog, More, Problem } from './ui'
 import { useCommand, useInvalidate, usePages, useSite } from './work-context'
 import './styles/analytics.css'
@@ -57,7 +61,7 @@ function Directory() {
   )
   const target = projectId ? pages.items.find((d) => d.is_default) : undefined
   const { items: projects } = useProjects()
-  const names = new Map(projects.map((p) => [p.id, p.key]))
+  const projectById = new Map(projects.map((p) => [p.id, p]))
   const { fetchNextPage, hasNextPage, isFetching, isError } = pages
   useEffect(() => {
     if (projectId && !target && !isFetching && !isError && hasNextPage) void fetchNextPage()
@@ -69,7 +73,12 @@ function Directory() {
   return (
     <section className="page dashboard-home">
       <header className="page-head">
-        <h1>{t('dashboards')}</h1>
+        <div className="dashboard-directory-title">
+          <h1>{t('dashboards')}</h1>
+          {!pages.hasNextPage && pages.items.length > 0 && (
+            <span className="badge">{pages.items.length}</span>
+          )}
+        </div>
         {canReadTeam(tenant.role) && (
           <button className="button primary" type="button" onClick={() => show(true)}>
             <Plus size={16} aria-hidden />
@@ -87,8 +96,15 @@ function Directory() {
         <Loading />
       ) : pages.items.length ? (
         <>
+          <div className="dashboard-columns" aria-hidden>
+            <span>{t('name')}</span>
+            <span>{t('project')}</span>
+            <span>{t('access')}</span>
+            <span>{t('myRole')}</span>
+          </div>
           <ul className="dashboard-cards">
             {pages.items.map((d) => {
+              const project = d.project_id ? projectById.get(d.project_id) : undefined
               const Icon =
                 d.visibility === 'PRIVATE'
                   ? LockKeyhole
@@ -98,18 +114,41 @@ function Directory() {
               return (
                 <li key={d.id}>
                   <Link to={path('/dashboards/' + d.id)}>
-                    <div className="dashboard-tile">
-                      <Icon size={20} aria-hidden />
+                    <div className="dashboard-identity">
+                      {project ? (
+                        <ProjectMark project={project} />
+                      ) : (
+                        <span className="dashboard-tile">
+                          <Icon size={19} aria-hidden />
+                        </span>
+                      )}
+                      <div>
+                        <h2>{d.name}</h2>
+                        {d.is_default && <span className="small muted">{t('default')}</span>}
+                      </div>
                     </div>
-                    <div>
-                      <h2>{d.name}</h2>
-                      <p>
-                        {d.is_default ? t('default') : t(d.visibility)}
-                        {d.project_id && names.get(d.project_id)
-                          ? ' · ' + names.get(d.project_id)
-                          : ''} · {t(d.role)}
-                      </p>
-                    </div>
+                    <span className="dashboard-project">
+                      <span className="sr-only">{t('project')} </span>
+                      {project ? (
+                        <>
+                          {project.name}
+                          {project.name !== project.key && (
+                            <span className="dashboard-project-key">{project.key}</span>
+                          )}
+                        </>
+                      ) : (
+                        '—'
+                      )}
+                    </span>
+                    <span className="dashboard-access">
+                      <Icon size={15} aria-hidden />
+                      {t(d.visibility)}
+                    </span>
+                    <span className="dashboard-role">
+                      <span className="sr-only">{t('myRole')} </span>
+                      {t(d.role)}
+                    </span>
+                    <ChevronRight className="dashboard-open" size={17} aria-hidden />
                   </Link>
                 </li>
               )
@@ -132,6 +171,7 @@ function Directory() {
 type Action = 'copy' | 'settings' | 'remove' | 'discard'
 function DashboardPage({ dashboard: data, syncProblem }: { dashboard: Dashboard; syncProblem?: ReactNode }) {
   const { path, key, notify, session, tenant } = useSite()
+  const project = useProjects().items.find((item) => item.id === data.project_id)
   const cache = useQueryClient()
   const t = useText(dashboardText)
   const text = useText(common)
@@ -139,6 +179,10 @@ function DashboardPage({ dashboard: data, syncProblem }: { dashboard: Dashboard;
   const [draft, setDraft] = useState<LayoutDraft>()
   const saveButton = useRef<HTMLButtonElement>(null)
   const editButton = useRef<HTMLButtonElement>(null)
+  const filterInput = useRef<HTMLInputElement>(null)
+  const toolbar = useRef<HTMLDivElement>(null)
+  const wasEditing = useRef(false)
+  const editingLayout = !!draft
   const [action, show] = useState<Action>()
   const [editor, edit] = useState<number>()
   const [filter, input] = useState('')
@@ -183,6 +227,14 @@ function DashboardPage({ dashboard: data, syncProblem }: { dashboard: Dashboard;
     edit(undefined)
     save.reset()
   }
+  useEffect(() => {
+    if (wasEditing.current === editingLayout) return
+    wasEditing.current = editingLayout
+    const control = editingLayout
+      ? toolbar.current?.querySelector<HTMLButtonElement>('button:enabled')
+      : editButton.current
+    control?.focus()
+  }, [editingLayout])
   useEffect(() => {
     if (!dirty) return
     function warn(e: BeforeUnloadEvent) {
@@ -230,10 +282,22 @@ function DashboardPage({ dashboard: data, syncProblem }: { dashboard: Dashboard;
   }
   return (
     <section className="page dashboard-page">
-      <Link className="dashboard-back" to={path('/dashboards')}>
-        <ArrowLeft size={15} aria-hidden />
-        {t('all')}
-      </Link>
+      <div className="dashboard-crumbs">
+        <Link className="dashboard-back" to={path('/dashboards')}>
+          <ArrowLeft size={15} aria-hidden />
+          {t('all')}
+        </Link>
+        {project && (
+          <>
+            <ChevronRight size={14} aria-hidden />
+            <ProjectMark project={project} size="small" />
+            <span>
+              {project.name}
+              {project.name !== project.key && ' · ' + project.key}
+            </span>
+          </>
+        )}
+      </div>
       {syncProblem}
       <div className="dashboard-heading">
         <div>
@@ -242,7 +306,7 @@ function DashboardPage({ dashboard: data, syncProblem }: { dashboard: Dashboard;
             {data.is_default ? t('default') : t(data.visibility)} · {t(data.role)}
           </span>
         </div>
-        <div className="dashboard-actions">
+        <div ref={toolbar} className={draft ? 'dashboard-actions editing' : 'dashboard-actions'}>
           {draft ? (
             <>
               <button
@@ -285,15 +349,27 @@ function DashboardPage({ dashboard: data, syncProblem }: { dashboard: Dashboard;
           ) : (
             <>
               {editGranted && (
-                <button type="button" className="button" onClick={() => show('settings')}>
+                <button
+                  type="button"
+                  className="button dashboard-secondary"
+                  onClick={() => show('settings')}
+                  aria-label={t(editLabel)}
+                  title={t(editLabel)}
+                >
                   <Settings2 size={16} aria-hidden />
-                  {t(editLabel)}
+                  <span>{t(editLabel)}</span>
                 </button>
               )}
               {tenant.role !== 'customer' && (
-                <button type="button" className="button" onClick={() => show('copy')}>
+                <button
+                  type="button"
+                  className="button dashboard-secondary"
+                  onClick={() => show('copy')}
+                  aria-label={t('copy')}
+                  title={t('copy')}
+                >
                   <Copy size={16} aria-hidden />
-                  {t('copy')}
+                  <span>{t('copy')}</span>
                 </button>
               )}
               {owner && !data.is_default && (
@@ -335,30 +411,44 @@ function DashboardPage({ dashboard: data, syncProblem }: { dashboard: Dashboard;
             apply(filter.trim())
           }}
         >
-          <label className="field">
+          <label htmlFor="dashboard-filter" className="dashboard-filter-label">
+            <ListFilter size={17} aria-hidden />
             {t('filter')}
-            <input
-              className="control"
-              maxLength={8192}
-              placeholder="assignee = currentUser()"
-              value={filter}
-              onChange={(e) => input(e.target.value)}
-              aria-describedby="dashboard-filter-tip"
-            />
           </label>
-          <button type="submit" className="button" disabled={filter.trim() === temporary}>
-            {t('apply')}
+          <input
+            id="dashboard-filter"
+            ref={filterInput}
+            className="control"
+            maxLength={8192}
+            placeholder="assignee = currentUser()"
+            value={filter}
+            onChange={(e) => input(e.target.value)}
+            aria-describedby="dashboard-filter-tip"
+          />
+          <button
+            type="submit"
+            className="button dashboard-apply"
+            disabled={filter.trim() === temporary}
+            title={t('apply')}
+            aria-label={t('apply')}
+          >
+            <span>{t('apply')}</span>
+            <ArrowRight size={16} aria-hidden />
           </button>
           {temporary && (
             <button
               type="button"
-              className="button plain"
+              className="button plain dashboard-reset"
+              title={t('clear')}
+              aria-label={t('clear')}
               onClick={() => {
                 input('')
                 apply('')
+                filterInput.current?.focus()
               }}
             >
-              {t('clear')}
+              <X size={15} aria-hidden />
+              <span>{t('clear')}</span>
             </button>
           )}
           <button

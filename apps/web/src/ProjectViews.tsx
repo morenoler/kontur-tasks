@@ -186,7 +186,7 @@ export default function ProjectViews({ project, kind, children }: Props) {
     setParams(next, { replace })
   }
   return (
-    <div className="project-views">
+    <div className={schedule ? 'project-views schedule-views' : 'project-views'}>
       <div className="view-panel">
         <select
           aria-label={t('picker')}
@@ -223,7 +223,7 @@ export default function ProjectViews({ project, kind, children }: Props) {
       {index.isError && <Problem reason={index.error} />}
       {schedule && valid && (
         <div className="schedule-nav">
-          <div>
+          <div className="schedule-period">
             <button
               className="icon-button"
               title={previousLabel}
@@ -231,7 +231,7 @@ export default function ProjectViews({ project, kind, children }: Props) {
               disabled={calendar ? monthStart(date) === previous : date === previous}
               onClick={() => focusDay(previous)}
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={18} aria-hidden />
             </button>
             <strong aria-live="polite">
               {calendar
@@ -247,10 +247,10 @@ export default function ProjectViews({ project, kind, children }: Props) {
               disabled={calendar ? monthStart(date) === nextDate : date === nextDate}
               onClick={() => focusDay(nextDate)}
             >
-              <ChevronRight size={18} />
+              <ChevronRight size={18} aria-hidden />
             </button>
           </div>
-          <button type="button" className="button compact" onClick={() => focusDay(null)}>
+          <button type="button" className="button compact schedule-today" onClick={() => focusDay(null)}>
             {t('today')}
           </button>
           <input

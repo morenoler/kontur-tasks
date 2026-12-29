@@ -1,9 +1,9 @@
 import {ordinaryType} from '../../../packages/contracts/src/ops-options.js'
 import { FieldInputs, FieldText, useConfiguration, useCustomDraft } from './CustomFields'
 import type { Values } from './field-model'
-import { CircleAlert, LoaderCircle } from 'lucide-react'
+import { ChevronDown, CircleAlert, LoaderCircle, SquarePen, Timer, UserRound } from 'lucide-react'
 import { FeatureGate } from './features'
-import { lazy, Suspense, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { IssueDetail, ProjectDetail, Person } from '../../../packages/contracts/src/types.js'
 import { Loading } from './frame'
@@ -14,15 +14,16 @@ import {
   isEpic, isSubtask, issueRoute, prepareFields, secondsText, validKey, validPeriod, validSummary,
   type IssueField, type IssueFields, type NewIssue,
 } from './issue-model'
+import { Priority, TypeIcon } from './IssueParts'
 import { TagInputs, useTags, type Tags } from './IssueTags'
 import { issueText } from './issue-text'
 import { common, useLocale, useText } from './locale'
 import { MarkdownEditor } from './Markdown'
 import { errorKey } from './organization'
-import { useCatalogLabel, useProject, useProjects } from './project-context'
+import { ProjectMark, useCatalogLabel, useProject, useProjects } from './project-context'
 import { hasProjectPermission } from './projects'
 import { teamText } from './team-text'
-import { Cancel, Dialog, More, Problem, Submit, requireConfirmation } from './ui'
+import { Avatar, Cancel, Dialog, More, Problem, Submit, requireConfirmation } from './ui'
 import { useCommand, useDebounced, usePages, useRefreshAccess, useSite } from './work-context'
 
 const EditorEntry = lazy(() => import('./AiEditor'))
@@ -112,6 +113,8 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
   const team = useText(teamText)
   const { locale } = useLocale()
   const label = useCatalogLabel()
+  const prefix = useId()
+  const formRef = useRef<HTMLFormElement>(null)
   const { session, path, notify } = useSite()
   const projects = useProjects()
   const navigate = useNavigate()
@@ -165,6 +168,9 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
   const canAssign = writable.includes('issue.assign')
   const canReport = writable.includes('issue.report_as')
   const assignable = project.members.filter((person) => person.assignable)
+  const assignee = project.members.find(({ id }) => id === values.assignee_id)
+  const priority = project.priorities.find(({ id }) => id === values.priority_id)
+  const length = Array.from(draft.summary).length
   const eligibleSelf = assignable.some(({ id }) => id === session.user.id)
   const save = useCommand<IssueDetail>(async (response) => {
     if (editing && response.security_level_id !== editing.security_level_id) await refreshAccess(true)
@@ -176,6 +182,14 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
   const stale = Boolean(editing && latest && latest.version !== editing.version)
   const readingNew = errorKey(save.error) === 'stale' && !stale
   const denied = current.isError && ['denied', 'missing'].includes(errorKey(current.error))
+  useEffect(() => {
+    const form = formRef.current
+    if (!form || !save.isError || errorKey(save.error) === 'stale') return
+    const field = form.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')
+    const target = field?.closest('.field') ?? form.querySelector(':scope > .problem')
+    field?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'nearest' })
+  }, [save.error, save.isError])
   function update<K extends IssueField>(key: K, value: IssueFields[K]) {
     setValues((old) => ({ ...old, [key]: value }))
     markDirty()
@@ -247,137 +261,167 @@ function Editor({ project, initial, editing, kept, changeProject, close, cancel,
     })
   }
   if (denied) return <Problem reason={current.error} />
-  return <form className="dialog-form issue-form" onSubmit={submit} noValidate onChangeCapture={markDirty}
+  return <form ref={formRef} className="dialog-form issue-form" onSubmit={submit} noValidate onChangeCapture={markDirty}
     onKeyDownCapture={stale ? requireConfirmation : undefined}>
     {stale && editing && latest && <Conflict before={editing} now={latest} draft={draft} project={project} custom={extra.draft} tags={tags} />}
     {readingNew && <Problem reason={save.error} retry={() => void current.refetch()} />}
-    <div className="grid-pair">
-      <label className="field">{t('project')}
-        <select className="control" disabled={!!editing || !!initial?.parent} value={project.id}
-          onChange={(event) => changeProject(event.target.value, draft)}>
-          {projects.items.filter((item) => item.id === project.id || hasProjectPermission(item, 'issue.create'))
-            .map((item) => <option key={item.id} value={item.id}>{item.name} · {item.key}</option>)}
-          {!projects.items.some((item) => item.id === project.id) && <option value={project.id}>{project.name}</option>}
-        </select>
-      </label>
-      <label className="field">{t('type')}
-        <select className="control" disabled={!!editing} name="type_id" required value={typeId}
-          onChange={(event) => {
-            const next = project.types.find((item) => item.id === event.target.value)
-            if (isEpic(next) || isSubtask(type) !== isSubtask(next)) setParent('')
-            setTypeId(event.target.value)
-          }}>
-          {project.types.filter((item) => (editing || ordinaryType(item)) && (!initial?.parent || acceptsParent(item, initial.parent.type)))
-            .map((item) => <option key={item.id} value={item.id}>{label(item)}</option>)}
-        </select>
-        {validation('type_id')}
-      </label>
-    </div>
-    {!editing && !initial?.parent && <More list={projects} />}
-    <label className="field">{t('summary')}
-      <input data-focus autoFocus className="control" name="summary" autoComplete="off" required
-        placeholder={t('summaryExample')} value={values.summary} onChange={(event) => update('summary', event.target.value)}
-        aria-invalid={!!message('summary')} />
-      {validation('summary')}
-    </label>
-    <MarkdownEditor label={t('description')} value={values.description} rows={4} error={message('description')}
-      placeholder={t('descriptionHint')} onChange={(value) => update('description', value)}
-      extra={(_, range) => !stale && <FeatureGate module="AI"><Suspense fallback={null}>
-        <EditorEntry projectId={project.id} value={values.description} range={range}
-          restricted={!!(editing?.security_level_id || draft.security_level_id || (!editing && isSubtask(type)))}
-          source={editing && { id: editing.id, version: editing.version }}
-          change={(value) => update('description', value)} />
-      </Suspense></FeatureGate>} />
-    <div className="grid-pair">
-      <div className="field">
-        <div className="issue-field-heading">
-          <label htmlFor="assignee_id">{t('assignee_id')}</label>
-          {canAssign && eligibleSelf && session.user.id !== values.assignee_id &&
-            <button type="button" className="text-action" onClick={() => update('assignee_id', session.user.id)}>{t('assignMe')}</button>}
+    <div className="issue-edit-layout">
+      <div className="issue-compose">
+        <div className="grid-pair issue-scope">
+          <div className="field">
+            <label htmlFor={prefix + '-project'}>{t('project')}</label>
+            <div className="issue-picker">
+              <ProjectMark project={project} size="small" />
+              <select id={prefix + '-project'} className="control" disabled={!!editing || !!initial?.parent} value={project.id}
+                onChange={(event) => changeProject(event.target.value, draft)}>
+                {projects.items.filter((item) => item.id === project.id || hasProjectPermission(item, 'issue.create'))
+                  .map((item) => <option key={item.id} value={item.id}>{item.name === item.key ? item.name : item.name + ' · ' + item.key}</option>)}
+                {!projects.items.some((item) => item.id === project.id) && <option value={project.id}>{project.name}</option>}
+              </select>
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor={prefix + '-type'}>{t('type')}</label>
+            <div className="issue-picker">
+              {type && <span aria-hidden><TypeIcon type={type} /></span>}
+              <select id={prefix + '-type'} className="control" disabled={!!editing} name="type_id" required value={typeId}
+                aria-invalid={!!message('type_id')}
+                onChange={(event) => {
+                  const next = project.types.find((item) => item.id === event.target.value)
+                  if (isEpic(next) || isSubtask(type) !== isSubtask(next)) setParent('')
+                  setTypeId(event.target.value)
+                }}>
+                {project.types.filter((item) => (editing || ordinaryType(item)) && (!initial?.parent || acceptsParent(item, initial.parent.type)))
+                  .map((item) => <option key={item.id} value={item.id}>{label(item)}</option>)}
+              </select>
+            </div>
+            {validation('type_id')}
+          </div>
         </div>
-        <select className="control" id="assignee_id" name="assignee_id" disabled={!canAssign} value={values.assignee_id ?? (autoAssign ? 'auto' : '')}
-          onChange={(event) => { setAutoAssign(event.target.value === 'auto'); update('assignee_id', event.target.value === 'auto' ? null : event.target.value || null) }}>
-          {!editing && <option value="auto">{t('automaticAssignment')}</option>}
-          <option value="">{t('unassigned')}</option>
-          {assignable.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-          {editing?.assignee && !assignable.some(({ id }) => id === editing.assignee_id) &&
-            <option value={editing.assignee.id} disabled>{editing.assignee.name}</option>}
-        </select>
-        {validation('assignee_id')}
+        {!editing && !initial?.parent && <More list={projects} />}
+        <div className="field issue-summary-field">
+          <div className="issue-field-heading">
+            <label htmlFor={prefix + '-summary'}>{t('summary')}</label>
+            <span id={prefix + '-length'} className={'summary-length' + (length > 255 ? ' negative' : '')}>{length} / 255</span>
+          </div>
+          <input id={prefix + '-summary'} data-focus autoFocus className="control" name="summary" autoComplete="off" required
+            placeholder={t('summaryExample')} value={values.summary} onChange={(event) => update('summary', event.target.value)}
+            aria-describedby={prefix + '-length'} aria-invalid={!!message('summary')} />
+          {validation('summary')}
+        </div>
+        <MarkdownEditor label={t('description')} value={values.description} rows={4} error={message('description')}
+          placeholder={t('descriptionHint')} onChange={(value) => update('description', value)}
+          extra={(_, range) => !stale && <FeatureGate module="AI"><Suspense fallback={null}>
+            <EditorEntry projectId={project.id} value={values.description} range={range}
+              restricted={!!(editing?.security_level_id || draft.security_level_id || (!editing && isSubtask(type)))}
+              source={editing && { id: editing.id, version: editing.version }}
+              change={(value) => update('description', value)} />
+          </Suspense></FeatureGate>} />
+        {!isEpic(type) && <label className="field">{t('parent_id')}
+          <input className="control" name="parent_id" value={parent} onChange={(event) => setParent(event.target.value.toUpperCase())}
+            autoComplete="off" placeholder={project.key + '-1'} required={isSubtask(type)}
+            aria-invalid={!!message('parent_id')} />
+          {parentLoading ? <span className="field-hint"><LoaderCircle className="spin" size={15} aria-label={base('loading')} /></span>
+            : parentKey && parentCandidate && parentAllowed ? <span className="field-hint">{parentCandidate.summary}</span>
+            : <span className="field-hint">{t(isSubtask(type) ? 'subtaskHint' : 'parentHint')}</span>}
+          {!parentLoading && validation('parent_id')}
+        </label>}
       </div>
-      <label className="field">{t('priority_id')}
-        <select className="control" value={values.priority_id} required name="priority_id"
-          onChange={(event) => update('priority_id', event.target.value)}>
-          {project.priorities.map((entry) => <option key={entry.id} value={entry.id}>{label(entry)}</option>)}
-        </select>
-        {validation('priority_id')}
-      </label>
-    </div>
-    {isSubtask(type) && <span className="field-hint">{t('inheritedAccess')}</span>}
-    {canRestrict && levels.isError && <Problem reason={levels.error} retry={() => void levels.refetch()} />}
-    {canRestrict && (levels.items.length > 0 || editing?.security_level) && <>
-      <label className="field">{t('security_level_id')}
-        <select className="control" name="security_level_id" value={draft.security_level_id ?? ''}
-          onChange={(event) => update('security_level_id',event.target.value || null)}>
-          <option value="">{t('projectAccess')}</option>
-          {[...levels.items].sort((a,b)=>a.name.localeCompare(b.name)).map((level)=>
-            <option key={level.id} value={level.id}>{level.name}</option>)}
-          {editing?.security_level && !levels.items.some(l=>l.id===editing.security_level_id) &&
-            <option value={editing.security_level.id}>{editing.security_level.name}</option>}
-        </select>
-        {validation('security_level_id')}
-      </label>
-      <More list={levels} />
-    </>}
-    {!isEpic(type) && <label className="field">{t('parent_id')}
-      <input className="control" name="parent_id" value={parent} onChange={(event) => setParent(event.target.value.toUpperCase())}
-        autoComplete="off" placeholder={project.key + '-1'} required={isSubtask(type)}
-        aria-invalid={!!message('parent_id')} />
-      {parentLoading ? <span className="field-hint"><LoaderCircle className="spin" size={15} aria-label={base('loading')} /></span>
-        : parentKey && parentCandidate && parentAllowed ? <span className="field-hint">{parentCandidate.summary}</span>
-        : <span className="field-hint">{t(isSubtask(type) ? 'subtaskHint' : 'parentHint')}</span>}
-      {!parentLoading && validation('parent_id')}
-    </label>}
-    <div className="grid-pair">
-      {(['start_date', 'due_date'] as const).map((field) => <label className="field" key={field}>{t(field)}
-        <input type="date" name={field} className="control" value={values[field] ?? ''}
-          onChange={(event) => update(field, event.target.value || null)} aria-invalid={!!message(field)} />
-        {validation(field)}
-      </label>)}
-    </div>
-    {canReport && <label className="field">{t('reporter_id')}
-      <select className="control" value={values.reporter_id} name="reporter_id"
-        onChange={(event) => update('reporter_id', event.target.value)}>
-        {project.members.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-        {!project.members.some(({ id }) => id === values.reporter_id) &&
-          <option value={values.reporter_id}>{editing?.reporter.name ?? session.user.name}</option>}
-      </select>
-      {validation('reporter_id')}
-    </label>}
-    <label className="check"><input type="checkbox" checked={values.flagged} name="flagged"
-      onChange={(event) => update('flagged', event.target.checked)} />{t('flagHint')}</label>
-    {config.isPending && <Loading />}
-    {config.isError && <Problem reason={config.error} retry={() => void config.refetch()} />}
-    <TagInputs tags={tags} checked={checked} creating={!editing} />
-    <FieldInputs model={extra} project={project} checked={checked} error={save.error} />
-    <details className="issue-advanced" open={advanced} onToggle={(event) => setAdvanced(event.currentTarget.open)}>
-      <summary>{t('additional')}</summary>
-      <div className="form-stack">
-        <label className="field">{t('points')}
-          <input className="control" name="points" inputMode="decimal" value={points}
-            onChange={(event) => setPoints(event.target.value)} aria-invalid={!!message('points')} />
-          {validation('points')}
-        </label>
-        <div className="grid-pair">
-          {(['original_seconds', 'remaining_seconds'] as const).map((field) => <label className="field" key={field}>{t(field)}
-            <input className="control" autoComplete="off" name={field} value={estimates[field]}
-              onChange={(event) => setEstimates({ ...estimates, [field]: event.target.value })} aria-invalid={!!message(field)} />
+      <div className="issue-options">
+        <div className="field">
+          <div className="issue-field-heading">
+            <label htmlFor="assignee_id">{t('assignee_id')}</label>
+            {canAssign && eligibleSelf && session.user.id !== values.assignee_id &&
+              <button type="button" className="text-action" onClick={() => update('assignee_id', session.user.id)}>{t('assignMe')}</button>}
+          </div>
+          <div className="issue-picker">
+            {assignee ? <Avatar name={assignee.name} id={assignee.id} size="tiny" /> : <UserRound size={16} aria-hidden />}
+            <select className="control" id="assignee_id" name="assignee_id" disabled={!canAssign} value={values.assignee_id ?? (autoAssign ? 'auto' : '')}
+              aria-invalid={!!message('assignee_id')}
+              onChange={(event) => { setAutoAssign(event.target.value === 'auto'); update('assignee_id', event.target.value === 'auto' ? null : event.target.value || null) }}>
+              {!editing && <option value="auto">{t('automaticAssignment')}</option>}
+              <option value="">{t('unassigned')}</option>
+              {assignable.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+              {editing?.assignee && !assignable.some(({ id }) => id === editing.assignee_id) &&
+                <option value={editing.assignee.id} disabled>{editing.assignee.name}</option>}
+            </select>
+          </div>
+          {validation('assignee_id')}
+        </div>
+        <div className="field">
+          <label htmlFor={prefix + '-priority'}>{t('priority_id')}</label>
+          <div className="issue-picker">
+            {priority && <span aria-hidden><Priority priority={priority} text={false} /></span>}
+            <select id={prefix + '-priority'} className="control" value={values.priority_id} required name="priority_id"
+              aria-invalid={!!message('priority_id')}
+              onChange={(event) => update('priority_id', event.target.value)}>
+              {project.priorities.map((entry) => <option key={entry.id} value={entry.id}>{label(entry)}</option>)}
+            </select>
+          </div>
+          {validation('priority_id')}
+        </div>
+        <div className="grid-pair issue-schedule">
+          {(['start_date', 'due_date'] as const).map((field) => <label className="field" key={field}>{t(field)}
+            <input type="date" name={field} className="control" value={values[field] ?? ''}
+              onChange={(event) => update(field, event.target.value || null)} aria-invalid={!!message(field)} />
             {validation(field)}
           </label>)}
         </div>
-        <span className="field-hint">{t('durationHint')}</span>
+        {canReport && <label className="field">{t('reporter_id')}
+          <select className="control" value={values.reporter_id} name="reporter_id"
+            aria-invalid={!!message('reporter_id')}
+            onChange={(event) => update('reporter_id', event.target.value)}>
+            {project.members.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+            {!project.members.some(({ id }) => id === values.reporter_id) &&
+              <option value={values.reporter_id}>{editing?.reporter.name ?? session.user.name}</option>}
+          </select>
+          {validation('reporter_id')}
+        </label>}
+        <label className="check issue-blocker"><input type="checkbox" checked={values.flagged} name="flagged"
+          onChange={(event) => update('flagged', event.target.checked)} />{t('flagHint')}</label>
+        {isSubtask(type) && <span className="field-hint">{t('inheritedAccess')}</span>}
+        {canRestrict && levels.isError && <Problem reason={levels.error} retry={() => void levels.refetch()} />}
+        {canRestrict && (levels.items.length > 0 || editing?.security_level) && <>
+          <label className="field">{t('security_level_id')}
+            <select className="control" name="security_level_id" value={draft.security_level_id ?? ''}
+              aria-invalid={!!message('security_level_id')}
+              onChange={(event) => update('security_level_id',event.target.value || null)}>
+              <option value="">{t('projectAccess')}</option>
+              {[...levels.items].sort((a,b)=>a.name.localeCompare(b.name)).map((level)=>
+                <option key={level.id} value={level.id}>{level.name}</option>)}
+              {editing?.security_level && !levels.items.some(l=>l.id===editing.security_level_id) &&
+                <option value={editing.security_level.id}>{editing.security_level.name}</option>}
+            </select>
+            {validation('security_level_id')}
+          </label>
+          <More list={levels} />
+        </>}
+        <details className="issue-advanced" open={advanced} onToggle={(event) => setAdvanced(event.currentTarget.open)}>
+          <summary><Timer size={16} aria-hidden />{t('additional')}<ChevronDown size={16} aria-hidden /></summary>
+          <div className="form-stack">
+            <label className="field">{t('points')}
+              <input className="control" name="points" inputMode="decimal" value={points}
+                onChange={(event) => setPoints(event.target.value)} aria-invalid={!!message('points')} />
+              {validation('points')}
+            </label>
+            <div className="grid-pair">
+              {(['original_seconds', 'remaining_seconds'] as const).map((field) => <label className="field" key={field}>{t(field)}
+                <input className="control" autoComplete="off" name={field} value={estimates[field]}
+                  onChange={(event) => setEstimates({ ...estimates, [field]: event.target.value })} aria-invalid={!!message(field)} />
+                {validation(field)}
+              </label>)}
+            </div>
+            <span className="field-hint">{t('durationHint')}</span>
+          </div>
+        </details>
       </div>
-    </details>
+      <div className="issue-taxonomy">
+        {config.isPending && <Loading />}
+        {config.isError && <Problem reason={config.error} retry={() => void config.refetch()} />}
+        <TagInputs tags={tags} checked={checked} creating={!editing} />
+        <FieldInputs model={extra} project={project} checked={checked} error={save.error} />
+      </div>
+    </div>
     {save.isError && errorKey(save.error) !== 'stale' && <Problem reason={save.error} />}
     {!canEdit && <Problem reason={{ status: 403 }} />}
     <div className="dialog-actions">
@@ -407,12 +451,7 @@ export default function IssueForm({ initial, editing, close }: FormProps) {
   }
   const cancel = () => { if (dirty) setConfirm(true); else close() }
   return <>
-    <Dialog title={t(editing ? 'editIssue' : 'newIssue')} size="wide" busy={busy} onClose={cancel}>
-      {detail.isPending && <Loading />}
-      {detail.isError && <Problem reason={detail.error} retry={() => void detail.refetch()} />}
-      {detail.data && <Editor key={detail.data.id} project={detail.data} editing={editing} initial={initial} kept={kept}
-        changeProject={changeProject} markDirty={() => setDirty(true)} lock={setBusy} close={close} cancel={cancel} />}
-    </Dialog>
+    {/* Unmount the top dialog first so the editor can restore its opener's focus on discard. */}
     {confirm && <Dialog title={t('willClose')} size="small" onClose={() => setConfirm(false)}>
       <div className="dialog-actions">
         <button data-focus type="button" className="button plain" onClick={() => setConfirm(false)}>{t('continue')}</button>
@@ -421,5 +460,13 @@ export default function IssueForm({ initial, editing, close }: FormProps) {
         </button>
       </div>
     </Dialog>}
+    <Dialog className="issue-editor" size="wide" busy={busy} onClose={cancel}
+      title={<><SquarePen size={19} aria-hidden />{t(editing ? 'editIssue' : 'newIssue')}
+        {editing && <span className="issue-key" aria-hidden>{editing.key}</span>}</>}>
+      {detail.isPending && <Loading />}
+      {detail.isError && <Problem reason={detail.error} retry={() => void detail.refetch()} />}
+      {detail.data && <Editor key={detail.data.id} project={detail.data} editing={editing} initial={initial} kept={kept}
+        changeProject={changeProject} markDirty={() => setDirty(true)} lock={setBusy} close={close} cancel={cancel} />}
+    </Dialog>
   </>
 }

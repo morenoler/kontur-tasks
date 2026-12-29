@@ -11,7 +11,8 @@ import './styles/widgets.css'
 export function Avatar({ name, id = name, size = 'regular' }: {
   name: string; id?: string; size?: 'tiny' | 'small' | 'regular' | 'large' | 'huge'
 }) {
-  return <span aria-hidden className={`avatar avatar-${size} tone-${toneIndex(id)}`}>{initials(name) || '–'}</span>
+  return <span aria-hidden className={`avatar avatar-${size} tone-${toneIndex(id)}`}
+    data-initials={initials(name) || '–'} />
 }
 
 // A live update can turn Save into Apply to latest while the user is typing.
@@ -173,20 +174,20 @@ export function Blank({ title, icon: Icon = Inbox, hint, children }: {
 }) {
   return <div className="blank">
     <span className="blank-icon"><Icon size={24} aria-hidden /></span>
-    <h3>{title}</h3>
+    <h2>{title}</h2>
     {hint && <p className="muted">{hint}</p>}
     {children}
   </div>
 }
 
-export function SearchBox({ value, onChange, label, clear, autoFocus, maxLength }: {
-  value: string; onChange: (q: string) => void; label: string; clear: string; autoFocus?: boolean; maxLength?: number
+export function SearchBox({ value, onChange, label, clear, autoFocus, maxLength, placeholder }: {
+  value: string; onChange: (q: string) => void; label: string; clear: string; autoFocus?: boolean; maxLength?: number; placeholder?: string
 }) {
   const input = useRef<HTMLInputElement>(null)
   return <div className="searchbox">
     <Search size={16} aria-hidden />
     <input ref={input} className="control" type="search" autoFocus={autoFocus} maxLength={maxLength} value={value}
-      onChange={(event) => onChange(event.target.value)} placeholder={label} aria-label={label} />
+      onChange={(event) => onChange(event.target.value)} placeholder={placeholder ?? label} aria-label={label} />
     {value && <button aria-label={clear} type="button" className="icon-button" onClick={() => {
       onChange('')
       input.current?.focus()

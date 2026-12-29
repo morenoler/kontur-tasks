@@ -1,8 +1,9 @@
 import {
-  ArrowDown, ArrowUp, Bookmark, Bug, Check, ChevronDown, ChevronsUp, Circle, CornerDownLeft,
+  ArrowDown, ArrowUp, Bookmark, Bug, Check, ChevronDown, ChevronsUp, Circle, CircleCheck,
+  CircleDot, CircleEllipsis, CornerDownLeft,
   Equal, Flag, Maximize2, Plus, Square, Workflow, X, Zap, type LucideIcon,
 } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import type { DictionaryEntry, IssueDetail, IssueType, ProjectDetail, Status } from '../../../packages/contracts/src/types.js'
 import { failure } from './identity'
 import { useIssues, useRefreshIssues, useStatusAction } from './issue-context'
@@ -19,6 +20,12 @@ const typeIcons: Record<string, LucideIcon> = {
 }
 const priorityIcons: Record<string, LucideIcon> = {
   LOW: ArrowDown, NORMAL: Equal, HIGH: ArrowUp, CRITICAL: ChevronsUp,
+}
+const statusIcons = { todo: Circle, progress: CircleDot, review: CircleEllipsis, done: CircleCheck }
+
+export function StatusIcon({ tone, size = 14 }: { tone: keyof typeof statusIcons; size?: number }) {
+  const Icon = statusIcons[tone]
+  return <Icon size={size} aria-hidden />
 }
 
 export function TypeIcon({ type, text }: { type: Pick<IssueType, 'code' | 'name' | 'name_en'>; text?: boolean }) {
@@ -42,8 +49,9 @@ export function Priority({ priority, text = true }: { priority: DictionaryEntry;
 
 export function StatusBadge({ status, interactive = false }: { status: Status; interactive?: boolean }) {
   const label = useCatalogLabel()
-  return <span className={'status-badge status-' + statusTone(status)}>
-    <Circle size={7} fill="currentColor" aria-hidden />{label(status)}
+  const tone = statusTone(status)
+  return <span className={'status-badge status-' + tone}>
+    <StatusIcon tone={tone} />{label(status)}
     {interactive && <ChevronDown size={14} aria-hidden />}
   </span>
 }
@@ -86,7 +94,8 @@ export function FlagMark({ text = false }: { text?: boolean }) {
 }
 
 export function QuickCreate({ project }: { project: ProjectDetail }) {
-  const [active, setActive] = useState(false)
+  const [mode, setMode] = useState<'idle' | 'editing' | 'closed'>('idle')
+  const formRef = useRef<HTMLFormElement>(null)
   const [summary, setSummary] = useState('')
   const [invalid, setInvalid] = useState(false)
   const { create } = useIssues()
@@ -99,33 +108,41 @@ export function QuickCreate({ project }: { project: ProjectDetail }) {
     await refresh(response)
     notify(t('created') + ' · ' + response.key)
     setSummary('')
-    setActive(false)
+    setMode('closed')
   })
+  useLayoutEffect(() => {
+    if (mode === 'editing') formRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [mode, invalid, save.isError])
   if (!create || !hasProjectPermission(project, 'issue.create')) return null
   function close() {
-    setActive(false)
+    setMode('closed')
     setSummary('')
     setInvalid(false)
     save.reset()
   }
   function expand() {
-    setActive(false)
+    setMode('closed')
     save.reset()
     create?.({ projectId: project.id, summary })
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (save.isPending) return
-    if (!validSummary(summary)) { setInvalid(true); return }
+    if (!validSummary(summary)) {
+      setInvalid(true)
+      event.currentTarget.querySelector('input')?.focus()
+      return
+    }
     if (!type) { expand(); return }
     save.mutate({ path: '/projects/' + project.id + '/issues', options: {
       method: 'POST', body: { summary: summary.trim(), type_id: type.id },
     } }, { onError: (reason) => { if (failure(reason).status === 422) expand() } })
   }
-  if (!active) return <button className="quick-trigger" type="button" onClick={() => setActive(true)}>
+  if (mode !== 'editing') return <button className="quick-trigger" type="button" autoFocus={mode === 'closed'}
+    onClick={() => setMode('editing')}>
     <Plus size={16} aria-hidden />{t('newIssue')}
   </button>
-  return <form className="quick-form" onSubmit={submit} noValidate aria-label={t('quick')}>
+  return <form ref={formRef} className="quick-form" onSubmit={submit} noValidate aria-label={t('quick')}>
     <input className="control" autoFocus autoComplete="off" required placeholder={t('summaryExample')}
       aria-label={t('summary')} value={summary} aria-invalid={invalid} onChange={(event) => {
         setSummary(event.target.value)

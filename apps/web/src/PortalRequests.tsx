@@ -1,5 +1,5 @@
 import { PortalLoans } from './PortalLoans'
-import { ChevronRight, LockKeyhole, Send } from 'lucide-react'
+import { ChevronRight, CircleCheck, CircleDot, Clock3, LockKeyhole, Send } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -15,6 +15,16 @@ import { Problem, Submit, Blank, More, SearchBox } from './ui'
 import { Loading } from './frame'
 import { requestSearch, type RequestFilter } from './portal-model'
 
+function RequestStatus({ closed, status }: Pick<PortalRequest, 'closed' | 'status'>) {
+  const Icon = closed ? CircleCheck : CircleDot
+  return (
+    <span className={'badge portal-status' + (closed ? ' positive' : '')}>
+      <Icon size={14} aria-hidden />
+      {status}
+    </span>
+  )
+}
+
 export function Requests({ route }: { route: string }) {
   const { path } = useSite()
   const t = useText(serviceText)
@@ -28,7 +38,7 @@ export function Requests({ route }: { route: string }) {
     () => 30000,
   )
   return (
-    <section className="svc-stack">
+    <section className="svc-stack portal-requests">
       <h1>{t('requests')}</h1>
       <div className="svc-line svc-toolbar">
         <SearchBox
@@ -56,21 +66,25 @@ export function Requests({ route }: { route: string }) {
         <Loading />
       ) : list.items.length ? (
         <>
-          {list.items.map((item) => (
-            <Link className="portal-card" key={item.id} to={path(route + '/requests/' + item.id)}>
-              <div>
-                <p className="small muted">
-                  {item.key} · {item.service}
-                </p>
+          <div className="portal-request-list">
+            {list.items.map((item) => (
+              <Link
+                className="portal-card portal-ticket"
+                key={item.id}
+                to={path(route + '/requests/' + item.id)}
+              >
+                <span className="portal-ticket-key">{item.key}</span>
+                <span className="portal-ticket-service">{item.service}</span>
                 <h2>{item.summary}</h2>
-                <p className="small muted">
+                <time dateTime={item.updated_at}>
+                  <Clock3 size={14} aria-hidden />
                   {t('updated')} · {time(item.updated_at)}
-                </p>
-              </div>
-              <span className={'badge ' + (item.closed ? 'positive' : '')}>{item.status}</span>
-              <ChevronRight size={17} aria-hidden />
-            </Link>
-          ))}
+                </time>
+                <RequestStatus closed={item.closed} status={item.status} />
+                <ChevronRight size={17} aria-hidden />
+              </Link>
+            ))}
+          </div>
           <More list={list} />
         </>
       ) : (
@@ -161,7 +175,7 @@ function Access({ item, route }: { item: PortalRequest; route: string }) {
   return (
     <section className="svc-panel svc-stack">
       <h3>{t('share')}</h3>
-      <div className="svc-line">
+      <div className="svc-line portal-access">
         <LockKeyhole size={15} aria-hidden />
         <span>{item.shared_org?.name ?? t('private')}</span>
       </div>
@@ -266,18 +280,23 @@ export function RequestPage({ route: portal, canUpload }: { route: string; canUp
   if (query.isPending) return <Loading />
   const item = query.data
   return (
-    <article className="svc-stack" key={item.id}>
+    <article className="svc-stack portal-request" key={item.id}>
       <header className="svc-stack">
         <div className="svc-between">
           <span className="small muted">
             {item.key} · {item.service}
           </span>
-          <span className="badge">{item.status}</span>
+          <RequestStatus closed={item.closed} status={item.status} />
         </div>
         <h1>{item.summary}</h1>
-        <span className="small muted">
-          {t('created')} · {time(item.created_at)} · {t('updated')} · {time(item.updated_at)}
-        </span>
+        <div className="small muted portal-request-times">
+          <time dateTime={item.created_at}>
+            {t('created')} · {time(item.created_at)}
+          </time>
+          <time dateTime={item.updated_at}>
+            {t('updated')} · {time(item.updated_at)}
+          </time>
+        </div>
       </header>
       <div className="svc-request-grid">
         <div className="svc-stack">

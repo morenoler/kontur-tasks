@@ -81,6 +81,7 @@ export const issueText = {
   copied: ['Ссылка скопирована', 'Link copied'],
   copy: ['Скопировать ссылку', 'Copy link'],
   fullScreen: ['Открыть на всю страницу', 'Open full page'],
+  contents: ['Содержание задачи', 'Issue contents'],
   details: ['Сведения', 'Details'],
   problem: ['Препятствие', 'Flagged'],
   overdue: ['Срок прошёл', 'Overdue'],

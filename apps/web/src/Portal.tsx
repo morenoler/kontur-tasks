@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import {
   Archive,
+  ArrowLeft,
   ChevronRight,
   ClipboardCheck,
   Headphones,
@@ -15,6 +16,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Link, NavLink, Routes, Route, useParams } from 'react-router-dom'
 import type { PortalCatalog, PortalSummary } from '../../../packages/contracts/src/service.js'
 import { LanguageSwitch, Loading } from './frame'
+import { failure } from './identity'
 import { useText, useTitle } from './locale'
 import { useIdentity } from './session'
 import { serviceText } from './service-text'
@@ -32,19 +34,36 @@ import { dialogueText } from './dialogue-text'
 import './styles/service.css'
 import './styles/portal.css'
 
-const theme = (value: string) => ({ '--portal-color': portalColor(value) }) as CSSProperties
+function theme(value: string) {
+  const color = portalColor(value)
+  // Keep the configured color for decoration. Light brands need darker text and buttons.
+  const linear = (offset: number) => {
+    const channel = parseInt(color.slice(offset, offset + 2), 16) / 255
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  }
+  const luminance = 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5)
+  return {
+    '--portal-color': color,
+    '--portal-accent': luminance <= 0.15 ? color : 'color-mix(in srgb, ' + color + ' 32%, #0c1932)',
+  } as CSSProperties
+}
+
 function PortalIndex() {
   const { path } = useSite()
   const t = useText(serviceText)
   const portals = useServiceQuery<{ data: PortalSummary[] }>('/portal/portals')
+  const denied = portals.isError && failure(portals.error).status === 403
   return (
     <section className="svc-stack portal-index">
-      <header className="portal-head">
+      <header className="portal-head portal-welcome">
         <h1>{t('center')}</h1>
-        <p>{t('portalHint')}</p>
+        {portals.isSuccess && !!portals.data.data.length && <p>{t('portalHint')}</p>}
       </header>
       {portals.isError ? (
-        <Problem reason={portals.error} retry={() => void portals.refetch()} />
+        <div className={denied ? 'portal-denied' : undefined}>
+          <Problem reason={portals.error} retry={() => void portals.refetch()} />
+          {denied && <p>{t('noPortalsHint')}</p>}
+        </div>
       ) : portals.isPending ? (
         <Loading />
       ) : portals.data.data.length ? (
@@ -76,7 +95,7 @@ function Catalog({ route, catalog }: { route: string; catalog: PortalCatalog }) 
   const { path } = useSite()
   const t = useText(serviceText)
   return (
-    <section className="svc-stack">
+    <section className="svc-stack portal-catalog">
       <header className="portal-head">
         <h1>{t('newRequest')}</h1>
         <p>{t(catalog.can_create ? 'createHint' : 'unavailable')}</p>
@@ -131,42 +150,46 @@ function PortalSite() {
   ] as const
   return (
     <div key={portal.id} className="portal-site" style={theme(portal.theme)}>
-      <header className="portal-brand">
-        <span className="portal-mark">
-          <Headphones aria-hidden size={23} />
-        </span>
-        <strong>{portal.name}</strong>
-      </header>
-      <nav className="portal-nav" aria-label={portal.name}>
-        {sections.map(({ name, icon: Icon, suffix }) => (
-          <NavLink key={name} to={path(route + suffix)} end={!suffix}>
-            <Icon size={16} aria-hidden />
-            {t(name)}
-          </NavLink>
-        ))}
-      </nav>
-      <Routes>
-        <Route index element={<Catalog route={route} catalog={query.data} />} />
-        <Route
-          path="ask/:typeId"
-          element={<AskPage route={route} catalog={query.data} refresh={() => void query.refetch()} />}
-        />
-        <Route path="dialogues/:dialogueId" element={<DialoguePage route={route} catalog={query.data} />} />
-        <Route
-          path="new/:typeId"
-          element={<RequestForm route={route} catalog={query.data} refresh={() => void query.refetch()} />}
-        />
-        <Route path="requests" element={<Requests route={route} />} />
-        <Route
-          path="requests/:requestId"
-          element={<RequestPage route={route} canUpload={query.data.can_upload} />}
-        />
-        <Route path="articles/:articleId" element={<ArticlePage route={route} />} />
-        <Route path="approvals" element={<Approvals route={route} />} />
-        <Route path="approvals/:approvalId" element={<ApprovalPage route={route} />} />
-        <Route path="messages" element={<PortalMessages route={route} />} />
-        <Route path="*" element={<Problem reason={{ status: 404 }} />} />
-      </Routes>
+      <div className="portal-sidebar">
+        <header className="portal-brand">
+          <span className="portal-mark">
+            <Headphones aria-hidden size={23} />
+          </span>
+          <strong>{portal.name}</strong>
+        </header>
+        <nav className="portal-nav" aria-label={portal.name}>
+          {sections.map(({ name, icon: Icon, suffix }) => (
+            <NavLink key={name} to={path(route + suffix)} end={!suffix}>
+              <Icon size={17} aria-hidden />
+              {t(name)}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+      <div className="portal-content">
+        <Routes>
+          <Route index element={<Catalog route={route} catalog={query.data} />} />
+          <Route
+            path="ask/:typeId"
+            element={<AskPage route={route} catalog={query.data} refresh={() => void query.refetch()} />}
+          />
+          <Route path="dialogues/:dialogueId" element={<DialoguePage route={route} catalog={query.data} />} />
+          <Route
+            path="new/:typeId"
+            element={<RequestForm route={route} catalog={query.data} refresh={() => void query.refetch()} />}
+          />
+          <Route path="requests" element={<Requests route={route} />} />
+          <Route
+            path="requests/:requestId"
+            element={<RequestPage route={route} canUpload={query.data.can_upload} />}
+          />
+          <Route path="articles/:articleId" element={<ArticlePage route={route} />} />
+          <Route path="approvals" element={<Approvals route={route} />} />
+          <Route path="approvals/:approvalId" element={<ApprovalPage route={route} />} />
+          <Route path="messages" element={<PortalMessages route={route} />} />
+          <Route path="*" element={<Problem reason={{ status: 404 }} />} />
+        </Routes>
+      </div>
     </div>
   )
 }
@@ -185,15 +208,21 @@ export default function Portal({ switcher }: { switcher: ReactNode }) {
       <header className="portal-top">
         <div className="portal-wide svc-between">
           <Link className="portal-home" to={path('/portal')}>
-            <LifeBuoy size={22} aria-hidden />
+            <img src="/mark.svg" width={32} height={32} alt="" />
             {t('center')}
           </Link>
-          <div className="svc-line">
-            {tenant.role !== 'customer' && (
-              <Link className="button plain compact" to={path('/home')}>
-                {t('workspace')}
-              </Link>
-            )}
+          {tenant.role !== 'customer' && (
+            <Link
+              className="button plain compact portal-workspace"
+              to={path('/home')}
+              aria-label={t('workspace')}
+              title={t('workspace')}
+            >
+              <ArrowLeft size={16} aria-hidden />
+              <span>{t('workspace')}</span>
+            </Link>
+          )}
+          <div className="svc-line portal-actions">
             {switcher}
             <LanguageSwitch />
             <button
